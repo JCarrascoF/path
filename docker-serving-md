@@ -1,0 +1,178 @@
+### 🐳 Arquitectura Docker-First
+
+La idea es tener un `docker-compose.yml` que levante 3-4 contenedores:
+
+1.  **App (Frontend + Backend API):** Un solo contenedor Node.js/Next.js que sirve tanto la UI como las API routes. Esto simplifica la red interna.
+2.  **Database:** PostgreSQL.
+3.  **Adminer (Opcional pero recomendado):** Una UI web ligera para gestionar la BD manualmente (muy útil para el dogfooding/debugging).
+4.  **Redis (Opcional):** Para colas de tareas (si queremos que el LLM procese en segundo plano) o caché. _Por ahora, podemos empezar sin Redis y usar el buffer de memoria o la BD directamente._
+
+#### 1. El `docker-compose.yml` (Esqueleto)
+
+```yaml
+version: "3.8"
+
+services:
+  # 1. La Aplicación (Next.js + API)
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=postgresql://user:pass@db:5432/grounddb
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://localhost:3000/api
+    depends_on:
+      - db
+    volumes:
+      - .:/app
+      - /app/node_modules
+    restart: unless-stopped
+
+  # 2. Base de Datos
+  db:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: pass
+      POSTGRES_DB: grounddb
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432" # Solo para debugging local, en prod podría no exponerse
+
+  # 3. Adminer (UI para la BD)
+  adminer:
+    image: adminer
+    restart: always
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_data:
+```
+
+#### 2. El `Dockerfile` (Para la App)
+
+Necesitas un `Dockerfile` en la raíz de tu proyecto Next.js.
+
+```dockerfile
+# --- Estadio 1: Build ---
+FROM node:18-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+RUN npm run build
+
+# --- Estadio 2: Production ---
+FROM node:18-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+
+COPY --from=builder /app/package*.json ./
+RUN npm install --production
+
+COPY --from=builder /app .
+
+EXPOSE 3000
+CMD ["npm", "start"]
+```
+
+#### 3. Ajustes Críticos en el Código (Next.js)
+
+Para que esto funcione en Docker, hay dos puntos de fricción habituales que debes resolver en tu código:
+
+**A. Connection String Dinámico**
+En `prisma/schema.prisma`, no hardcodees la URL. Usa variable de entorno.
+
+```prisma
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+```
+
+En el `docker-compose.yml`, ya lo pasamos como `DATABASE_URL=postgresql://user:pass@db:5432/grounddb`.
+
+**B. Migraciones de Prisma en Docker**
+Cuando hagas `docker compose up`, la BD está vacía. Necesitas que se ejecuten las migraciones automáticamente.
+
+- _Solución 1 (Simple):_ Añadir un script de entrada que corra `npx prisma migrate deploy` antes de arrancar el servidor.
+  ```dockerfile
+  # En el CMD del Dockerfile, puedes hacer:
+  CMD ["sh", "-c", "npx prisma migrate deploy && npm start"]
+  ```
+- _Solución 2 (Más limpia):_ Usar un contenedor temporal de inicialización. Pero la Solución 1 suele ir bien para MVPs propios.
+
+**C. Live Reload (Opcional para Dev)**
+Si quieres desarrollo rápido sin recompilar imágenes constantemente:
+
+1.  Cambia el `CMD` a `npm run dev`.
+2.  Asegúrate de que el volumen `.:/app` está montado correctamente.
+3.  _Nota:_ El hot-reload en Docker puede ser más lento que localmente. Para producción, usa `npm run build && npm start`.
+
+---
+
+### 🛠️ Flujo de Trabajo Propuesto (DevFlow)
+
+Con esta infraestructura, tu flujo para empezar a iterar la Fase 1 sería:
+
+1.  **Preparar la Carpeta:**
+    - `next-app/` (Tu proyecto Next.js)
+    - `docker-compose.yml`
+    - `Dockerfile`
+    - `.env` (con variables locales si aplicara, aunque en docker usan el compose)
+
+2.  **Levantar el Entorno:**
+
+    ```bash
+    docker compose up -d
+    ```
+
+    - Se levanta Postgres.
+    - Se levanta Adminer (accesible en `http://localhost:8080`).
+    - Se levanta la App (accesible en `http://localhost:3000`).
+
+3.  **Migrar la BD:**
+    - Si usas la solución del `CMD` con `prisma migrate deploy`, se hace solo.
+    - Si no, puedes entrar al contenedor: `docker compose exec app npx prisma migrate deploy`.
+
+4.  **Desarrollar la Fase 1:**
+    - Abres el editor de código.
+    - Creas las rutas API (`/api/projects`, `/api/docs`).
+    - Creas los componentes de la UI (Sidebar, Editor).
+    - La app recarga automáticamente (si usas `npm run dev` en docker) o reinicias el contenedor (`docker compose restart app`) para ver cambios.
+
+5.  **Verificar:**
+    - Accedes a `http://localhost:3000`.
+    - Creas un proyecto.
+    - Abres `http://localhost:8080` (Adminer) para ver que la fila se ha creado en la tabla `projects`.
+
+---
+
+### ⚠️ Consideraciones de Seguridad/Producción (Tu Server Propio)
+
+Como es un servidor propio, recuerda:
+
+1.  **Puertos:** No expongas el puerto 5432 de Postgres a Internet (`0.0.0.0`). En el `docker-compose`, quita la línea `ports: - "5432:5432"` cuando estés en producción, para que solo la app pueda acceder a la BD internamente.
+2.  **Dominio/Reverse Proxy:** Asegúrate de tener un Nginx o Caddy delante que enroute `ground.tudominio.com` hacia el puerto 3000 de Docker.
+3.  **Backups:** Configura un script que haga `docker compose exec db pg_dump ...` cada noche y lo guarde en un bucket o en un disco local.
+
+### ✅ ¿Qué cambia en el Documento de Fase 1?
+
+Añade una sección al final de tu documento de especificación:
+
+> ### 7. Despliegue e Infraestructura
+>
+> - **Modelo:** Self-Hosted via Docker Compose.
+> - **Comando de Levantada:** `docker compose up -d`
+> - **Contenedores:**
+>   - `app`: Next.js (Frontend + API). Puerto 3000.
+>   - `db`: PostgreSQL 16. Puerto interno.
+>   - `adminer`: UI de gestión BD. Puerto 8080 (solo dev/debug).
+> - **Persistencia:** Volumen `postgres_data` para la BD. Volumen de código para la app.
+> - **Migraciones:** Automáticas al arrancar el contenedor de la app (`prisma migrate deploy`).
+
+¿Te parece que este enfoque Docker encaja con tu servidor? Si es así, ya tienes el plano completo: Producto, Técnica y Infraestructura.

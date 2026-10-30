@@ -1,0 +1,55 @@
+# Prod: stack congelado con imagen taggeada + volumen persistente.
+# "Romper todo" en dev no toca nada de aquí.
+#
+#   docker build -t path/ground:v0.1.0 .       # build la imagen (tag fijo)
+#   docker compose -f docker-compose.prod.yml up -d   # levanta db + app
+#   docker compose -f docker-compose.prod.yml down    # detiene, NO borra datos
+#   docker compose -f docker-compose.prod.yml down -v # detiene + BORRA datos (cuidado)
+#
+# Mover datos dev → prod (una vez):
+#   docker compose -f docker-compose.dev.yml  exec -T db pg_dump -U ground ground \
+#     | docker compose -f docker-compose.prod.yml exec -T db psql -U ground ground
+#
+# Backup (antes de `down -v`, antes de migrar, antes de lo que sea):
+#   docker compose -f docker-compose.prod.yml exec -T db pg_dump -U ground ground \
+#     | gzip > data/ground-prod-$(date +%Y%m%d).sql.gz
+#   gunzip -c data/ground-prod-20261027.sql.gz \
+#     | docker compose -f docker-compose.prod.yml exec -T db psql -U ground ground
+#
+# Puerto app: 3001 · Puerto db: 5433 · Sin Adminer (no exponemos DB de prod).
+
+name: ground-prod
+
+services:
+  app:
+    image: ghcr.io/${GITHUB_USER:-j}/path:${IMAGE_TAG:-latest}
+    container_name: ground-prod-app
+    environment:
+      DATABASE_URL: postgresql://ground:ground@db:5432/ground?schema=public
+    ports:
+      - "3001:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    container_name: ground-prod-db
+    environment:
+      POSTGRES_USER: ground
+      POSTGRES_PASSWORD: ground
+      POSTGRES_DB: ground
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata-prod:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ground"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata-prod:

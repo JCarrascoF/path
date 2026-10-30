@@ -1,0 +1,26 @@
+name: main
+
+# CI de calidad en main: sin build de imagen, sin E2E (resetearía la BD;
+# los tests E2E se corren en local antes de bump-version).
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx tsc --noEmit
+
+      - run: npm run lint

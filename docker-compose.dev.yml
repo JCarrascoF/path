@@ -1,0 +1,73 @@
+# Dev: stack para desarrollo + "romper todo" sin tocar prod.
+#
+#   docker compose -f docker-compose.dev.yml up -d          # db + dev-app
+#   docker compose -f docker-compose.dev.yml exec db ...    # psql
+#   docker compose -f docker-compose.dev.yml down           # detiene, NO borra datos
+#   docker compose -f docker-compose.dev.yml down -v        # detiene + borra volúmenes (borra datos)
+#
+# Datos en volumen `pgdata-dev` (se renombra en el file para no colisionar con prod).
+# Puerto app: 3000 · Puerto db: 5432 · Adminer: 8080.
+
+name: ground-dev
+
+services:
+  dev-app:
+    image: node:22-alpine
+    working_dir: /app
+    container_name: ground-dev-app
+    env_file: .env.docker
+    environment:
+      DATABASE_URL: postgresql://ground:ground@db:5432/ground?schema=public
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./prisma:/app/prisma:ro
+      - ./prisma.config.cjs:/app/prisma.config.cjs:ro
+      - ./src:/app/src
+      - ./public:/app/public:ro
+      - ./package.json:/app/package.json:ro
+      - ./package-lock.json:/app/package-lock.json:ro
+      - ./next.config.mjs:/app/next.config.mjs:ro
+      - ./tsconfig.json:/app/tsconfig.json
+      - ./next-env.d.ts:/app/next-env.d.ts
+      - ./tailwind.config.ts:/app/tailwind.config.ts:ro
+      - ./postcss.config.mjs:/app/postcss.config.mjs:ro
+      - ./node_modules:/app/node_modules
+      - dev-next:/app/.next
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c "npx prisma migrate deploy && npx next dev -H 0.0.0.0 -p 3000"
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    container_name: ground-dev-db
+    environment:
+      POSTGRES_USER: ground
+      POSTGRES_PASSWORD: ground
+      POSTGRES_DB: ground
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata-dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ground"]
+      interval: 1s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  adminer:
+    image: adminer:latest
+    container_name: ground-dev-adminer
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata-dev:
+  dev-next:
