@@ -1,0 +1,124 @@
+import { test, expect } from "@playwright/test";
+import { execSync } from "node:child_process";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+/**
+ * Release & Deployment Pipeline — T1–T9 (1:1 con docs/spec/release-pipeline.md).
+ *
+ * Verificación de artefactos del pipeline (ficheros, scripts, imágenes, tags).
+ * No hay UI que testar — la "E2E" es el flujo bump → build → deploy.
+ * Los tests inspeccionan el contenido, no ejecutan la CI ni despliegan.
+ *
+ * T1 requiere que el working tree esté limpio antes de empezar.
+ * Si hay changes no commitados, T1 falla deliberadamente.
+ */
+
+const RUN = (cmd: string) =>
+  execSync(cmd, { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+
+const readFile = (p: string) => readFileSync(join(process.cwd(), p), "utf-8");
+
+test.describe("release-pipeline", () => {
+  test("T1: bump-version.sh (dry-run) produce package.json incrementado + tag", () => {
+    const cleanBefore = RUN("git status --porcelain");
+    expect(cleanBefore).toBe("");
+
+    const before = JSON.parse(readFile("package.json")).version;
+    const expectedPatch = `${before.split(".")
+      .slice(0, 2)
+      .join(".")}.${parseInt(before.split(".")[2], 10) + 1}`;
+    const tag = `v${expectedPatch}`;
+
+    // dry-run: actualiza package.json, hace commit + tag, NO hace push
+    execSync("bash scripts/bump-version.sh --patch --dry-run", {
+      stdio: "pipe",
+    });
+
+    const after = JSON.parse(readFile("package.json")).version;
+    expect(after).toBe(expectedPatch);
+
+    const tags = RUN(`git tag -l 'v*'`).split("\n").filter(Boolean);
+    expect(tags).toContain(tag);
+
+    // No debe haber hecho push: el tag no está en ningún remote
+    const remoteRefs = RUN("git ls-remote origin 2>/dev/null || true");
+    expect(remoteRefs).not.toContain(tag);
+
+    // Limpieza: borrar el tag local + restaurar package.json
+    execSync("git tag -d " + tag, { stdio: "pipe" });
+    execSync("git checkout -- package.json", { stdio: "pipe" });
+    expect(RUN("git status --porcelain")).toBe("");
+  });
+
+  test("T2: Dockerfile es multi-stage + entrypoint con prisma migrate deploy", () => {
+    const dockerfile = readFile("Dockerfile");
+    expect(dockerfile).toMatch(/FROM\s+\S+\s+AS\s+builder/i);
+    expect(dockerfile).toMatch(/FROM\s+\S+/); // segunda FROM (runtime)
+    expect(dockerfile).toMatch(/prisma migrate deploy/);
+    // Multi-stage: dos FROM distintos
+    const fromCount = (dockerfile.match(/^FROM\s+\S+/gm) || []).length;
+    expect(fromCount).toBeGreaterThanOrEqual(2);
+  });
+
+  test("T3: .github/workflows/release.yml — tag v* + build-push con ghcr.io tags", () => {
+    const wf = readFile(".github/workflows/release.yml");
+    expect(wf).toMatch(/on:\s*\n\s*push:\s*\n\s*tags:/);
+    expect(wf).toMatch(/'v\*'/);
+    expect(wf).toMatch(/docker\/build-push-action/);
+    expect(wf).toMatch(/ghcr\.io\/.*:latest/);
+    expect(wf).toMatch(/ghcr\.io\/.*:\$\{\{\s*github\.ref_name\s*\}\}/);
+  });
+
+  test("T4: .github/workflows/main.yml — push main + tsc/lint, sin Playwright", () => {
+    const wf = readFile(".github/workflows/main.yml");
+    expect(wf).toMatch(/on:\s*\n\s*push:\s*\n\s*branches:\s*\n\s*-\s*main/);
+    expect(wf).toMatch(/tsc --noEmit/);
+    expect(wf).toMatch(/npm run lint/);
+    expect(wf).not.toMatch(/[Pp]laywright/);
+  });
+
+  test("T5: scripts/deploy.sh existe, es executable, y contiene backup/pull/up/health-check", () => {
+    const path = join(process.cwd(), "scripts", "deploy.sh");
+    expect(existsSync(path)).toBe(true);
+    expect(statSync(path).mode & 0o111).not.toBe(0); // ejecutable
+    const content = readFile("scripts/deploy.sh");
+    expect(content).toMatch(/pg_dump/);
+    expect(content).toMatch(/docker compose.*pull app/);
+    expect(content).toMatch(/docker compose.*up -d --force-recreate/);
+    expect(content).toMatch(/curl -sf/);
+  });
+
+  test("T6: docker-compose.test.yml — puertos 3002/5434 + volume pgdata-test + ${IMAGE_TAG}", () => {
+    const compose = readFile("docker-compose.test.yml");
+    expect(compose).toMatch(/3002:3000/);
+    expect(compose).toMatch(/5434:5432/);
+    expect(compose).toMatch(/pgdata-test/);
+    expect(compose).toMatch(/IMAGE_TAG/);
+    expect(compose).toMatch(/ghcr\.io\/.*path:\$\{IMAGE_TAG/);
+  });
+
+  test("T7: .gitignore excluye .env* (excepto .env.example), data/, node_modules, .next, playwright-report, test-results", () => {
+    const gi = readFile(".gitignore");
+    expect(gi).toMatch(/\.env\b|\.env$/m);
+    expect(gi).toMatch(/!\.env\.example/);
+    expect(gi).toMatch(/data\//);
+    expect(gi).toMatch(/node_modules/);
+    expect(gi).toMatch(/\.next\//);
+    expect(gi).toMatch(/playwright-report\//);
+    expect(gi).toMatch(/test-results\//);
+  });
+
+  test("T8: .env.example existe y documenta IMAGE_TAG + DATABASE_URL", () => {
+    const env = readFile(".env.example");
+    expect(env).toMatch(/IMAGE_TAG=/);
+    expect(env).toMatch(/DATABASE_URL=/);
+  });
+
+  test("T9: prisma/migrations/ existe y tiene al menos una carpeta de migración con un .sql", () => {
+    const dir = join(process.cwd(), "prisma", "migrations");
+    expect(existsSync(dir)).toBe(true);
+    const hasSql = RUN(`find prisma/migrations -name '*.sql' -maxdepth 2`).split("\n").filter(Boolean);
+    expect(hasSql.length).toBeGreaterThan(0);
+  });
+});

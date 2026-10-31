@@ -1,0 +1,402 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  api,
+  buildDocTree,
+  countDescendants,
+  type Document,
+  type Project,
+} from "@/lib/api";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import DocTree from "@/components/DocTree";
+import MarkdownEditor, {
+  type EditorMode,
+  type EditorSaveState,
+} from "@/components/MarkdownEditor";
+
+/* -------------------------------------------------------------------------- */
+/* Editor mode: WYSIWYG por defecto + Split toggleable (mdx-editor.md R1–R3)  */
+/* Persistencia: localStorage["ground.editorMode"] (R4)                       */
+/* -------------------------------------------------------------------------- */
+
+const EDITOR_MODE_KEY = "ground.editorMode";
+
+function readStoredMode(): EditorMode {
+  try {
+    const v = localStorage.getItem(EDITOR_MODE_KEY);
+    if (v === "wysiwyg" || v === "split") return v;
+  } catch {
+    /* SSR / storage no disponible */
+  }
+  return "wysiwyg";
+}
+
+/* -------------------------------------------------------------------------- */
+/* Breadcrumb del header (doc-breadcrumb.md R1–R4)                            */
+/* -------------------------------------------------------------------------- */
+
+/** Sube por `parentId` (key por `id`) y devuelve los títulos de la ruta. */
+function docPathTitles(docs: Document[], docId: string | null): string[] {
+  if (!docId) return [];
+  const byId = new Map(docs.map((d) => [d.id, d]));
+  const titles: string[] = [];
+  let cur: Document | undefined = byId.get(docId);
+  while (cur) {
+    titles.unshift(cur.title || "(sin título)");
+    cur = cur.parentId ? byId.get(cur.parentId) : undefined;
+  }
+  return titles;
+}
+
+export default function Home() {
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [docs, setDocs] = useState<Document[]>([]);
+  const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [confirm, setConfirm] = useState<null | {
+    title: string;
+    body: string;
+    confirmLabel: string;
+    onConfirm: () => void;
+  }>(null);
+  const [saveState, setSaveState] = useState<EditorSaveState>({
+    docId: null,
+    status: "idle",
+  });
+  const [editorMode, setEditorMode] = useState<EditorMode>(readStoredMode);
+
+  // Persistencia del modo (R4).
+  useEffect(() => {
+    try {
+      localStorage.setItem(EDITOR_MODE_KEY, editorMode);
+    } catch {
+      /* noop */
+    }
+  }, [editorMode]);
+
+  const selectedDoc = docs.find((d) => d.id === selectedDocId) ?? null;
+
+  const load = useCallback(async () => {
+    const p = await api.getProjects();
+    setProjects(p);
+    const pid =
+      activeProjectId && p.some((x) => x.id === activeProjectId)
+        ? activeProjectId
+        : p[0]?.id ?? null;
+    if (pid && pid !== activeProjectId) setActiveProjectId(pid);
+    if (pid) {
+      const withDocs = await api.getProject(pid);
+      const list = withDocs.docs.map((d) => ({ ...d, projectId: pid }));
+      setDocs(list);
+      const first = list[0];
+      setSelectedDocId((cur) =>
+        cur && list.some((d) => d.id === cur) ? cur : first?.id ?? null
+      );
+    } else {
+      setDocs([]);
+      setSelectedDocId(null);
+    }
+  }, [activeProjectId]);
+
+  const selectedIdRef = useRef(selectedDocId);
+  selectedIdRef.current = selectedDocId;
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeProjectId]);
+
+  const refreshAfter = (fn: () => Promise<unknown>) =>
+    fn().catch((e) => console.error(e)).finally(() => load());
+
+  const doDeleteDoc = (id: string, title: string, descendants: number) => {
+    setConfirm({
+      title: "Borrar documento",
+      body:
+        descendants > 0
+          ? `Se eliminará "${title}" y sus ${descendants} descendiente(s).`
+          : `Se eliminará "${title}".`,
+      confirmLabel: "Borrar",
+      onConfirm: () =>
+        refreshAfter(async () => {
+          await api.deleteDoc(id);
+          if (selectedIdRef.current === id) setSelectedDocId(null);
+        }),
+    });
+  };
+
+  const doCreateProject = () => {
+    const name = window.prompt("Nombre del proyecto");
+    if (!name?.trim()) return;
+    refreshAfter(async () => {
+      const p = await api.createProject(name.trim());
+      setActiveProjectId(p.id);
+    });
+  };
+
+  const doDeleteProject = (id: string, name: string) => {
+    setConfirm({
+      title: "Borrar proyecto",
+      body: `Se eliminará "${name}" y todos sus documentos.`,
+      confirmLabel: "Borrar",
+      onConfirm: () =>
+        refreshAfter(async () => {
+          await api.deleteProject(id);
+          if (selectedIdRef.current) setSelectedDocId(null);
+        }),
+    });
+  };
+
+  const onEditorSaveStateChange = (s: EditorSaveState) => setSaveState(s);
+
+  const openDoc = (id: string) => {
+    setSelectedDocId(id);
+  };
+
+  const nodes = buildDocTree(docs);
+  const otherProjects = projects.filter((p) => p.id !== activeProjectId);
+
+  const statusLabel: Record<EditorSaveState["status"], string> = {
+    idle: "",
+    dirty: "sin guardar",
+    saving: "guardando…",
+    saved: "guardado",
+    error: "error",
+  };
+
+  return (
+    <main className="flex h-screen overflow-hidden">
+      <aside
+        className={`shrink-0 border-r border-neutral-200 bg-white transition-all dark:border-neutral-800 dark:bg-neutral-950 ${
+          sidebarOpen ? "w-64" : "w-0 border-r-0 overflow-hidden"
+        }`}
+      >
+        <div className="flex h-full flex-col">
+          <div className="flex items-center justify-between px-4 py-3">
+            <h1 className="text-sm font-semibold">Ground</h1>
+            <button
+              onClick={doCreateProject}
+              className="text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
+            >
+              + Proyecto
+            </button>
+          </div>
+
+          <nav className="flex-1 overflow-y-auto py-2">
+            <div className="mb-2 px-2">
+              {projects.map((p) => (
+                <div
+                  key={p.id}
+                  className={`group flex items-center justify-between rounded px-3 py-1.5 ${
+                    p.id === activeProjectId
+                      ? "bg-neutral-100 dark:bg-neutral-800"
+                      : "hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                  }`}
+                >
+                  <button
+                    onClick={() => setActiveProjectId(p.id)}
+                    className="flex-1 truncate text-left text-sm font-medium text-neutral-800 dark:text-neutral-200"
+                  >
+                    {p.name}
+                  </button>
+                  <button
+                    onClick={() => doDeleteProject(p.id, p.name)}
+                    className="text-xs text-neutral-400 opacity-0 hover:text-red-600 group-hover:opacity-100 dark:hover:text-red-400"
+                    aria-label={`Borrar proyecto ${p.name}`}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+              {activeProjectId && (
+                <button
+                  onClick={() =>
+                    refreshAfter(async () => {
+                      const doc = await api.createDoc(activeProjectId);
+                      setSelectedDocId(doc.id);
+                    })
+                  }
+                  className="mt-1 w-full rounded px-3 py-1 text-left text-xs text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+                >
+                  + Nuevo documento
+                </button>
+              )}
+            </div>
+
+            {activeProjectId && (
+              <DocTree
+                nodes={nodes}
+                selectedId={selectedDocId}
+                onSelect={openDoc}
+                onCreateChild={(parentId) =>
+                  refreshAfter(async () => {
+                    const doc = await api.createChildDoc(parentId);
+                    setSelectedDocId(doc.id);
+                  })
+                }
+                onDelete={(docId, descendants) => {
+                  const d = docs.find((x) => x.id === docId);
+                  doDeleteDoc(docId, d?.title || "(sin título)", descendants);
+                }}
+                onRename={(docId, title) =>
+                  refreshAfter(async () => {
+                    await api.updateDoc(docId, { title });
+                  })
+                }
+                onReorder={(docId, targetParentId, newSortOrder) =>
+                  refreshAfter(async () => {
+                    await api.moveDoc(docId, { newParentId: targetParentId, newSortOrder });
+                  })
+                }
+                onMoveToProject={(docId, projectId) =>
+                  refreshAfter(async () => {
+                    await api.moveDocToProject(docId, projectId);
+                  })
+                }
+                activeProjectId={activeProjectId}
+                otherProjects={otherProjects}
+              />
+            )}
+          </nav>
+        </div>
+      </aside>
+
+      <section className="flex flex-1 flex-col overflow-hidden">
+        <header className="flex items-center justify-between border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
+          <div className="flex items-center gap-3">
+            <button
+              className="text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
+              onClick={() => setSidebarOpen((v) => !v)}
+              aria-label={sidebarOpen ? "Ocultar barra lateral" : "Mostrar barra lateral"}
+              aria-pressed={sidebarOpen}
+            >
+              ≡
+            </button>
+            {selectedDoc && (
+              <nav aria-label="breadcrumb" className="flex items-center gap-1 text-sm">
+                {(() => {
+                  const active = projects.find((p) => p.id === activeProjectId);
+                  const path = docPathTitles(docs, selectedDocId);
+                  return (
+                    <>
+                      <span className="font-medium text-neutral-800 dark:text-neutral-200">
+                        {active?.name ?? "(sin proyecto)"}
+                      </span>
+                      {path.map((t, i) => (
+                        <span key={`${t}-${i}`} className="flex items-center gap-1">
+                          <span className="text-gray-400 dark:text-gray-500">/</span>
+                          <span className="text-neutral-700 dark:text-neutral-300">{t}</span>
+                        </span>
+                      ))}
+                    </>
+                  );
+                })()}
+              </nav>
+            )}
+          </div>
+          <div className="flex items-center gap-4">
+            {selectedDoc && (
+              <span
+                className={`text-xs ${
+                  saveState.status === "error"
+                    ? "text-red-500"
+                    : saveState.status === "saving"
+                      ? "text-amber-500"
+                      : "text-neutral-500"
+                }`}
+              >
+                {statusLabel[saveState.status]}
+              </span>
+            )}
+            <button
+              className="flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-2 py-1 text-xs text-neutral-700 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+              onClick={() =>
+                setEditorMode((m) => (m === "wysiwyg" ? "split" : "wysiwyg"))
+              }
+              aria-label="Cambiar modo de editor"
+            >
+              <span
+                className={`rounded px-1.5 py-0.5 ${
+                  editorMode === "wysiwyg"
+                    ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
+                    : "text-neutral-500"
+                }`}
+              >
+                WYSIWYG
+              </span>
+              <span
+                className={`rounded px-1.5 py-0.5 ${
+                  editorMode === "split"
+                    ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
+                    : "text-neutral-500"
+                }`}
+              >
+                Split
+              </span>
+            </button>
+          </div>
+        </header>
+
+        <div className="flex flex-1 flex-col overflow-hidden">
+          {selectedDoc ? (
+            <div className="flex-1 overflow-hidden p-4">
+              <div className="flex h-full flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950">
+                <div className="border-b border-neutral-200 px-4 py-2 dark:border-neutral-800">
+                  <input
+                    key={selectedDoc.id}
+                    defaultValue={selectedDoc.title}
+                    placeholder="Título"
+                    className="w-full bg-transparent text-lg font-medium text-neutral-900 placeholder:text-neutral-400 focus:outline-none dark:text-white"
+                    onBlur={(e) => {
+                      const t = e.target.value;
+                      if (t && t !== selectedDoc.title) {
+                        api
+                          .updateDoc(selectedDoc.id, { title: t })
+                          .then(load)
+                          .catch(console.error);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter")
+                        (e.target as HTMLInputElement).blur();
+                    }}
+                  />
+                </div>
+                <div className="flex-1 overflow-y-auto px-4 py-3">
+                  <MarkdownEditor
+                    doc={selectedDoc}
+                    mode={editorMode}
+                    onSaveStateChange={onEditorSaveStateChange}
+                  />
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-1 items-center justify-center p-8">
+              <p className="text-neutral-500">
+                Selecciona un documento o crea uno.
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {confirm && (
+        <ConfirmDialog
+          title={confirm.title}
+          body={confirm.body}
+          confirmLabel={confirm.confirmLabel}
+          onConfirm={confirm.onConfirm}
+          onCancel={() => setConfirm(null)}
+        />
+      )}
+    </main>
+  );
+}

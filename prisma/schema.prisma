@@ -1,0 +1,36 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Project {
+  id        String     @id @default(cuid())
+  name      String
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  docs      Document[]
+
+  @@map("projects")
+}
+
+model Document {
+  id          String     @id @default(cuid())
+  title       String     @default("Untitled")
+  contentMdx  String     @default("")
+  parentId    String?
+  projectId   String
+  sortOrder   Int        @default(0)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parent      Document?  @relation("DocHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children    Document[] @relation("DocHierarchy")
+
+  @@index([projectId])
+  @@index([parentId])
+  @@map("documents")
+}
