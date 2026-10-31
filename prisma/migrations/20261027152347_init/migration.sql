@@ -1,3 +1,5 @@
+-- Merge of 20261027152347_init + 20260503000000_rename_content_md_to_mdx (D1: MDX como formato canónico)
+
 -- CreateTable
 CREATE TABLE "projects" (
     "id" TEXT NOT NULL,
@@ -12,7 +14,7 @@ CREATE TABLE "projects" (
 CREATE TABLE "documents" (
     "id" TEXT NOT NULL,
     "title" TEXT NOT NULL DEFAULT 'Untitled',
-    "contentMd" TEXT NOT NULL DEFAULT '',
+    "contentMdx" TEXT NOT NULL DEFAULT '',
     "parentId" TEXT,
     "projectId" TEXT NOT NULL,
     "sortOrder" INTEGER NOT NULL DEFAULT 0,
