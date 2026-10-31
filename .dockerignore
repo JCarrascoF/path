@@ -1,0 +1,8 @@
+.env
+Dockerfile
+docker-compose.dev.yml
+docker-compose.prod.yml
+data/
+test-results/
+playwright-report/
+tsconfig.tsbuildinfo

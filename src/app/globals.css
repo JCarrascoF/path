@@ -1,0 +1,184 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #F5F5F5;
+  --foreground: #171717;
+  --md-border: #e5e7eb;
+  --md-code-bg: #f3f4f6;
+  --md-pre-bg: #f6f8fa;
+  --md-quote-color: #57606a;
+  --md-link: #0969da;
+}
+
+:root.dark {
+    --background: #1f1f1f;
+    --foreground: #e6e6e6;
+    --md-border: #3f3f46;
+    --md-code-bg: #2d2d31;
+    --md-pre-bg: #26262a;
+    --md-quote-color: #a1a1aa;
+    --md-link: #79b8ff;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+
+/* CodeMirror: monoespaciada */
+.cm-editor,
+.cm-scroller {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* Render Markdown del preview (sans-serif, tipografía documentada) */
+.md-preview {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  color: var(--foreground);
+  line-height: 1.6;
+}
+.md-preview h1,
+.md-preview h2 { border-bottom: 1px solid var(--md-border); padding-bottom: 0.3em; }
+.md-preview h1, .md-preview h2, .md-preview h3,
+.md-preview h4, .md-preview h5, .md-preview h6 {
+  font-weight: 600;
+  margin: 1.2em 0 0.6em;
+}
+.md-preview h1 { font-size: 1.6em; }
+.md-preview h2 { font-size: 1.35em; }
+.md-preview h3 { font-size: 1.15em; }
+.md-preview p, .md-preview ul, .md-preview ol, .md-preview blockquote {
+  margin: 0.8em 0;
+}
+.md-preview ul { list-style: disc; padding-left: 1.4em; }
+.md-preview ol { list-style: decimal; padding-left: 1.4em; }
+.md-preview li { margin: 0.25em 0; }
+.md-preview a { color: var(--md-link); text-decoration: underline; }
+.md-preview code {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.9em;
+  background: var(--md-code-bg);
+  padding: 0.15em 0.35em;
+  border-radius: 4px;
+}
+.md-preview pre {
+  background: var(--md-pre-bg);
+  border: 1px solid var(--md-border);
+  border-radius: 6px;
+  padding: 0.9em 1.1em;
+  overflow-x: auto;
+}
+.md-preview pre code { background: none; padding: 0; font-size: 0.85em; }
+.md-preview blockquote {
+  border-left: 3px solid var(--md-border);
+  color: var(--md-quote-color);
+  padding-left: 1em;
+}
+.md-preview hr { border: none; border-top: 1px solid var(--md-border); margin: 1.5em 0; }
+.md-preview table { border-collapse: collapse; margin: 1em 0; }
+.md-preview th, .md-preview td { border: 1px solid var(--md-border); padding: 0.4em 0.8em; }
+.md-preview th { background: var(--md-pre-bg); }
+
+/* Ghost preview inline en CodeMirror: los widgets block se insertan como <div>
+   en el line-block; se reaplican los estilos .md-preview (R4). */
+.cm-ghost-preview {
+  margin: 0.35em 0 0.5em;
+  padding: 0.35em 0.6em;
+  border-left: 3px solid var(--md-border);
+  background: color-mix(in srgb, var(--md-pre-bg) 55%, transparent);
+  border-radius: 0 4px 4px 0;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  color: var(--foreground);
+  line-height: 1.55;
+}
+.cm-ghost-preview > :first-child { margin-top: 0.15em; }
+.cm-ghost-preview > :last-child { margin-bottom: 0.15em; }
+.cm-ghost-preview h1, .cm-ghost-preview h2, .cm-ghost-preview h3,
+.cm-ghost-preview h4, .cm-ghost-preview h5, .cm-ghost-preview h6 {
+  font-weight: 600;
+  margin: 0.35em 0 0.25em;
+}
+.cm-ghost-preview h1 { font-size: 1.45em; border-bottom: 1px solid var(--md-border); padding-bottom: 0.25em; }
+.cm-ghost-preview h2 { font-size: 1.25em; border-bottom: 1px solid var(--md-border); padding-bottom: 0.25em; }
+.cm-ghost-preview h3 { font-size: 1.1em; }
+.cm-ghost-preview p, .cm-ghost-preview ul, .cm-ghost-preview ol, .cm-ghost-preview blockquote { margin: 0.4em 0; }
+.cm-ghost-preview ul { list-style: disc; padding-left: 1.4em; }
+.cm-ghost-preview ol { list-style: decimal; padding-left: 1.4em; }
+.cm-ghost-preview a { color: var(--md-link); text-decoration: underline; }
+.cm-ghost-preview code {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.9em;
+  background: var(--md-code-bg);
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+}
+.cm-ghost-preview pre {
+  background: var(--md-pre-bg);
+  border: 1px solid var(--md-border);
+  border-radius: 6px;
+  padding: 0.7em 0.9em;
+  overflow-x: auto;
+}
+.cm-ghost-preview pre code { background: none; padding: 0; font-size: 0.85em; }
+.cm-ghost-preview blockquote {
+  border-left: 3px solid var(--md-border);
+  color: var(--md-quote-color);
+  padding-left: 0.8em;
+  margin-left: 0;
+}
+.cm-ghost-preview hr { border: none; border-top: 1px solid var(--md-border); margin: 0.7em 0; }
+
+/* Editor WYSIWYG @mdxeditor (mdx-editor.md §1–§2): el contenedor full-height
+   de la lib ya maneja el scroll; los bloques de contenido de Lexical reciben
+   la tipografía documentada vía el hook contentEditableClassName="md-preview". */
+.mdxeditor { font-family: var(--font-geist-sans), system-ui, sans-serif; }
+.mdxeditor .mdxeditor-root-contenteditable { outline: none; }
+
+/* Componente embebido <Task> (R7): render puro, sin BD. */
+.mdxeditor [data-task-title] {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* El contentEditable de Lexical se envuelve en .md-preview vía el hook
+   contentEditableClassName; aseguramos altura 100% para scroll propio.
+   El color del texto viene del dark theme nativo de MDXEditor
+   (--baseTextContrast) cuando el contenedor tiene .dark (spec theme-class).
+   Sin !important (spec theme-class T4). */
+.mdxeditor .md-preview {
+  height: 100%;
+  overflow-y: auto;
+  caret-color: var(--foreground);
+}
+
+/* Tipografía de cabeceras dentro del editor (Lexical renderiza <h1..h6>
+   sin estilos propios; .md-preview ya define h1/h2 — extendemos a h3-h6
+   para el pane WYSIWYG completo). */
+.mdxeditor .md-preview h1,
+.mdxeditor .md-preview h2,
+.mdxeditor .md-preview h3,
+.mdxeditor .md-preview h4,
+.mdxeditor .md-preview h5,
+.mdxeditor .md-preview h6 {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-weight: 600;
+  margin: 1.2em 0 0.6em;
+}
+.mdxeditor .md-preview h1 { font-size: 1.6em; }
+.mdxeditor .md-preview h2 { font-size: 1.35em; }
+.mdxeditor .md-preview h3 { font-size: 1.15em; }
+
+/* Toolbar vacía: el <div role="toolbar"> de MDXEditor queda en el DOM (la
+   lib lo monta siempre con toolbarPlugin). La regla de la lib
+   (._toolbarRoot_eoiyl_162) tiene especificidad 0,2,0 — la suya debe igualar
+   o superar ese valor (clase doble) para que padding/overflow se apliquen.
+   Resultado: sin barra de color visible, sin quitar el elemento (mdx-editor.md §1). */
+.mdxeditor-toolbar.mdxeditor-toolbar {
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+}
