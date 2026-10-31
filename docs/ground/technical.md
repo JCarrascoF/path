@@ -207,3 +207,39 @@ volumes:
 - Migraciones: `npx prisma migrate deploy && npm start` en el CMD.
 - **No exponer 5432** a internet en producción.
 - Dev: volumen `.:/app` para hot-reload con `npm run dev`.
+
+### Despliegue offline (export/import)
+
+El sistema puede moverse entre máquinas **sin acceso a registry** viajando
+en un paquete local. La descomposición técnica es directa de la
+arquitectura (un solo contenedor de app + una BD; todo el contenido vive
+en Postgres — no hay uploads ni volumen de contenido):
+
+**Paquete de migración** (`data/exports/ground-<version>/` → tarball
+único `ground-<version>.tar.gz`):
+
+| Archivo | Origen | Tamaño típico |
+|---|---|---|
+| `app-<version>.tar` | `docker save ghcr.io/<user>/path:<version>` (imagen build local sin push) | ~100–300 MB |
+| `ground.dump` | `pg_dump -Fc` del entorno fuente (default: prod) | proporcional al contenido |
+| `manifest.json` | generado por el export | KB |
+
+- **Nombre de imagen:** el build local etiqueta la imagen como
+  `ghcr.io/<user>/path:<version>` **sin push**, para que el `image:` de
+  los compose files sea idéntico en el camino online (pull de GHCR) y el
+  offline (`docker load`). Un solo nombre de imagen, dos orígenes.
+- **Dump en formato custom (`-Fc`):** transaccional, restore rápido,
+  compatible con `pg_restore --clean --if-exists`. `backup.sh` (SQL+
+  gzip) no se modifica: backup y migración son flujos distintos.
+- **Integridad:** `manifest.json` lleva SHA-256 del dump + `image_id`
+  (`docker inspect`) + `compose_file` + `version` + `date`. El import
+  verifica el hash **antes** de tocar nada.
+- **Orden del import:** `docker load` → `up -d db` + healthcheck →
+  `migrate deploy` (vía entrypoint al subir la app se ejecuta igual; el
+  restore se hace antes de que la app escriba nada) → `pg_restore` →
+  `up -d app` → health-check `curl` (máx. 60s). Más exacto:
+  `up -d db` → `migrate deploy` manual → `pg_restore` → `up -d app`.
+- **Protección de datos:** el import sobre una BD destino con datos
+  aborta sin `--force`; con `--force` avisa en stdout antes de borrar.
+- **Transporte:** manual (`scp`/`rsync`/USB). Sin cifrado en el MVP
+  (decisión de producto, X3 de la spec).
