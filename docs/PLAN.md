@@ -23,6 +23,7 @@
 | `ground/spec/theme-class.md`    | Ground  | `done` | 2026-05-05 | —          |
 | `ground/spec/sidebar-toggle.md` | Ground  | `done` | 2026-05-08 | 2026-05-08 |
 | `spec/release-pipeline.md`      | Cross   | `done`    | 2026-10-30 | 2026-10-30 |
+| `spec/app-migration.md`         | Cross   | `in-progress` | 2026-11-02 | —          |
 | `haze/spec/haze-view.md`        | Haze    | `draft`   | —          | —          |
 | `summit/spec/summit-view.md`    | Summit  | `draft`   | —          | —          |
 
@@ -206,6 +207,14 @@
 | U7     | 2026-10-30 | Suite 65/3/0; `docs/PLAN.md` + spec `done`                  |
 
 ---
+
+> **Unidades de trabajo (definición completada 2026-11-02; implementación pendiente):**
+>
+> - [x] **U-def — Definición:** `docs/spec/app-migration.md` (R0–R8, X1–X7, T1–T6), línea en `docs/product/vision.md` §7 (decisión 7 + out-of-scope), subsección `Despliegue offline` en `docs/ground/technical.md` §4. Registro en este archivo. *(2026-11-02.)*
+> - [ ] **U1 — `scripts/export-app.sh`:** build local taggeado sin push, `docker save`, `pg_dump -Fc`, `manifest.json` (SHA-256, image_id), tarball único en `data/exports/`. Idempotente por versión. _(R1–R4, T1–T3)_
+> - [ ] **U2 — `scripts/import-app.sh`:** verificación de manifest, `docker load`, `up db` + healthcheck, `migrate deploy` + `pg_restore` (abort sin `--force` si hay datos; aviso con `--force`), `up app` + health-check `curl`. _(R5–R8, T1, T4–T6)_
+> - [ ] **U3 — `tests/e2e/26-app-migration.spec.ts` T1–T6** (inspección de artefactos + ejecución real contra stack local si docker disponible; `fixme` si no). _(T1–T6)_
+> - [ ] **U4 — Cierre:** suite verde, doc alignment, spec `done`.
 
 ## Fase 2 — Haze (Captura)
 
