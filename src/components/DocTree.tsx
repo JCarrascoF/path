@@ -16,7 +16,6 @@ import {
   type DragEndEvent,
   type CollisionDetection,
 } from "@dnd-kit/core";
-import { CSS } from "@dnd-kit/utilities";
 import type { DocTreeNode, Document } from "@/lib/api";
 
 /**
@@ -43,7 +42,6 @@ type DocTreeProps = {
   onReorder: (docId: string, targetParentId: string | null, newSortOrder: number) => void;
   /** Mover a otro proyecto (inserta al final de la raíz del destino). */
   onMoveToProject: (docId: string, projectId: string) => void;
-  activeProjectId?: string | null;
   /** Filas de proyecto NO activo, mostradas como drop targets en el sidebar. */
   otherProjects?: { id: string; name: string }[];
   onProjectExpanded?: (projectId: string | null) => void;
@@ -58,7 +56,6 @@ export default function DocTree({
   onRename,
   onReorder,
   onMoveToProject,
-  activeProjectId = null,
   otherProjects = [],
   onProjectExpanded,
 }: DocTreeProps) {
@@ -89,21 +86,22 @@ export default function DocTree({
 
   const handleDragStart = (e: DragStartEvent) => {
     setDraggingId(String(e.active.id));
+    (window as unknown as { __dragStartAt?: number }).__dragStartAt = performance.now();
   };
 
   const handleDragOver = (e: DragOverEvent) => {
     const overId = e.over ? String(e.over.id) : null;
     // DIAG-T3: push (overId, pointer, t) — remove after diagnosis
-    (window as any).__overLog?.push({
+    (window as unknown as { __overLog?: { id: string | null; px: number; py: number; t: number }[] }).__overLog?.push({
       id: overId,
       px: e.activatorEvent instanceof PointerEvent
-        ? (e.activatorEvent as PointerEvent).clientX
+        ? e.activatorEvent.clientX
         : -1,
       py: e.activatorEvent instanceof PointerEvent
-        ? (e.activatorEvent as PointerEvent).clientY
+        ? e.activatorEvent.clientY
         : -1,
-      t: (window as any).__dragStartAt
-        ? performance.now() - (window as any).__dragStartAt
+      t: (window as unknown as { __dragStartAt?: number }).__dragStartAt
+        ? performance.now() - (window as unknown as { __dragStartAt?: number }).__dragStartAt!
         : 0,
     });
     setOverProject(overId?.startsWith("proj:") ? overId.slice(5) : null);
@@ -153,12 +151,12 @@ export default function DocTree({
     // (which may be the parent, not the child, due to collision detection).
     const overId = lastOverIdRef.current ?? (e.over ? String(e.over.id) : null);
     // DIAG-T3: logear el overId que handleDragEnd usa — remove after diagnosis
-    (window as any).__apiLog?.push({
+    (window as unknown as { __apiLog?: { url: string; params: Record<string, unknown>; status: number; body: unknown; t: number }[] }).__apiLog?.push({
       url: "__handleDragEnd",
       params: { id, overId, lastOver: lastOverIdRef.current, eOver: e.over ? String(e.over.id) : null },
       status: 0,
       body: null,
-      t: performance.now() - ((window as any).__dragStartAt ?? 0),
+      t: performance.now() - ((window as unknown as { __dragStartAt?: number }).__dragStartAt ?? 0),
     });
     lastOverIdRef.current = null;
     if (overId?.startsWith("proj:") && id) {
@@ -260,12 +258,6 @@ export default function DocTree({
     const result = pointerWithin(args);
     if (result.length === 0) return closestCenter(args);
     if (result.length === 1) return result;
-    // Separate proj: drops from doc drops.
-    const projDrops = result.filter((c) => String(c.id).startsWith("proj:"));
-    if (projDrops.length > 0) return projDrops;
-    // For doc drops: prefer the deepest (child) over ancestors.
-    // Build a set of all ancestor IDs from the docs tree.
-    const ids = new Set(result.map((c) => String(c.id)));
     // A doc is "deepest" if none of the other result items are its children.
     // Simple heuristic: the item with the MOST ancestors in the result is deepest.
     const depthOf = (docId: string) => {
@@ -306,7 +298,6 @@ export default function DocTree({
             projectId={p.id}
             name={p.name}
             isOver={overProject === p.id}
-            onDrop={() => onMoveToProject(draggingId!, p.id)}
           />
         ))}
 
@@ -327,7 +318,6 @@ type ProjectDropProps = {
   projectId: string;
   name: string;
   isOver: boolean;
-  onDrop: () => void;
 };
 
 function RootDropZone() {
@@ -335,7 +325,7 @@ function RootDropZone() {
   return <div ref={setNodeRef} className="h-2" aria-label="Soltar en raíz" />;
 }
 
-function ProjectDrop({ projectId, name, isOver, onDrop }: ProjectDropProps) {
+function ProjectDrop({ projectId, name, isOver }: ProjectDropProps) {
   const { setNodeRef, isOver: isDroppableOver } = useDroppable({
     id: `proj:${projectId}`,
   });

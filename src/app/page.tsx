@@ -9,7 +9,6 @@ import {
 import {
   api,
   buildDocTree,
-  countDescendants,
   type Document,
   type Project,
 } from "@/lib/api";
@@ -260,7 +259,6 @@ export default function Home() {
                     await api.moveDocToProject(docId, projectId);
                   })
                 }
-                activeProjectId={activeProjectId}
                 otherProjects={otherProjects}
               />
             )}
