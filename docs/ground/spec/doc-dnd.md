@@ -36,7 +36,7 @@ Tests:
 
 - **X3:** No se puede cambiar el proyecto seleccionado durante un drag ni mover a un documento en otro proyecto. La idea futura de mantener el drag sobre el proyecto para seleccionar su árbol y continuar el drop está registrada en `docs/ideas.md`.
 
-- **X3a:** No se usa `activeProjectId` como prop de `DocTree`: el proyecto activo se deduce de `otherProjects` (proyectos ≠ activo).
+- **X3a:** El proyecto activo se deduce de `otherProjects` (proyectos ≠ activo): no se pasa `activeProjectId` como prop a `DocTree`.
 
 Tests:
 
@@ -64,4 +64,4 @@ Tests:
 - **Targets inválidos:** el helper `isDescendantOrSelf(docId, targetId)` marca los nodos que son el propio doc o sus descendencias. Se aplican `opacity: 0.4` + `cursor: not-allowed`.
 - **Endpoint nuevo:** `PATCH /api/docs/:id` con `{ projectId }` para cambio de proyecto (hoy el endpoint `move` devuelve 409 "Cannot move document into another project").
 - **`ground-view.md §6`** (R14-R15, T10-T11): **reemplazado** por esta spec. Al cerrar, se elimina §6 de `ground-view.md` y se añade una nota "ver `doc-dnd.md`".
-- **Colisión cross-project (R8a):** la función `smartCollision` de `DocTree.tsx` separa los candidates `proj:` de los de doc. Si hay algún `proj:` en el resultado, gana (el drop sobre el nombre del proyecto es la intención del usuario). Si solo hay docs, se elige el más profundo (el que tenga más ancestros entre los candidates), de forma que soltar sobre un hijo no se resuelva como el padre.
+- **Colisión cross-project (R8a):** la función `collision` de `DocTree.tsx` separa los candidates `proj:` de los de doc. Si hay algún `proj:` en el resultado, gana (el drop sobre el nombre del proyecto es la intención del usuario). Si solo hay docs, se elige el más profundo (el que tenga más ancestros en el árbol), de forma que soltar sobre un hijo no se resuelva como el padre.
