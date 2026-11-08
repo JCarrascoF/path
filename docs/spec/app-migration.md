@@ -1,7 +1,8 @@
 ---
-status: defined
+status: done
 owner: TBD
 started: 2026-11-02
+closed: 2026-11-08
 ---
 
 # Path — Spec de migración de app + contenido (offline)
