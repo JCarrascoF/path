@@ -86,24 +86,10 @@ export default function DocTree({
 
   const handleDragStart = (e: DragStartEvent) => {
     setDraggingId(String(e.active.id));
-    (window as unknown as { __dragStartAt?: number }).__dragStartAt = performance.now();
   };
 
   const handleDragOver = (e: DragOverEvent) => {
     const overId = e.over ? String(e.over.id) : null;
-    // DIAG-T3: push (overId, pointer, t) — remove after diagnosis
-    (window as unknown as { __overLog?: { id: string | null; px: number; py: number; t: number }[] }).__overLog?.push({
-      id: overId,
-      px: e.activatorEvent instanceof PointerEvent
-        ? e.activatorEvent.clientX
-        : -1,
-      py: e.activatorEvent instanceof PointerEvent
-        ? e.activatorEvent.clientY
-        : -1,
-      t: (window as unknown as { __dragStartAt?: number }).__dragStartAt
-        ? performance.now() - (window as unknown as { __dragStartAt?: number }).__dragStartAt!
-        : 0,
-    });
     setOverProject(overId?.startsWith("proj:") ? overId.slice(5) : null);
 
     if (overId?.startsWith("proj:")) {
@@ -150,14 +136,6 @@ export default function DocTree({
     // Use the last overId from dragOver (deepest target) instead of e.over.id
     // (which may be the parent, not the child, due to collision detection).
     const overId = lastOverIdRef.current ?? (e.over ? String(e.over.id) : null);
-    // DIAG-T3: logear el overId que handleDragEnd usa — remove after diagnosis
-    (window as unknown as { __apiLog?: { url: string; params: Record<string, unknown>; status: number; body: unknown; t: number }[] }).__apiLog?.push({
-      url: "__handleDragEnd",
-      params: { id, overId, lastOver: lastOverIdRef.current, eOver: e.over ? String(e.over.id) : null },
-      status: 0,
-      body: null,
-      t: performance.now() - ((window as unknown as { __dragStartAt?: number }).__dragStartAt ?? 0),
-    });
     lastOverIdRef.current = null;
     if (overId?.startsWith("proj:") && id) {
       onMoveToProject(id, overId.slice(5));
@@ -258,6 +236,10 @@ export default function DocTree({
     const result = pointerWithin(args);
     if (result.length === 0) return closestCenter(args);
     if (result.length === 1) return result;
+    // Separate proj: drops from doc drops.
+    const projDrops = result.filter((c) => String(c.id).startsWith("proj:"));
+    if (projDrops.length > 0) return projDrops;
+    // For doc drops: prefer the deepest (child) over ancestors.
     // A doc is "deepest" if none of the other result items are its children.
     // Simple heuristic: the item with the MOST ancestors in the result is deepest.
     const depthOf = (docId: string) => {
