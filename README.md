@@ -224,6 +224,24 @@ npm run sync-data dev prod     # copy: dumps dev, lo carga en prod (truncate + l
 npm run sync-data prod dev
 ```
 
+### Mover el sistema a otra máquina (offline)
+
+Cuando no hay acceso a registry, el sistema completo (app + contenido) viaja en un paquete local.
+
+```bash
+# Origen: exportar (BD prod debe estar corriendo)
+scripts/export-app.sh              # → data/exports/ground-<version>.tar.gz
+
+# Transporte: scp, rsync, USB
+
+# Destino: importar (máquina con Docker + Docker Compose)
+scripts/import-app.sh data/exports/ground-<version>.tar.gz --env=test
+scripts/import-app.sh data/exports/ground-<version>.tar.gz --env=prod   # con BD vacía
+scripts/import-app.sh data/exports/ground-<version>.tar.gz --env=prod --force  # con datos existentes
+```
+
+Ver `docs/app-migration.md` para el flujo completo y `docs/spec/app-migration.md` para la spec de aceptación.
+
 ### Borrar datos
 
 ```bash
@@ -253,6 +271,8 @@ docker compose -f docker-compose.prod.yml down -v
 | `npm run deploy-prod [tag]` | Deploy/recarga prod (default: `IMAGE_TAG` de `.env`) |
 | `npm run backup -- <dev\|prod>` | Dump `.sql.gz` a `data/` |
 | `npm run sync-data <src> <dst>` | Copia BD de un stack a otro |
+| `scripts/export-app.sh` | Exporta app + BD a `data/exports/ground-<version>.tar.gz` |
+| `scripts/import-app.sh <paquete> [--env] [--force]` | Importa paquete en otro entorno |
 
 ---
 
