@@ -14,6 +14,8 @@ Registro de ideas no comprometidas. No son specs, no se implementan sin pasar po
 
 - **Multi-drag** (`doc-dnd.md` X1): selección de múltiples docs con Shift/Ctrl, ghost multi, reindexación batch. Fuera de scope MVP; requiere rediseño de la lógica de `sortOrder` y del endpoint `PATCH /api/docs/:id/move`.
 
-## Exportación
+## Almacenamiento de contenido
+
+- **Docs en el filesystem, BD como índice:** hoy `Document.contentMdx` vive en una columna `text` de Postgres. Alternativa: guardar el contenido MDX en `data/docs/<project-id>/<doc-id>.mdx` y la BD solo metadatos (title, sortOrder, parentId, timestamps). La app lee/ escribe archivos; la BD indexa. Beneficios: portabilidad por `cp -r`/`rsync`, edición externa sin tocar la app, backup de contenido separado de la BD, robustez si la BD se corrompe. Coste: doble fuente de verdad (archivos + BD), necesidad de sincronizar en cada write, index de búsqueda full-text a construir aparte. Implicación directa para `app-migration`: el flujo de migración se simplifica a copiar el tree de docs + dump ligero de la BD (estructura). Requiere revisión de `prisma/schema.prisma`, `src/server/actions/docs.ts` (todo read/write de contenido), y `tests/e2e/` (fixture de BD con docs).
 
 - **Export PDF** (`functional.md` out of scope): hoy solo copy-paste. Revisar si `marked` + `@react-pdf/renderer` o `html2pdf` encajan con la visión "Markdown puro" o si es mejor exportar a HTML imprimible.
