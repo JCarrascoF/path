@@ -76,18 +76,17 @@ La herramienta se basa en la metáfora de **materializar**: tomar lo que flota e
 | 4 | **Despliegue:** script local `scripts/deploy.sh [version]` → pull de la imagen taggeada + `prisma migrate deploy` + `docker compose up`. Versión por defecto: la última tag publicada. | sí |
 | 5 | **Estado runtime (BD):** fuera del repo; backup = `pg_dump`. `docker compose down -v` destruye datos — siempre backup previo. | sí |
 | 6 | **Envs de deploy:** cada entorno tiene su `.env` (fuera del repo) con `IMAGE_TAG`, `DATABASE_URL`, puertos. Envs conocidas: `prod`, `test`. | sí |
-| 7 | **Despliegue offline (MVP):** cuando no hay acceso al registry, el sistema se exporta como paquete local (imagen `docker save` + `pg_dump -Fc` del contenido + `manifest.json` con hashes) y se re-levanta en el destino con un script de import. Todo el contenido vive en la BD, así que el dump cubre la migración completa. | sí — ver spec `docs/spec/app-migration.md` |
+| 7 | **Export/import de app + contenido (MVP):** el sistema puede exportar su aplicación y contenido en un artefacto verificable y restaurarlo en otro entorno, con protección frente a sobrescrituras accidentales. La implementación actual empaqueta la imagen y el dump de la BD para permitir transporte offline; este mecanismo no limita el objetivo general del flujo. | sí — ver `docs/app-migration.md` y spec `docs/spec/app-migration.md` |
 
 ### Out of scope (release pipeline)
 
-- No hay CDN/transferencia automática del paquete de migración: el transporte es manual (`scp`/`rsync`/USB).
-- El paquete de migración no se cifra (single-user, canal de transporte confiable; ver spec `app-migration.md` X3).
+- La variante offline actualmente implementada usa transporte manual (`scp`/`rsync`/USB) y no cifra el paquete (single-user, canal de transporte confiable). Esos detalles pertenecen a esa variante, no al objetivo general de export/import; ver `docs/ideas.md`.
 - Multi-tenant / multi-servidor de despliegue (single-user, single-node).
 - CD automático al desplegar en prod: el deploy es manual (`deploy.sh`). El CI solo construye y publica la imagen.
 - Rollback automático: rollback = `deploy.sh vX.Y.Z` (versión anterior).
 - Secrets management (Vault etc.): los secrets viven en GitHub Actions secrets + `.env` local.
 
-Ver `docs/release-pipeline.md` (definición técnica) y `docs/spec/release-pipeline.md` (spec de aceptación). El camino offline (sin registry) está definido en `docs/spec/app-migration.md`.
+Ver `docs/release-pipeline.md` (definición técnica), `docs/spec/release-pipeline.md` (spec de aceptación) y `docs/app-migration.md` para el flujo de export/import. La variante offline actualmente implementada está descrita en `docs/spec/app-migration.md` y registrada como idea para iterar en `docs/ideas.md`.
 
 ## 8. Out of Scope Global (todas las fases)
 

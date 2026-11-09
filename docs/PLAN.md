@@ -23,7 +23,7 @@
 | `ground/spec/theme-class.md`    | Ground  | `done` | 2026-05-05 | —          |
 | `ground/spec/sidebar-toggle.md` | Ground  | `done` | 2026-05-08 | 2026-05-08 |
 | `spec/release-pipeline.md`      | Cross   | `done`    | 2026-10-30 | 2026-10-30 |
-| `spec/app-migration.md`         | Cross   | `done`    | 2026-11-02 | 2026-11-08 |
+| `spec/app-migration.md`         | Cross   | `done`    | 2026-11-02 | 2026-11-09 |
 | `haze/spec/haze-view.md`        | Haze    | `draft`   | —          | —          |
 | `summit/spec/summit-view.md`    | Summit  | `draft`   | —          | —          |
 
@@ -208,9 +208,10 @@
 
 ---
 
-> **Unidades de trabajo** (cerradas 2026-11-08):
+> **Unidades de trabajo** (cerradas 2026-11-09):
 >
-> - [x] **U-def — Definición:** `docs/spec/app-migration.md` (R0–R8, X1–X7, T1–T6), línea en `docs/product/vision.md` §7 (decisión 7 + out-of-scope), subsección `Despliegue offline` en `docs/ground/technical.md` §4. Registro en este archivo. *(2026-11-02.)*
+> - [x] **U-def — Definición inicial:** `docs/spec/app-migration.md` (R0–R8, X1–X7, T1–T6), línea en `docs/product/vision.md` §7 y subsección `Despliegue offline` en `docs/ground/technical.md` §4. *(2026-11-02.)*
+> - [x] **U-doc — Alineamiento:** export/import es el objetivo; la variante offline es el mecanismo implementado, reflejado en spec, visión y documentación técnica. *(2026-11-09.)*
 > - [x] **U1 — `scripts/export-app.sh`:** build local taggeado sin push, `docker save`, `pg_dump -Fc`, `manifest.json` (SHA-256, image_id), tarball único en `data/exports/`. Idempotente por versión. *(R1–R4, T1–T3)*
 > - [x] **U2 — `scripts/import-app.sh`:** verificación de manifest, `docker load`, `up db` + healthcheck, `migrate deploy` + `pg_restore` (abort sin `--force` si hay datos; aviso con `--force`), `up app` + health-check `curl`. *(R5–R8, T1, T4–T6)*
 > - [x] **U3 — `tests/e2e/26-app-migration.spec.ts` T1–T6** (inspección de artefactos + ejecución real contra stack local). *(T1–T6)*

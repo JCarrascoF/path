@@ -18,4 +18,91 @@ Registro de ideas no comprometidas. No son specs, no se implementan sin pasar po
 
 - **Docs en el filesystem, BD como índice:** hoy `Document.contentMdx` vive en una columna `text` de Postgres. Alternativa: guardar el contenido MDX en `data/docs/<project-id>/<doc-id>.mdx` y la BD solo metadatos (title, sortOrder, parentId, timestamps). La app lee/ escribe archivos; la BD indexa. Beneficios: portabilidad por `cp -r`/`rsync`, edición externa sin tocar la app, backup de contenido separado de la BD, robustez si la BD se corrompe. Coste: doble fuente de verdad (archivos + BD), necesidad de sincronizar en cada write, index de búsqueda full-text a construir aparte. Implicación directa para `app-migration`: el flujo de migración se simplifica a copiar el tree de docs + dump ligero de la BD (estructura). Requiere revisión de `prisma/schema.prisma`, `src/server/actions/docs.ts` (todo read/write de contenido), y `tests/e2e/` (fixture de BD con docs).
 
+## Migración de app
+
+### Variante offline de migración
+
+La implementación actual permite mover el sistema completo (app + contenido) entre máquinas sin acceso a un registry remoto. Esta variante offline es un mecanismo concreto del flujo general de export/import, no define su alcance obligatorio. Se conserva aquí el diseño y sus decisiones de transporte para revisarlos e iterar más adelante; la spec de aceptación vigente está en `docs/spec/app-migration.md`.
+
+**Relación con `release-pipeline.md`:** el pipeline cubre el camino estándar con internet (tag → CI → GHCR → `deploy.sh`). La implementación actual cubre el caso sin acceso a registry en destino (export local → transporte manual → import). Ambos caminos comparten el nombre de imagen (`ghcr.io/<user>/path:<version>`), el `IMAGE_TAG` de los compose files y el mecanismo de migración de schema (`prisma migrate deploy` en el entrypoint).
+
+#### Modelo del paquete actual
+
+El sistema se exporta como unidad autocontenida: imagen de la app, contenido de la BD y metadatos de integridad.
+
+| Componente | Origen | Formato |
+|---|---|---|
+| Imagen de la app | `docker save ghcr.io/<user>/path:<version>` | `app-<version>.tar` (~100–300 MB) |
+| Contenido | `pg_dump -Fc` del entorno fuente | `ground.dump` (proporcional al contenido) |
+| Integridad | generado por el export | `manifest.json` (KB) |
+
+Todo el contenido vive en Postgres —no hay uploads ni volumen de contenido aparte (X4 de la spec)—, por lo que el dump cubre la migración completa.
+
+##### `manifest.json` actual
+
+```json
+{
+  "version": "0.1.1",
+  "date": "2026-11-08T15:27:31Z",
+  "sha256_dump": "2e4e83cf62e5...",
+  "image_id": "sha256:248f8d55559c...",
+  "compose_file": "docker-compose.prod.yml"
+}
+```
+
+- `sha256_dump`: SHA-256 de `ground.dump`; el import verifica este hash antes de tocar nada.
+- `image_id`: `docker image inspect` de la imagen, para verificar que `docker load` trae la imagen correcta.
+- `compose_file`: compose file usado por el entorno fuente (referencia).
+- `version`: semver de la app.
+- `date`: timestamp ISO 8601 UTC del export.
+
+##### Estructura del directorio actual
+
+```text
+data/exports/
+  ground-<version>/
+    app-<version>.tar
+    ground.dump
+    manifest.json
+  ground-<version>.tar.gz   ← único artefacto para transporte (scp/rsync/USB)
+```
+
+#### Export actual (`scripts/export-app.sh`)
+
+Entorno fuente por defecto `prod`. La BD debe estar corriendo; si no, el export falla con mensaje claro.
+
+1. Verificar que la BD del entorno indicado está corriendo.
+2. `docker build` local (si la imagen no existe), con tag `ghcr.io/<user>/path:<version>` y sin push.
+3. `docker save` → `app-<version>.tar`.
+4. `pg_dump -U ground -Fc ground` → `ground.dump`.
+5. Generar `manifest.json` (SHA-256 del dump, `image_id`, `version`, `date`, `compose_file`).
+6. Empaquetar en `data/exports/ground-<version>.tar.gz`. Imprimir tamaño + SHA-256.
+
+Re-ejecutar con la misma versión sobrescribe el paquete anterior. El export no modifica el entorno fuente (no toca la BD ni detiene contenedores).
+
+#### Import actual (`scripts/import-app.sh`)
+
+Entorno destino `--env=prod|test` (por defecto `test`). La BD destino debe estar vacía o requerir `--force`.
+
+1. Verificar `manifest.json` (SHA-256 del dump; si no coincide, abortar antes de tocar nada).
+2. `docker load` de la imagen de la app y verificar que es accesible.
+3. `docker compose up -d db` y esperar healthcheck (máx. 30s).
+4. Comprobar si la BD destino tiene datos: continuar si está vacía; con datos, abortar sin `--force` y avisar si se usa `--force`.
+5. `pg_restore -c --if-exists` para restaurar el dump.
+6. `docker compose up -d app` (el entrypoint ejecuta `prisma migrate deploy`).
+7. Health-check `curl` hasta HTTP 200 (máx. 60s).
+
+Repetir la importación restaura el snapshot mediante `pg_restore -c --if-exists`, pero requiere `--force` explícito si el destino ya contiene datos. La protección R8 hace que el import avise antes de sobrescribir datos existentes.
+
+#### Detalles vigentes y aspectos para iterar
+
+- **Vigente — imagen local sin registry:** el `Dockerfile` etiqueta localmente la imagen como `ghcr.io/<user>/path:<version>` sin push, de forma que el nombre de imagen coincide con el camino online y `docker load`.
+- **Vigente — dump custom (`-Fc`):** ofrece consistencia transaccional y restore con `pg_restore`; `backup.sh` (SQL+gzip) no se modifica porque backup y migración son flujos distintos.
+- Transporte manual por `scp`, `rsync` o USB. La implementación actual no cifra el paquete y no ofrece CDN ni transferencia automática; estas limitaciones son específicas de la variante offline, no decisiones generales de producto.
+- `deploy.sh` sigue siendo el camino estándar de despliegue con internet. El flujo offline de migración no lo sustituye ni se ejecuta simultáneamente con él.
+
+Para futuras iteraciones, revisar los supuestos y decisiones de esta variante, incluyendo el formato del paquete, la seguridad del transporte y su relación con el pipeline de release.
+
+## Export PDF
+
 - **Export PDF** (`functional.md` out of scope): hoy solo copy-paste. Revisar si `marked` + `@react-pdf/renderer` o `html2pdf` encajan con la visión "Markdown puro" o si es mejor exportar a HTML imprimible.

@@ -2,15 +2,26 @@
 status: done
 owner: TBD
 started: 2026-11-02
-closed: 2026-11-08
+closed: 2026-11-09
 ---
 
-# Path — Spec de migración de app + contenido (offline)
+# Path — Spec de migración de app + contenido (export/import)
 
-> **Relación con la spec previa:** complementa `docs/spec/release-pipeline.md`
-> (versionado, imagen, CI, deploy desde registry). Esta spec cubre el caso
-> en el que **no hay acceso a registry/internet** en el origen o en el
-> destino: la imagen y el contenido viajan juntos en un paquete local.
+> **Objetivo:** especificar el flujo para exportar la aplicación junto con
+> su contenido y restaurarlo en un destino, con integridad verificable y
+> protección frente a sobrescrituras accidentales.
+>
+> **Implementación inicial:** los scripts existentes realizan este flujo
+> mediante un paquete offline autocontenido (imagen + dump de BD), para
+> poder transportar y restaurar el sistema sin depender de un registry en
+> destino. Es el mecanismo actualmente cubierto por los R#/T#, no un
+> requisito conceptual de que toda futura variante de export/import sea
+> offline. El diseño y las decisiones de transporte de esa variante están
+> registrados en `docs/ideas.md` para futura iteración.
+>
+> **Relación con `docs/spec/release-pipeline.md`:** el pipeline define
+> versionado, imagen, CI y deploy desde registry. Esta spec cubre
+> exportación/restauración de app + contenido.
 >
 > **Alcance:** cross-sub-app (infraestructura), mismo criterio que
 > `release-pipeline.md`.
@@ -26,13 +37,16 @@ entorno de pruebas).
 
 ## §1 Contexto y objetivo
 
-- **R0:** El sistema puede exportarse y re-levantarse como unidad
-  (app + contenido generado) sin acceso a ningún registry remoto, en una
-  máquina destino con Docker + Docker Compose y nada más.
+- **R0:** El sistema puede exportarse y restaurarse en un destino como
+  unidad (app + contenido generado), con el contenido íntegro y sin
+  sobrescribir datos existentes accidentalmente.
   - **El contenido** = todo el estado de la base de datos
     (`Projects`/`Documents`/`Notes`/`Tasks`, i.e. todo el trabajo
     intelectual del usuario). No hay archivos fuera de la BD
     (ver `X4`).
+  - La implementación inicial cumple este requisito sin depender de un
+    registry remoto en el destino; el mecanismo offline es específico de
+    esa implementación.
 
 ## §2 Export (máquina origen, local)
 
@@ -70,32 +84,34 @@ entorno de pruebas).
      deploy`) + health-check `curl` hasta 200 (máx. 60s).
 - **R6:** Tras un import exitoso, el sistema queda idéntico en contenido
   al exportado: misma versión de app + mismo dump de datos.
-- **R7:** El import es re-ejecutable: sobre un sistema ya importado con
-  la misma versión, el import de nuevo restaura el contenido (idempotente
-  gracias a `--force` implícito solo cuando el manifest de la BD
-  coincida; ver §6 de la decisión técnica).
+- **R7:** El import es re-ejecutable con `--force` explícito: volver a
+  importar un paquete restaura su snapshot completo sobre una BD que ya
+  tiene datos. Sin `--force`, el import aborta ante datos existentes,
+  incluso si la BD contiene una importación previa del mismo paquete.
 - **R8:** Si la máquina destino tiene un volumen `pgdata-*` con datos de
   otra versión/instancia, el import debe detenerse antes de borrar nada
   y pedir confirmación explicita (`--force` + aviso en stdout).
 
 ## §4 No-requisitos (out of scope)
 
-- **X1:** No hay CDN/transferencia automática: el transporte del
-  paquete es manual (`scp`/`rsync`/USB). Nada de rsync incremental ni
-  dedup.
+- **X1:** La implementación inicial no proporciona transferencia
+  automática: el paquete offline se transporta manualmente
+  (`scp`/`rsync`/USB). Esto describe la implementación actual, no
+  restringe futuras variantes del flujo general.
 - **X2:** No hay migración incremental de datos entre versiones: el
   dump es snapshot completo. La migración de *schema* sigue siendo
   `prisma migrate deploy` en el entrypoint (ya existente, R12 de
   `release-pipeline.md`).
-- **X3:** No hay cifrado del paquete. No hay secrets management.
-  (Aceptado: single-user, transporte sobre canal confiable.)
+- **X3:** La implementación offline actual no cifra el paquete. Esta
+  decisión de transporte es específica de esa variante; no define el
+  requisito general de export/import.
 - **X4:** No hay archivos fuera de la BD (no hay uploads/volumen de
   content). Si en una fase futura se añade, esta spec debe revisarse.
 - **X5:** No hay HA / failover / multi-nodo.
 - **X6:** No hay UI para export/import: solo scripts de shell.
-- **X7:** No se sustituye a `deploy.sh` (registry-based): `deploy.sh`
-  sigue siendo el camino estándar con internet; esta spec es el camino
-  offline.
+- **X7:** Export/import no sustituye el despliegue de versiones de
+  `deploy.sh` (registry-based). La variante offline actual es una forma
+  de implementar la migración, no un camino alternativo de despliegue.
 
 ## §5 Tests de aceptación
 
@@ -134,7 +150,8 @@ en la suite existente).
       (la imagen se resuelve ya desde `IMAGE_TAG`; el `docker load`
       deja la imagen local visible para compose).
 - [ ] `docs/product/vision.md` §7 y `docs/ground/technical.md` §4
-      alineados con el flujo offline.
+      alineados con el objetivo general de export/import y la
+      implementación offline vigente.
 - [ ] `tests/e2e/26-app-migration.spec.ts` T1–T6 pasan (los que
       requieren docker pasan con docker; el resto inspecciona
       artefactos).
