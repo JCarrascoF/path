@@ -208,6 +208,6 @@ volumes:
 - **No exponer 5432** a internet en producción.
 - Dev: volumen `.:/app` para hot-reload con `npm run dev`.
 
-### Despliegue offline (export/import)
+### Migración de app + contenido (export/import)
 
-Ver `docs/app-migration.md` (definición técnica a nivel repo) y `docs/spec/app-migration.md` (spec de aceptación R#/X#/T#).
+El objetivo es exportar y restaurar la app junto con su contenido; el detalle del flujo está en `docs/app-migration.md` y `docs/spec/app-migration.md` (R#/X#/T#). La implementación actual usa un paquete offline autocontenido (imagen Docker + dump de Postgres), descrito por la variante en `docs/ideas.md`; ese mecanismo es una decisión de implementación vigente, no una limitación del objetivo general.

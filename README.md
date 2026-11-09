@@ -224,9 +224,9 @@ npm run sync-data dev prod     # copy: dumps dev, lo carga en prod (truncate + l
 npm run sync-data prod dev
 ```
 
-### Mover el sistema a otra máquina (offline)
+### Exportar e importar la app con su contenido
 
-Cuando no hay acceso a registry, el sistema completo (app + contenido) viaja en un paquete local.
+El flujo permite mover el sistema completo entre entornos. La implementación actual empaqueta la imagen y la BD para permitir transporte offline; el transporte del paquete es manual (`scp`, `rsync` o USB).
 
 ```bash
 # Origen: exportar (BD prod debe estar corriendo)
