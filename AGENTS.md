@@ -13,7 +13,7 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
 - Commits atómicos dentro de la rama: uno por cambio lógico, mensaje
   `<type>(<scope>): <desc>` (~50 chars, imperativo, minúsculas, sin punto final).
 - El PR lleva el diff completo de la rama: código + tests T#1:1 + doc alignment.
-- Tags `vX.Y.Z` solo de `main` (ver `docs/spec/release-pipeline.md` R5).
+- Tags `vX.Y.Z` solo de `main` (ver `docs/product/spec/release-pipeline.md` R5).
 - **Idioma:** commit messages, branch names, PR titles/descriptions y toda la
   comunicación en el repo (code comments, logs, error messages) se escriben en
   inglés. La documentación de diseño (`docs/`) puede estar en español.
@@ -22,6 +22,7 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
 
 - Definición: `docs/definition-flow.md` (flujo obligatorio para decisiones nuevas).
 - Producto: `docs/product/vision.md`.
+- Cross-app (comportamientos globales de la app): `docs/product/functional.md` y `docs/product/technical.md`.
 - Ground: `docs/ground/functional.md`, `technical.md` y `spec/`.
 - Estado de specs: `docs/PLAN.md`.
 - Haze y Summit: sus documentos correspondientes bajo `docs/` cuando estén definidos.
