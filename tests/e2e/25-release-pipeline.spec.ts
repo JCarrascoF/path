@@ -4,7 +4,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * Release & Deployment Pipeline — T1–T9 (1:1 con docs/spec/release-pipeline.md).
+ * Release & Deployment Pipeline — T1–T9 (1:1 con docs/product/spec/release-pipeline.md).
  *
  * Verificación de artefactos del pipeline (ficheros, scripts, imágenes, tags).
  * No hay UI que testar — la "E2E" es el flujo bump → build → deploy.

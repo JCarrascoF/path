@@ -9,19 +9,20 @@
 
 ### 1. Decisión de producto
 
-- **Dónde:** `docs/product/vision.md` (global) o `docs/<sub-app>/functional.md` (específico de una sub-app).
+- **Dónde:** `docs/product/vision.md` (visión global del producto) o `docs/product/functional.md` (decisiones transversales a la app) o `docs/<sub-app>/functional.md` (específico de una sub-app).
 - **Qué:** el *por qué* y el *qué*: para qué existe, qué UX se espera, qué decisiones se toman (incluyendo lo que queda out of scope y su default).
+- **Regla de localización:** una decisión va a `docs/product/` si es **transversal** a la app (no se enmarca en una sub-app concreta); va a `docs/<sub-app>/` si es interna a esa sub-app. Ver `docs/product/functional.md §1`.
 - **Criterio de salida:** cualquier lector del doc entiende la funcionalidad y sus límites sin leer código.
 
 ### 2. Decisión técnica
 
-- **Dónde:** `docs/<sub-app>/technical.md`.
+- **Dónde:** `docs/product/technical.md` (transversal a la app) o `docs/<sub-app>/technical.md` (específico de una sub-app).
 - **Qué:** el *cómo*: stack implicado, arquitectura, modelo de datos, API. Solo lo necesario para que la implementación no requiera decisiones no documentadas.
 - **Criterio de salida:** la implementación es consecuencia directa de esta sección, sin ambigüedad.
 
 ### 3. Spec de aceptación
 
-- **Dónde:** `docs/<sub-app>/spec/<feature>.md`.
+- **Dónde:** `docs/product/spec/<feature>.md` (transversal a la app) o `docs/<sub-app>/spec/<feature>.md` (específico de una sub-app).
 - **Qué:** requisitos en formato fijo:
   - `R#` = requisito (debe ser verdad).
   - `X#` = no-requisito (out of scope explícito).
@@ -83,5 +84,6 @@ draft ──(revisión de specs aprobada)──▶ defined ──(implementació
 ## Antecedentes
 
 - Este flujo codifica la convención ya establecida en `AGENTS.md` ("E2E tests en Playwright. Specs 1:1 con `tests/*.spec.ts` en `docs/*/spec/`") y la extiende a los pasos de decisión, verificación y cierre.
-- Specs canónicas vigentes que siguen este formato: `docs/ground/spec/ground-view.md` (done), `docs/ground/spec/theme.md` (in-progress).
+- **Localización de specs:** `docs/<sub-app>/spec/*.md` para decisiones internas a una sub-app; `docs/product/spec/*.md` para decisiones transversales a la app. La regla de frontera vive en `docs/product/functional.md §1`.
+- Specs canónicas vigentes que siguen este formato: `docs/ground/spec/ground-view.md` (done), `docs/ground/spec/theme-class.md` (done), `docs/product/spec/release-pipeline.md` (done), `docs/product/spec/app-migration.md` (done).
 - El registro de estado de specs vive en `docs/PLAN.md`. `PLAN.md` en la raíz es el plan de sesión y no es permanente.

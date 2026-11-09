@@ -2,7 +2,7 @@
 
 **Objetivo:** Definir el primer flujo para exportar e importar la aplicación junto con su contenido entre entornos o máquinas.
 
-**Alcance:** cross-sub-app (infraestructura). No vive en `docs/ground/` porque no le pertenece a una sub-app. Complementa `docs/release-pipeline.md`, que define el despliegue de la aplicación.
+**Alcance:** cross-sub-app (infraestructura). Vive en `docs/product/` porque no le pertenece a una sub-app (ver `functional.md §1`). Complementa [`release-pipeline.md`](release-pipeline.md), que define el despliegue de la aplicación.
 
 El flujo de migración debe permitir generar una exportación verificable y restaurarla en un destino, protegiendo los datos existentes frente a sobrescrituras accidentales. Los detalles de empaquetado, transporte y garantías concretas se definirán como parte de la especificación del flujo.
 

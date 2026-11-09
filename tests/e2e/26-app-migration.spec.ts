@@ -4,7 +4,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * App Migration (offline) — T1–T6 (1:1 con docs/spec/app-migration.md).
+ * App Migration (offline) — T1–T6 (1:1 con docs/product/spec/app-migration.md).
  *
  * No hay UI que testar. La "E2E" es el flujo export → transporte → import.
  * Los tests T1 inspeccionan scripts y artefactos; T2–T6 requieren docker +

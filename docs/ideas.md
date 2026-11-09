@@ -22,7 +22,7 @@ Registro de ideas no comprometidas. No son specs, no se implementan sin pasar po
 
 ### Variante offline de migración
 
-La implementación actual permite mover el sistema completo (app + contenido) entre máquinas sin acceso a un registry remoto. Esta variante offline es un mecanismo concreto del flujo general de export/import, no define su alcance obligatorio. Se conserva aquí el diseño y sus decisiones de transporte para revisarlos e iterar más adelante; la spec de aceptación vigente está en `docs/spec/app-migration.md`.
+La implementación actual permite mover el sistema completo (app + contenido) entre máquinas sin acceso a un registry remoto. Esta variante offline es un mecanismo concreto del flujo general de export/import, no define su alcance obligatorio. Se conserva aquí el diseño y sus decisiones de transporte para revisarlos e iterar más adelante; la spec de aceptación vigente está en `docs/product/spec/app-migration.md`.
 
 **Relación con `release-pipeline.md`:** el pipeline cubre el camino estándar con internet (tag → CI → GHCR → `deploy.sh`). La implementación actual cubre el caso sin acceso a registry en destino (export local → transporte manual → import). Ambos caminos comparten el nombre de imagen (`ghcr.io/<user>/path:<version>`), el `IMAGE_TAG` de los compose files y el mecanismo de migración de schema (`prisma migrate deploy` en el entrypoint).
 
