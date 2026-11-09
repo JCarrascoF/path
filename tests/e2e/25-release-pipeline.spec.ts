@@ -45,9 +45,10 @@ test.describe("release-pipeline", () => {
     const remoteRefs = RUN("git ls-remote origin 2>/dev/null || true");
     expect(remoteRefs).not.toContain(tag);
 
-    // Limpieza: borrar el tag local + restaurar package.json
+    // Limpieza: borrar el tag local + restaurar package.json y package-lock.json
+    // (npm version --no-git-tag-version actualiza ambos)
     execSync("git tag -d " + tag, { stdio: "pipe" });
-    execSync("git checkout -- package.json", { stdio: "pipe" });
+    execSync("git checkout -- package.json package-lock.json", { stdio: "pipe" });
     expect(RUN("git status --porcelain")).toBe("");
   });
 
