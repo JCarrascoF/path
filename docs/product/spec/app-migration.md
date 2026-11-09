@@ -19,7 +19,7 @@ closed: 2026-11-09
 > offline. El diseño y las decisiones de transporte de esa variante están
 > registrados en `docs/ideas.md` para futura iteración.
 >
-> **Relación con `docs/spec/release-pipeline.md`:** el pipeline define
+> **Relación con [`release-pipeline.md`](../release-pipeline.md):** el pipeline define
 > versionado, imagen, CI y deploy desde registry. Esta spec cubre
 > exportación/restauración de app + contenido.
 >

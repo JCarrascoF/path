@@ -210,4 +210,4 @@ volumes:
 
 ### Migración de app + contenido (export/import)
 
-El objetivo es exportar y restaurar la app junto con su contenido; el detalle del flujo está en `docs/app-migration.md` y `docs/spec/app-migration.md` (R#/X#/T#). La implementación actual usa un paquete offline autocontenido (imagen Docker + dump de Postgres), descrito por la variante en `docs/ideas.md`; ese mecanismo es una decisión de implementación vigente, no una limitación del objetivo general.
+El objetivo es exportar y restaurar la app junto con su contenido; el detalle del flujo está en [`product/app-migration.md`](../product/app-migration.md) y [`product/spec/app-migration.md`](../product/spec/app-migration.md) (R#/X#/T#). La implementación actual usa un paquete offline autocontenido (imagen Docker + dump de Postgres), descrito por la variante en `docs/ideas.md`; ese mecanismo es una decisión de implementación vigente, no una limitación del objetivo general.

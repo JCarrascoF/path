@@ -22,8 +22,8 @@
 | `ground/spec/mdx-editor.md`     | Ground  | `done`    | 2026-05-03 | 2026-05-05 |
 | `ground/spec/theme-class.md`    | Ground  | `done` | 2026-05-05 | —          |
 | `ground/spec/sidebar-toggle.md` | Ground  | `done` | 2026-05-08 | 2026-05-08 |
-| `spec/release-pipeline.md`      | Cross   | `done`    | 2026-10-30 | 2026-10-30 |
-| `spec/app-migration.md`         | Cross   | `done`    | 2026-11-02 | 2026-11-09 |
+| `product/spec/release-pipeline.md`      | Cross   | `done`    | 2026-10-30 | 2026-10-30 |
+| `product/spec/app-migration.md`         | Cross   | `done`    | 2026-11-02 | 2026-11-09 |
 | `haze/spec/haze-view.md`        | Haze    | `draft`   | —          | —          |
 | `summit/spec/summit-view.md`    | Summit  | `draft`   | —          | —          |
 
@@ -180,8 +180,8 @@
 ### Spec: release-pipeline
 
 - **Status:** `done` — 2026-10-30
-- **Spec:** `docs/spec/release-pipeline.md`
-- **Técnica:** `docs/release-pipeline.md`
+- **Spec:** `docs/product/spec/release-pipeline.md`
+- **Técnica:** `docs/product/release-pipeline.md`
 - **Tests:** `tests/e2e/25-release-pipeline.spec.ts` (T1–T9, 1:1 con la spec)
 
 #### Unidades (cerradas 2026-10-30)
@@ -210,7 +210,7 @@
 
 > **Unidades de trabajo** (cerradas 2026-11-09):
 >
-> - [x] **U-def — Definición inicial:** `docs/spec/app-migration.md` (R0–R8, X1–X7, T1–T6), línea en `docs/product/vision.md` §7 y subsección `Despliegue offline` en `docs/ground/technical.md` §4. *(2026-11-02.)*
+> - [x] **U-def — Definición inicial:** `docs/product/spec/app-migration.md` (R0–R8, X1–X7, T1–T6), línea en `docs/product/vision.md` §7 y subsección `Despliegue offline` en `docs/ground/technical.md` §4. *(2026-11-02.)*
 > - [x] **U-doc — Alineamiento:** export/import es el objetivo; la variante offline es el mecanismo implementado, reflejado en spec, visión y documentación técnica. *(2026-11-09.)*
 > - [x] **U1 — `scripts/export-app.sh`:** build local taggeado sin push, `docker save`, `pg_dump -Fc`, `manifest.json` (SHA-256, image_id), tarball único en `data/exports/`. Idempotente por versión. *(R1–R4, T1–T3)*
 > - [x] **U2 — `scripts/import-app.sh`:** verificación de manifest, `docker load`, `up db` + healthcheck, `migrate deploy` + `pg_restore` (abort sin `--force` si hay datos; aviso con `--force`), `up app` + health-check `curl`. *(R5–R8, T1, T4–T6)*
