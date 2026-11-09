@@ -240,7 +240,7 @@ scripts/import-app.sh data/exports/ground-<version>.tar.gz --env=prod   # con BD
 scripts/import-app.sh data/exports/ground-<version>.tar.gz --env=prod --force  # con datos existentes
 ```
 
-Ver `docs/app-migration.md` para el flujo completo y `docs/spec/app-migration.md` para la spec de aceptación.
+Ver `docs/product/app-migration.md` para el flujo completo y `docs/product/spec/app-migration.md` para la spec de aceptación.
 
 ### Borrar datos
 

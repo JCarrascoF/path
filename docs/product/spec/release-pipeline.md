@@ -6,10 +6,11 @@ started: 2026-10-30
 
 # Path — Spec del pipeline de release & deployment
 
-> **Relación con `docs/release-pipeline.md`:** esta spec es la spec de
-> aceptación (R#/X#/T#) de la definición técnica.
+> **Relación con [`release-pipeline.md`](../release-pipeline.md):** esta spec es la
+> spec de aceptación (R#/X#/T#) de la definición técnica.
 >
-> **Alcance:** cross-sub-app. No pertenece a Ground, Haze ni Summit.
+> **Alcance:** cross-sub-app. No pertenece a Ground, Haze ni Summit. Vive en
+> `docs/product/spec/` (ver `docs/product/functional.md §1`).
 
 Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 (Playwright, 1:1 con `tests/e2e/25-release-pipeline.spec.ts`).
