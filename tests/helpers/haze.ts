@@ -98,6 +98,73 @@ export async function selectHazesInOverview(page: Page, contentSnippets: string[
   }
 }
 
+/** Open the tag picker dropdown in Capture and type a query. */
+export async function openTagPicker(page: Page, query = "") {
+  await tagsButton(page).click();
+  const input = page.locator('input[placeholder="Buscar o crear tag…"]');
+  await input.waitFor({ state: "visible", timeout: 5000 });
+  if (query) await input.fill(query);
+  return input;
+}
+
+/** Get all tags via API. */
+export async function getTagsApi(base: string): Promise<HazeTag[]> {
+  const res = await fetch(`${base}/api/tags`);
+  if (!res.ok) throw new Error(`getTagsApi: ${res.status} ${await res.text()}`);
+  return res.json() as Promise<HazeTag[]>;
+}
+
+/** Create a project via API. */
+export async function createProjectApi(base: string, name: string): Promise<{ id: string; name: string }> {
+  const res = await fetch(`${base}/api/projects`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  if (!res.ok) throw new Error(`createProjectApi: ${res.status} ${await res.text()}`);
+  return res.json() as Promise<{ id: string; name: string }>;
+}
+
+/** Get all projects via API. */
+export async function getProjectsApi(base: string): Promise<{ id: string; name: string }[]> {
+  const res = await fetch(`${base}/api/projects`);
+  if (!res.ok) throw new Error(`getProjectsApi: ${res.status} ${await res.text()}`);
+  return res.json() as Promise<{ id: string; name: string }[]>;
+}
+
+/** Get all documents of a project via API (GET /api/projects/:id includes docs). */
+export async function getDocsByProjectId(
+  base: string,
+  projectId: string
+): Promise<{ id: string; title: string; contentMdx: string; parentId: string | null }[]> {
+  const res = await fetch(`${base}/api/projects/${projectId}`);
+  if (!res.ok) throw new Error(`getDocsByProjectId: ${res.status} ${await res.text()}`);
+  const project = (await res.json()) as { docs: { id: string; title: string; contentMdx: string; parentId: string | null }[] };
+  return project.docs;
+}
+
+/** Ground hazes in batch via API. */
+export async function groundBatchHazesApi(
+  base: string,
+  hazeIds: string[],
+  projectName: string
+): Promise<{ docIds: string[] }> {
+  const res = await fetch(`${base}/api/hazes/ground-batch`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ hazeIds, projectName }),
+  });
+  if (!res.ok) throw new Error(`groundBatchHazesApi: ${res.status} ${await res.text()}`);
+  return res.json() as Promise<{ docIds: string[] }>;
+}
+
+/** Toggle the tag in the Overview filters bar tri-state picker. */
+export async function toggleOverviewTag(page: Page, tagName: string) {
+  await page.locator('button[aria-label="Filtro de tags"]').click();
+  await page.locator('input[aria-label="Buscar tag"]').fill(tagName);
+  await page.locator('ul button', { hasText: tagName }).first().click();
+}
+
 /** Open the tags dropdown in the Capture view. */
 export function tagsButton(page: Page): Locator {
   return page.locator("footer button", { hasText: "tags" }).first();
