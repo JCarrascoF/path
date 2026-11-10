@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { api, type Haze, type HazeTag } from "@/lib/api";
 
 /**
@@ -23,6 +23,12 @@ export default function BatchBar({ selectedHazes, orTags, onClearSelection }: Pr
 
   const hazeIds = selectedHazes.map((h) => h.id);
   const canMerge = selectedHazes.length >= 2;
+
+  const orTagNames = useMemo(() => {
+    const map = new Map<string, string>();
+    selectedHazes.forEach((h) => h.tags.forEach((t) => map.set(t.id, t.name)));
+    return map;
+  }, [selectedHazes]);
 
   const doMerge = async () => {
     setMerging(true);
@@ -59,7 +65,7 @@ export default function BatchBar({ selectedHazes, orTags, onClearSelection }: Pr
           <div className="flex flex-wrap items-center gap-1">
             {orTags.slice(0, 5).map((id) => (
               <span key={id} className="rounded-full bg-neutral-200 px-2 py-0.5 text-[10px] text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300">
-                {id}
+                {orTagNames.get(id) ?? id}
               </span>
             ))}
             {orTags.length > 5 && <span className="text-[10px] text-neutral-400">+{orTags.length - 5}</span>}
