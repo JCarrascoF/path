@@ -32,12 +32,17 @@ export async function GET(req: Request) {
   const dateFrom = url.searchParams.get("dateFrom");
   const dateTo = url.searchParams.get("dateTo");
 
-  const where: Record<string, unknown> = {};
+  let where: Record<string, unknown> = {};
 
   if (tagsSelected.length > 0) {
     where.hazeTags = { every: { tagId: { in: tagsSelected } } };
-  } else if (tagsExcluded.length > 0) {
-    where.hazeTags = { some: { tagId: { in: tagsExcluded } } };
+  }
+  if (tagsExcluded.length > 0) {
+    const existing = where.AND;
+    where.AND = [
+      ...(Array.isArray(existing) ? existing : []),
+      { OR: tagsExcluded.map((tagId) => ({ hazeTags: { some: { tagId } } })) },
+    ];
   }
 
   if (dateFrom || dateTo) {
