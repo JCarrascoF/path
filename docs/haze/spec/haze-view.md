@@ -18,12 +18,12 @@ closed: 2026-11-10
 ## §1 Vista Capture — editor
 
 - **R1:** Al abrir la app en `/haze`, se muestra un haze nuevo con el input **pre-focalizado** y el fondo greyed out. No hay haze anterior cargado.
-- **R2:** El editor es **WYSIWYG** reutilizando `@mdxeditor/editor` de Ground con plugins recortados: `headings`, `lists`, `emphasis`, `inline-code`, `link`. **Sin** `<Task>`, **sin** tables, **sin** code blocks.
+- **R2:** El editor es **WYSIWYG** reutilizando `@mdxeditor/editor` de Ground: mismo set de plugins que Ground, con la barra de herramientas vacía (sin toolbar visible).
 - **R3:** El haze se crea en la DB al **primer carácter** (autosave con debounce + flush on unload). Un haze vacío **no existe** en la DB.
 - **R4:** El contenido del haze es **MDX** (`Haze.contentMdx`). Al groundear, el `contentMdx` se pasa tal cual al `Document.contentMdx` de Ground, sin conversión.
 - **R5:** El autosave persiste a `Haze.contentMdx`. El indicador de guardado no es observable en E2E (X20) — los tests asumen que el contenido persiste tras el debounce.
 
-- **X1:** No hay edición de MDX completo (arbitrario JSX + expresiones JavaScript). Solo el subset de plugins R2.
+- **X1:** No hay toolbar visible. El contenido es MDX completo (mismo set de plugins que Ground); el slash-command está disponible como en Ground.
 - **X2:** No hay atajos de teclado en Haze (B2 E12). Ctrl+Enter y Ctrl+K **no** funcionan en Haze.
 - **X3:** No hay modo Split en Haze (solo WYSIWYG).
 - **X4:** No hay modo "draft" aparte del haze.
@@ -33,7 +33,7 @@ Tests:
 
 - **T1** (capture-landing): navegar a `/haze` → el input del editor está focalizado (`.mdxeditor [contenteditable]` tiene el foco); no hay hazes anteriores visibles.
 - **T2** (capture-autosave): escribir "hola" en el haze → espera el debounce → el haze aparece en `GET /api/hazes` con `contentMdx = "hola"`.
-- **T3** (capture-mdx-subset): escribir `# Título` → el render WYSIWYG muestra `h1` "Título"; escribir `` `code` `` → el render muestra `code`. Intentar insertar un code block (slash-command `/code`) → no hay opción de code block en el menú.
+- **T3** (capture-mdx): escribir `# Título` → el render WYSIWYG muestra `h1` "Título"; escribir `` `code` `` → el render muestra `code`; el slash-command (`/`) muestra el menú de inserción (misma funcionalidad que Ground).
 
 ## §2 Vista Capture — tag picker
 

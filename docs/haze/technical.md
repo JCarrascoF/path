@@ -116,20 +116,9 @@ Lib: `fuse.js` (o equivalente fzf-style). Umbral 0.6.
 
 ## 6. Editor WYSIWYG
 
-Reutiliza `@mdxeditor/editor` de Ground con plugins recortados (B1):
+Reutiliza `@mdxeditor/editor` de Ground: mismo set de plugins que Ground, con la barra de herramientas vacía (B1, R2 de la spec). Slash-command disponible como en Ground.
 
-| Plugin | ¿Haze? | ¿Ground? |
-|---|---|---|
-| `headings` | ✅ | ✅ |
-| `lists` | ✅ | ✅ |
-| `emphasis` | ✅ | ✅ |
-| `inline-code` | ✅ | ✅ |
-| `link` | ✅ | ✅ |
-| `TaskList` | ❌ | ✅ |
-| `table` | ❌ | ✅ |
-| `code-block` | ❌ | ✅ |
-
-- El componente `HazeEditor` (nuevo en `src/app/haze/`) configura `MDXEditor` con este subset. Ground no se toca.
+- El componente `HazeEditor` (nuevo en `src/app/haze/`) configura `MDXEditor` con ese set y `toolbarPlugin({ toolbarContents: () => <></> })`. Ground no se toca.
 - El contenido del haze es MDX válido por construcción del editor; no hay sanitización al groundear (A7 E10).
 - **Autosave:** debounce 1–2 s + flush on `beforeunload` / `visibilitychange`. Al primer carácter, `POST /api/hazes`; en ediciones posteriores, `PATCH /api/hazes/:id`. Haze vacío = no existe en la DB (A2).
 - **Auto-scroll:** solo cuando el caret está en el 80% inferior del viewport (B5). Implementación: escucha `scroll` + `selectionchange` en el editor; si `caretOffsetTop > 0.8 * editorHeight`, hacer `editor.scrollToBottom()`.

@@ -65,6 +65,7 @@
   - (c) Texto + listas (`-`, `1.`).
   - (d) Reutilizar `@mdxeditor/editor` de Ground con plugins recortados (headings, listas, emphasis, `code`).
 - **Default propuesto:** (d) — reutilizar `@mdxeditor/editor` con un conjunto de plugins reducido: `headings`, `lists`, `emphasis`, `inline-code`, `link`. Sin `<Task>`, sin tables, sin code blocks. Mismo mecanismo, menos plugins.
+- **Decisión final (usuario):** se elige el set **completo** de plugins de `@mdxeditor/editor` (igual que Ground), con la barra de herramientas vacía. La spec R2/X1 y `technical.md §6` reflejan este cambio. No se actualiza más esta entrada.
 - **Riesgo si se posterga:** bloquea la UI de Capture.
 - **Nota:** si se elige (d), el contenido del haze es MDX (superset de MD) — pero al groundear se pasa `contentMdx` tal cual al doc de Ground, que ya entiende MDX. No hay conversión.
 

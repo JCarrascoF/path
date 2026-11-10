@@ -14,7 +14,7 @@
 
 1. **Vista Capture** (landing de la app):
    - Haze central con editor WYSIWYG minimalista, input pre-focalizado al abrir la app.
-   - Editor "al mínimo": subset del editor MDX de Ground (ver §3.1).
+   - Editor WYSIWYG: mismo set de plugins que Ground, sin toolbar visible (ver §3.1).
    - Autosave: el haze se crea en la DB al primer carácter; haze vacío = no existe.
    - Botón fullscreen del haze (no del navegador), efímero de sesión.
    - Auto-scroll cuando el caret está en el 80% inferior del viewport.
@@ -78,7 +78,7 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 
 ### 3.1. Editor
 
-- Reutiliza `@mdxeditor/editor` (el harness MDX de Ground) con plugins recortados: `headings`, `lists`, `emphasis`, `inline-code`, `link`. Sin `<Task>`, sin tables, sin code blocks (B1).
+- Reutiliza `@mdxeditor/editor` (el harness MDX de Ground): mismo set de plugins que Ground, con la barra de herramientas vacía (B1). Slash-command disponible.
 - El contenido del haze es MDX; al groundear se pasa `contentMdx` tal cual al doc de Ground, sin conversión. Por construcción del editor, el contenido siempre es MDX válido (no hay sanitización al groundear, A7 E10).
 
 ### 3.2. Al abrir la app
