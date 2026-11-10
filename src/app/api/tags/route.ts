@@ -32,6 +32,6 @@ export async function POST(req: Request) {
     return Response.json({ id: existing.id, name: existing.name }, { status: 200 });
   }
 
-  const tag = await prisma.tag.create({ data: { name: lower } });
+  const tag = await prisma.tag.create({ data: { name: validation.name } });
   return Response.json({ id: tag.id, name: tag.name }, { status: 201 });
 }
