@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { validateTagName } from "./lib";
 
 export async function GET() {
   const tags = await prisma.tag.findMany({
@@ -17,15 +18,11 @@ export async function POST(req: Request) {
   }
 
   const name = (body as { name?: unknown })?.name;
-  const lower = typeof name === "string" ? name.toLowerCase().trim() : "";
-
-  if (!lower) {
-    return Response.json({ error: "name is required" }, { status: 400 });
+  const validation = validateTagName(name);
+  if (!validation.ok) {
+    return Response.json({ error: validation.error }, { status: 400 });
   }
-
-  if (lower.length > 50) {
-    return Response.json({ error: "name must be <= 50 chars" }, { status: 400 });
-  }
+  const lower = validation.name.toLowerCase();
 
   const existing = await prisma.tag.findFirst({
     where: { name: { equals: lower } },
