@@ -10,7 +10,7 @@
  */
 import { Client } from "pg";
 
-const SQL = `TRUNCATE "documents" RESTART IDENTITY CASCADE; TRUNCATE "projects" RESTART IDENTITY CASCADE;`;
+const SQL = `TRUNCATE "documents" RESTART IDENTITY CASCADE; TRUNCATE "projects" RESTART IDENTITY CASCADE; TRUNCATE "hazes" RESTART IDENTITY CASCADE; TRUNCATE "tags" RESTART IDENTITY CASCADE; TRUNCATE "haze_tags" CASCADE;`;
 
 /** Wipes all rows so every test run starts from an empty database. */
 export async function resetDatabase(): Promise<void> {
