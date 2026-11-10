@@ -47,18 +47,33 @@ export default function HazeEditor({ haze, onSaved }: Props) {
   }, [haze?.id]);
 
   // Foco automático al montar o al cambiar de haze (R1).
+  // Se hace con rAF + retry porque MDXEditor (Lexical) monta el contenteditable
+  // después de este effect; puede tardar varios frames.
   useEffect(() => {
-    const el = scrollRef.current?.querySelector<HTMLElement>("[contenteditable=true]");
-    if (el) {
-      el.focus();
-      // Colocar caret al final
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      range.collapse(false);
-      const sel = window.getSelection();
-      sel?.removeAllRanges();
-      sel?.addRange(range);
-    }
+    let cancelled = false;
+    let raf = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const attempt = (retries = 10) => {
+      if (cancelled) return;
+      const el = scrollRef.current?.querySelector<HTMLElement>("[contenteditable=true]");
+      if (el) {
+        el.focus();
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        range.collapse(false);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      } else if (retries > 0) {
+        raf = requestAnimationFrame(() => attempt(retries - 1));
+      }
+    };
+    attempt();
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+      if (timer) clearTimeout(timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [haze?.id]);
 

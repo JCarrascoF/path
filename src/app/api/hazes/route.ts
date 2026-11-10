@@ -35,13 +35,23 @@ export async function GET(req: Request) {
   let where: Record<string, unknown> = {};
 
   if (tagsSelected.length > 0) {
-    where.hazeTags = { every: { tagId: { in: tagsSelected } } };
+    // AND: el haze debe tener TODAS las tags seleccionadas.
+    // Se implementa como una lista de condiciones `some` (una por tag).
+    const selectedConditions = tagsSelected.map((tagId) => ({
+      hazeTags: { some: { tagId } },
+    }));
+    where.AND = [...(Array.isArray(where.AND) ? where.AND : []), ...selectedConditions];
   }
   if (tagsExcluded.length > 0) {
+    // OR de exclusiones: el haze NO debe tener ninguna de las tags excluidas.
+    // Se implementa como `none` por cada tag excluida (AND de none).
+    const excludedConditions = tagsExcluded.map((tagId) => ({
+      hazeTags: { none: { tagId } },
+    }));
     const existing = where.AND;
     where.AND = [
       ...(Array.isArray(existing) ? existing : []),
-      { OR: tagsExcluded.map((tagId) => ({ hazeTags: { some: { tagId } } })) },
+      ...excludedConditions,
     ];
   }
 
