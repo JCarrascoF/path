@@ -17,6 +17,38 @@ model Project {
   @@map("projects")
 }
 
+model Haze {
+  id         String     @id @default(cuid())
+  contentMdx String     @default("")
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  hazeTags   HazeTag[]
+
+  @@index([createdAt(sort: Desc)])
+  @@map("hazes")
+}
+
+model Tag {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  createdAt DateTime   @default(now())
+  hazeTags  HazeTag[]
+
+  @@index([name(sort: Desc)])
+  @@map("tags")
+}
+
+model HazeTag {
+  haze  Haze @relation(fields: [hazeId], references: [id], onDelete: Cascade)
+  tag   Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  hazeId String
+  tagId  String
+
+  @@id([hazeId, tagId])
+  @@index([tagId])
+  @@map("haze_tags")
+}
+
 model Document {
   id          String     @id @default(cuid())
   title       String     @default("Untitled")
