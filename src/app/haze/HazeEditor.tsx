@@ -3,6 +3,8 @@
 import {
   MDXEditor,
   headingsPlugin,
+  markdownShortcutPlugin,
+  quotePlugin,
   toolbarPlugin,
   type MDXEditorMethods,
 } from "@mdxeditor/editor";
@@ -12,9 +14,8 @@ import { api, type Haze } from "@/lib/api";
 import { usePrefersDark } from "@/lib/theme";
 
 /**
- * HazeEditor — WYSIWYG con subset MDX recortado (haze-view.md §R2):
- * headings, lists, emphasis, inline-code, link.
- * Sin Task, sin tables, sin code blocks, sin atajos de teclado (X2), sin split (X3).
+ * HazeEditor — WYSIWYG. Mismo set de plugins que Ground, con toolbar vacío
+ * (haze-view.md §R2, X1). Sin split (X3).
  */
 type Props = {
   haze: Haze | null;
@@ -134,7 +135,10 @@ export default function HazeEditor({ haze, onSaved }: Props) {
   const plugins = useMemo(
     () => [
       headingsPlugin(),
+      markdownShortcutPlugin(),
+      quotePlugin(),
       toolbarPlugin({
+        // Barra vacía: la UI de Haze no tiene toolbar (haze-view.md §R2).
         toolbarContents: () => <></>,
       }),
     ],
