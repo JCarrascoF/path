@@ -92,7 +92,7 @@ Tests:
 - **R20:** Filtros en topbar sticky:
   - **Texto:** input con búsqueda directa (fuzzy sobre `contentMdx`, umbral 0.6). Solo contenido, no tags.
   - **Tags:** picker fuzzy sin creación. Tri-state: `non-selected → selected → excluded`. AND entre selected, OR entre excluded.
-  - **Fecha:** sobre `createdAt`. Quickfilters "Last 24h" / "Last 7 days" (toggles) + datepicker de rango. Los toggles se desactivan al elegir rango.
+  - **Fecha:** sobre `createdAt`. Quickfilters "Last 24h" / "Last 7 days" (toggles mutuamente excluyentes) + datepicker de rango. Activar un toggle desactiva el otro y el datepicker de rango; elegir rango desactiva los toggles.
   - Los filtros se combinan (text AND tags AND date).
 - **R21:** La selección persiste al cambiar filtros. Botón "clear selection" en la barra de batch.
 - **R22:** Al volver a Overview desde Capture, se conservan scroll y filtros.
