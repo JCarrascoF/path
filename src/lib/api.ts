@@ -18,6 +18,24 @@ export type Document = {
 
 export type ProjectWithDocs = Project & { docs: Document[] };
 
+export type HazeTag = {
+  id: string;
+  name: string;
+};
+
+export type Haze = {
+  id: string;
+  contentMdx: string;
+  createdAt: string;
+  updatedAt: string;
+  tags: HazeTag[];
+};
+
+export type Tag = {
+  id: string;
+  name: string;
+};
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   if (!res.ok) {
@@ -40,6 +58,12 @@ const json = (data: unknown): RequestInit => ({
   body: JSON.stringify(data),
 });
 
+const post = (data: unknown): RequestInit => ({
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(data),
+});
+
 export const api = {
   // Projects
   getProjects: () => request<Project[]>("/api/projects"),
@@ -54,6 +78,43 @@ export const api = {
     request<Project>(`/api/projects/${id}`, json({ name })),
   deleteProject: (id: string) =>
     request<void>(`/api/projects/${id}`, { method: "DELETE" }),
+
+  // Hazes
+  getHaze: (id: string) => request<Haze>(`/api/hazes/${id}`),
+  getHazes: (params?: {
+    q?: string;
+    tagsSelected?: string[];
+    tagsExcluded?: string[];
+    dateFrom?: string;
+    dateTo?: string;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set("q", params.q);
+    if (params?.tagsSelected?.length) qs.set("tagsSelected", params.tagsSelected.join(","));
+    if (params?.tagsExcluded?.length) qs.set("tagsExcluded", params.tagsExcluded.join(","));
+    if (params?.dateFrom) qs.set("dateFrom", params.dateFrom);
+    if (params?.dateTo) qs.set("dateTo", params.dateTo);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<Haze[]>(`/api/hazes${suffix}`);
+  },
+  createHaze: (data: { contentMdx: string; tagIds?: string[] }) =>
+    request<Haze>("/api/hazes", post(data)),
+  updateHaze: (id: string, data: { contentMdx?: string; tagIds?: string[] }) =>
+    request<Haze>(`/api/hazes/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    }),
+  mergeHazes: (hazeIds: string[]) =>
+    request<Haze>("/api/hazes/merge", post({ hazeIds })),
+  groundHaze: (id: string, target: { projectId?: string; projectName?: string }) =>
+    request<{ docId: string }>(`/api/hazes/${id}/ground`, post(target)),
+  groundHazes: (hazeIds: string[], target: { projectId?: string; projectName?: string }) =>
+    request<{ docIds: string[] }>("/api/hazes/ground-batch", post({ hazeIds, ...target })),
+
+  // Tags
+  getTags: () => request<Tag[]>("/api/tags"),
+  createTag: (name: string) => request<Tag>("/api/tags", post({ name })),
 
   // Documents
   createDoc: (projectId: string, title?: string) =>
