@@ -295,14 +295,6 @@ export type HazeScalarRelationFilter = {
   isNot?: Prisma.HazeWhereInput
 }
 
-export type StringFieldUpdateOperationsInput = {
-  set?: string
-}
-
-export type DateTimeFieldUpdateOperationsInput = {
-  set?: Date | string
-}
-
 export type HazeCreateNestedOneWithoutHazeTagsInput = {
   create?: Prisma.XOR<Prisma.HazeCreateWithoutHazeTagsInput, Prisma.HazeUncheckedCreateWithoutHazeTagsInput>
   connectOrCreate?: Prisma.HazeCreateOrConnectWithoutHazeTagsInput

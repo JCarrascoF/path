@@ -9,5 +9,8 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/Project'
+export type * from './models/Haze'
+export type * from './models/Tag'
+export type * from './models/HazeTag'
 export type * from './models/Document'
 export type * from './commonInputTypes'

@@ -52,6 +52,9 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   Project: 'Project',
+  Haze: 'Haze',
+  Tag: 'Tag',
+  HazeTag: 'HazeTag',
   Document: 'Document'
 } as const
 
@@ -79,6 +82,33 @@ export const ProjectScalarFieldEnum = {
 } as const
 
 export type ProjectScalarFieldEnum = (typeof ProjectScalarFieldEnum)[keyof typeof ProjectScalarFieldEnum]
+
+
+export const HazeScalarFieldEnum = {
+  id: 'id',
+  contentMdx: 'contentMdx',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type HazeScalarFieldEnum = (typeof HazeScalarFieldEnum)[keyof typeof HazeScalarFieldEnum]
+
+
+export const TagScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  createdAt: 'createdAt'
+} as const
+
+export type TagScalarFieldEnum = (typeof TagScalarFieldEnum)[keyof typeof TagScalarFieldEnum]
+
+
+export const HazeTagScalarFieldEnum = {
+  hazeId: 'hazeId',
+  tagId: 'tagId'
+} as const
+
+export type HazeTagScalarFieldEnum = (typeof HazeTagScalarFieldEnum)[keyof typeof HazeTagScalarFieldEnum]
 
 
 export const DocumentScalarFieldEnum = {
