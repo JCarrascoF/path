@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useRouter } from "next/navigation";
 import {
   api,
   buildDocTree,
@@ -37,7 +38,7 @@ function readStoredMode(): EditorMode {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Breadcrumb del header (doc-breadcrumb.md R1–R4)                            */
+/* Breadcrumb del header (doc-tree.md §5, R13–R16)                         */
 /* -------------------------------------------------------------------------- */
 
 /** Sube por `parentId` (key por `id`) y devuelve los títulos de la ruta. */
@@ -54,6 +55,7 @@ function docPathTitles(docs: Document[], docId: string | null): string[] {
 }
 
 export default function Home() {
+  const router = useRouter();
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [docs, setDocs] = useState<Document[]>([]);
@@ -180,12 +182,21 @@ export default function Home() {
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between px-4 py-3">
             <h1 className="text-sm font-semibold">Ground</h1>
-            <button
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => router.push("/haze")}
+                className="text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
+                aria-label="Ir a Haze"
+              >
+                ◐
+              </button>
+              <button
               onClick={doCreateProject}
               className="text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
             >
               + Proyecto
             </button>
+            </div>
           </div>
 
           <nav className="flex-1 overflow-y-auto py-2">
