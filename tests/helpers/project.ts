@@ -17,7 +17,7 @@
  */
 import { Locator, Page } from "@playwright/test";
 
-export const APP = "/";
+export const APP = "/ground";
 
 export async function gotoApp(page: Page): Promise<void> {
   await page.goto(APP);
