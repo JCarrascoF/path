@@ -7,6 +7,7 @@ import { api, type Haze } from "@/lib/api";
 import HazeEditor from "./HazeEditor";
 import TagPicker from "./TagPicker";
 import ProjectPicker from "./ProjectPicker";
+import FullscreenButton from "./FullscreenButton";
 
 /**
  * Haze Capture — vista de captura (haze-view.md §1, §2, §3, §4).
@@ -54,14 +55,7 @@ export default function HazeCapture() {
           <span className="text-lg">◐</span>
           <span>Haze</span>
         </button>
-        <button
-          className="text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
-          onClick={() => setFullscreen((v) => !v)}
-          aria-label={fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
-          aria-pressed={fullscreen}
-        >
-          {fullscreen ? "✕" : "⛶"}
-        </button>
+        <FullscreenButton fullscreen={fullscreen} onToggle={() => setFullscreen((v) => !v)} />
       </header>
 
       <section className={`flex flex-1 items-center justify-center p-6 ${fullscreen ? "bg-neutral-100 dark:bg-neutral-900" : ""}`}>
