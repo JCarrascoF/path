@@ -332,6 +332,12 @@ test.describe("Haze — §5 Overview", () => {
     await toggleOverviewTag(page, "b");
     await expect(page.locator("div[data-haze-id]", { hasText: "haze ab" })).toHaveCount(0);
     await expect(page.locator("div[data-haze-id]", { hasText: "haze ac" })).toBeVisible();
+
+    // Tri-state is per-tag: selecting "c" must NOT clear the "b" exclusion
+    // (AND(selected=[a,c]) AND NOT OR(excluded=[b]) → only "haze ac").
+    await toggleOverviewTag(page, "c");
+    await expect(page.locator("div[data-haze-id]", { hasText: "haze ab" })).toHaveCount(0);
+    await expect(page.locator("div[data-haze-id]", { hasText: "haze ac" })).toBeVisible();
   });
 
   test("T15: overview-selection-persist — selection survives filter change; 'clear selection' resets", async ({ page }) => {
