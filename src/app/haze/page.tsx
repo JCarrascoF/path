@@ -93,9 +93,16 @@ export default function HazeCapture() {
 
       {projectOpen && hasContent && haze && (
         <ProjectPicker
-          haze={haze}
           onClose={() => setProjectOpen(false)}
-          onGrounded={afterGround}
+          onConfirm={async (target) => {
+            setProjectOpen(false);
+            try {
+              await api.groundHaze(haze.id, target);
+              afterGround();
+            } catch (e) {
+              console.error(e);
+            }
+          }}
         />
       )}
     </main>

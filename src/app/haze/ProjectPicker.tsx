@@ -1,30 +1,33 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { api, type Haze, type Project } from "@/lib/api";
+import { api, type Project } from "@/lib/api";
 import Fuse from "fuse.js";
 
 /**
- * ProjectPicker — modal fuzzy de proyectos (haze-view.md §R13–R15).
+ * ProjectPicker — modal fuzzy de proyectos reutilizable (haze-view.md §R13–R15).
  * Mismo mecanismo que TagPicker (R7). Solo 1 selección.
  * "Create 'X' project" siempre disponible; si X coincide case-insensitive con
  * un proyecto existente, se usa el existente (R15).
+ *
+ * No hace ground: resuelve la selección y la entrega vía `onConfirm` como
+ * `{ projectId }` (existente) o `{ projectName }` (nuevo), y el caller decide
+ * la acción (ground individual, ground batch, etc.).
  */
 type Props = {
-  haze: Haze;
+  title?: string;
   onClose: () => void;
-  onGrounded: () => void;
+  onConfirm: (target: { projectId?: string; projectName?: string }) => void;
 };
 
 const FUZZY_THRESHOLD = 0.6;
 
-export default function ProjectPicker({ haze, onClose, onGrounded }: Props) {
+export default function ProjectPicker({ title = "Buscar o crear proyecto…", onClose, onConfirm }: Props) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [createName, setCreateName] = useState<string | null>(null);
   const [highlightIdx, setHighlightIdx] = useState(0);
-  const [submitting, setSubmitting] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -46,7 +49,6 @@ export default function ProjectPicker({ haze, onClose, onGrounded }: Props) {
   }, []);
 
   const q = query.trim().toLowerCase();
-  const exact = q ? projects.find((p) => p.name.toLowerCase() === q) : undefined;
   const fuse = new Fuse(projects, { keys: ["name"], threshold: FUZZY_THRESHOLD, ignoreLocation: true });
   const matches = q ? fuse.search(q) : projects.map((p) => ({ item: p, score: 0 }));
   const matched: Project[] = q ? matches.map((m) => m.item) : projects;
@@ -76,21 +78,11 @@ export default function ProjectPicker({ haze, onClose, onGrounded }: Props) {
     }
   };
 
-  const confirm = async () => {
-    setSubmitting(true);
-    try {
-      if (createName) {
-        await api.groundHaze(haze.id, { projectName: createName });
-      } else if (selectedId) {
-        await api.groundHaze(haze.id, { projectId: selectedId });
-      } else {
-        return;
-      }
-      onGrounded();
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setSubmitting(false);
+  const confirm = () => {
+    if (createName) {
+      onConfirm({ projectName: createName });
+    } else if (selectedId) {
+      onConfirm({ projectId: selectedId });
     }
   };
 
@@ -128,7 +120,7 @@ export default function ProjectPicker({ haze, onClose, onGrounded }: Props) {
             setCreateName(null);
           }}
           onKeyDown={onKeyDown}
-          placeholder="Buscar o crear proyecto…"
+          placeholder={title}
           aria-label="Buscar proyecto"
           className="w-full border-b border-neutral-200 bg-transparent px-4 py-3 text-sm outline-none dark:border-neutral-700 dark:text-neutral-100"
         />
@@ -165,16 +157,15 @@ export default function ProjectPicker({ haze, onClose, onGrounded }: Props) {
             <button
               className="text-xs text-neutral-500 hover:underline"
               onClick={onClose}
-              disabled={submitting}
             >
               Cancelar
             </button>
             <button
               className="rounded-md bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
-              onClick={() => void confirm()}
-              disabled={!selected || submitting}
+              onClick={confirm}
+              disabled={!selected}
             >
-              {submitting ? "Grounding…" : "Confirm"}
+              Confirm
             </button>
           </div>
         </div>
