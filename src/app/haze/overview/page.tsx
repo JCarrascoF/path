@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, type Haze, type HazeTag } from "@/lib/api";
+import Fuse from "fuse.js";
 import BatchBar from "./BatchBar";
 
 /**
@@ -60,6 +61,14 @@ export default function HazeOverview() {
   const [selected, setSelected] = useState<string[]>(readSelection);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [tagQuery, setTagQuery] = useState("");
+
+  // Fuzzy sobre tags (mismo mecanismo que TagPicker: Fuse, umbral 0.6).
+  const filteredTags = useMemo(() => {
+    const q = tagQuery.trim();
+    if (!q) return tags;
+    const fuse = new Fuse(tags, { keys: ["name"], threshold: 0.6, ignoreLocation: true });
+    return fuse.search(q).map((m) => m.item);
+  }, [tags, tagQuery]);
 
   // Persistir filtros y selección.
   useEffect(() => {
@@ -171,9 +180,7 @@ export default function HazeOverview() {
                   className="w-full border-b border-neutral-200 bg-transparent px-3 py-2 text-xs outline-none dark:border-neutral-700 dark:text-neutral-100"
                 />
                 <ul className="max-h-48 overflow-y-auto py-1 text-xs">
-                  {tags
-                    .filter((t) => t.name.toLowerCase().includes(tagQuery.toLowerCase()))
-                    .map((t) => {
+                  {filteredTags.map((t) => {
                       const state = filters.tagsSelected.includes(t.id)
                         ? "selected"
                         : filters.tagsExcluded.includes(t.id)
