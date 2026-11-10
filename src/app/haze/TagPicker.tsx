@@ -16,7 +16,7 @@ type Props = {
 };
 
 const FUZZY_THRESHOLD = 0.6;
-const MAX_VISIBLE = 4;
+const MAX_RESULTS = 16;
 
 export default function TagPicker({ haze, onTagsChange, open, setOpen }: Props) {
   const [tags, setTags] = useState<HazeTag[]>([]);
@@ -80,7 +80,7 @@ export default function TagPicker({ haze, onTagsChange, open, setOpen }: Props) 
     };
   })();
 
-  const visible = results.slice(0, MAX_VISIBLE * 4);
+  const visible = results.slice(0, MAX_RESULTS);
 
   const toggleTag = (tag: HazeTag) => {
     if (!haze) return;
