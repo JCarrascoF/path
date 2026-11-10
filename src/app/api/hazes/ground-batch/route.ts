@@ -1,0 +1,65 @@
+import { prisma } from "@/lib/prisma";
+
+async function findOrCreateProject(
+  tx: any,
+  body: { projectId?: string; projectName?: string }
+) {
+  if (body.projectId) {
+    const p = await tx.project.findUnique({ where: { id: body.projectId } });
+    if (!p) throw Object.assign(new Error("Project not found"), { status: 404 });
+    return p;
+  }
+  if (body.projectName) {
+    const name = body.projectName.trim();
+    if (!name) throw Object.assign(new Error("projectName cannot be empty"), { status: 400 });
+    const existing = await tx.project.findFirst({
+      where: { name: { equals: name, mode: "insensitive" as const } },
+    });
+    if (existing) return existing;
+    return tx.project.create({ data: { name } });
+  }
+  throw Object.assign(new Error("projectId or projectName required"), { status: 400 });
+}
+
+export async function POST(req: Request) {
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const b = body as { hazeIds?: unknown; projectId?: string; projectName?: string };
+  if (!Array.isArray(b.hazeIds) || b.hazeIds.length === 0) {
+    return Response.json({ error: "hazeIds must be a non-empty array" }, { status: 400 });
+  }
+  const hazeIds = (b.hazeIds as unknown[]).filter((x) => typeof x === "string") as string[];
+
+  try {
+    const docIds: string[] = await prisma.$transaction(async (tx) => {
+      const project = await findOrCreateProject(tx, b);
+
+      const ids: string[] = [];
+      for (const id of hazeIds) {
+        const haze = await tx.haze.findUnique({ where: { id } });
+        if (!haze) throw Object.assign(new Error(`Haze ${id} not found`), { status: 404 });
+        const doc = await tx.document.create({
+          data: {
+            title: "Untitled",
+            contentMdx: haze.contentMdx,
+            projectId: project.id,
+            parentId: null,
+          },
+        });
+        await tx.haze.delete({ where: { id } });
+        ids.push(doc.id);
+      }
+      return ids;
+    });
+
+    return Response.json({ docIds }, { status: 200 });
+  } catch (e: any) {
+    if (e.status) return Response.json({ error: e.message }, { status: e.status });
+    throw e;
+  }
+}

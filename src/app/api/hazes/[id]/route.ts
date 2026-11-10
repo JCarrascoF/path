@@ -1,0 +1,71 @@
+import { prisma } from "@/lib/prisma";
+
+function toRow(h: {
+  id: string;
+  contentMdx: string;
+  createdAt: Date;
+  updatedAt: Date;
+  hazeTags: { tag: { id: string; name: string } }[];
+}) {
+  return {
+    id: h.id,
+    contentMdx: h.contentMdx,
+    createdAt: h.createdAt.toISOString(),
+    updatedAt: h.updatedAt.toISOString(),
+    tags: h.hazeTags.map((ht) => ({ id: ht.tag.id, name: ht.tag.name })),
+  };
+}
+
+export async function PATCH(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const b = body as { contentMdx?: unknown; tagIds?: unknown };
+  const contentMdx = typeof b.contentMdx === "string" ? b.contentMdx : undefined;
+  const tagIds = Array.isArray(b.tagIds) ? (b.tagIds as string[]).filter((t) => typeof t === "string") : undefined;
+
+  if (contentMdx === undefined && tagIds === undefined) {
+    return Response.json({ error: "contentMdx or tagIds required" }, { status: 400 });
+  }
+
+  const existing = await prisma.haze.findUnique({ where: { id } });
+  if (!existing) return Response.json({ error: "Not found" }, { status: 404 });
+
+  const updated = await prisma.$transaction(async (tx) => {
+    if (tagIds !== undefined) {
+      await tx.hazeTag.deleteMany({ where: { hazeId: id } });
+      if (tagIds.length > 0) {
+        await tx.hazeTag.createMany({ data: tagIds.map((tagId) => ({ hazeId: id, tagId })) });
+      }
+    }
+    return tx.haze.update({
+      where: { id },
+      data: contentMdx !== undefined ? { contentMdx } : {},
+      include: { hazeTags: { include: { tag: { select: { id: true, name: true } } } } },
+    });
+  });
+
+  return Response.json(toRow(updated));
+}
+
+export async function GET(
+  _req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+  const h = await prisma.haze.findUnique({
+    where: { id },
+    include: { hazeTags: { include: { tag: { select: { id: true, name: true } } } } },
+  });
+  if (!h) return Response.json({ error: "Not found" }, { status: 404 });
+  return Response.json(toRow(h));
+}
