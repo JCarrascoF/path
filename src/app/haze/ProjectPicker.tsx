@@ -52,10 +52,12 @@ export default function ProjectPicker({ haze, onClose, onGrounded }: Props) {
   const matched: Project[] = q ? matches.map((m) => m.item) : projects;
 
   // Lista ordenada: exact match arriba, luego fuzzy; "Create" siempre al final.
+  // El nombre de "Create" usa el query original (sin lowercase) para que el
+  // proyecto se cree con el case que el usuario escribió.
   type Item = { kind: "existing"; project: Project } | { kind: "create"; name: string };
   const items: Item[] = [
     ...(matched as Project[]).map((p) => ({ kind: "existing" as const, project: p })),
-    ...(q ? [{ kind: "create" as const, name: q }] : []),
+    ...(query.trim() ? [{ kind: "create" as const, name: query.trim() }] : []),
   ];
 
   const selectExisting = (p: Project) => {
@@ -127,8 +129,8 @@ export default function ProjectPicker({ haze, onClose, onGrounded }: Props) {
           }}
           onKeyDown={onKeyDown}
           placeholder="Buscar o crear proyecto…"
-          className="w-full border-b border-neutral-200 bg-transparent px-4 py-3 text-sm outline-none dark:border-neutral-700 dark:text-neutral-100"
           aria-label="Buscar proyecto"
+          className="w-full border-b border-neutral-200 bg-transparent px-4 py-3 text-sm outline-none dark:border-neutral-700 dark:text-neutral-100"
         />
         <ul className="max-h-64 overflow-y-auto py-1 text-sm" data-testid="project-picker-list">
           {items.length === 0 && (

@@ -41,7 +41,7 @@ export default function FiltersBar({ filters, onChange }: Props) {
     if (filters.tagsSelected.includes(id)) {
       onChange({ ...filters, tagsSelected: filters.tagsSelected.filter((x) => x !== id), tagsExcluded: [...filters.tagsExcluded, id] });
     } else if (filters.tagsExcluded.includes(id)) {
-      onChange({ ...filters, tagsExcluded: filters.tagsExcluded.filter((x) => x !== id), tagsSelected: [] });
+      onChange({ ...filters, tagsExcluded: filters.tagsExcluded.filter((x) => x !== id), tagsSelected: [...filters.tagsSelected, id] });
     } else {
       onChange({ ...filters, tagsSelected: [...filters.tagsSelected, id], tagsExcluded: [] });
     }
