@@ -55,7 +55,8 @@ export const ModelName = {
   Haze: 'Haze',
   Tag: 'Tag',
   HazeTag: 'HazeTag',
-  Document: 'Document'
+  Document: 'Document',
+  DocumentTag: 'DocumentTag'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -123,6 +124,14 @@ export const DocumentScalarFieldEnum = {
 } as const
 
 export type DocumentScalarFieldEnum = (typeof DocumentScalarFieldEnum)[keyof typeof DocumentScalarFieldEnum]
+
+
+export const DocumentTagScalarFieldEnum = {
+  docId: 'docId',
+  tagId: 'tagId'
+} as const
+
+export type DocumentTagScalarFieldEnum = (typeof DocumentTagScalarFieldEnum)[keyof typeof DocumentTagScalarFieldEnum]
 
 
 export const SortOrder = {

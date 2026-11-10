@@ -37,7 +37,10 @@ export async function POST(req: Request, { params }: Params) {
 
   try {
     const doc = await prisma.$transaction(async (tx) => {
-      const haze = await tx.haze.findUnique({ where: { id } });
+      const haze = await tx.haze.findUnique({
+        where: { id },
+        include: { hazeTags: true },
+      });
       if (!haze) throw Object.assign(new Error("Haze not found"), { status: 404 });
 
       const project = await findOrCreateProject(tx, b);
@@ -48,6 +51,9 @@ export async function POST(req: Request, { params }: Params) {
           contentMdx: haze.contentMdx,
           projectId: project.id,
           parentId: null,
+          docTags: {
+            create: haze.hazeTags.map((ht) => ({ tagId: ht.tagId })),
+          },
         },
       });
 

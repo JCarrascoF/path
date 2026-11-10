@@ -41,7 +41,10 @@ export async function POST(req: Request) {
 
       const ids: string[] = [];
       for (const id of hazeIds) {
-        const haze = await tx.haze.findUnique({ where: { id } });
+        const haze = await tx.haze.findUnique({
+          where: { id },
+          include: { hazeTags: true },
+        });
         if (!haze) throw Object.assign(new Error(`Haze ${id} not found`), { status: 404 });
         const doc = await tx.document.create({
           data: {
@@ -49,6 +52,9 @@ export async function POST(req: Request) {
             contentMdx: haze.contentMdx,
             projectId: project.id,
             parentId: null,
+            docTags: {
+              create: haze.hazeTags.map((ht) => ({ tagId: ht.tagId })),
+            },
           },
         });
         await tx.haze.delete({ where: { id } });

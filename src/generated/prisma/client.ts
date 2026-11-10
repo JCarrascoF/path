@@ -66,3 +66,8 @@ export type HazeTag = Prisma.HazeTagModel
  * 
  */
 export type Document = Prisma.DocumentModel
+/**
+ * Model DocumentTag
+ * 
+ */
+export type DocumentTag = Prisma.DocumentTagModel
