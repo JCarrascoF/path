@@ -143,7 +143,7 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
   - Quickfilter "Last 24h".
   - Quickfilter "Last 7 days".
   - Botón calendario → datepicker de rango (inicio/fin).
-  - Los quickfilters son toggles; se desactivan al elegir rango en el datepicker (C3 E19).
+  - Los quickfilters son toggles mutuamente excluyentes: activar uno desactiva el otro y el datepicker de rango. Elegir un rango en el datepicker desactiva ambos quickfilters (C3 E19).
 - **Combinación:** los filtros se combinan (text AND tags AND date) (C4 sub).
 - **Selección:** los filtros no afectan la selección activa de hazes (C3 E18, C6).
 - **Persistencia:** la selección persiste al cambiar filtros; hay botón "clear selection" (C6). Los filtros no persisten entre sesiones (out of scope, §1).
