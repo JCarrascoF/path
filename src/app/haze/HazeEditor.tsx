@@ -38,9 +38,10 @@ export default function HazeEditor({ haze, onSaved }: Props) {
   // Reset local al cambiar de haze (el flush del anterior se hace abajo).
   useEffect(() => {
     const next = haze?.contentMdx ?? "";
-    valueRef.current = next;
     dirtyRef.current = false;
     setValue(next);
+    valueRef.current = next;
+    editorRef.current?.setMarkdown(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [haze?.id]);
 

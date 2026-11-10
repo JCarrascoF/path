@@ -54,17 +54,16 @@ test.describe("Haze — §2 (Capture)", () => {
   });
 
   test("T5: Haze persists after reload", async ({ page }) => {
+    await gotoHazeOverview(page);
     const haze = await createHazeApi(BASE, "Persisted haze content");
-    // Navigate to overview and click the card
     await gotoHazeOverview(page);
     const card = page.locator("div[data-haze-id]", { hasText: "Persisted haze content" }).first();
     await card.waitFor({ state: "visible", timeout: 5000 });
-    await card.locator("button").click();
-    // Card opens in the editor
-    await page.waitForTimeout(500);
+    await card.click();
     const editor = page.getByRole("textbox", { name: "editable markdown" }).first();
     await expect(editor).toBeVisible();
-    expect(haze.contentMdx).toContain("Persisted haze content");
+    await expect(editor).toHaveText("Persisted haze content");
+    expect(haze.id).toBeTruthy();
   });
 });
 
