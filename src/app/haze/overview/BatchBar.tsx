@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { api, type Haze, type HazeTag } from "@/lib/api";
+import { api, type Haze } from "@/lib/api";
+import ProjectPicker from "../ProjectPicker";
 
 /**
  * BatchBar — barra bajo la topbar al seleccionar hazes (haze-view.md §R23–R26).
  * Muestra tags OR (R23), botón Merge (deshabilitado si < 2, R24/R26),
- * botón Ground (abre ProjectPicker inline).
+ * botón Ground (abre ProjectPicker; D5: tras el ground batch la UI
+ * permanece en Overview y la selección se limpia).
  */
 type Props = {
   selectedHazes: Haze[];
@@ -15,9 +17,7 @@ type Props = {
 };
 
 export default function BatchBar({ selectedHazes, orTags, onClearSelection }: Props) {
-  const [groundOpen, setGroundOpen] = useState(false);
-  const [projectQuery, setProjectQuery] = useState("");
-  const [projectName, setProjectName] = useState<string | null>(null);
+  const [projectOpen, setProjectOpen] = useState(false);
   const [merging, setMerging] = useState(false);
   const [grounding, setGrounding] = useState(false);
 
@@ -42,11 +42,11 @@ export default function BatchBar({ selectedHazes, orTags, onClearSelection }: Pr
     }
   };
 
-  const doGround = async () => {
-    if (!projectName) return;
+  const doGround = async (target: { projectId?: string; projectName?: string }) => {
+    setProjectOpen(false);
     setGrounding(true);
     try {
-      await api.groundHazes(hazeIds, { projectName });
+      await api.groundHazes(hazeIds, target);
       onClearSelection();
     } catch (e) {
       console.error(e);
@@ -87,7 +87,7 @@ export default function BatchBar({ selectedHazes, orTags, onClearSelection }: Pr
           </button>
           <button
             className="rounded-md bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-neutral-900"
-            onClick={() => setGroundOpen((v) => !v)}
+            onClick={() => setProjectOpen(true)}
             disabled={selectedHazes.length === 0 || grounding}
           >
             {grounding ? "Grounding…" : "Ground"}
@@ -95,26 +95,12 @@ export default function BatchBar({ selectedHazes, orTags, onClearSelection }: Pr
         </div>
       </div>
 
-      {groundOpen && (
-        <div className="mt-2 flex items-center gap-2">
-          <input
-            value={projectQuery}
-            onChange={(e) => setProjectQuery(e.target.value)}
-            placeholder="Nombre del proyecto…"
-            className="flex-1 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs outline-none dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100"
-            aria-label="Proyecto destino"
-          />
-          <button
-            className="rounded-md bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-neutral-900"
-            onClick={() => {
-              setProjectName(projectQuery.trim() || null);
-              if (projectQuery.trim()) void doGround();
-            }}
-            disabled={!projectQuery.trim() || grounding}
-          >
-            Confirm
-          </button>
-        </div>
+      {projectOpen && (
+        <ProjectPicker
+          title="Ground en proyecto…"
+          onClose={() => setProjectOpen(false)}
+          onConfirm={(target) => void doGround(target)}
+        />
       )}
     </div>
   );
