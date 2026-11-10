@@ -162,7 +162,7 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
   - Tags = unión de los padres, sin duplicados.
   - Haces origen se borran. Sin undo.
   - Botón deshabilitado si la selección < 2 (A5 E3). Sin límite de N ni de tamaño en el MVP (A5 E4).
-- **Ground (derecha):** mismo comportamiento que §3.6, aplicado al batch con **un solo proyecto** para todos los hazes del batch (A4, B6).
+- **Ground (derecha):** mismo mecanismo de selección de proyecto que §3.6, aplicado al batch con **un solo proyecto** para todos los hazes del batch (A4, B6). Tras el ground batch, la UI permanece en Overview y la selección se limpia (en contraste con el ground individual, que abre un haze nuevo — R16).
 
 ---
 

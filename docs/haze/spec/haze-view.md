@@ -71,7 +71,7 @@ Tests:
 - **R13:** Botón "Add to Ground project" en la parte inferior derecha. Click abre un input con fuzzy search de proyectos existentes (mismo mecanismo que el tag picker, R7). Solo se puede seleccionar uno.
 - **R14:** Al confirmar con un proyecto existente: 1 llamada `POST /api/hazes/:id/ground` → transacción: (a) crear doc de Ground (`title="Untitled"`, `contentMdx=haze.contentMdx`, `parentId=null`, tags heredados del haze), (b) borrar haze + `HazeTag`. Devuelve `{ docId }`.
 - **R15:** Opción "Create 'X' project" siempre disponible. Si X coincide case-insensitive con un proyecto existente, se usa el existente (no se crea duplicado).
-- **R16:** Tras el ground, la UI abre un haze nuevo (flujo de captura continua).
+- **R16:** Tras el ground **individual** (desde Capture), la UI abre un haze nuevo (flujo de captura continua). Tras el ground **batch** (desde Overview), la UI permanece en Overview y la selección se limpia.
 - **R17:** Si el haze está vacío (no tiene contenido), no hay nada que groundear — el botón "Add to Ground project" no está disponible.
 
 - **X11:** No hay `groundedAt` / `groundedDocId` en el haze (A3).
@@ -125,7 +125,7 @@ Tests:
 
 - **T16** (merge): seleccionar 2 hazes ("hola" y "mundo") → click en "Merge" → el haze resultante tiene `contentMdx = "hola\n---\nmundo"`, `createdAt` = el más antiguo de los 2, `updatedAt` = ahora, tags = unión; los 2 hazes origen se borran.
 - **T17** (merge-disabled): seleccionar 1 haze → el botón "Merge" está deshabilitado (`disabled` atributo en el DOM).
-- **T18** (ground-batch): seleccionar 3 hazes con tags ["a", "b", "a"] → click en "Ground" en la barra → seleccionar proyecto "Ground" → confirmar → los 3 hazes se borran; 3 docs nuevos aparecen en "Ground" con los tags heredados; la UI abre un haze nuevo.
+- **T18** (ground-batch): seleccionar 3 hazes con tags ["a", "b", "a"] → click en "Ground" en la barra → seleccionar proyecto "Ground" → confirmar → los 3 hazes se borran; 3 docs nuevos aparecen en "Ground" con los tags heredados; la UI permanece en Overview (la selección se limpia).
 
 ## §7 Cross-cutting
 
