@@ -1,0 +1,159 @@
+# Haze — Especificación Técnica
+
+**Versión:** 1.0
+**Objetivo:** Definir el "cómo" técnico de Haze para que la implementación no requiera decisiones no documentadas. Complementa `docs/haze/functional.md` (el "qué"/"por qué") y `docs/ground/technical.md` (stack, infra).
+
+## 1. Stack
+
+Haze usa el stack de Ground sin cambios (ver `docs/ground/technical.md §1`): Next.js App Router, TanStack Query, Prisma + PostgreSQL, Next.js API Routes. Sin dependencias nuevas salvo una lib de fuzzy (§5).
+
+## 2. Modelo de datos
+
+### Schema Prisma (añadido al schema existente)
+
+```prisma
+model Tag {
+  id        String     @id @default(cuid())
+  name      String     @unique  // único case-insensitive vía índices (ver abajo)
+  createdAt DateTime   @default(now())
+  hazeTags  HazeTag[]
+
+  @@map("tags")
+}
+
+model Haze {
+  id        String    @id @default(cuid())
+  contentMdx String   @default("")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  hazeTags  HazeTag[]
+
+  @@map("hazes")
+}
+
+model HazeTag {
+  hazeId String
+  tagId  String
+  haze   Haze  @relation(fields: [hazeId], references: [id], onDelete: Cascade)
+  tag    Tag   @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([hazeId, tagId])
+  @@index([tagId])
+  @@map("haze_tags")
+}
+```
+
+### Decisiones sobre el modelo
+
+| Decisión | Racional |
+|---|---|
+| `cuid()` para IDs | Consistente con el schema actual de Ground (`Project`/`Document` usan `cuid()`) |
+| `Tag.name @unique` case-insensitive | Un índice único funcional `LOWER(name)` en PostgreSQL + validación en la app (1–50 chars, alfanumérico + espacio + guion + guion bajo, trimming). La UI muestra el nombre original; el match es en lowercase |
+| `Haze` sin proyecto, sin título, sin estado `grounded` | El haze no pertenece a un proyecto ni tiene título (A1). No hay `groundedAt`/`groundedDocId`: al groundear el haze se **borra** (A3), por lo que no hay estado que persistir |
+| `HazeTag` con PK compuesta `(hazeId, tagId)` | La relación M:N ya es única por construcción; `onDelete: Cascade` en ambos lados mantiene la integridad |
+| Sin `Note`, `ProjectId` ni `mergedFrom` | El modelo antiguo `Note` de `docs/ground/technical.md §2` queda descartado: `Haze` lo reemplaza. No hay `mergedFrom`: el merge borra los hazes origen sin historial (A5) |
+
+### Relación con `Document`
+
+No hay relación en el schema entre `Haze` y `Document`: el ground crea un `Document` nuevo en el proyecto destino y borra el haze. No hay `sourceHazeId` — el registro de "de dónde vino el doc" no aporta nada en single-user (A3). Los tags del doc son los mismos tags globales que tenía el haze (mismo `Tag`), por lo que la continuidad se preserva vía tags, no vía FK.
+
+## 3. API
+
+### Endpoints
+
+| Método | Path | Body | Comportamiento |
+|---|---|---|---|
+| `GET` | `/api/hazes` | — | Lista hazes + sus tags. Query params: `q` (fuzzy sobre contenido, opcional), `tagsSelected` (ids, AND), `tagsExcluded` (ids, OR), `dateFrom` / `dateTo` (ISO, sobre `createdAt`). Orden: `createdAt` desc |
+| `POST` | `/api/hazes` | `{ contentMdx: string, tagIds?: string[] }` | Crea haze (al primer carácter, autosave). Devuelve `{ id }` |
+| `PATCH` | `/api/hazes/:id` | `{ contentMdx?: string, tagIds?: string[] }` | Actualiza contenido y/o tags. `tagIds` es el conjunto completo de tags del haze (replace, no diff): la app envía el array completo y el endpoint sincroniza `HazeTag` |
+| `POST` | `/api/hazes/merge` | `{ hazeIds: string[] }` | Merge transaccional (§4). `hazeIds.length < 2` → `400`. Devuelve `{ id }` del haze resultante |
+| `POST` | `/api/hazes/:id/ground` | `{ projectId?: string, projectName?: string }` | Ground individual transaccional (§4). `projectId` o `projectName` (create al vuelo, A7). Devuelve `{ docId }` |
+| `POST` | `/api/hazes/ground-batch` | `{ hazeIds: string[], projectId?: string, projectName?: string }` | Ground batch transaccional (§4). Mismo contrato que individual pero para varios hazes, un solo proyecto. Devuelve `{ docIds: string[] }` |
+| `GET` | `/api/tags` | — | Lista todos los tags (`{ id, name }[]`). Orden: `name` asc |
+| `POST` | `/api/tags` | `{ name: string }` | Crea tag. Valida 1–50 chars + charset. Si ya existe (case-insensitive) devuelve el existente (`200`, no `201`). |
+
+### Notas
+
+- **Sin `DELETE /api/hazes/:id`:** el borrado de un haze solo ocurre vía ground (A3) o merge (A5). No hay delete manual en el MVP.
+- **Tags en el ground:** el endpoint `ground` y `ground-batch` no reciben `tagIds`: los tags del doc son los que ya tiene el haze (B6 E16).
+- **Título del doc al ground:** `"Untitled"` (A7 sub).
+- **Proyecto al vuelo (A7 E8):** si `projectName` coincide case-insensitive con un proyecto existente, se usa el existente (no se crea duplicado).
+
+## 4. Transacciones
+
+### Ground individual / batch
+
+```
+1. Si `projectName`: lookup proyecto por `LOWER(name)`. Si no existe, `create` con `name=projectName`.
+2. Crear doc: `Document { title: "Untitled", contentMdx: haze.contentMdx, projectId, parentId: null, tags: haze.tags }`.
+   (Los tags se copian vía la relación `Tag` — mismo `Tag` global, no se duplica.)
+3. Borrar haze + `HazeTag` relaciones.
+```
+
+Todo en una transacción. Si (2) falla, (1) se revierte. Si (3) falla, (1)+(2) se revierten y el haze sigue vivo.
+
+### Merge
+
+```
+1. `contentMdx = hazes.map(h => h.contentMdx).join("\n---\n")` (orden de selección = orden de `hazeIds`).
+2. `createdAt = min(hazes.createdAt)`, `updatedAt = now()`.
+3. `tags = union(hazes.tags)` (sin dup).
+4. Crear haze resultante.
+5. Borrar hazes origen + `HazeTag`.
+```
+
+Todo en una transacción. Si el paso 4 falla, no se toca nada. Si el paso 5 falla, el paso 4 se revierte.
+
+## 5. Fuzzy
+
+Lib: `fuse.js` (o equivalente fzf-style). Umbral 0.6.
+
+| Uso | Campo | Notas |
+|---|---|---|
+| Tag picker (Capture) | `Tag.name` | Lista de 4 items, scrollable. Exact match (case-insensitive) arriba y pre-seleccionado. "Create 'X' tag" en última posición salvo exact match. Sin resultados → "Create" preseleccionado |
+| Project picker (Ground) | `Project.name` | Mismo mecanismo. "Create 'X' project" en última posición. Solo 1 selección |
+| Filtro de texto (Overview) | `Haze.contentMdx` | Búsqueda directa (no dropdown). Umbral 0.6. Solo contenido, no tags |
+
+## 6. Editor WYSIWYG
+
+Reutiliza `@mdxeditor/editor` de Ground con plugins recortados (B1):
+
+| Plugin | ¿Haze? | ¿Ground? |
+|---|---|---|
+| `headings` | ✅ | ✅ |
+| `lists` | ✅ | ✅ |
+| `emphasis` | ✅ | ✅ |
+| `inline-code` | ✅ | ✅ |
+| `link` | ✅ | ✅ |
+| `TaskList` | ❌ | ✅ |
+| `table` | ❌ | ✅ |
+| `code-block` | ❌ | ✅ |
+
+- El componente `HazeEditor` (nuevo en `src/app/haze/`) configura `MDXEditor` con este subset. Ground no se toca.
+- El contenido del haze es MDX válido por construcción del editor; no hay sanitización al groundear (A7 E10).
+- **Autosave:** debounce 1–2 s + flush on `beforeunload` / `visibilitychange`. Al primer carácter, `POST /api/hazes`; en ediciones posteriores, `PATCH /api/hazes/:id`. Haze vacío = no existe en la DB (A2).
+- **Auto-scroll:** solo cuando el caret está en el 80% inferior del viewport (B5). Implementación: escucha `scroll` + `selectionchange` en el editor; si `caretOffsetTop > 0.8 * editorHeight`, hacer `editor.scrollToBottom()`.
+
+## 7. Routing
+
+| Ruta | Vista | Notas |
+|---|---|---|
+| `/haze` | Capture (haze nuevo) | Landing de la app. `page.tsx` en `src/app/haze/` |
+| `/haze/[id]` | Capture (haze existente) | Edición. Mismo componente que `/haze` con el haze cargado |
+| `/haze/overview` | Overview | Grid + filtros + batch. `src/app/haze/overview/page.tsx` |
+| `/ground` | Ground (ex `/`) | Se mueve Ground a `/ground` (D2). Redirect `/` → `/haze` |
+
+- Navegación Haze ↔ Ground: icono en el header de cada vista (D2 E20).
+- Sin SSR/SSG para Haze: las vistas son client-side (autosave, filtros en vivo, TanStack Query).
+
+## 8. Out of scope técnico
+
+- Sin paginación en `GET /api/hazes` (D3).
+- Sin endpoint de delete manual de hazes (§3).
+- Sin endpoint de rename/delete de tags (A6 sub-2/sub-3).
+- Sin endpoint de re-grounding (A3, B6 E15).
+- Sin undo de merge / ground / batch ground (A5 E2, B6).
+- Sin atajos de teclado (B2 E12).
+- Sin shift-click / rango de selección (C5).
+- Sin persistencia de filtros entre sesiones (X# §1 functional).
+- Sin shared package para tags / tema / MDX: Haze consume los mismos mecanismos de Ground (`usePrefersDark`, `@mdxeditor/editor`, `Tag` en la misma BD) sin extraer a un paquete.
