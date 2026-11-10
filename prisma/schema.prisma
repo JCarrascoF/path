@@ -33,6 +33,7 @@ model Tag {
   name      String     @unique
   createdAt DateTime   @default(now())
   hazeTags  HazeTag[]
+  docs      DocumentTag[]
 
   @@index([name(sort: Desc)])
   @@map("tags")
@@ -61,8 +62,20 @@ model Document {
   project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
   parent      Document?  @relation("DocHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
   children    Document[] @relation("DocHierarchy")
+  docTags     DocumentTag[]
 
   @@index([projectId])
   @@index([parentId])
   @@map("documents")
+}
+
+model DocumentTag {
+  doc   Document @relation(fields: [docId], references: [id], onDelete: Cascade)
+  tag   Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  docId String
+  tagId String
+
+  @@id([docId, tagId])
+  @@index([tagId])
+  @@map("document_tags")
 }
