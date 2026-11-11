@@ -101,7 +101,7 @@ Tests:
 - **X16:** No hay reordenar hazes en Overview.
 - **X17:** No hay drag-and-drop entre hazes.
 - **X18:** No hay shift-click para rango de selección (C5).
-- **X19:** No hay persistencia de filtros entre sesiones.
+- **X19:** No hay persistencia de filtros entre sesiones (es decir, después de cerrar la pestaña; no hay `localStorage` ni caché de filtros). La conservación del contenido al volver de Capture (R22) sí usa `sessionStorage`.
 
 Tests:
 
