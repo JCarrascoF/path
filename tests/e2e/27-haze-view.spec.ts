@@ -90,8 +90,9 @@ test.describe("Haze — §2 Tag picker", () => {
     // Preselected (only item in the list → highlight index 0).
     await expect(createItem).toHaveClass(/bg-neutral-100/);
 
+    const tagRequest = page.waitForRequest(/\/api\/tags$/);
     await createItem.click();
-    await page.waitForTimeout(500);
+    await tagRequest;
     const tags = await getTagsApi(BASE);
     expect(tags.map((t) => t.name)).toContain("foo");
   });
