@@ -63,7 +63,7 @@ No hay relación en el schema entre `Haze` y `Document`: el ground crea un `Docu
 
 | Método | Path | Body | Comportamiento |
 |---|---|---|---|
-| `GET` | `/api/hazes` | — | Lista hazes + sus tags. Query params: `q` (fuzzy sobre contenido, opcional), `tagsSelected` (ids, AND), `tagsExcluded` (ids, OR), `dateFrom` / `dateTo` (ISO, sobre `createdAt`). Orden: `createdAt` desc. Nota: los quickfilters `last24h` / `last7d` son toggles mutuamente excluyentes en la UI y se resuelven a `dateFrom`/`dateTo` en el cliente; activar uno desactiva el otro y el datepicker de rango, y viceversa. |
+| `GET` | `/api/hazes` | — | Lista hazes + sus tags. Query params: `q` (fuzzy sobre contenido, opcional), `tagsSelected` (ids, AND), `tagsExcluded` (ids, OR), `dateFrom` / `dateTo` (ISO, sobre `createdAt`). Orden: `createdAt` desc. El fuzzy de `q` se aplica server-side in-memory (Fuse, umbral 0.6, `ignoreLocation`) sobre `contentMdx` **después** de la consulta SQL — aceptable para el volumen single-user (< 1000 hazes). Nota: los quickfilters `last24h` / `last7d` son toggles mutuamente excluyentes en la UI y se resuelven a `dateFrom`/`dateTo` en el cliente; activar uno desactiva el otro y el datepicker de rango, y viceversa. |
 | `POST` | `/api/hazes` | `{ contentMdx: string, tagIds?: string[] }` | Crea haze (al primer carácter, autosave). Devuelve `{ id }` |
 | `PATCH` | `/api/hazes/:id` | `{ contentMdx?: string, tagIds?: string[] }` | Actualiza contenido y/o tags. `tagIds` es el conjunto completo de tags del haze (replace, no diff): la app envía el array completo y el endpoint sincroniza `HazeTag` |
 | `POST` | `/api/hazes/merge` | `{ hazeIds: string[] }` | Merge transaccional (§4). `hazeIds.length < 2` → `400`. Devuelve `{ id }` del haze resultante |
