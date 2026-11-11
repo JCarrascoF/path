@@ -116,7 +116,8 @@ export default function TagPicker({ haze, onTagsChange, open, setOpen }: Props) 
       setHighlightIdx((i) => Math.max(i - 1, 0));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      const item = visible[highlightIdx];
+      // G2: sin exact match, Enter crea el tag del query (equivalente a visible[0]).
+      const item = hasExact ? visible[highlightIdx] : visible[0];
       if (!item) return;
       if ("__create" in item && item.__create) {
         void createTag(item.name);
