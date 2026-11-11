@@ -94,10 +94,17 @@ export async function POST(req: Request) {
 
   const validTagIds = Array.isArray(tagIds) ? (tagIds as string[]).filter((t) => typeof t === "string") : [];
 
+  // G4: filtrar contra tags existentes antes de crear links.
+  const existingTags = validTagIds.length > 0
+    ? await prisma.tag.findMany({ where: { id: { in: validTagIds } }, select: { id: true } })
+    : [];
+  const existingTagIds = new Set(existingTags.map((t) => t.id));
+  const tagIdsToLink = validTagIds.filter((id) => existingTagIds.has(id));
+
   const haze = await prisma.haze.create({
     data: {
       contentMdx,
-      hazeTags: validTagIds.length > 0 ? { create: validTagIds.map((tagId) => ({ tagId })) } : undefined,
+      hazeTags: tagIdsToLink.length > 0 ? { create: tagIdsToLink.map((tagId) => ({ tagId })) } : undefined,
     },
     include: { hazeTags: { include: { tag: { select: { id: true, name: true } } } } },
   });
