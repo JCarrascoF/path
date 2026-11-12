@@ -139,10 +139,10 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 ### 4.3. Filtros (topbar sticky)
 
 - **Texto:** input con búsqueda directa (no dropdown) que actualiza la vista en vivo. Busca **solo en el contenido** del haze, no en tags (C2, C3 E17).
-- **Tags:** picker fuzzy como en Capture pero **sin poder crear tags**. Tri-state por tag (C3): `non-selected → selected → excluded`. Semántica: AND entre tags selected, OR entre tags excluded.
+- **Tags:** picker fuzzy como en Capture pero **sin poder crear tags**. Tri-state por tag (C3): `non-selected → selected → excluded`. Semántica: AND entre tags selected; el haze no debe tener ninguna de las excluded (NOT-any).
 - **Fecha:** sobre `createdAt` (C4):
-  - Quickfilter "Last 24h".
-  - Quickfilter "Last 7 days".
+  - Quickfilter "Last 24h" (`createdAt ∈ [now − 24h, now]`).
+  - Quickfilter "Last 7 days" (`createdAt ∈ [now − 7×24h, now]`).
   - Botón calendario → datepicker de rango (inicio/fin).
   - Los quickfilters son toggles mutuamente excluyentes: activar uno desactiva el otro y el datepicker de rango. Elegir un rango en el datepicker desactiva ambos quickfilters (C3 E19).
 - **Combinación:** los filtros se combinan (text AND tags AND date) (C4 sub).
