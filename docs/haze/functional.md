@@ -4,7 +4,7 @@
 **Objetivo:** Espacio de captura extra-rápida y ágil de conceptos/ideas/notas, revisión rápida y organización de esas ideas, y el puente Haze → Ground para empezar a darle sentido a la idea.
 **MVP Goal:** "Poder capturar ideas sin fricción, organizarlas con tags y filtros, y pasarlas a Ground como documentos de un proyecto en una sola interacción."
 
-**Fuentes:** `docs/haze/brainstorm.md` (ideas), `docs/haze/corner-cases.md` (decisiones H1 cerradas). Los detalles de implementación (API, modelo, editor) viven en `docs/haze/technical.md` (H3).
+**Fuentes:** decisiones H1 cerradas (registradas en `spec/haze-view.md`). Los detalles de implementación (API, modelo, editor) viven en `docs/haze/technical.md` (H3).
 
 ---
 
@@ -102,8 +102,8 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 - Orden y preselección:
   - Exact match (case-insensitive) arriba y pre-seleccionado.
   - "Create 'X' tag" en la última posición, salvo que haya exact match.
-  - La opción "Create" solo aparece cuando hay texto escrito; con query vacío no aparece la opción Create — el campo de búsqueda es a la vez el input del posible create (G1, `gaps.md`). Si el query no produce matches, la opción "Create" es la preseleccionada.
-  - `Enter`: con exact match, selecciona ese tag; sin exact match, crea el tag con el nombre del query (G2, `gaps.md`).
+  - La opción "Create" solo aparece cuando hay texto escrito; con query vacío no aparece la opción Create — el campo de búsqueda es a la vez el input del posible create (G1). Si el query no produce matches, la opción "Create" es la preseleccionada.
+  - `Enter`: con exact match, selecciona ese tag; sin exact match, crea el tag con el nombre del query (G2).
 - Selección: click en un tag lo marca/desmarca (toggle). Click fuera del input → los tags seleccionados se muestran como pills horizontales a la derecha del botón (que sigue disponible para añadir/quitar). Borrar una pill: hover muestra "delete"; click elimina el tag de ese haze (solo se elimina la relación `HazeTag`, A6).
 
 ### 3.6. "Add to Ground project"
