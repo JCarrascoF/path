@@ -119,6 +119,7 @@
 ### C3. Filtro de tags tri-state (🅔)
 - **Pregunta:** Rotación de estados: click = selected, click 2 = excluded, click 3 = none. Semántica con **múltiples** tags: ¿AND entre selected? ¿OR dentro del grupo?
 - **Default propuesto:** AND entre tags selected (el haze debe tener **todos** los tags selected). OR entre tags excluded (el haze no debe tener **ninguno** de los excluded). Mismo comportamiento que la barra de batch (el brainstorm dice "OR" explícito para batch — **verificar si es el mismo en Overview o difiere**). **Decidir.**
+- **Decisión final (usuario, 2026-11-15):** AND entre tags selected; cada tag seleccionado añade una condición AND al filtro. La nota del brainstorm "OR para batch" se refería al **display** de las etiquetas en la barra de batch (muestra todos los tags de los hazes seleccionados), no a la semántica de filtrado de Overview. La impl. ya es así (ver D2 y R20).
 - **Riesgo si se posterga:** bloquea el endpoint de filtrado.
 
 ### C4. Filtro de fecha (🅔)
