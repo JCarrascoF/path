@@ -14,9 +14,10 @@ type Props = {
   selectedHazes: Haze[];
   orTags: string[];
   onClearSelection: () => void;
+  onOpenTagPicker: () => void;
 };
 
-export default function BatchBar({ selectedHazes, orTags, onClearSelection }: Props) {
+export default function BatchBar({ selectedHazes, orTags, onClearSelection, onOpenTagPicker }: Props) {
   const [projectOpen, setProjectOpen] = useState(false);
   const [merging, setMerging] = useState(false);
   const [grounding, setGrounding] = useState(false);
@@ -69,6 +70,12 @@ export default function BatchBar({ selectedHazes, orTags, onClearSelection }: Pr
               </span>
             ))}
             {orTags.length > 5 && <span className="text-[10px] text-neutral-400">+{orTags.length - 5}</span>}
+            <button
+              className="rounded-full border border-neutral-300 px-2 py-0.5 text-[10px] text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+              onClick={onOpenTagPicker}
+            >
+              tags
+            </button>
           </div>
         </div>
         <div className="flex items-center gap-2">
