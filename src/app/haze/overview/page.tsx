@@ -122,6 +122,10 @@ export default function HazeOverview() {
           selectedHazes={selectedHazes}
           orTags={orTags}
           onClearSelection={() => setSelected([])}
+          onOpenTagPicker={() => {
+            const btn = document.querySelector('button[aria-label="Filtro de tags"]');
+            if (btn instanceof HTMLButtonElement) btn.click();
+          }}
         />
       )}
 
