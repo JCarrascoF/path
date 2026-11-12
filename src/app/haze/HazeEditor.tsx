@@ -160,6 +160,27 @@ export default function HazeEditor({ haze, onSaved }: Props) {
     []
   );
 
+  // H13: `Enter` en el editor = Save (R3, X2). Ctrl+K no funciona (X2).
+  const onKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        void save();
+      }
+    },
+    [save]
+  );
+
+  const onMdxChange = useCallback(
+    (markdown: string) => {
+      setValue(markdown);
+      valueRef.current = markdown;
+      dirtyRef.current = true;
+      onValueChange?.(markdown);
+    },
+    [onValueChange]
+  );
+
   const dark = usePrefersDark();
 
   return (
@@ -168,6 +189,7 @@ export default function HazeEditor({ haze, onSaved }: Props) {
       className="h-full overflow-y-auto"
       onScroll={maybeAutoScroll}
       onKeyUp={maybeAutoScroll}
+      onKeyDown={onKeyDown}
     >
       <MDXEditor
         ref={editorRef}
@@ -178,15 +200,7 @@ export default function HazeEditor({ haze, onSaved }: Props) {
         className={`mdxeditor-full-height [>.mdxeditor-rich-text-editor]:h-full [>.mdxeditor]:h-full ${
           dark ? "dark" : ""
         }`}
-        onChange={(v) => {
-          valueRef.current = v;
-          const was = dirtyRef.current;
-          dirtyRef.current = true;
-          if (!was && valueRef.current !== (hazeRef.current?.contentMdx ?? "")) {
-            // marcar dirty
-          }
-          setValue(v);
-        }}
+        onChange={onMdxChange}
       />
     </div>
   );
