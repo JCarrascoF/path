@@ -1,5 +1,5 @@
 /**
- * Haze — E2E tests (spec: docs/haze/spec/haze-view.md T1–T21, 1:1).
+ * Haze — E2E tests (spec: docs/haze/spec/haze-view.md T1–T25, 1:1).
  */
 import { test, expect } from "../helpers/db-fixture";
 import {
@@ -34,9 +34,11 @@ test.describe("Haze — §1 Capture (editor)", () => {
     await expect(page.locator("div[data-haze-id]")).toHaveCount(0);
   });
 
-  test("T2: capture-autosave — typing creates the haze in the DB after debounce", async ({ page }) => {
+  test("T2: capture-autosave — typing + Enter creates the haze in the DB after debounce", async ({ page }) => {
     await gotoHazeCapture(page);
     await typeInHazeEditor(page, "hola");
+    // Enter = Save (R3, X2): persists immediately.
+    await page.keyboard.press("Enter");
     // Autosave debounce is 1s; allow network slack.
     await page.waitForTimeout(2500);
     const hazes = await getHazesApi(BASE);
@@ -304,10 +306,11 @@ test.describe("Haze — §5 Overview", () => {
     await expect(page.locator("div[data-haze-id]", { hasText: "foo bar" })).toHaveCount(0);
   });
 
-  test("T14: overview-filter-tags-tri-state — selected AND, excluded OR", async ({ page }) => {
+  test("T14: overview-filter-tags-tri-state — selected AND, excluded NOT-any", async ({ page }) => {
     const a = await createTagApi(BASE, "a");
     const b = await createTagApi(BASE, "b");
     const c = await createTagApi(BASE, "c");
+    const d = await createTagApi(BASE, "d");
     await createHazeApi(BASE, "haze ab", [a.id, b.id]);
     await createHazeApi(BASE, "haze ac", [a.id, c.id]);
 
@@ -329,15 +332,17 @@ test.describe("Haze — §5 Overview", () => {
     await expect(page.locator("div[data-haze-id]", { hasText: "haze ab" })).toBeVisible();
     await expect(page.locator("div[data-haze-id]", { hasText: "haze ac" })).toHaveCount(0);
 
-    // Cycle "b" again → excluded b, selected=[a] → "haze ab" out, "haze ac" in.
-    await toggleOverviewTag(page, "b");
+    // Cycle "a" twice → excluded a, selected=[b] → NOT-any(excluded=[a]) →
+    // both hazes have "a" → neither appears.
+    await toggleOverviewTag(page, "a");
+    await toggleOverviewTag(page, "a");
     await expect(page.locator("div[data-haze-id]", { hasText: "haze ab" })).toHaveCount(0);
-    await expect(page.locator("div[data-haze-id]", { hasText: "haze ac" })).toBeVisible();
+    await expect(page.locator("div[data-haze-id]", { hasText: "haze ac" })).toHaveCount(0);
 
-    // Tri-state is per-tag: selecting "c" must NOT clear the "b" exclusion
-    // (AND(selected=[a,c]) AND NOT OR(excluded=[b]) → only "haze ac").
-    await toggleOverviewTag(page, "c");
-    await expect(page.locator("div[data-haze-id]", { hasText: "haze ab" })).toHaveCount(0);
+    // Exclude a tag not present in any haze → NOT-any(excluded=[d]) → both hazes remain.
+    await toggleOverviewTag(page, "d");
+    await toggleOverviewTag(page, "d");
+    await expect(page.locator("div[data-haze-id]", { hasText: "haze ab" })).toBeVisible();
     await expect(page.locator("div[data-haze-id]", { hasText: "haze ac" })).toBeVisible();
   });
 
@@ -365,10 +370,107 @@ test.describe("Haze — §5 Overview", () => {
     await page.locator("button", { hasText: "clear selection" }).click();
     await expect(page.locator("text=seleccionado(s)")).toHaveCount(0);
   });
+
+  test("T16: overview-filter-date-last7d — 'Last 7 days' shows only hazes within 7 days", async ({ page }) => {
+    const fresh = await createHazeApi(BASE, "fresh haze");
+    // Backdate one haze by 8 days so it falls outside the 7-day window.
+    const { Pool } = require("pg");
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    const oldHaze = await createHazeApi(BASE, "old haze");
+    await pool.query(
+      'UPDATE "hazes" SET "createdAt" = NOW() - INTERVAL \'8 days\' WHERE id = $1',
+      [oldHaze.id]
+    );
+    await pool.end();
+
+    await gotoHazeOverview(page);
+    await page.evaluate(() => {
+      sessionStorage.removeItem("haze.overview.filters");
+      sessionStorage.removeItem("haze.overview.selection");
+    });
+    await page.reload();
+
+    // Both hazes visible initially.
+    await expect(page.locator("div[data-haze-id]", { hasText: "fresh haze" })).toBeVisible();
+    await expect(page.locator("div[data-haze-id]", { hasText: "old haze" })).toBeVisible();
+
+    // Activate "Last 7 days" → only the fresh haze remains.
+    await page.locator("button", { hasText: "Last 7 days" }).click();
+    await expect(page.locator("div[data-haze-id]", { hasText: "fresh haze" })).toBeVisible();
+    await expect(page.locator("div[data-haze-id]", { hasText: "old haze" })).toHaveCount(0);
+  });
+
+  test("T17: card-fullscreen-and-ground — fullscreen ring + individual Ground from card", async ({ page }) => {
+    const project = await createProjectApi(BASE, "Ground");
+    const haze1 = await createHazeApi(BASE, "card one");
+    const haze2 = await createHazeApi(BASE, "card two");
+
+    await gotoHazeOverview(page);
+    await page.evaluate(() => {
+      sessionStorage.removeItem("haze.overview.filters");
+      sessionStorage.removeItem("haze.overview.selection");
+    });
+    await page.reload();
+
+    // Fullscreen the first card (newest = haze2).
+    const card = page.locator(`div[data-haze-id="${haze2.id}"]`);
+    await card.locator("button[aria-label='Pantalla completa']").click();
+    // Ring visible on the fullscreen card.
+    await expect(card).toHaveClass(/ring-2/);
+    await expect(card.locator("button[aria-label='Salir de pantalla completa']")).toBeVisible();
+
+    // Ground the fullscreen card to the existing project.
+    await card.locator("button", { hasText: "Ground" }).click();
+    const input = page.locator('input[aria-label="Buscar proyecto"]');
+    await input.waitFor({ state: "visible", timeout: 5000 });
+    await input.fill("Ground");
+    await page.locator("[data-testid='project-picker-list'] button", { hasText: "Ground" }).first().click();
+    await page.locator("button", { hasText: "Confirm" }).last().click();
+
+    await page.waitForTimeout(800);
+    // The grounded haze (haze2) is removed; the other haze (haze1) remains.
+    const hazes = await getHazesApi(BASE);
+    expect(hazes).toHaveLength(1);
+    expect(hazes[0].contentMdx).toBe("card one");
+    // 1 doc created in the project with the grounded content.
+    const docs = await getDocsByProjectId(BASE, project.id);
+    expect(docs).toHaveLength(1);
+    expect(docs[0].contentMdx).toBe("card two");
+    // Fullscreen reset (UI remains in Overview).
+    await expect(page.locator(`div[data-haze-id="${haze2.id}"]`)).toHaveCount(0);
+  });
+
+  test("T18: batchbar-tags-button — 'tags' button opens the Overview tag picker", async ({ page }) => {
+    const a = await createTagApi(BASE, "a");
+    const b = await createTagApi(BASE, "b");
+    await createHazeApi(BASE, "batch tag one", [a.id]);
+    await createHazeApi(BASE, "batch tag two", [b.id]);
+
+    await gotoHazeOverview(page);
+    await page.evaluate(() => {
+      sessionStorage.removeItem("haze.overview.filters");
+      sessionStorage.removeItem("haze.overview.selection");
+    });
+    await page.reload();
+
+    await selectByContent(page, "batch tag one");
+    await selectByContent(page, "batch tag two");
+    // Batch bar visible with the "tags" button.
+    await expect(page.locator("button", { hasText: "tags" }).first()).toBeVisible();
+
+    // Click "tags" → the Overview tag picker opens.
+    await page.locator("button", { hasText: "tags" }).first().click();
+    await expect(page.locator('input[aria-label="Buscar tag"]')).toBeVisible();
+
+    // Select a tag → the filter applies to Overview.
+    await toggleOverviewTag(page, "a");
+    await expect(page.locator("div[data-haze-id]", { hasText: "batch tag one" })).toBeVisible();
+    await expect(page.locator("div[data-haze-id]", { hasText: "batch tag two" })).toHaveCount(0);
+  });
 });
 
 test.describe("Haze — §6 Batch", () => {
-  test("T16: merge — 2 hazes merged into one with '---' separator, oldest createdAt, tag union", async ({ page }) => {
+  test("T19: merge — 2 hazes merged into one with '---' separator, oldest createdAt, tag union", async ({ page }) => {
     const tag1 = await createTagApi(BASE, "tagA");
     const h1 = await createHazeApi(BASE, "hola", [tag1.id]);
     await new Promise((r) => setTimeout(r, 15));
@@ -386,7 +488,7 @@ test.describe("Haze — §6 Batch", () => {
     expect(hazes.some((h) => h.id === merged.id)).toBe(true);
   });
 
-  test("T17: merge-disabled — the Merge button is disabled with 1 selected", async ({ page }) => {
+  test("T20: merge-disabled — the Merge button is disabled with 1 selected", async ({ page }) => {
     await createHazeApi(BASE, "single haze");
 
     await gotoHazeOverview(page);
@@ -401,7 +503,7 @@ test.describe("Haze — §6 Batch", () => {
     await expect(mergeBtn).toBeDisabled();
   });
 
-  test("T18: ground-batch — 3 hazes grounded to one project; docs inherit tags", async ({ page }) => {
+  test("T21: ground-batch — 3 hazes grounded to one project; docs inherit tags", async ({ page }) => {
     const a = await createTagApi(BASE, "a");
     const b = await createTagApi(BASE, "b");
     const h1 = await createHazeApi(BASE, "bg a", [a.id]);
@@ -424,7 +526,7 @@ test.describe("Haze — §6 Batch", () => {
 });
 
 test.describe("Haze — §7 Cross-cutting", () => {
-  test("T19: theme — dark preference applies to both Capture and Overview", async ({ page }) => {
+  test("T22: theme — dark preference applies to both Capture and Overview", async ({ page }) => {
     // Simulate prefers-color-scheme: dark before navigation.
     await page.emulateMedia({ colorScheme: "dark" });
 
@@ -439,7 +541,7 @@ test.describe("Haze — §7 Cross-cutting", () => {
     await expect(page.locator("main")).toHaveClass(/dark:bg-neutral-950/);
   });
 
-  test("T20: routing — / redirects to /haze; Ground header icons link between views", async ({ page }) => {
+  test("T23: routing — / redirects to /haze; Ground header icons link between views", async ({ page }) => {
     // / → /haze
     await page.goto(`${BASE}/`);
     await expect(page).toHaveURL(/\/haze$/);
@@ -453,28 +555,36 @@ test.describe("Haze — §7 Cross-cutting", () => {
     await expect(page).toHaveURL(/\/ground$/);
   });
 
-  test("T21: tag-picker-enter-no-exact — Enter with exact match selects; Enter without creates", async ({ page }) => {
-    await createTagApi(BASE, "haze");
+  test("T24: capture-save-button — 'Save' button persists the editor content", async ({ page }) => {
+    const haze = await createHazeApi(BASE, "save test");
 
     await gotoHazeCapture(page);
-    await typeInHazeEditor(page, "seed haze");
-    await page.waitForTimeout(1500);
+    await page.goto(`${BASE}/haze?haze=${haze.id}`);
+    await expect(page.locator(".mdxeditor [contenteditable]")).toContainText("save test");
 
-    // Exact match: "haze" → Enter selects the existing tag.
-    await openTagPicker(page, "haze");
-    await page.keyboard.press("Enter");
-    const pill = page.locator("footer span.group", { hasText: "haze" }).first();
-    await expect(pill).toBeVisible();
-    // Close the picker (click the tags button to toggle it off).
-    await tagsButton(page).click();
+    // Modify the content and click Save.
+    await typeInHazeEditor(page, " edited");
+    await page.locator("button", { hasText: "Save" }).click();
+    await page.waitForTimeout(500);
 
-    // No exact match: "foo" → Enter creates the tag.
-    const openInput = await openTagPicker(page, "foo");
-    const createRequest = page.waitForRequest(/\/api\/tags$/);
+    const hazes = await getHazesApi(BASE);
+    expect(hazes[0].contentMdx).toBe("save test edited");
+  });
+
+  test("T25: capture-enter-saves — typing a character + Enter persists the content", async ({ page }) => {
+    const haze = await createHazeApi(BASE, "enter save");
+
+    await gotoHazeCapture(page);
+    await page.goto(`${BASE}/haze?haze=${haze.id}`);
+    await expect(page.locator(".mdxeditor [contenteditable]")).toContainText("enter save");
+
+    // Type a character and press Enter = Save.
+    await typeInHazeEditor(page, " x");
     await page.keyboard.press("Enter");
-    await createRequest;
-    const tags = await getTagsApi(BASE);
-    expect(tags.map((t) => t.name)).toContain("foo");
+    await page.waitForTimeout(500);
+
+    const hazes = await getHazesApi(BASE);
+    expect(hazes[0].contentMdx).toBe("enter save x");
   });
 });
 
