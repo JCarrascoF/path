@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useRouter } from "next/navigation";
 import { api, type Haze } from "@/lib/api";
+import AppSwitcher from "@/components/AppSwitcher";
 import HazeEditor from "./HazeEditor";
 import TagPicker from "./TagPicker";
 import ProjectPicker from "./ProjectPicker";
@@ -15,7 +15,6 @@ import FullscreenButton from "./FullscreenButton";
  * Fullscreen: botón arriba a la derecha, efímero de sesión.
  */
 export default function HazeCapture() {
-  const router = useRouter();
   const [haze, setHaze] = useState<Haze | null>(null);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [projectOpen, setProjectOpen] = useState(false);
@@ -48,13 +47,7 @@ export default function HazeCapture() {
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-neutral-50 dark:bg-neutral-950">
       <header className="flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
-        <button
-          className="flex items-center gap-2 text-sm font-semibold text-neutral-800 hover:text-neutral-900 dark:text-neutral-200 dark:hover:text-white"
-          onClick={() => router.push("/haze/overview")}
-        >
-          <span className="text-lg">◐</span>
-          <span>Haze</span>
-        </button>
+        <AppSwitcher current={{ label: "Haze", path: "/haze" }} />
         <FullscreenButton fullscreen={fullscreen} onToggle={() => setFullscreen((v) => !v)} />
       </header>
 

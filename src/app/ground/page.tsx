@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { useRouter } from "next/navigation";
 import {
   api,
   buildDocTree,
@@ -14,6 +13,7 @@ import {
   type Project,
 } from "@/lib/api";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import AppSwitcher from "@/components/AppSwitcher";
 import DocTree from "@/components/DocTree";
 import MarkdownEditor, {
   type EditorMode,
@@ -55,7 +55,6 @@ function docPathTitles(docs: Document[], docId: string | null): string[] {
 }
 
 export default function Home() {
-  const router = useRouter();
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [docs, setDocs] = useState<Document[]>([]);
@@ -181,15 +180,8 @@ export default function Home() {
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between px-4 py-3">
-            <h1 className="text-sm font-semibold">Ground</h1>
+            <AppSwitcher current={{ label: "Ground", path: "/ground" }} />
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => router.push("/haze")}
-                className="text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
-                aria-label="Ir a Haze"
-              >
-                ◐
-              </button>
               <button
               onClick={doCreateProject}
               className="text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, type Haze } from "@/lib/api";
 import FiltersBar, { type OverviewFilters } from "./FiltersBar";
+import AppSwitcher from "@/components/AppSwitcher";
 import HazeCard from "../HazeCard";
 import BatchBar from "./BatchBar";
 
@@ -99,13 +100,7 @@ export default function HazeOverview() {
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-neutral-50 dark:bg-neutral-950">
       <header className="flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
-        <button
-          className="flex items-center gap-2 text-sm font-semibold text-neutral-800 hover:text-neutral-900 dark:text-neutral-200 dark:hover:text-white"
-          onClick={() => router.push("/haze")}
-        >
-          <span className="text-lg">◐</span>
-          <span>Haze Overview</span>
-        </button>
+        <AppSwitcher current={{ label: "Haze", path: "/haze" }} />
         <span className="text-xs text-neutral-500">{hazes.length} hazes</span>
       </header>
 
