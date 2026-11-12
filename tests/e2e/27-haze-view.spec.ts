@@ -332,18 +332,19 @@ test.describe("Haze — §5 Overview", () => {
     await expect(page.locator("div[data-haze-id]", { hasText: "haze ab" })).toBeVisible();
     await expect(page.locator("div[data-haze-id]", { hasText: "haze ac" })).toHaveCount(0);
 
-    // Cycle "a" twice → excluded a, selected=[b] → NOT-any(excluded=[a]) →
-    // both hazes have "a" → neither appears.
-    await toggleOverviewTag(page, "a");
+    // Cycle "a" (2nd time, from selected) → excluded a, selected=[b] →
+    // NOT-any(excluded=[a]) → both hazes have "a" → neither appears.
     await toggleOverviewTag(page, "a");
     await expect(page.locator("div[data-haze-id]", { hasText: "haze ab" })).toHaveCount(0);
     await expect(page.locator("div[data-haze-id]", { hasText: "haze ac" })).toHaveCount(0);
 
-    // Exclude a tag not present in any haze → NOT-any(excluded=[d]) → both hazes remain.
+    // Exclude a tag not present in any haze → adds to excluded. Now excluded=[a,d], selected=[b].
+    // "haze ab" has b (passes AND) but has a (fails NOT-any) → not visible.
+    // "haze ac" has no b (fails AND) → not visible.
     await toggleOverviewTag(page, "d");
     await toggleOverviewTag(page, "d");
-    await expect(page.locator("div[data-haze-id]", { hasText: "haze ab" })).toBeVisible();
-    await expect(page.locator("div[data-haze-id]", { hasText: "haze ac" })).toBeVisible();
+    await expect(page.locator("div[data-haze-id]", { hasText: "haze ab" })).toHaveCount(0);
+    await expect(page.locator("div[data-haze-id]", { hasText: "haze ac" })).toHaveCount(0);
   });
 
   test("T15: overview-selection-persist — selection survives filter change; 'clear selection' resets", async ({ page }) => {
