@@ -1,7 +1,8 @@
 ---
-status: defined
+status: done
 owner: TBD
 started: 2026-11-09
+closed: 2026-11-16
 ---
 
 # Path — Spec de navegación entre sub-apps
@@ -111,7 +112,7 @@ Tests:
 
 ## Definición pendiente
 
-Esta spec está en `defined`. Para implementarla:
+Esta spec está en `done` (2026-11-16): U1–U3 completadas.
 
 - **U1:** Componente `AppSwitcher` (menú desplegable con items R4) +
   reemplazo del `h1 "Ground"` de `src/app/ground/page.tsx` y del botón
