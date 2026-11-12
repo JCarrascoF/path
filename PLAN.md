@@ -1,37 +1,22 @@
-# PLAN — Haze Gaps Fase 2 (G1–G6)
+# Plan de sesión — Transposición de fallas (R1–R4)
 
-**Origen:** `docs/haze/gaps.md` (decidido 2026-11-12, fase 2).
-**Estado:** `done` — 2026-11-12
-**Branch:** `feat/haze`
-
-> **Nota:** este PLAN es el plan de sesión de ejecución. Al terminar, se marca el bloque "Haze Gaps Fase 2" en `docs/PLAN.md` y se cierra `gaps.md`.
-
-## Resumen de decisiones (de `gaps.md`)
-
-- **G1** ❌: mantener comportamiento actual de `TagPicker` — "Create" solo aparece con texto escrito. Sin cambio de código.
-- **G2** ✅: `Enter` sin exact match crea el tag del query (~5 líneas en `TagPicker.tsx` `onKeyDown`).
-- **G3** ✅: añadir aserción `page.expectRequest` en T5 para interceptar `POST /api/tags` (~3 líneas test).
-- **G4** ✅: filtrar `tagIds` contra `Tag` antes de `create`/`createMany` en `POST /api/hazes` y `PATCH /api/hazes/:id` (~5 líneas por endpoint).
-- **G5** ✅: aclarar X19 (y `functional.md §4.3`) para que "entre sesiones" = "después de cerrar la pestaña". (~2 líneas doc.)
-- **G6** ✅: documentar en `technical.md §3` que el fuzzy del parámetro `q` de `GET /api/hazes` es server-side in-memory sobre `contentMdx` (~2 líneas doc.).
+**Spec/origen:** `docs/product/spec-transposition-flaw-analysis.md` (R1–R4)
+**Rama:** `feat/haze`
+**Estado:** cerrado 2026-11-14
 
 ## Unidades
 
-- [x] **U1 — G2: `Enter` crea tag sin exact match.** `src/app/haze/TagPicker.tsx`: en `onKeyDown` para `Enter`, si `!hasExact` (no hay exact match) → `createTag(query)` en vez de seleccionar `visible[highlightIdx]`. Si hay exact match, `Enter` lo selecciona. (código ~5 líneas)
-- [x] **U2 — G3: aserción en T5.** `tests/e2e/27-haze-view.spec.ts` T5: interceptar `page.waitForRequest(/\/api\/tags$/)` antes de crear el tag; assert que la llamada `POST` ocurre. (test ~3 líneas)
-- [x] **U3 — G4: validar `tagIds` contra la BD.** `src/app/api/hazes/route.ts` (POST) y `src/app/api/hazes/[id]/route.ts` (PATCH): `prisma.tag.findMany({ where: { id: { in: tagIds } } })` y filtrar los ids inexistentes antes de `create`/`createMany`; devolver 201/200 con los tags realmente asociados. (código ~5 líneas por endpoint)
-- [x] **U4 — G5 + G6: doc alignment.** (a) `docs/haze/spec/haze-view.md` X19: aclarar "no persistencia después de cerrar la pestaña (no `localStorage`); la conservación al volver de Capture (R22) usa `sessionStorage`". (b) `docs/haze/functional.md §4.3`: misma aclaración en 1 línea. (c) `docs/haze/technical.md §3` (endpoint `GET /api/hazes`): documentar que `q` aplica Fuse in-memory sobre `contentMdx` (umbral 0.6) después de la consulta SQL; nota de que con volumen single-user (< 1000 hazes) es aceptable. (doc ~5 líneas en total)
-- [x] **U5 — Cierre.** `tsc` limpio; suite Playwright verde (esperado: `27-haze-view` 20/20 + suite completa); `gaps.md` marcado como cerrado (header → "segunda revisión cerrada 2026-11-12", cada G1–G6 con ✅/❌ final y línea de "decisión tomada"); bloque "Haze Gaps Fase 2" añadido a `docs/PLAN.md` con registro de avance; commits atómicos por unidad (G2, G3, G4, docs).
+- [x] **U1 — `docs/definition-flow.md`:** nuevo § "Transposición entre niveles" (R1–R3, refuerzados para agent-following) + paso 6 con R4 + tabla de tamaños.
+- [x] **U2 — R1 en `docs/haze/corner-cases.md`:** línea "Decisión final" en A3 (❌ default: opción a — se borra; ver `functional.md §2.2`); header marcado canónico.
+- [x] **U3 — R2 en Haze (G1, G2, G4):** `functional.md §3.5` (quitar "query vacío", añadir Enter-crea-tag) + `technical.md §3` (nota filtro `tagIds`).
+- [x] **U4 — H6 routing:** `technical.md §7` alineado a la impl (`/haze?haze=id`).
+- [x] **U5 — R3 en `docs/PLAN.md`:** eliminar fila `haze-gaps-2.md` del índice; añadir nota de fase no-spec.
+- [x] **U6 — R4 + H7:** cerrar `analysis.md` (estado final, unidades H1–H4 marcadas) + verificación de la cadena origen→destino (re-lectura, sin divergencias).
+- [x] **U7 — Cierre:** verificación final (docs alineados, sin código tocado), `review-implementacion.md` marcado como ejecutado, `docs/PLAN.md` actualizado.
 
-## Alcance fuera (no se toca)
+## Notas
 
-- G1: sin cambio (decisión ❌ = mantener actual).
-- `TagPicker.tsx` más allá del `onKeyDown` (G2 es un fix puntual).
-- Ninguna refactor del endpoint de hazes más allá del filtro de `tagIds`.
-- Ningún cambio de comportamiento en Overview/Capture.
-
-## Verificación
-
-- `npx tsc --noEmit` tras U1, U3.
-- `npm run test` (Playwright) tras U1, U2, U3 (cualquier cambio que toque la UI o endpoints).
-- No hay que re-ejecutar tests de specs distintas a `haze-view` si no hay cambios en la suite.
+- No hay cambio de código: G1/G2/G4 y el routing ya estaban implementados; solo se alinean los docs.
+- Decisión H6 resuelta: opción (a) — doc a la impl (query param `/haze?haze=id`).
+- Refuerzos añadidos a las reglas (más allá del borrador del análisis): (1) R1 exige "Decisión final" también en los sub-puntos con default propio; (2) R2 exige cita back-reference en el doc de destino (p. ej. "(G2, `gaps.md`)"); (3) R4 lista las comprobaciones concretas de la verificación de cadena.
+- Cambios en el working tree: `docs/definition-flow.md`, `docs/haze/corner-cases.md`, `docs/haze/functional.md`, `docs/haze/technical.md`, `docs/haze/analysis.md`, `docs/haze/review-implementacion.md`, `docs/PLAN.md`. Sin commits.
