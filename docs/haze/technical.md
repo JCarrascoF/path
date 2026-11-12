@@ -133,7 +133,7 @@ Reutiliza `@mdxeditor/editor` de Ground: mismo set de plugins que Ground, con la
 | `/haze/overview` | Overview | Grid + filtros + batch. `src/app/haze/overview/page.tsx` |
 | `/ground` | Ground (ex `/`) | Se mueve Ground a `/ground` (D2). Redirect `/` → `/haze` |
 
-- Navegación Haze ↔ Ground: icono en el header de cada vista (D2 E20).
+- Navegación Haze ↔ Ground: menú desplegable en el nombre de la app del header (`AppSwitcher`, `docs/product/spec/navigation.md`; sustituye el icono de D2 E20).
 - Sin SSR/SSG para Haze: las vistas son client-side (autosave, filtros en vivo, TanStack Query).
 
 ## 8. Out of scope técnico
