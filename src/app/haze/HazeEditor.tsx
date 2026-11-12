@@ -20,11 +20,12 @@ import { usePrefersDark } from "@/lib/theme";
 type Props = {
   haze: Haze | null;
   onSaved: (haze: Haze | null) => void;
+  onValueChange?: (value: string) => void;
 };
 
 const AUTOSAVE_MS = 1000;
 
-export default function HazeEditor({ haze, onSaved }: Props) {
+export default function HazeEditor({ haze, onSaved, onValueChange }: Props) {
   const editorRef = useRef<MDXEditorMethods | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 

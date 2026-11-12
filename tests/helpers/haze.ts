@@ -162,18 +162,28 @@ export async function groundBatchHazesApi(
 export async function toggleOverviewTag(page: Page, tagName: string) {
   const tagButton = page.locator('button[aria-label="Filtro de tags"]');
   const input = page.locator('input[aria-label="Buscar tag"]');
-  // Open the dropdown if it is not already open.
-  let isOpen = await input.isVisible().catch(() => false);
-  if (!isOpen) {
-    await tagButton.click();
-    await input.waitFor({ state: "visible", timeout: 5000 });
-  }
-  await input.fill(tagName);
-  await page.locator('ul button', { hasText: tagName }).first().click();
-  // Close the dropdown.
-  await page.waitForTimeout(100);
-  if (await input.isVisible().catch(() => false)) {
-    await tagButton.click();
+  try {
+    // Open the dropdown if it is not already open.
+    let isOpen = await input.isVisible().catch(() => false);
+    if (!isOpen) {
+      await tagButton.click();
+      await input.waitFor({ state: "visible", timeout: 5000 });
+    }
+    // Clear the input and type the tag name character by character.
+    await input.click({ clickCount: 3 });
+    await page.waitForTimeout(100);
+    await input.fill(tagName);
+    await page.waitForTimeout(300);
+    const btn = page.locator('ul button', { hasText: tagName }).first();
+    await btn.scrollIntoViewIfNeeded();
+    await btn.click({ force: true, timeout: 5000 });
+    await page.waitForTimeout(300);
+  } finally {
+    // Close the picker explicitly.
+    if (await input.isVisible().catch(() => false)) {
+      await page.locator('button[aria-label="Filtro de tags"]').click();
+      await input.waitFor({ state: "hidden", timeout: 2000 }).catch(() => {});
+    }
   }
 }
 
