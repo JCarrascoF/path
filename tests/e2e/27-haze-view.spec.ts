@@ -1,5 +1,5 @@
 /**
- * Haze — E2E tests (spec: docs/haze/spec/haze-view.md T1–T20, 1:1).
+ * Haze — E2E tests (spec: docs/haze/spec/haze-view.md T1–T21, 1:1).
  */
 import { test, expect } from "../helpers/db-fixture";
 import {
@@ -443,14 +443,38 @@ test.describe("Haze — §7 Cross-cutting", () => {
     // / → /haze
     await page.goto(`${BASE}/`);
     await expect(page).toHaveURL(/\/haze$/);
-    // Haze icon (◐) → /haze/overview per current header wiring.
-    await page.locator("header button", { hasText: "◐" }).first().click();
-    await expect(page).toHaveURL(/\/haze\/overview$/);
-    // Navigate to Ground and back via the Haze header icon.
-    await page.goto(`${BASE}/ground`);
-    await expect(page.locator("h1", { hasText: "Ground" })).toBeVisible();
-    await page.locator("button", { hasText: "◐" }).first().click();
-    await expect(page).toHaveURL(/\/haze/);
+    // App switcher: open the menu and go to Ground (R5 close on current item).
+    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
+    await page.getByRole("menuitem", { name: "Ground" }).click();
+    await expect(page).toHaveURL(/\/ground$/);
+    // From Ground, open the menu and select "Haze" (the current sub-app) — closes without navigating.
+    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
+    await page.getByRole("menuitem", { name: "Haze" }).click();
+    await expect(page).toHaveURL(/\/ground$/);
+  });
+
+  test("T21: tag-picker-enter-no-exact — Enter with exact match selects; Enter without creates", async ({ page }) => {
+    await createTagApi(BASE, "haze");
+
+    await gotoHazeCapture(page);
+    await typeInHazeEditor(page, "seed haze");
+    await page.waitForTimeout(1500);
+
+    // Exact match: "haze" → Enter selects the existing tag.
+    await openTagPicker(page, "haze");
+    await page.keyboard.press("Enter");
+    const pill = page.locator("footer span.group", { hasText: "haze" }).first();
+    await expect(pill).toBeVisible();
+    // Close the picker (click the tags button to toggle it off).
+    await tagsButton(page).click();
+
+    // No exact match: "foo" → Enter creates the tag.
+    const openInput = await openTagPicker(page, "foo");
+    const createRequest = page.waitForRequest(/\/api\/tags$/);
+    await page.keyboard.press("Enter");
+    await createRequest;
+    const tags = await getTagsApi(BASE);
+    expect(tags.map((t) => t.name)).toContain("foo");
   });
 });
 
