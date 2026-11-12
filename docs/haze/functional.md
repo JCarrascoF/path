@@ -102,7 +102,8 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 - Orden y preselección:
   - Exact match (case-insensitive) arriba y pre-seleccionado.
   - "Create 'X' tag" en la última posición, salvo que haya exact match.
-  - Se preselecciona siempre la opción que más se parece a lo escrito; si no hay resultados (query vacío o sin matches), la opción "Create" es la preseleccionada.
+  - La opción "Create" solo aparece cuando hay texto escrito; con query vacío no aparece la opción Create — el campo de búsqueda es a la vez el input del posible create (G1, `gaps.md`). Si el query no produce matches, la opción "Create" es la preseleccionada.
+  - `Enter`: con exact match, selecciona ese tag; sin exact match, crea el tag con el nombre del query (G2, `gaps.md`).
 - Selección: click en un tag lo marca/desmarca (toggle). Click fuera del input → los tags seleccionados se muestran como pills horizontales a la derecha del botón (que sigue disponible para añadir/quitar). Borrar una pill: hover muestra "delete"; click elimina el tag de ese haze (solo se elimina la relación `HazeTag`, A6).
 
 ### 3.6. "Add to Ground project"

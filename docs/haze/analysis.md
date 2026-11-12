@@ -1,6 +1,6 @@
 # Haze — Análisis del brainstorm y mapa de definición
 
-**Estado:** borrador de sesión (no es un doc canónico)
+**Estado:** cerrado 2026-11-14 (doc de sesión; no es un doc canónico). Unidades H1–H4 completadas y cerradas. El análisis de las fallas de transposición generadas durante el ciclo se recogió en `docs/product/spec-transposition-flaw-analysis.md` y se corrigió en `docs/definition-flow.md` (R1–R4) y los docs de Haze.
 **Fuente:** `docs/haze/brainstorm.md` + flujo canónico `docs/definition-flow.md`
 **Objetivo:** (1) reflejar el flujo de ideas como documentos estructurados, (2) listar los corner-cases / decisiones pendientes antes de implementar nada.
 
@@ -35,10 +35,10 @@
 
 | Unidad | Contenido | Salida |
 |---|---|---|
-| **H1** | Decidir los corner-cases de `corner-cases.md` **con el usuario** (preguntas agrupadas, defaults propuestos) | Lista de decisiones en `corner-cases.md` (✅/❌/🔁) |
-| **H2** | Escribir `docs/haze/functional.md` (paso 1): alcance, flujos, scope/defaults, out-of-scope | `functional.md` |
-| **H3** | Escribir `docs/haze/technical.md` (paso 2): modelo de datos, API, fuzzy, editor, reglas de negocio | `technical.md` |
-| **H4** | Escribir `docs/haze/spec/haze-view.md` (paso 3): R#/X#/T#, marcar `defined` en `docs/PLAN.md` Fase 2 | spec `defined` + PLAN actualizado |
-| — | **Cierre de sesión:** reportar spec canónica; implementación en sesión nueva y explícita | — |
+| **H1** ✅ | Decidir los corner-cases de `corner-cases.md` **con el usuario** (preguntas agrupadas, defaults propuestos) | Lista de decisiones en `corner-cases.md` (✅/❌/🔁) — cerrado, con línea de "Decisión final" por punto (R1) |
+| **H2** ✅ | Escribir `docs/haze/functional.md` (paso 1): alcance, flujos, scope/defaults, out-of-scope | `functional.md` |
+| **H3** ✅ | Escribir `docs/haze/technical.md` (paso 2): modelo de datos, API, fuzzy, editor, reglas de negocio | `technical.md` |
+| **H4** ✅ | Escribir `docs/haze/spec/haze-view.md` (paso 3): R#/X#/T#, marcar `defined` en `docs/PLAN.md` Fase 2 | spec `defined` + PLAN actualizado (spec hoy `done`) |
+| — | **Cierre de sesión:** reportar spec canónica; implementación en sesión nueva y explícita | hecho |
 
 H1 es la que "saca" los corner-cases de verdad: sin esas decisiones, functional/technical/spec se escriben con supuestos.

@@ -1,6 +1,6 @@
 # Haze — Corner-cases pendientes de definir
 
-**Estado:** borrador de sesión — pendiente de decisión por el usuario (unidad H1)
+**Estado:** canónico (H1 cerrado 2026-11-14) — cada punto lleva su línea de "Decisión final" con la decisión efectiva; si difiere del default, cita el doc de destino que la codifica (R1, `docs/definition-flow.md`).
 **Fuente:** `docs/haze/brainstorm.md` + `docs/haze/analysis.md`
 **Objetivo:** listar cada corner-case / decisión abierta del brainstorm, agrupado por área, con un default propuesto para facilitar la revisión. Al cerrar H1, cada punto queda marcado ✅ (aceptado el default), ❌ (decisión alternativa) o 🔁 (abrir subpunto).
 
@@ -27,6 +27,7 @@
   - (c) Se marca y sigue visible con un indicador visual.
 - **Default propuesto:** (b) — marca `groundedAt` + `groundedDocId`, se oculta de Overview por defecto, pero se puede "mostrar grounded" con un filtro. No se borra. Re-groundeable (seleccionar otro proyecto → nuevo doc, el haze pasa a tener `groundedDocId` nuevo y `groundedAt` actualizada).
 - **Riesgo si se posterga:** bloquea el batch-ground (A4) y la UI de Overview.
+- **Decisión final (usuario, 2026-11-14):** (a) borrado — el haze se **borra** al groundear, en la misma transacción que se crea el doc de Ground. No hay `groundedAt`/`groundedDocId`, no hay histórico, no hay re-grounding. El registro "lo que fue grounded" no aporta nada: si está en Ground, se puede mover dentro de Ground. Ver `functional.md §2.2`, `technical.md §2` y spec X11–X13.
 
 ### A4. Batch Ground: proyecto único o individual (🅔)
 - **Pregunta:** El botón Ground en la barra de batch — ¿selecciona **un** proyecto para todos los hazes, o **uno por** haze?

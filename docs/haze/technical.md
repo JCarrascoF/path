@@ -75,6 +75,7 @@ No hay relación en el schema entre `Haze` y `Document`: el ground crea un `Docu
 ### Notas
 
 - **Sin `DELETE /api/hazes/:id`:** el borrado de un haze solo ocurre vía ground (A3) o merge (A5). No hay delete manual en el MVP.
+- **`tagIds` contra `Tag` (G4, `gaps.md`):** `POST /api/hazes` y `PATCH /api/hazes/:id` filtran `tagIds` contra la tabla `Tag` antes de crear las relaciones `HazeTag`; los ids inexistentes se ignoran silenciosamente (sin error). La UI solo envía ids existentes; el filtro protege el endpoint expuesto.
 - **Tags en el ground:** el endpoint `ground` y `ground-batch` no reciben `tagIds`: los tags del doc son los que ya tiene el haze (B6 E16).
 - **Título del doc al ground:** `"Untitled"` (A7 sub).
 - **Proyecto al vuelo (A7 E8):** si `projectName` coincide case-insensitive con un proyecto existente, se usa el existente (no se crea duplicado).
@@ -128,7 +129,7 @@ Reutiliza `@mdxeditor/editor` de Ground: mismo set de plugins que Ground, con la
 | Ruta | Vista | Notas |
 |---|---|---|
 | `/haze` | Capture (haze nuevo) | Landing de la app. `page.tsx` en `src/app/haze/` |
-| `/haze/[id]` | Capture (haze existente) | Edición. Mismo componente que `/haze` con el haze cargado |
+| `/haze?haze=<id>` | Capture (haze existente) | Edición: mismo componente que `/haze` con el haze cargado vía query param (evita conflicto de ruta con `/haze/overview`) |
 | `/haze/overview` | Overview | Grid + filtros + batch. `src/app/haze/overview/page.tsx` |
 | `/ground` | Ground (ex `/`) | Se mueve Ground a `/ground` (D2). Redirect `/` → `/haze` |
 
