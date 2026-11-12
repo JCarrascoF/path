@@ -66,8 +66,12 @@ export default function HazeOverview() {
     if (filters.tagsSelected.length) params.tagsSelected = [...filters.tagsSelected];
     if (filters.tagsExcluded.length) params.tagsExcluded = [...filters.tagsExcluded];
 
-    const dateFrom = filters.last24h ? new Date(Date.now() - 24 * 3600 * 1000).toISOString() : filters.dateFrom;
-    const dateTo = filters.last7d ? new Date().toISOString() : filters.dateTo;
+    const dateFrom = filters.last24h
+      ? new Date(Date.now() - 24 * 3600 * 1000).toISOString()
+      : filters.last7d
+        ? new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString()
+        : filters.dateFrom;
+    const dateTo = filters.last24h || filters.last7d ? new Date().toISOString() : filters.dateTo;
     if (dateFrom) params.dateFrom = dateFrom;
     if (dateTo) params.dateTo = dateTo;
 
