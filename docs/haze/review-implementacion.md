@@ -1,7 +1,7 @@
 # Haze — Revisión: brainstorm → specs → implementación
 
 **Fecha:** 2026-11-14
-**Estado:** cerrado 2026-11-14 — ejecutado como parte de la implementación de `docs/product/spec-transposition-flaw-analysis.md` (R1–R4 en `docs/definition-flow.md`). H1–H7 resueltos; H6 resuelto con la opción (a) (doc a la impl).
+**Estado:** cerrado 2026-11-12 — ejecutado como parte de la implementación de `docs/product/spec-transposition-flaw-analysis.md` (R1–R4 en `docs/definition-flow.md`). H1–H14 resueltos; H6 resuelto con la opción (a) (doc a la impl).
 **Fuente:** revisión de `docs/haze/` completa (`brainstorm.md`, `analysis.md`, `corner-cases.md`, `functional.md`, `technical.md`, `gaps.md`, `spec/haze-view.md`) contra la rama `feat/haze`.
 **Criterio:** cero lagunas entre la cadena `brainstorm → corner-cases → functional/technical → spec → tests/código`.
 
