@@ -14,13 +14,17 @@ Haze usa el stack de Ground sin cambios (ver `docs/ground/technical.md §1`): Ne
 ```prisma
 model Tag {
   id        String     @id @default(cuid())
-  name      String     @unique  // único case-insensitive vía índices (ver abajo)
+  name      String     // único case-insensitive: índice @@unique([name(lower)]) — ver tabla abajo
   createdAt DateTime   @default(now())
   hazeTags  HazeTag[]
 
   @@map("tags")
 }
+```
 
+> **Unicidad case-insensitive (H9):** la unicidad de `Tag.name` es case-insensitive. Se implementa con un **índice único funcional** `@@unique([name(lower)])` (equivalente en PostgreSQL: `lower(name)`), **no** con `@unique` (que es case-sensitive en Prisma y no permite unicidad case-insensitive sin un índice funcional). La validación en la app (1–50 chars, alfanumérico + espacio + guion + guion bajo, trimming) sigue vigente.
+
+```prisma
 model Haze {
   id        String    @id @default(cuid())
   contentMdx String   @default("")
@@ -48,7 +52,7 @@ model HazeTag {
 | Decisión | Racional |
 |---|---|
 | `cuid()` para IDs | Consistente con el schema actual de Ground (`Project`/`Document` usan `cuid()`) |
-| `Tag.name @unique` case-insensitive | Un índice único funcional `LOWER(name)` en PostgreSQL + validación en la app (1–50 chars, alfanumérico + espacio + guion + guion bajo, trimming). La UI muestra el nombre original; el match es en lowercase |
+| `Tag.name` único case-insensitive | Un índice único funcional `LOWER(name)` en PostgreSQL (`@@unique([name(lower)])`), **no** `@unique` (case-sensitive). La UI muestra el nombre original; el match es en lowercase |
 | `Haze` sin proyecto, sin título, sin estado `grounded` | El haze no pertenece a un proyecto ni tiene título (A1). No hay `groundedAt`/`groundedDocId`: al groundear el haze se **borra** (A3), por lo que no hay estado que persistir |
 | `HazeTag` con PK compuesta `(hazeId, tagId)` | La relación M:N ya es única por construcción; `onDelete: Cascade` en ambos lados mantiene la integridad |
 | Sin `Note`, `ProjectId` ni `mergedFrom` | El modelo antiguo `Note` de `docs/ground/technical.md §2` queda descartado: `Haze` lo reemplaza. No hay `mergedFrom`: el merge borra los hazes origen sin historial (A5) |
