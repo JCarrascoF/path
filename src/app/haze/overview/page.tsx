@@ -7,6 +7,7 @@ import FiltersBar, { type OverviewFilters } from "./FiltersBar";
 import AppSwitcher from "@/components/AppSwitcher";
 import HazeCard from "../HazeCard";
 import BatchBar from "./BatchBar";
+import ProjectPicker from "../ProjectPicker";
 
 /**
  * Haze Overview — grid + filtros + batch (haze-view.md §5, §6).
@@ -86,6 +87,10 @@ export default function HazeOverview() {
     router.push(`/haze?haze=${id}`);
   };
 
+  // H8: fullscreen efímero por card (R19) y ground individual (R19, §3.6).
+  const [fullscreenCardId, setFullscreenCardId] = useState<string | null>(null);
+  const [groundTarget, setGroundTarget] = useState<string | null>(null);
+
   const selectedHazes = useMemo(
     () => selected.map((id) => hazes.find((h) => h.id === id)).filter(Boolean) as Haze[],
     [selected, hazes]
@@ -126,6 +131,9 @@ export default function HazeOverview() {
               selected={selected.includes(h.id)}
               onToggleSelect={toggleSelect}
               onOpen={openCard}
+              onGround={(id) => setGroundTarget(id)}
+              fullscreen={fullscreenCardId === h.id}
+              onToggleFullscreen={(id) => setFullscreenCardId((prev) => (prev === id ? null : id))}
             />
           ))}
           {hazes.length === 0 && (
@@ -135,6 +143,25 @@ export default function HazeOverview() {
           )}
         </div>
       </section>
+
+      {/* H8: ground individual desde card (R19, §3.6) */}
+      {groundTarget && (
+        <ProjectPicker
+          onClose={() => setGroundTarget(null)}
+          onConfirm={async (target) => {
+            const id = groundTarget;
+            setGroundTarget(null);
+            try {
+              await api.groundHaze(id, target);
+              if (fullscreenCardId === id) setFullscreenCardId(null);
+              setSelected((prev) => prev.filter((x) => x !== id));
+              await load();
+            } catch (e) {
+              console.error(e);
+            }
+          }}
+        />
+      )}
     </main>
   );
 }
