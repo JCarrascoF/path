@@ -8,6 +8,8 @@ import HazeEditor from "./HazeEditor";
 import TagPicker from "./TagPicker";
 import ProjectPicker from "./ProjectPicker";
 import FullscreenButton from "./FullscreenButton";
+import NewHazeButton from "./NewHazeButton";
+import { OverviewView } from "./overview/OverviewView";
 
 /**
  * Haze Capture — vista de captura (haze-view.md §1, §2, §3, §4).
@@ -27,11 +29,30 @@ export default function HazeCapture() {
   const searchParams = useSearchParams();
   const openHazeId = searchParams.get("haze");
 
+  // haze-capture-overlay.md R30, R33: overlay siempre activo en Capture
+  // (haze nuevo o existente). Toda la app (header + canvas) queda bajo el cristal.
+  const isCaptureOverlay = true;
+
   useEffect(() => {
     if (!openHazeId) return;
     api.getHaze(openHazeId).then(setHaze).catch(() => setHaze(null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openHazeId]);
+
+  // haze-capture-overlay.md R35: el counter de remount se gestiona aquí en la
+  // página, pero se usa openHazeId (no haze?.id) para distinguir la
+  // transición existente → nuevo de nuevo → nuevo (no cambia el key en ese
+  // caso). openHazeId cambia de inmediato con router.push; haze?.id solo
+  // cambia cuando el fetch del haze llega (y para haze nuevo nunca llega).
+  const hazeIdRef = useRef<string | null>(openHazeId);
+  const newCounterRef = useRef(0);
+  useEffect(() => {
+    if (openHazeId === null && hazeIdRef.current !== null) {
+      newCounterRef.current += 1;
+    }
+    hazeIdRef.current = openHazeId;
+  }, [openHazeId]);
+  const editorKey = openHazeId ?? `new-${newCounterRef.current}`;
 
   const [editorValue, setEditorValue] = useState("");
   const editorValueRef = useRef("");
@@ -56,6 +77,8 @@ export default function HazeCapture() {
     }
   }, []);
 
+  const saveNowRef = useRef(saveNow);
+  saveNowRef.current = saveNow;
   const onEditorSaved = useCallback((updated: Haze | null) => {
     setHaze(updated);
   }, []);
@@ -68,13 +91,8 @@ export default function HazeCapture() {
     setFullscreen(false);
   }, []);
 
-  // H13: `Esc` en la vista de Capture = a `/haze/overview`, con flush si hay
-  // contenido no guardado (R3). No hace nada si el haze no existe.
-  const saveNowRef = useRef(saveNow);
-  saveNowRef.current = saveNow;
-  const flushSave = useCallback(() => {
-    if (dirtyRef.current && hazeRef.current) void saveNowRef.current();
-  }, []);
+  // haze-capture-overlay.md R34, X31: Esc en Capture → a Overview sin flush.
+  // Descarta lo no guardado. No hay prompt de confirmación.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
@@ -83,7 +101,6 @@ export default function HazeCapture() {
       if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) {
         return; // el editor/pickers manejan el Esc por ellos mismos
       }
-      flushSave(); // flush antes de navegar
       router.push("/haze/overview");
     };
     document.addEventListener("keydown", onKey);
@@ -92,20 +109,41 @@ export default function HazeCapture() {
   }, [projectOpen, tagsOpen]);
 
   return (
-    <main className="flex h-screen flex-col overflow-hidden bg-neutral-50 dark:bg-neutral-950">
-      <header className="flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
+    <main className="relative flex h-screen flex-col overflow-hidden bg-neutral-50 dark:bg-neutral-950">
+      {/* haze-capture-overlay.md R30, I6: Overview real bajo el overlay, siempre
+          en Capture. No se desmonta al volver (R37, haze-view.md R22). */}
+      {isCaptureOverlay && (
+        <div className="pointer-events-none absolute inset-0 flex flex-col overflow-hidden">
+          <OverviewView />
+        </div>
+      )}
+      {isCaptureOverlay && (
+        <div
+          data-testid="haze-capture-overlay"
+          aria-hidden="true"
+          className="pointer-events-auto absolute inset-0 z-20 bg-black/30"
+        />
+      )}
+
+      <header className="relative z-10 flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
         <AppSwitcher current={{ label: "Haze", path: "/haze" }} />
-        <FullscreenButton fullscreen={fullscreen} onToggle={() => setFullscreen((v) => !v)} />
+        <div className="flex items-center gap-2">
+          <NewHazeButton disabled />
+          <FullscreenButton fullscreen={fullscreen} onToggle={() => setFullscreen((v) => !v)} />
+        </div>
       </header>
 
-      <section className={`flex flex-1 items-center justify-center p-6 ${fullscreen ? "bg-neutral-100 dark:bg-neutral-900" : ""}`}>
+      <section
+        className={`flex flex-1 items-center justify-center overflow-hidden p-6 ${fullscreen ? "bg-neutral-100 dark:bg-neutral-900" : ""}`}
+      >
         <div
-          className={`flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950 ${
+          className={`relative z-30 flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950 ${
             fullscreen ? "h-full w-full" : "h-[min(70vh,600px)] w-[min(90vw,600px)]"
           }`}
         >
           <div className="flex-1 overflow-hidden p-4">
             <HazeEditor
+              key={editorKey}
               haze={haze}
               onSaved={onEditorSaved}
               onValueChange={(v) => {

@@ -78,6 +78,18 @@ export default function HazeEditor({ haze, onSaved, onValueChange }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [haze?.id]);
 
+  // haze-capture-overlay.md R35: si el haze actual ya estaba montado (p. ej.
+  // router.push("/haze") desde Capture con haze existente), resetear el editor
+  // al contenido vacío del haze nuevo (haze === null). El autofocus se
+  // re-dispara con el remount forzado por `editorKey` en el page.tsx.
+  useEffect(() => {
+    if (haze !== null) return;
+    const next = "";
+    dirtyRef.current = false;
+    setValue(next);
+    valueRef.current = next;
+    editorRef.current?.setMarkdown(next);
+  }, [haze]);
   const save = useCallback(async () => {
     const h = hazeRef.current;
     const next = valueRef.current;

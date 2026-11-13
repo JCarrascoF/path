@@ -139,7 +139,8 @@ Reutiliza `@mdxeditor/editor` de Ground: mismo set de plugins que Ground, con la
 
 - Navegación Haze ↔ Ground: menú desplegable en el nombre de la app del header (`AppSwitcher`, `docs/product/spec/navigation.md`; sustituye el icono de D2 E20).
 - **Overview reutilizable bajo el overlay (I5):** el default export de `src/app/haze/overview/page.tsx` se extrae a un componente nombrado `OverviewView` que puede renderizarse tanto como página (`/haze/overview`) como sub-elemento bajo el overlay en `/haze` (ver `haze-capture-overlay.md`). El estado (`filters`/`selected`/…) sigue siendo local y se lee de `sessionStorage` al montar.
-- **Overlay en Capture (I6):** en `src/app/haze/page.tsx`, contenedor `relative` con `OverviewView` en fondo + `<div data-testid="haze-capture-overlay" />` con `absolute inset-0 bg-black/30 pointer-events-none` sobre Overview y **debajo** de la card de haze. Solo cuando `?haze=` está ausente (haze nuevo). No cubre el header. El botón " + " es un componente compartido `NewHazeButton` (no dentro del `AppSwitcher`, `product/spec/navigation.md R3` intacto).
+- **Overlay en Capture (I6):** en `src/app/haze/page.tsx`, el `<main>` completo es el contenedor `relative` con `OverviewView` en fondo (`absolute inset-0`, `pointer-events-none`) + `<div data-testid="haze-capture-overlay" />` con `absolute inset-0 bg-black/30 pointer-events-auto z-20` sobre **toda la app** (header + canvas). El header queda `z-10` (bajo el overlay, griseado y bloqueado). La card de haze + editor + footer queda `z-30` (sobre el overlay, operable). El overlay se aplica **siempre** en Capture (haze nuevo o existente). El botón "+" es un componente compartido `NewHazeButton` con prop `disabled` (no dentro del `AppSwitcher`, `product/spec/navigation.md R3` intacto): `disabled` durante Capture, sin `disabled` en Overview.
+- **`Esc` en Capture:** a `/haze/overview` **sin flush** (descarta lo no guardado). No hay prompt de confirmación.
 - Sin SSR/SSG para Haze: las vistas son client-side (autosave, filtros en vivo, TanStack Query).
 
 ## 8. Out of scope técnico
@@ -149,7 +150,7 @@ Reutiliza `@mdxeditor/editor` de Ground: mismo set de plugins que Ground, con la
 - Sin endpoint de rename/delete de tags (A6 sub-2/sub-3).
 - Sin endpoint de re-grounding (A3, B6 E15).
 - Sin undo de merge / ground / batch ground (A5 E2, B6).
-- Sin atajos de teclado de *formato* (B2 E12): Ctrl+K, Ctrl+Enter no funcionan. Hay dos atajos de *flujo*: `Enter` = Save, `Esc` = a `/haze/overview` (con flush si hay contenido no guardado).
+- Sin atajos de teclado de *formato* (B2 E12): Ctrl+K, Ctrl+Enter no funcionan. Hay dos atajos de *flujo*: `Enter` = Save, `Esc` = a `/haze/overview` **sin flush** (descarta lo no guardado; no hay prompt de confirmación).
 - Sin shift-click / rango de selección (C5).
 - Sin persistencia de filtros entre sesiones (X# §1 functional).
 - Sin shared package para tags / tema / MDX: Haze consume los mismos mecanismos de Ground (`usePrefersDark`, `@mdxeditor/editor`, `Tag` en la misma BD) sin extraer a un paquete.

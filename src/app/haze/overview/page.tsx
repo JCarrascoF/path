@@ -1,6 +1,7 @@
 "use client";
 
 import AppSwitcher from "@/components/AppSwitcher";
+import NewHazeButton from "../NewHazeButton";
 import { OverviewView, useHazesCount } from "./OverviewView";
 
 /**
@@ -13,7 +14,10 @@ export default function HazeOverview() {
     <main className="flex h-screen flex-col overflow-hidden bg-neutral-50 dark:bg-neutral-950">
       <header className="flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
         <AppSwitcher current={{ label: "Haze", path: "/haze" }} />
-        <span className="text-xs text-neutral-500">{hazesCount} hazes</span>
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-neutral-500">{hazesCount} hazes</span>
+          <NewHazeButton />
+        </div>
       </header>
       <OverviewView />
     </main>
