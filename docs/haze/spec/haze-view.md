@@ -17,7 +17,7 @@ closed: 2026-11-10
 
 ## §1 Vista Capture — editor
 
-- **R1:** Al abrir la app en `/haze`, se muestra un haze nuevo con el input **pre-focalizado** y el fondo greyed out. No hay haze anterior cargado.
+- **R1:** Al abrir la app en `/haze`, se muestra un haze nuevo con el input **pre-focalizado** y el fondo greyed out. No hay haze anterior cargado. *(implementado en `haze-capture-overlay.md`)*
 - **R2:** El editor es **WYSIWYG** reutilizando `@mdxeditor/editor` de Ground: mismo set de plugins que Ground, con la barra de herramientas vacía (sin toolbar visible).
 - **R3:** El haze se crea en la DB en el **primer `Save`** (`CreateHaze` en `POST /api/hazes`); el auto-save es por keystroke con debounce (1s) + flush on unload, y solo aplica a hazes ya creados. Un haze sin guardar **no existe** en la DB (R16).
 - **R4:** El contenido del haze es **MDX** (`Haze.contentMdx`). Al groundear, el `contentMdx` se pasa tal cual al `Document.contentMdx` de Ground, sin conversión.
