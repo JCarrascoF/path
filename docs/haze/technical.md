@@ -138,6 +138,8 @@ Reutiliza `@mdxeditor/editor` de Ground: mismo set de plugins que Ground, con la
 | `/ground` | Ground (ex `/`) | Se mueve Ground a `/ground` (D2). Redirect `/` → `/haze` |
 
 - Navegación Haze ↔ Ground: menú desplegable en el nombre de la app del header (`AppSwitcher`, `docs/product/spec/navigation.md`; sustituye el icono de D2 E20).
+- **Overview reutilizable bajo el overlay (I5):** el default export de `src/app/haze/overview/page.tsx` se extrae a un componente nombrado `OverviewView` que puede renderizarse tanto como página (`/haze/overview`) como sub-elemento bajo el overlay en `/haze` (ver `haze-capture-overlay.md`). El estado (`filters`/`selected`/…) sigue siendo local y se lee de `sessionStorage` al montar.
+- **Overlay en Capture (I6):** en `src/app/haze/page.tsx`, contenedor `relative` con `OverviewView` en fondo + `<div data-testid="haze-capture-overlay" />` con `absolute inset-0 bg-black/30 pointer-events-none` sobre Overview y **debajo** de la card de haze. Solo cuando `?haze=` está ausente (haze nuevo). No cubre el header. El botón " + " es un componente compartido `NewHazeButton` (no dentro del `AppSwitcher`, `product/spec/navigation.md R3` intacto).
 - Sin SSR/SSG para Haze: las vistas son client-side (autosave, filtros en vivo, TanStack Query).
 
 ## 8. Out of scope técnico

@@ -116,6 +116,17 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
   - El doc creado es raíz (`parentId = null`), con título `"Untitled"` y hereda los tags del haze (tags globales, B6 E16).
 - Tras el ground, la UI abre un haze nuevo (flujo de captura continua).
 
+### 3.7. Overlay sobre Overview + botón "Nuevo haze"
+
+- Al abrir la app en `/haze` (haze nuevo), la vista Capture se muestra **encima** de la vista Overview real, con un overlay `bg-black/30` que grisea Overview y la hace inoperable. El overlay cubre el canvas (la card de haze + el fondo de Overview); **no** cubre el header (ver abajo).
+- El botón " + " (nuevo haze) se muestra **siempre** en el header de Haze, a la derecha del `AppSwitcher`, como botón **independiente** (no dentro del `AppSwitcher`). El `AppSwitcher` no se modifica (`product/spec/navigation.md R3` intacto).
+- El botón " + " tiene tres estados según la vista:
+  - **Capture con haze nuevo** (`/haze`, `?haze=` ausente): visible pero **no interactuable** (`disabled` + `aria-disabled`). El overlay lo bloquea. No hay lógica de flush: desde aquí no se puede pulsar.
+  - **Capture con haze existente** (`/haze?haze=<id>`): interactuable. Click → `flush` si hay contenido dirty → `router.push("/haze")` (abre un haze nuevo; el haze actual queda guardado y accesible vía Overview).
+  - **Overview** (`/haze/overview`): interactuable. Click → `router.push("/haze")` (no hay dirty en Overview).
+- El overlay **no** bloquea el `AppSwitcher` (se puede switchar a Ground desde Capture) ni el `FullscreenButton` de Capture (R11 sigue aplicando).
+- No hay transición animada, no hay atajo de teclado para "nuevo haze", no hay modo "pin" para quitar el overlay. La URL define el modo (`/haze`, `/haze?haze=<id>`, `/haze/overview`).
+
 ---
 
 ## 4. Vista Overview

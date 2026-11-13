@@ -18,3 +18,4 @@ Este archivo es el registro de trabajo **actual**, no un catálogo de features n
 | [`ground/spec/project-tree.md`](ground/spec/project-tree.md) | Rename de proyecto (R6/T5) y cobertura de error-states (R10/T8) |
 | [`ground/spec/editor-persistence.md`](ground/spec/editor-persistence.md) | Buscador Ctrl+K (R5/T3) |
 | [`ground/spec/mdx-editor.md`](ground/spec/mdx-editor.md) | Cobertura de sanitize (R5/T6) |
+| [`haze/spec/haze-capture-overlay.md`](haze/spec/haze-capture-overlay.md) | Implementar los requisitos aprobados y sus tests E2E |
