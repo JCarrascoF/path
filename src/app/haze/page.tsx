@@ -9,7 +9,6 @@ import TagPicker from "./TagPicker";
 import ProjectPicker from "./ProjectPicker";
 import FullscreenButton from "./FullscreenButton";
 import NewHazeButton from "./NewHazeButton";
-import { OverviewView } from "./overview/OverviewView";
 
 /**
  * Haze Capture — vista de captura (capture.md §1–§4).
@@ -28,10 +27,6 @@ export default function HazeCapture() {
   // R29: abrir un haze desde Overview (?haze=id) o desde un link directo.
   const searchParams = useSearchParams();
   const openHazeId = searchParams.get("haze");
-
-  // capture.md §6, R22–R23: overlay siempre activo en Capture
-  // (haze nuevo o existente). Toda la app (header + canvas) queda bajo el cristal.
-  const isCaptureOverlay = true;
 
   useEffect(() => {
     if (!openHazeId) return;
@@ -109,25 +104,16 @@ export default function HazeCapture() {
   }, [projectOpen, tagsOpen]);
 
   return (
-    <main className="relative flex h-screen flex-col overflow-hidden bg-neutral-50 dark:bg-neutral-950">
-      {/* capture.md §6, R22, I5: Overview real bajo el overlay, siempre
-          en Capture. No se desmonta al volver (R37, overview.md R7). */}
-      {isCaptureOverlay && (
-        <div className="pointer-events-none absolute inset-0 flex flex-col overflow-hidden">
-          <OverviewView />
-        </div>
-      )}
-      {isCaptureOverlay && (
-        <div
-          data-testid="haze-capture-overlay"
-          aria-hidden="true"
-          className="pointer-events-auto absolute inset-0 z-20 bg-black/30"
-        />
-      )}
+    <main className="relative z-10 flex h-screen flex-col overflow-hidden bg-transparent">
+      <div
+        data-testid="haze-capture-overlay"
+        aria-hidden="true"
+        className="pointer-events-auto absolute inset-0 z-20 bg-black/30"
+      />
 
       {/* capture.md §6, R22, I5: el overlay bloquea solo la vista Overview
           (picker de captura y chrome del header quedan por encima). */}
-      <header className="relative z-30 flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
+      <header className="relative z-30 flex h-14 items-center justify-between border-b border-neutral-200 bg-white px-4 dark:border-neutral-800 dark:bg-neutral-900">
         <AppSwitcher current={{ label: "Haze", path: "/haze" }} />
         <div className="flex items-center gap-2">
           <NewHazeButton disabled />

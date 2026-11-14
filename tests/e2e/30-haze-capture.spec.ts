@@ -22,6 +22,7 @@ import {
 const BASE = "http://localhost:3000";
 
 const OVERLAY = '[data-testid="haze-capture-overlay"]';
+const LAYOUT_ROOT = '[data-testid="haze-layout-root"]';
 const PLUS_BUTTON = 'button[aria-label="Nuevo haze"]';
 
 test.describe("Haze — Capture", () => {
@@ -291,12 +292,12 @@ test.describe("Haze — §5 Overview", () => {
     await gotoHazeCapture(page);
     // usePrefersDark() sets .dark on <html>.
     await expect(page.locator("html")).toHaveClass(/dark/);
-    // The capture main background uses the dark bg-950 utility.
-    await expect(page.locator("main")).toHaveClass(/dark:bg-neutral-950/);
+    // El fondo del canvas vive en el layout persistente de Haze.
+    await expect(page.locator(LAYOUT_ROOT)).toHaveClass(/dark:bg-neutral-950/);
 
     await gotoHazeOverview(page);
     await expect(page.locator("html")).toHaveClass(/dark/);
-    await expect(page.locator("main")).toHaveClass(/dark:bg-neutral-950/);
+    await expect(page.locator(LAYOUT_ROOT)).toHaveClass(/dark:bg-neutral-950/);
   });
 
   test("T13: routing — / redirects to /haze; Ground header icons link between views", async ({ page }) => {
@@ -459,10 +460,12 @@ test.describe("Haze — §5 Overview", () => {
     const appSwitcher = page.getByRole("button", { name: "Cambiar de sub-app" });
     await expect(appSwitcher).toHaveText("Haze");
 
-    const plus = page.locator(PLUS_BUTTON);
-    // El "+" no está dentro del contenedor del AppSwitcher (div.relative).
-    const outsideAppSwitcher = await plus.evaluate((el) => el.closest("div.relative") === null);
-    expect(outsideAppSwitcher).toBe(true);
+    // El "+" no está dentro del contenedor del AppSwitcher (su `div.relative`).
+    const plusInsideSwitcher = await appSwitcher.evaluate((sw) => {
+      const wrapper = sw.parentElement;
+      return !!wrapper?.querySelector('button[aria-label="Nuevo haze"]');
+    });
+    expect(plusInsideSwitcher).toBe(false);
     // El botón del AppSwitcher no contiene el "+".
     const appButtonHtml = await appSwitcher.innerHTML();
     expect(appButtonHtml).not.toContain("Nuevo haze");
@@ -476,7 +479,7 @@ test.describe("Haze — §5 Overview", () => {
 
     // Estilos dark aplicados (R29, T12).
     await expect(page.locator("html")).toHaveClass(/dark/);
-    await expect(page.locator("main")).toHaveClass(/dark:bg-neutral-950/);
+    await expect(page.locator(LAYOUT_ROOT)).toHaveClass(/dark:bg-neutral-950/);
 
     // Overlay y card de haze visibles en dark mode.
     await expect(page.locator(OVERLAY)).toBeVisible();
