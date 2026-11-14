@@ -1,7 +1,6 @@
 ---
 status: done
 owner: TBD
-started: 2026-05-05
 ---
 
 # Ground — Spec de señal de tema (clase en `<html>`)

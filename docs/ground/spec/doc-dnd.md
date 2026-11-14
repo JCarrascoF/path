@@ -1,3 +1,8 @@
+---
+status: done
+owner: TBD
+---
+
 # Ground — Spec de drag & drop en el árbol de documentos
 
 Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación (E2E Playwright, 1:1 con `tests/e2e/NN-*.spec.ts`).
