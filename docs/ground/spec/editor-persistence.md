@@ -1,5 +1,5 @@
 ---
-status: done
+status: in-progress
 owner: TBD
 ---
 
@@ -27,7 +27,7 @@ Tests:
 ## §2 Keybindings
 
 - **R4:** Ctrl+Enter fuerza guardado inmediato.
-- **R5:** Ctrl+K abre/cierra el buscador (search/replace) del editor.
+- **R5:** Ctrl+K abre/cierra el buscador (search/replace) del editor. **Estado: pendiente de implementación** — la UI no lo implementa; el requisito sigue vigente y su test permanece `test.fixme`. No es un `X#`.
 
 Tests:
 
@@ -41,6 +41,12 @@ Tests:
 Tests:
 
 - **T4** (editor-flush): escribir en doc A, click en doc B antes del debounce → el contenido de A persiste en `contentMdx` tras reload.
+
+## Pendiente
+
+Mientras quede una entrada aquí, la spec no puede marcarse `done`.
+
+- **R5 / T3** (Ctrl+K): no implementado; `T3` es `test.fixme`.
 
 ## No-requisitos
 
