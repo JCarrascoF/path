@@ -65,7 +65,7 @@ Tests:
 
 ## Reglas de integración
 
-- **I1:** Componentes en `src/app/haze/overview/` (`OverviewView`, `HazeCard`, `FiltersBar`, `BatchBar`). `OverviewView` se monta tanto en `/haze/overview` como detrás del overlay de captura (`capture.md` §6).
+- **I1:** Componentes en `src/app/haze/overview/` (`OverviewView`, `HazeCard`, `FiltersBar`, `BatchBar`). `OverviewView` se monta una vez en `src/app/haze/layout.tsx`, compartido por `/haze` (bajo el overlay) y `/haze/overview`.
 - **I2:** Estado de Overview (`filters`, `selected`, `fullscreenCardId`, `groundTarget`) es local al componente y se persiste en `sessionStorage` (`haze.overview.*`) para sobrevivir a montar/desmontar bajo el overlay.
 - **I3:** Los endpoints de filtrado/merge/batch son los de `capture.md` I3 (`/api/hazes/*`); el ground batch reutiliza `POST /api/hazes/ground-batch`.
 - **I4:** Helpers E2E compartidos con `capture.md` (`tests/helpers/haze.ts`).

@@ -135,6 +135,6 @@ Tests:
 - **I1:** Haze **no toca** la página de Ground: el redirect `/` → `/haze` vive en `src/app/page.tsx` y Ground en `src/app/ground/page.tsx`.
 - **I2:** Componentes de Haze en `src/app/haze/`: Capture (`page.tsx`, `HazeEditor.tsx`, `TagPicker.tsx`, `ProjectPicker.tsx`, `FullscreenButton.tsx`, `NewHazeButton.tsx`) y Overview (`overview/`). Sin paquete compartido: Haze reutiliza los mecanismos de Ground.
 - **I3:** Endpoints propios (`/api/hazes/*`, `/api/tags/*`); sin cambios en los de Ground.
-- **I4:** `OverviewView` se renderiza como página (`/haze/overview`) y como fondo bajo el overlay en `/haze`; su estado vive en `sessionStorage`, así que no se pierde al montar/desmontar.
+- **I4:** `OverviewView` se monta una sola vez en `src/app/haze/layout.tsx` (superficie persistente compartida por `/haze` y `/haze/overview`), así que no se remonta al navegar; su estado vive además en `sessionStorage`.
 - **I5:** El overlay vive en el `<main>` de `src/app/haze/page.tsx` con `pointer-events: auto` y `bg-black/30`; el chrome del header y la card van por encima por `z-index`.
 - **I6:** Los helpers E2E viven en `tests/helpers/haze.ts` (hazes/tags/proyectos) y `tests/helpers/project.ts` (proyectos de Ground).
