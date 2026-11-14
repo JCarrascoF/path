@@ -5,6 +5,8 @@
 
 ## 1. Stack Tecnológico
 
+> **Ruta:** Ground se sirve en `/ground`. El root `/` redirige a `/haze` (ver `docs/haze/technical.md §7`). Los tests E2E navegan a `/ground` vía `APP` en `tests/helpers/project.ts`.
+
 | Capa | Decisión | Notas |
 |---|---|---|
 | Frontend | **Next.js 14 (App Router) + React + Tailwind CSS** | Un solo contenedor sirve UI + API |

@@ -17,6 +17,39 @@ model Project {
   @@map("projects")
 }
 
+model Haze {
+  id         String     @id @default(cuid())
+  contentMdx String     @default("")
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  hazeTags   HazeTag[]
+
+  @@index([createdAt(sort: Desc)])
+  @@map("hazes")
+}
+
+model Tag {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  createdAt DateTime   @default(now())
+  hazeTags  HazeTag[]
+  docs      DocumentTag[]
+
+  @@index([name(sort: Desc)])
+  @@map("tags")
+}
+
+model HazeTag {
+  haze  Haze @relation(fields: [hazeId], references: [id], onDelete: Cascade)
+  tag   Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  hazeId String
+  tagId  String
+
+  @@id([hazeId, tagId])
+  @@index([tagId])
+  @@map("haze_tags")
+}
+
 model Document {
   id          String     @id @default(cuid())
   title       String     @default("Untitled")
@@ -29,8 +62,20 @@ model Document {
   project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
   parent      Document?  @relation("DocHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
   children    Document[] @relation("DocHierarchy")
+  docTags     DocumentTag[]
 
   @@index([projectId])
   @@index([parentId])
   @@map("documents")
+}
+
+model DocumentTag {
+  doc   Document @relation(fields: [docId], references: [id], onDelete: Cascade)
+  tag   Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  docId String
+  tagId String
+
+  @@id([docId, tagId])
+  @@index([tagId])
+  @@map("document_tags")
 }

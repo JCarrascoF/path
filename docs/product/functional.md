@@ -26,9 +26,13 @@ Decisión de producto: **una paleta light/dark compartida por toda la app** (Haz
 
 ### 2.2 Navegación entre sub-apps
 
-**Estado:** `draft` — se definirá con la Fase 2 (Haze).
+**Estado:** `done` — definido en `product/spec/navigation.md` (capa de aceptación).
 
-Al abrir la app el usuario ve *la vista de captura* (Haze). Los sub-apps se recorren por un mecanismo de navegación de primer nivel (sidebar superior, URL, o ambas — decidir en Haze).
+Cada sub-app se sirve en su path propio: `/haze`, `/ground`, `/summit` (cuando exista). **No hay homepage**: el root `/` redirige a `/haze` (la sub-app de captura). La navegación entre sub-apps se hace por **un único mecanismo UI**: el nombre de la app actual, en la posición superior-izquierda del header de cada sub-app, es un botón que abre un menú desplegable con las sub-apps disponibles (Haze, Ground; Summit se añadirá cuando se implemente). La URL directa sigue funcionando como mecanismo alternativo. No hay navbar global persistente, no hay "remember last sub-app", no hay icono de switch separado del menú. La decisión técnica del routing vive en [`docs/haze/technical.md §7`](../haze/technical.md#7-routing); la capa de aceptación (R#/X#/T#) vive en [`docs/product/spec/navigation.md`](spec/navigation.md).
+
+> **Nota:** la redirección `/` → `/haze` es una decisión de *default* del producto, no una limitación técnica. Si el usuario quiere cambiar la vista por defecto del root en el futuro, se decide como producto (no se hace "mover" ninguna sub-app).
+
+> **Nota (dev):** en modo de desarrollo `next/navigation` renderiza la redirección del root como meta-refresh (HTTP 200); en build de producción produce un 307 a `/haze`. El destino es el mismo en ambos modos (T1 de `product/spec/navigation.md` admite ambos).
 
 ### 2.3 Onboarding
 
@@ -39,7 +43,7 @@ Al abrir la app el usuario ve *la vista de captura* (Haze). Los sub-apps se reco
 | # | Decisión | Estado |
 |---|---|---|
 | P1 | El toggle manual de tema (sobreponer a `prefers-color-scheme`) | pendiente de definir |
-| P2 | Mecanismo de navegación entre sub-apps (URL vs. UI) | pendiente de definir en Haze |
+| P2 | Mecanismo de navegación entre sub-apps (URL vs. UI) | ya definido — ver §2.2: cada sub-app en su path propio, root redirige a `/haze`, navegación UI por menú desplegable en el nombre de la app (único mecanismo UI) + URL directa |
 | P3 | Comportamiento de datos exportables (qué se incluye en un export) | ya definido — ver `technical.md §5` |
 
 ## 4. Out of scope (decisión global)

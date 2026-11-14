@@ -23,7 +23,27 @@ export * from './enums';
  */
 export type Project = Prisma.ProjectModel
 /**
+ * Model Haze
+ * 
+ */
+export type Haze = Prisma.HazeModel
+/**
+ * Model Tag
+ * 
+ */
+export type Tag = Prisma.TagModel
+/**
+ * Model HazeTag
+ * 
+ */
+export type HazeTag = Prisma.HazeTagModel
+/**
  * Model Document
  * 
  */
 export type Document = Prisma.DocumentModel
+/**
+ * Model DocumentTag
+ * 
+ */
+export type DocumentTag = Prisma.DocumentTagModel
