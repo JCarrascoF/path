@@ -1,95 +1,119 @@
-# Path — Flujo de definición
+# Flujo de definición, especificación e implementación
 
-**Versión:** 1.0
-**Objetivo:** Definir el proceso canónico que debe seguir cualquier definición nueva (producto, funcionalidad, convención, decisión técnica) antes de implementarse. Este documento es la referencia obligatoria citada desde `AGENTS.md`.
+## Propósito
 
-**Principio:** primero se define (documenta), después se implementa (código). Ninguna funcionalidad entra en el repo sin pasar por este flujo.
+Convertir entradas libres —ideas, conceptos, observaciones o instrucciones— en un contrato funcional y técnico completo, aprobado y comprobable; después implementar únicamente ese contrato.
 
-## Pasos
+## Principios
 
-### 1. Decisión de producto
+- **La documentación de trabajo describe el estado vigente.** No conservar snapshots, changelogs, decisiones supersedidas ni registros de cierres en los documentos canónicos. Git conserva las versiones anteriores.
+- **La entrada del usuario no es todavía una spec.** No asumir que cada frase prescribe una solución ni completar ambigüedades silenciosamente.
+- **Una capacidad tiene una definición vigente.** Si cambia, actualizar su documentación y spec existentes. Crear una spec solo para una capacidad nueva, no para un ticket, corrección o tanda temporal de trabajo.
+- **Fuentes de verdad:** `functional.md` define decisiones de producto y comportamiento de alto nivel; `technical.md` define arquitectura y contratos técnicos; la spec define el contrato de aceptación completo y comprobable de la capacidad. Evitar copias divergentes: referenciar la spec para el detalle.
+- **Definir e implementar son autorizaciones distintas.** La aprobación de una spec no autoriza a escribir código.
 
-- **Dónde:** `docs/product/vision.md` (visión global del producto) o `docs/product/functional.md` (decisiones transversales a la app) o `docs/<sub-app>/functional.md` (específico de una sub-app).
-- **Qué:** el *por qué* y el *qué*: para qué existe, qué UX se espera, qué decisiones se toman (incluyendo lo que queda out of scope y su default).
-- **Regla de localización:** una decisión va a `docs/product/` si es **transversal** a la app (no se enmarca en una sub-app concreta); va a `docs/<sub-app>/` si es interna a esa sub-app. Ver `docs/product/functional.md §1`.
-- **Criterio de salida:** cualquier lector del doc entiende la funcionalidad y sus límites sin leer código.
+## Etapas
 
-### 2. Decisión técnica
+### 0. Recibir la entrada
 
-- **Dónde:** `docs/product/technical.md` (transversal a la app) o `docs/<sub-app>/technical.md` (específico de una sub-app).
-- **Qué:** el *cómo*: stack implicado, arquitectura, modelo de datos, API. Solo lo necesario para que la implementación no requiera decisiones no documentadas.
-- **Criterio de salida:** la implementación es consecuencia directa de esta sección, sin ambigüedad.
+La fuente puede ser una conversación, nota de revisión, issue o `TOREVIEW.md`. Tratarla como material de entrada, no como documentación canónica. No crear todavía una spec ni cambiar código.
 
-### 3. Spec de aceptación
+### 1. Extraer y refinar la intención
 
-- **Dónde:** `docs/product/spec/<feature>.md` (transversal a la app) o `docs/<sub-app>/spec/<feature>.md` (específico de una sub-app).
-- **Qué:** requisitos en formato fijo:
-  - `R#` = requisito (debe ser verdad).
-  - `X#` = no-requisito (out of scope explícito).
-  - `T#` = test de aceptación E2E (Playwright).
-- **Regla 1:1:** cada `T#` tiene un test 1:1 en `tests/e2e/NN-*.spec.ts` (y viceversa).
-- **Criterio de salida:** cada requisito relevante tiene al menos un test asociado; lo no testable está declarado explícitamente como `X#` o como no-requisito duro.
-- **Registro:** la spec se crea con `status: defined` en su front-matter y se registra en `docs/PLAN.md` (índice de specs + bloque de unidades de trabajo, marcando la unidad de código U1 pendiente hasta que se inicie el paso 4). Al pasar a `in-progress` (paso 4, cuando se empieza a codear), se actualiza el estado en `docs/PLAN.md`.
-- **Cierre de sesión tras la definición:** al terminar los pasos 1–3 (spec `defined`, registrada), la sesión debe **cerrar reportando** al usuario que la spec está canónica y que el siguiente paso es **abrir una nueva sesión e iniciar la implementación X** (pasos 4–7). Nunca se deja "en el aire", nunca se asume que el usuario ya quiere empezar a codear. La definición (pasos 1–3) **jamás** se auto-continúa al paso 4.
+Descomponer la entrada en afirmaciones y clasificarlas como:
 
-### 4. Implementación
+- problema u objetivo del usuario;
+- comportamiento solicitado;
+- propuesta de solución (no asumir que es obligatoria);
+- restricción o invariante;
+- ejemplo, excepción o pregunta pendiente.
 
-- **Dónde:** código (`src/`).
-- **Qué:** la mínima implementación que cumple los `R#` y no viola los `X#`.
-- **Criterio de salida:** los tests de la spec pasan.
-- **Transición:** la spec pasa de `defined` → `in-progress` en `docs/PLAN.md` **al empezar a codear**. La transición es **explícita**: el usuario debe indicarlo en el flujo (no se asume); la spec `defined` nunca auto-continúa al paso 4. Se crea `PLAN.md` en la raíz con las unidades de trabajo de la spec.
+Preparar una síntesis breve que distinga hechos, intención, propuestas e inferencias. Comprobar que **cada punto de entrada** se resolverá como requisito, exclusión explícita o pregunta. Este mapa de cobertura es material de trabajo para la revisión; no se conserva como histórico después de transcribir la definición acordada.
 
-### 5. Verificación
+### 2. Resolver decisiones y modelar el comportamiento
 
-- **Qué:** `npx playwright test` (⚠️ resetea la BD dev; backup previo si hay datos de trabajo).
-- **Criterio de salida:** suite E2E completa en verde.
+Para cada capacidad afectada, concretar según corresponda:
 
-### 6. Doc alignment
+- actor, contexto, precondiciones y disparador;
+- flujo principal y resultados observables;
+- flujos alternativos, errores, cancelación y recuperación;
+- datos que cambian, persistencia, efectos secundarios y límites;
+- estados vacíos, carga, accesibilidad, teclado y dispositivos/ventanas relevantes;
+- qué se excluye y cuál es el default aceptado.
 
-- **Qué:** revisar que `AGENTS.md`, `README.md` y demás docs existentes sigan siendo ciertos tras el cambio (índices de docs, convenciones, decisiones pendientes resueltas).
-- **Criterio de salida:** no hay doc que contradiga el nuevo comportamiento.
+No usar términos subjetivos sin criterio verificable. Si hay varias interpretaciones, presentar opciones y una recomendación; pedir decisión cuando cambie el resultado de producto. Etiquetar las inferencias y no elevarlas a requisito sin aprobación. Si una incertidumbre técnica puede cambiar el alcance o la solución, investigarla mediante una prueba acotada o exponer las alternativas antes de cerrar la definición.
 
-### 7. Cierre
+### 3. Comprobar el contexto actual
 
-- **Qué:** al terminar una spec (tests verdes + doc alignment verificado):
-  1. La spec pasa a `status: done` en su front-matter.
-  2. En `docs/PLAN.md`: se elimina la fila del índice y el bloque de unidades de la spec (solo se listan specs activas). El estado `done` queda únicamente en el front-matter de la spec.
-  3. `PLAN.md` en la raíz (plan de sesión) se borra.
-- **Criterio de salida:** ningún `T#` de la spec en `test.fixme`; `docs/PLAN.md` ya no lista la spec; `PLAN.md` en la raíz no existe; `definition-flow.md` sigue siendo válido (no hay doc que contradiga el flujo).
-- **Nota:** el `PLAN.md` de la raíz es el plan de ejecución de la sesión — se crea al empezar una spec `in-progress` y se borra al cerrar. `docs/PLAN.md` indexa solo specs activas (`draft`/`defined`/`in-progress`); no se borra.
+Inspeccionar solo los documentos, código y tests necesarios para localizar la capacidad propietaria y detectar restricciones, dependencias y contradicciones. Identificar si el cambio afecta a una o varias capacidades o cruza el límite de una sub-app. No duplicar una capacidad bajo un nombre nuevo ni ampliar el alcance sin autorización.
 
-## Estados de specs
+### 4. Actualizar las definiciones vigentes
 
-```
-draft ──(revisión de specs aprobada)──▶ defined ──(implementación en curso)──▶ in-progress
-                                                  ▲                                   │
-                                                  └──(scope se expande)─────(tests verdes + docs alineados)──▶ done
-```
+- Comportamiento/producto de una sub-app → `docs/<sub-app>/functional.md`.
+- Comportamiento transversal → `docs/product/functional.md`.
+- Arquitectura o contrato técnico → `docs/<sub-app>/technical.md` o `docs/product/technical.md`.
 
-| Estado | Significado | Criterio de transición |
-|---|---|---|
-| `draft` | Se está escribiendo, no se implementa | — |
-| `defined` | Spec canónica, lista para implementar | Revisión humana aprobada |
-| `in-progress` | Hay code WIP, PR abierto o requisitos pendientes | El usuario indica explícitamente que se empieza a codear |
-| `done` | Todos los `T#` verdes (ninguno en `test.fixme`) + doc alignment | Paso 7 completo |
+Escribir solo decisiones vigentes y necesarias. Si una regla detallada pertenece a una capacidad, el documento funcional debe enlazar a su spec en lugar de mantener una segunda versión extensa de la misma regla.
 
-`done` es estricto: si un `R#` no está implementado o un `T#` no está verde, la spec
-sigue en `in-progress`, declara el pendiente en su sección `## Pendiente` y consta en
-`docs/PLAN.md`. Un requisito que no se va a implementar se elimina de la spec (o se
-pasa a otro documento si se quiere conservar como revisión); no se deja en una spec
-`done`.
+### 5. Escribir o actualizar la spec de capacidad
 
-## Aplicación según tamaño
+Ubicación: `docs/<sub-app>/spec/<capacidad>.md` o `docs/product/spec/<capacidad>.md` para comportamiento transversal. Usar un nombre estable, conciso y en `kebab-case`; nombrar la capacidad, no la fase de trabajo (`polish`, `fix`, `v2`, etc.). Organizar por límites de comportamiento que puedan definirse y probarse independientemente, no por commits o componentes internos.
 
-| Tamaño | Paso 1 | Paso 2 | Paso 3 | Paso 6–7 | Notas |
-|---|---|---|---|---|---|
-| **Grande** (funcionalidad nueva, convención global) | sí | sí | sí | sí (índice + cierre) | Flujo completo. |
-| **Medio** (cambio de comportamiento, tema, refactor visible) | línea en doc canónico | sí | sí (nuevos `R#`/`T#` donde sea observable) | sí (índice + cierre) | Los `R#`/`X#`/`T#` de pasos previos siguen siendo canónicos. |
-| **Pequeño** (fix, detalle sin cambio observable) | `R#` en spec existente o nota en doc más cercano | — | solo si hay comportamiento nuevo observable | no (no se registra en `docs/PLAN.md` si es un fix sin spec nueva) | Si el cambio no es observable en E2E, `T#` opcional y justificado. |
+La spec describe **todo el contrato vigente de su capacidad**, no solo el delta de una solicitud. Si la capacidad ya tiene spec, actualizar esa misma spec. Si el cambio combina capacidades independientes, separar las specs y definir sus dependencias y tests sin duplicar reglas.
 
-## Antecedentes
+Formato requerido:
 
-- Este flujo codifica la convención ya establecida en `AGENTS.md` ("E2E tests en Playwright. Specs 1:1 con `tests/*.spec.ts` en `docs/*/spec/`") y la extiende a los pasos de decisión, verificación y cierre.
-- **Localización de specs:** `docs/<sub-app>/spec/*.md` para decisiones internas a una sub-app; `docs/product/spec/*.md` para decisiones transversales a la app. La regla de frontera vive en `docs/product/functional.md §1`.
-- Specs canónicas vigentes que siguen este formato: `docs/ground/spec/doc-tree.md`, `docs/ground/spec/theme.md`, `docs/product/spec/release-pipeline.md`, `docs/product/spec/app-migration.md`.
-- El estado de cada spec vive en su front-matter (`status:`). `docs/PLAN.md` indexa solo las specs activas (`draft`/`defined`/`in-progress`); `PLAN.md` en la raíz es el plan de sesión y no es permanente.
+- `R#` — comportamiento o invariante que debe cumplirse.
+- `X#` — comportamiento explícitamente fuera de alcance o no soportado.
+- `T#` — criterio de aceptación verificable. Numeración local a la spec.
+
+Cada punto de entrada debe poder rastrearse a `R#`, `X#` o una decisión resuelta. Cada `R#` observable debe citar al menos un `T#` que lo verifica (inline o en una matriz breve); los aspectos que no puedan probarse por E2E deben tener un método de verificación explícito. Un `T#` E2E corresponde exactamente a un test Playwright y cada spec tiene un único archivo E2E asociado. No incluir decisiones antiguas, notas de supersesión ni registros de implementación: cambiar el contrato en el sitio y dejar la evolución a Git.
+
+### 6. Puerta de preparación y aprobación
+
+Una definición está lista solo si:
+
+- todos los puntos de entrada tienen resolución y no quedan decisiones de producto abiertas;
+- los defaults e inferencias que afectan al comportamiento están aprobados;
+- los flujos principales, alternativos y de fallo relevantes tienen resultados definidos;
+- los límites entre capacidades y las dependencias están claros;
+- la decisión técnica evita decisiones de arquitectura pendientes durante la implementación;
+- requisitos, exclusiones y tests son concretos, completos y mutuamente consistentes;
+- documentos funcionales, técnicos y spec concuerdan;
+- los paths de spec y test, y el impacto esperado, son claros.
+
+Presentar al usuario la síntesis de alcance, decisiones, exclusiones, dudas técnicas resueltas y cobertura de requisitos. Solo tras su aprobación, poner `status: defined` en el frontmatter y añadir la spec a `docs/PLAN.md`. Cerrar la etapa de definición y esperar una solicitud explícita en una nueva sesión para implementar.
+
+### 7. Autorizar y planificar la implementación
+
+La implementación requiere una petición explícita posterior a la definición. Antes del primer cambio de código:
+
+1. confirmar que la spec sigue en `defined` y que sus dependencias están definidas;
+2. crear una rama para esa capacidad (`feat/<scope>`, `fix/<scope>` o `docs/<scope>` según corresponda; una spec `in-progress` por rama);
+3. crear `PLAN.md` raíz con unidades concretas y verificables;
+4. cambiar el estado de la spec a `in-progress` y comenzar la implementación.
+
+Cada unidad implementa los `R#` sin violar los `X#`. Mantener tests y definiciones alineados mientras se cambia el comportamiento. Si aparece una decisión de producto no definida o se amplía el alcance, detener la implementación afectada, actualizar y volver a aprobar la spec antes de proceder.
+
+### 8. Verificar y cerrar
+
+Ejecutar los tests de aceptación y las regresiones afectadas; ejecutar la suite acordada por el repo. Playwright puede reiniciar la base de datos de desarrollo: confirmar el entorno y proteger los datos antes de ejecutarlo. No declarar checks que no se hayan ejecutado.
+
+Antes del cierre, comprobar que el código, tests y documentos describen el mismo comportamiento vigente. Cuando todo pase, cambiar la spec a `status: done`, quitarla de la lista activa de `docs/PLAN.md` y retirar el `PLAN.md` raíz. La spec permanece como definición actual; no se guarda un informe de cierre ni una copia de la definición anterior.
+
+## Estados y registro de trabajo
+
+La spec es la fuente de su estado actual:
+
+- `draft` — en refinamiento; no implementable.
+- `defined` — aprobada, completa y lista para implementar.
+- `in-progress` — implementación autorizada y en curso.
+- `done` — implementación y verificaciones conformes; todos los `T#` de la spec están en verde (un `test.fixme` cuenta como pendiente) y la spec sigue definiendo el comportamiento actual.
+
+Si cambia una capacidad `done`, actualizar su spec vigente y reabrir el trabajo; no crear una versión histórica paralela. `docs/PLAN.md` contiene únicamente referencias a specs activas (`draft`, `defined`, `in-progress`), sin fechas, logs ni entradas `done`. El estado se lee del frontmatter de la spec. `PLAN.md` raíz contiene solo el plan temporal de implementación.
+
+Una spec con requisitos pendientes no puede estar `done`: permanece en `in-progress`, declara el pendiente en su sección `## Pendiente` y consta en `docs/PLAN.md`. Un requisito que no se va a implementar se elimina de la spec o se traslada a otro documento; no se deja en una spec `done`.
+
+## Escalado
+
+El flujo de refinamiento, aprobación, actualización de la spec y alineación documental se aplica a cualquier cambio de comportamiento. Para un cambio de código que solo corrige una desviación respecto al contrato actual, no se inventa una capacidad ni se crea una spec nueva: ajustar el código y los tests pertinentes. Si la corrección requiere cambiar el comportamiento esperado, volver a las etapas 1–6.

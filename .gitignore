@@ -42,5 +42,4 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# working plans (never tracked)
 /PLAN.md
