@@ -40,7 +40,7 @@ Al abrir la app el usuario ve *la vista de captura* (Haze). Los sub-apps se reco
 |---|---|---|
 | P1 | El toggle manual de tema (sobreponer a `prefers-color-scheme`) | pendiente de definir |
 | P2 | Mecanismo de navegación entre sub-apps (URL vs. UI) | pendiente de definir en Haze |
-| P3 | Comportamiento de datos exportables (qué se incluye en un export) | ya definido — ver `app-migration.md` |
+| P3 | Comportamiento de datos exportables (qué se incluye en un export) | ya definido — ver `technical.md §5` |
 
 ## 4. Out of scope (decisión global)
 
