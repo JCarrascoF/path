@@ -105,18 +105,7 @@ Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
 - **T9:** `prisma/migrations/` existe y tiene al menos una carpeta de
   migración con un `.sql`.
 
-## §8 DoD (Definition of Done)
-
-- [ ] `bump-version.sh` funciona end-to-end: `package.json` + commit + tag.
-- [ ] `scripts/deploy.sh` existe y es executable.
-- [ ] `docker-compose.test.yml` existe.
-- [ ] `.github/workflows/release.yml` y `main.yml` existen.
-- [ ] `.env.example` existe.
-- [ ] `.gitignore` actualizado.
-- [ ] `tests/e2e/25-release-pipeline.spec.ts` T1–T9 pasan.
-- [ ] `docs/PLAN.md` actualizado.
-
-## §9 Notas
+## §8 Notas
 
 - **Dry-run de `bump-version.sh`:** para T1 sin hacer push, el test puede
   hacer `npm version minor --no-git-tag-version` + `git tag -d` para limpiar.

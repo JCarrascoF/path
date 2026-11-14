@@ -139,22 +139,7 @@ en la suite existente).
   `--force` (BD destino intacta). Con `--force` restaura y avisa en
   stdout.
 
-## §6 DoD (Definition of Done)
-
-- [ ] `scripts/export-app.sh` y `scripts/import-app.sh` existen y son
-      executables.
-- [ ] `docker-compose.prod.yml` / `test.yml` no requieren cambios
-      (la imagen se resuelve ya desde `IMAGE_TAG`; el `docker load`
-      deja la imagen local visible para compose).
-- [ ] `docs/product/vision.md` §7 y `docs/ground/technical.md` §4
-      alineados con el objetivo general de export/import y la
-      implementación offline vigente.
-- [ ] `tests/e2e/26-app-migration.spec.ts` T1–T6 pasan (los que
-      requieren docker pasan con docker; el resto inspecciona
-      artefactos).
-- [ ] `docs/PLAN.md` actualizado.
-
-## §7 Notas
+## §6 Notas
 
 - **Imagen local sin registry:** el `Dockerfile` taggea localmente la
   imagen como `ghcr.io/<user>/path:<version>` sin push, de modo que
