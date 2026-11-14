@@ -58,9 +58,12 @@ test.describe("Navigation — §1 first-level routing", () => {
     await expect(page).toHaveURL(/\/haze$/);
   });
 
-  test("T6: menu-no-summit", async ({ page }) => {
+  // R4/T6: el menú debe listar Summit y navegar a /summit. En rojo hasta que
+  // exista la sub-app (docs/product/spec/navigation.md §Pendiente).
+  test("T6: menu-summit", async ({ page }) => {
     await page.goto(`${BASE}/haze`);
     const menu = await openAppMenu(page);
-    await expect(menu.getByRole("menuitem", { name: "Summit" })).toHaveCount(0);
+    await menu.getByRole("menuitem", { name: "Summit" }).click();
+    await expect(page).toHaveURL(/\/summit$/);
   });
 });

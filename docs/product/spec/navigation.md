@@ -1,8 +1,7 @@
 ---
-status: done
+status: in-progress
 owner: TBD
 started: 2026-11-09
-closed: 2026-11-16
 ---
 
 # Path — Spec de navegación entre sub-apps
@@ -27,8 +26,8 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 ## §1 Routing de primer nivel
 
 - **R1:** Cada sub-app se sirve en su path propio: `/haze`, `/ground`,
-  `/summit` (Summit aún sin implementar). No hay sub-carpeta de
-  "home" dentro de una sub-app; cada path es el root de esa sub-app.
+  `/summit`. No hay sub-carpeta de "home" dentro de una sub-app; cada path es
+  el root de esa sub-app.
 - **R2:** El root `/` redirige a `/haze` (307). La redirección es una
   decisión de *default* del producto, no una limitación técnica.
 - **R3:** El nombre de la app actual, en la posición superior-izquierda del
@@ -36,9 +35,9 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
   abre un menú desplegable con las sub-apps disponibles. El texto del botón
   **no cambia** entre vistas dentro de una misma sub-app (p. ej. dentro de
   Haze: siempre "Haze", nunca "Haze Overview" ni "Haze Capture").
-- **R4:** El menú de R3 lista `{Haze, Ground}`. Cada item lleva a la sub-app
-  elegida (Haze → `/haze`, Ground → `/ground`). **Summit no está en el menú**
-  hasta que se implemente y su spec de navegación lo añada explícitamente.
+- **R4:** El menú de R3 lista `{Haze, Ground, Summit}`. Cada item lleva a la
+  sub-app elegida (Haze → `/haze`, Ground → `/ground`, Summit → `/summit`).
+  Ninguna sub-app futura se lista antes de implementarse (§Pendiente).
 - **R5:** El menú se cierra sin navegar al hacer click fuera, en el item de
   la sub-app **actual** (si aplica) o con `Esc`.
 
@@ -57,8 +56,8 @@ Tests:
 - **T5** (menu-ground→haze): en `/ground`, click en el botón "Cambiar de
   sub-app" → el menú muestra "Haze" y "Ground"; click en "Haze" → la URL es
   `/haze`.
-- **T6** (menu-no-summit): en `/haze`, click en el botón "Cambiar de sub-app"
-  → el menú **no** muestra "Summit".
+- **T6** (menu-summit): en `/haze`, click en el botón "Cambiar de sub-app"
+  → el menú muestra "Summit"; click en él → la URL es `/summit`.
 
 ## §2 Navegación de segundo nivel (dentro de una sub-app)
 
@@ -88,8 +87,8 @@ Tests:
 ## §3 Out of scope
 
 - **X6:** No hay autenticación ni "última sub-app" por usuario.
-- **X7:** No hay sub-apps adicionales fuera de {Haze, Ground, Summit}. Summit
-  no se lista en R4 hasta que exista y su spec de navegación lo añada.
+- **X7:** No hay sub-apps adicionales fuera de {Haze, Ground, Summit}. Una
+  sub-app solo se lista en R4 cuando existe en el árbol.
 
 ## Reglas de integración
 
@@ -111,14 +110,13 @@ Tests:
   `gotoApp` (de `tests/helpers/project.ts`, que ahora apunta a `/ground`)
   y `page.goto("/haze")` directamente.
 
-## Definición pendiente
+## Pendiente
 
-Esta spec está en `done` (2026-11-16): U1–U3 completadas.
+Mientras quede una entrada aquí, la spec no puede marcarse `done`.
 
-- **U1:** Componente `AppSwitcher` (menú desplegable con items R4) +
-  reemplazo del `h1 "Ground"` de `src/app/ground/page.tsx` y del botón
-  "Haze Overview" de `src/app/haze/overview/page.tsx` y del header de
-  `src/app/haze/page.tsx` por el componente. *(R3–R5, I2, I3)*
-- **U2:** `tests/e2e/28-navigation.spec.ts` T1–T6. *(T1–T6)*
-- **U3:** Cierre: suite de tests completa, `docs/PLAN.md` actualizado, spec
-  `done`.
+- **Summit en el menú de sub-apps (R4, T6):** la spec exige que el menú liste
+  `{Haze, Ground, Summit}`. Hasta que `/summit` exista, el item no está en el menú
+  y **T6 (`menu-summit`) está en rojo** en `tests/e2e/28-navigation.spec.ts`: el
+  test expresa el comportamiento exigido y no se silencia como `test.fixme`. Al
+  implementar la sub-app: añadir el item al menú
+  (`src/components/AppSwitcher.tsx`); T6 pasa a verde sin tocar el test.

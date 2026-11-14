@@ -38,6 +38,14 @@ Cada sub-app se sirve en su path propio: `/haze`, `/ground`, `/summit` (cuando e
 
 **Estado:** out of scope para el MVP. Single-user, self-hosted. El usuario ya sabe qué es Path.
 
+### 2.4 Tags (pieza transversal)
+
+**Estado:** `defined` — `Tag.color` se implementa con Summit; el render del color en Haze y Ground queda pendiente (P4).
+
+Los tags son **una entidad única compartida** por Haze, Ground y Summit: `Tag` con `name` único (`prisma/schema.prisma`), API en `src/app/api/tags/` (validación `validateTagName`, reutilización case-insensitive `findTagIgnoreCase`) y una tabla pivote por entidad (`HazeTag`, `DocumentTag`, y `CardTag` para Summit). No hay pantalla global de gestión de tags, y ninguna sub-app define un modelo de tag propio.
+
+Decisión de producto: **`Tag.color` opcional** sobre una paleta predefinida (~8 colores), elegido al crear el tag. El color es una propiedad **del tag**, no de cada uso: si un tag se ve de una forma en Summit y de otra en Ground, es una inconsistencia temporal aceptada mientras P4 no se cierre.
+
 ## 3. Decisiones pendientes
 
 | # | Decisión | Estado |
@@ -45,6 +53,8 @@ Cada sub-app se sirve en su path propio: `/haze`, `/ground`, `/summit` (cuando e
 | P1 | El toggle manual de tema (sobreponer a `prefers-color-scheme`) | pendiente de definir |
 | P2 | Mecanismo de navegación entre sub-apps (URL vs. UI) | ya definido — ver §2.2: cada sub-app en su path propio, root redirige a `/haze`, navegación UI por menú desplegable en el nombre de la app (único mecanismo UI) + URL directa |
 | P3 | Comportamiento de datos exportables (qué se incluye en un export) | ya definido — ver `technical.md §5` |
+| P4 | Render de `Tag.color` en Haze y Ground (hoy solo Summit lo pinta) | pendiente de definir |
+| P5 | Alternativa por teclado al drag-and-drop de Summit | pendiente de definir |
 
 ## 4. Out of scope (decisión global)
 
