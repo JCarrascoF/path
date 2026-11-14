@@ -19,8 +19,8 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 Tests:
 
-- **T27** (theme-follow-system): con `colorScheme: light` el fondo de la app y del editor son light (verificable por variable CSS `--background` o por clase del tema CodeMirror); con `colorScheme: dark` cambian a dark.
-- **T28** (theme-switch-runtime): cambiando `colorScheme` vía `page.emulateMedia` en runtime, la variable CSS `--background` y el tema CodeMirror cambian sin recarga.
+- **T1** (theme-follow-system): con `colorScheme: light` el fondo de la app y del editor son light (verificable por variable CSS `--background` o por clase del tema CodeMirror); con `colorScheme: dark` cambian a dark.
+- **T2** (theme-switch-runtime): cambiando `colorScheme` vía `page.emulateMedia` en runtime, la variable CSS `--background` y el tema CodeMirror cambian sin recarga.
 
 ## §2 Paleta (verificable vía CSS custom properties)
 
@@ -30,7 +30,7 @@ Tests:
 
 Tests:
 
-- **T29** (theme-palette): en light, `--background` = `#F5F5F5` y el `<code>` del preview tiene background light; en dark, `--background` = `#1f1f1f` y el background del `<code>` cambia.
+- **T3** (theme-palette): en light, `--background` = `#F5F5F5` y el `<code>` del preview tiene background light; en dark, `--background` = `#1f1f1f` y el background del `<code>` cambia.
 
 ## §3 Componentes y CodeMirror
 
@@ -39,4 +39,4 @@ Tests:
 
 Tests:
 
-- **T30** (editor-theme): en dark la caja del editor CodeMirror tiene `background-color` dark (verificable por `computedStyle` de `.cm-editor`); en light, background light.
+- **T4** (editor-theme): en dark la caja del editor CodeMirror tiene `background-color` dark (verificable por `computedStyle` de `.cm-editor`); en light, background light.
