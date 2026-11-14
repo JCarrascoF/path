@@ -26,6 +26,7 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
 - Ground: `docs/ground/functional.md`, `technical.md` y `spec/`.
 - Specs vigentes: `docs/<sub-app>/spec/` o `docs/product/spec/`, con estado actual en su frontmatter.
 - Trabajo de definición/implementación activo: `docs/PLAN.md`; no es un archivo de historial.
+- Trabajo pendiente sin spec (aceptado pero diferido): `docs/pending.md`. Es la entrada formal al flujo para lo que aún no es una spec; no autoriza a implementar.
 - Haze y Summit: sus documentos correspondientes bajo `docs/`.
 
 ## Flujo de trabajo
