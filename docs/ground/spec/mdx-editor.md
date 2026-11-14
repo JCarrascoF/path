@@ -1,5 +1,5 @@
 ---
-status: done
+status: in-progress
 owner: TBD
 ---
 
@@ -53,6 +53,13 @@ Tests:
 
 Indicador de estado, autosave con debounce, Ctrl+Enter, Ctrl+K y flush al cambiar
 de documento: ver [`editor-persistence.md`](editor-persistence.md) (R1–R6, T1–T4).
+
+## Pendiente
+
+Mientras quede una entrada aquí, la spec no puede marcarse `done`.
+
+- **R5 / T6** (sanitize): comportamiento implementado vía MDXEditor, sin
+  cobertura E2E; `T6` es `test.fixme`.
 
 ## Reglas de integración
 

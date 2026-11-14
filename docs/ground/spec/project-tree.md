@@ -1,5 +1,5 @@
 ---
-status: done
+status: in-progress
 owner: TBD
 ---
 
@@ -65,6 +65,15 @@ Tests:
 
 - **T7** (empty-states): DB vacía → "Sin proyectos".
 - **T8** (error-states, `test.fixme`): con proyecto activo, fallo de API → "Error al cargar el proyecto".
+
+## Pendiente
+
+Mientras quede una entrada aquí, la spec no puede marcarse `done`.
+
+- **R6 / T5** (rename de proyecto): no implementado en la UI; `T5` es
+  `test.fixme`.
+- **R10 / T8** (error-states): implementado, sin cobertura E2E; `T8` es
+  `test.fixme`.
 
 ## Notas de implementación
 

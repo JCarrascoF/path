@@ -18,6 +18,10 @@
 
 | Spec | Sub-app | Status | Unidades pendientes |
 | ---- | ------- | ------ | ------------------- |
+| [`ground/spec/project-tree.md`](ground/spec/project-tree.md) | Ground | `in-progress` | Rename de proyecto (R6 / T5); cobertura de error-states (R10 / T8) |
+| [`ground/spec/editor-persistence.md`](ground/spec/editor-persistence.md) | Ground | `in-progress` | Buscador Ctrl+K (R5 / T3) |
+| [`ground/spec/mdx-editor.md`](ground/spec/mdx-editor.md) | Ground | `in-progress` | Cobertura de sanitize (R5 / T6) |
 
-Ninguna. Todas las specs vigentes están `done` en su front-matter
-(`docs/ground/spec/*.md`, `docs/product/spec/*.md`).
+El resto de specs vigentes están `done` en su front-matter
+(`docs/ground/spec/doc-tree.md`, `sidebar-toggle.md`, `theme.md`;
+`docs/product/spec/app-migration.md`, `release-pipeline.md`).

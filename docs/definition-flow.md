@@ -55,7 +55,7 @@
   1. La spec pasa a `status: done` en su front-matter.
   2. En `docs/PLAN.md`: se elimina la fila del índice y el bloque de unidades de la spec (solo se listan specs activas). El estado `done` queda únicamente en el front-matter de la spec.
   3. `PLAN.md` en la raíz (plan de sesión) se borra.
-- **Criterio de salida:** `docs/PLAN.md` ya no lista la spec; `PLAN.md` en la raíz no existe; `definition-flow.md` sigue siendo válido (no hay doc que contradiga el flujo).
+- **Criterio de salida:** ningún `T#` de la spec en `test.fixme`; `docs/PLAN.md` ya no lista la spec; `PLAN.md` en la raíz no existe; `definition-flow.md` sigue siendo válido (no hay doc que contradiga el flujo).
 - **Nota:** el `PLAN.md` de la raíz es el plan de ejecución de la sesión — se crea al empezar una spec `in-progress` y se borra al cerrar. `docs/PLAN.md` indexa solo specs activas (`draft`/`defined`/`in-progress`); no se borra.
 
 ## Estados de specs
@@ -70,8 +70,14 @@ draft ──(revisión de specs aprobada)──▶ defined ──(implementació
 |---|---|---|
 | `draft` | Se está escribiendo, no se implementa | — |
 | `defined` | Spec canónica, lista para implementar | Revisión humana aprobada |
-| `in-progress` | Hay code WIP o PR abierto | El usuario indica explícitamente que se empieza a codear |
-| `done` | Tests E2E verdes + doc alignment | Paso 7 completo |
+| `in-progress` | Hay code WIP, PR abierto o requisitos pendientes | El usuario indica explícitamente que se empieza a codear |
+| `done` | Todos los `T#` verdes (ninguno en `test.fixme`) + doc alignment | Paso 7 completo |
+
+`done` es estricto: si un `R#` no está implementado o un `T#` no está verde, la spec
+sigue en `in-progress`, declara el pendiente en su sección `## Pendiente` y consta en
+`docs/PLAN.md`. Un requisito que no se va a implementar se elimina de la spec (o se
+pasa a otro documento si se quiere conservar como revisión); no se deja en una spec
+`done`.
 
 ## Aplicación según tamaño
 
