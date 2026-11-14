@@ -1,6 +1,6 @@
 # Path — Ideas futuras
 
-Registro de ideas no comprometidas. No son specs, no se implementan sin pasar por `definition-flow.md`. Cada idea se documenta aquí para revisarla en el momento adecuado.
+Registro de ideas **no comprometidas**: no son specs, no tienen próximo paso ni se planifican. Si una idea se acepta, sale de aquí y se registra en la sección *Pendiente de especificar* de [`PLAN.md`](PLAN.md); si no, se queda aquí para revisarla en el momento adecuado.
 
 ## Editor & keybindings
 

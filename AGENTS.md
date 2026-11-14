@@ -26,7 +26,7 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
 - Ground: `docs/ground/functional.md`, `technical.md` y `spec/`.
 - Specs vigentes: `docs/<sub-app>/spec/` o `docs/product/spec/`, con estado actual en su frontmatter.
 - Trabajo de definición/implementación activo: `docs/PLAN.md`; no es un archivo de historial.
-- Trabajo pendiente sin spec (aceptado pero diferido): `docs/pending.md`. Es la entrada formal al flujo para lo que aún no es una spec; no autoriza a implementar.
+- Trabajo comprometido: `docs/PLAN.md` — *Specs activas* (estado en el frontmatter) y *Pendiente de especificar* (aceptado sin spec; entrada formal al flujo, no autoriza implementar).
 - Haze y Summit: sus documentos correspondientes bajo `docs/`.
 
 ## Flujo de trabajo
@@ -34,7 +34,7 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
 - Para una solicitud nueva, sigue `docs/definition-flow.md`: extrae intención de la entrada libre, identifica ambigüedades y contexto actual, actualiza la definición funcional/técnica y la spec de capacidad vigente, y presenta la propuesta para aprobación. No conviertas inferencias en decisiones sin aprobación.
 - La spec aprobada describe el contrato completo vigente de su capacidad. Actualiza la spec existente cuando cambia una capacidad; no conserves versiones, notas de supersesión ni documentos de tareas temporales. Git conserva el historial.
 - La aprobación de la definición no autoriza implementación. Tras la aprobación, cierra la etapa y espera una petición explícita en una nueva sesión.
-- Antes de implementar, confirma el estado `defined` en el frontmatter de la spec y revisa `docs/PLAN.md`, `docs/pending.md`, el flujo y los documentos funcionales/técnicos. Con autorización explícita, crea rama y `PLAN.md` raíz, cambia la spec a `in-progress` y ejecuta los pasos de verificación y cierre de `docs/definition-flow.md`.
+- Antes de implementar, confirma el estado `defined` en el frontmatter de la spec y revisa `docs/PLAN.md`, el flujo y los documentos funcionales/técnicos. Con autorización explícita, crea rama y `PLAN.md` raíz, cambia la spec a `in-progress` y ejecuta los pasos de verificación y cierre de `docs/definition-flow.md`.
 
 ## Alcance de cambios
 
