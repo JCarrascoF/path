@@ -1,16 +1,29 @@
 # Trabajo activo de definición e implementación
 
-Este archivo es el registro de trabajo **actual**, no un catálogo de features ni un historial. Las specs vigentes viven bajo `docs/<sub-app>/spec/` o `docs/product/spec/`; cada una es la fuente de su propio estado en el frontmatter.
+Este archivo es el registro de trabajo **actual**, no un catálogo de features ni un
+historial. Tiene dos secciones: lo que ya tiene spec activa y lo que está comprometido
+pero todavía no tiene spec.
 
 ## Reglas
 
-- Incluir únicamente specs que estén en `draft`, `defined` o `in-progress` y existan en el árbol actual.
-- No incluir specs `done`, fechas de inicio/cierre, informes de avance, commits ni descripciones de trabajo terminado. Git conserva la historia.
-- Mantener una fila por spec activa. El estado se consulta en su frontmatter; no duplicarlo aquí.
-- Al cerrar una spec, quitar su fila. La spec permanece como contrato vigente.
-- Las unidades detalladas de una implementación viven en `PLAN.md` raíz, que es temporal y solo existe mientras se implementa.
-- Antes de programar, confirmar estado `defined` o `in-progress`, leer `docs/definition-flow.md` y la documentación funcional/técnica de la capacidad.
-- El trabajo que se acepta pero queda diferido, o que no tiene spec todavía, vive en [`pending.md`](pending.md): este archivo indexa solo specs activas.
+- **Specs activas:** solo specs que existan en el árbol y estén en `draft`, `defined` o
+  `in-progress`. Una fila por spec; el estado se consulta en su frontmatter y no se
+  duplica aquí. Al cerrar una spec, se quita su fila.
+- **Pendiente de especificar:** trabajo **aceptado sin spec**. Cada fila dice qué falta,
+  qué documentos lo enmarcan y el próximo paso (normalmente, escribir la spec). No tiene
+  estado: es “pendiente de especificar”.
+- **Ciclo de vida del trabajo:** una idea no comprometida vive en [`ideas.md`](ideas.md);
+  si se acepta, se borra de ahí y entra en *Pendiente de especificar*; cuando se escribe
+  su spec sale de esa sección y entra en *Specs activas*; cuando se cierra, sale de
+  *Specs activas*. Git conserva lo que se borra.
+- **No van aquí** los requisitos pendientes de una capacidad que **ya tiene spec**: se
+  declaran en el `## Pendiente` de esa spec, que queda `in-progress`.
+- Sin fechas, informes de avance, commits, ni descripciones de trabajo terminado.
+- Las unidades detalladas de una implementación viven en `PLAN.md` en la raíz, que es
+  temporal y solo existe mientras se implementa.
+- Antes de programar, confirmar estado `defined` o `in-progress`, leer
+  [`definition-flow.md`](definition-flow.md) y la documentación funcional/técnica de la
+  capacidad.
 
 ## Specs activas
 
@@ -19,3 +32,10 @@ Este archivo es el registro de trabajo **actual**, no un catálogo de features n
 | [`ground/spec/project-tree.md`](ground/spec/project-tree.md) | Rename de proyecto (R6/T5) y cobertura de error-states (R10/T8) |
 | [`ground/spec/editor-persistence.md`](ground/spec/editor-persistence.md) | Buscador Ctrl+K (R5/T3) |
 | [`ground/spec/mdx-editor.md`](ground/spec/mdx-editor.md) | Cobertura de sanitize (R5/T6) |
+
+## Pendiente de especificar
+
+| Trabajo | Documentos que lo enmarcan | Próximo paso |
+|---|---|---|
+| **Tema — bootstrap antes del primer pintado.** Evitar el flash de tema incorrecto en la primera carga: el tema debe resolverse antes de que el navegador pinte (hoy la clase se aplica al montar React). | [`product/technical.md §3`](product/technical.md), [`ground/spec/theme.md`](ground/spec/theme.md), [`ground/technical.md §1.5`](ground/technical.md) | Especificar `docs/product/spec/theme-initial-render.md` (`R#`/`X#`/`T#` + E2E) y, tras aprobación, implementarlo en una rama aparte. |
+| **E2E — deuda de lint en `tests/`.** Los cuerpos de `tests/e2e/*` arrastran variables sin usar y un `require()` que `npm run lint` no reporta porque `next lint` solo cubre `src/`. | [`definition-flow.md`](definition-flow.md) (paso 8), `tests/e2e/*` afectados | Decidir si `tests/` entra en el lint del repo o se limpia a mano; es una unidad propia. |

@@ -30,8 +30,7 @@ docs/
 Cualquier funcionalidad nueva sigue `docs/definition-flow.md`. El estado de las specs vive en su frontmatter y `docs/PLAN.md` indexa las activas.
 
 - `docs/definition-flow.md` — proceso canónico (entrada → definición → spec → implementación → verificación → cierre)
-- `docs/PLAN.md` — índice de specs activas (estado en el frontmatter de cada spec)
-- `docs/pending.md` — trabajo pendiente sin spec (aceptado pero diferido), con sus documentos y próximo paso
+- `docs/PLAN.md` — registro de trabajo comprometido: specs activas (estado en el frontmatter) y pendiente de especificar
 
 ## Stack
 

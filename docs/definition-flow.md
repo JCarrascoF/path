@@ -18,7 +18,7 @@ Convertir entradas libres —ideas, conceptos, observaciones o instrucciones— 
 
 La fuente puede ser una conversación, nota de revisión, issue o `TOREVIEW.md`. Tratarla como material de entrada, no como documentación canónica. No crear todavía una spec ni cambiar código.
 
-Si la entrada se acepta pero **no se va a definir ni implementar ahora**, se registra en [`pending.md`](pending.md) con los documentos que la enmarcan y el próximo paso; ahí espera sin convertirse en spec. `pending.md` es la entrada formal al flujo para trabajo diferido, no una autorización para implementarlo.
+Si la entrada se acepta pero **no se va a definir ni implementar ahora**, se registra en la sección *Pendiente de especificar* de [`PLAN.md`](PLAN.md) con los documentos que la enmarcan y el próximo paso; ahí espera sin convertirse en spec. Esa sección es la entrada formal al flujo para trabajo diferido, no una autorización para implementarlo.
 
 ### 1. Extraer y refinar la intención
 
@@ -84,7 +84,7 @@ Una definición está lista solo si:
 - documentos funcionales, técnicos y spec concuerdan;
 - los paths de spec y test, y el impacto esperado, son claros.
 
-Presentar al usuario la síntesis de alcance, decisiones, exclusiones, dudas técnicas resueltas y cobertura de requisitos. Solo tras su aprobación, poner `status: defined` en el frontmatter y añadir la spec a `docs/PLAN.md`. Lo que se decida no cubrir en esta spec se registra en `docs/pending.md`, no en notas sueltas. Cerrar la etapa de definición y esperar una solicitud explícita en una nueva sesión para implementar.
+Presentar al usuario la síntesis de alcance, decisiones, exclusiones, dudas técnicas resueltas y cobertura de requisitos. Solo tras su aprobación, poner `status: defined` en el frontmatter y añadir la spec a `docs/PLAN.md`. Lo que se decida no cubrir en esta spec se registra en la sección *Pendiente de especificar* de `docs/PLAN.md`, no en notas sueltas. Cerrar la etapa de definición y esperar una solicitud explícita en una nueva sesión para implementar.
 
 ### 7. Autorizar y planificar la implementación
 
@@ -92,7 +92,7 @@ La implementación requiere una petición explícita posterior a la definición.
 
 1. confirmar que la spec sigue en `defined` y que sus dependencias están definidas;
 2. crear una rama para esa capacidad (`feat/<scope>`, `fix/<scope>` o `docs/<scope>` según corresponda; una spec `in-progress` por rama);
-3. crear `PLAN.md` raíz con unidades concretas y verificables (lo que se decida diferir va a `docs/pending.md`);
+3. crear `PLAN.md` raíz con unidades concretas y verificables (lo que se decida diferir va a la sección *Pendiente de especificar* de `docs/PLAN.md`);
 4. cambiar el estado de la spec a `in-progress` y comenzar la implementación.
 
 Cada unidad implementa los `R#` sin violar los `X#`. Mantener tests y definiciones alineados mientras se cambia el comportamiento. Si aparece una decisión de producto no definida o se amplía el alcance, detener la implementación afectada, actualizar y volver a aprobar la spec antes de proceder.
@@ -109,7 +109,7 @@ Criterio de salida del cierre:
 - `docs/PLAN.md` sin la fila de la spec y sin `PLAN.md` en la raíz;
 - `functional.md`, `technical.md` y la spec describen el mismo comportamiento;
 - suite completa ejecutada (`npm test`); si se limita, justificar qué se omitió y por qué;
-- `docs/pending.md` refleja lo que se difiere al cerrar (nada pendiente queda solo en la conversación).
+- la sección *Pendiente de especificar* de `docs/PLAN.md` refleja lo que se difiere al cerrar (nada pendiente queda solo en la conversación).
 
 ## Estados y registro de trabajo
 
@@ -122,7 +122,7 @@ La spec es la fuente de su estado actual:
 
 Si cambia una capacidad `done`, actualizar su spec vigente y reabrir el trabajo; no crear una versión histórica paralela. `docs/PLAN.md` contiene únicamente referencias a specs activas (`draft`, `defined`, `in-progress`), sin fechas, logs ni entradas `done`. El estado se lee del frontmatter de la spec. `PLAN.md` raíz contiene solo el plan temporal de implementación.
 
-Una spec con requisitos pendientes no puede estar `done`: permanece en `in-progress`, declara el pendiente en su sección `## Pendiente` y consta en `docs/PLAN.md`. Un requisito que no se va a implementar se elimina de la spec; si hay que conservarlo, se traslada a `docs/pending.md` (nunca se deja en una spec `done`). Al revés: cuando una entrada de `pending.md` pasa a spec, se borra de `pending.md` y se enlaza la spec.
+Una spec con requisitos pendientes no puede estar `done`: permanece en `in-progress`, declara el pendiente en su sección `## Pendiente` y consta en `docs/PLAN.md`. Un requisito que no se va a implementar se elimina de la spec; si hay que conservarlo, se traslada a la sección *Pendiente de especificar* de `docs/PLAN.md` (nunca se deja en una spec `done`). Al revés: cuando una entrada de esa sección pasa a spec, se borra de ahí y se enlaza la spec.
 
 ## Escalado
 
