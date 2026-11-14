@@ -5,7 +5,7 @@ owner: TBD
 
 # Path — Spec del pipeline de release & deployment
 
-> **Relación con [`release-pipeline.md`](../release-pipeline.md):** esta spec es la
+> **Relación con [`technical.md §4`](../technical.md):** esta spec es la
 > spec de aceptación (R#/X#/T#) de la definición técnica.
 >
 > **Alcance:** cross-sub-app. No pertenece a Ground, Haze ni Summit. Vive en

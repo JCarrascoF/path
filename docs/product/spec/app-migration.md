@@ -16,18 +16,18 @@ owner: TBD
 > requisito conceptual de que toda futura variante de export/import sea
 > offline.
 >
-> **Relación con [`release-pipeline.md`](../release-pipeline.md):** el pipeline define
+> **Relación con [`technical.md §4`](../technical.md):** el pipeline define
 > versionado, imagen, CI y deploy desde registry. Esta spec cubre
 > exportación/restauración de app + contenido.
 >
 > **Alcance:** cross-sub-app (infraestructura), mismo criterio que
-> `release-pipeline.md`.
+> el release pipeline.
 
 Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de
 aceptación (Playwright en modo `testCommand`, 1:1 con
 `tests/e2e/26-app-migration.spec.ts`).
 
-**Nota sobre los tests:** como en `release-pipeline.md`, la "E2E" es el
+**Nota sobre los tests:** como en [`spec/release-pipeline.md`](release-pipeline.md), la "E2E" es el
 flujo `export → transporte → import` verificado contra artefactos y, donde
 es seguro, ejecución real contra el stack local (docker disponible en el
 entorno de pruebas).
@@ -98,7 +98,7 @@ entorno de pruebas).
 - **X2:** No hay migración incremental de datos entre versiones: el
   dump es snapshot completo. La migración de *schema* sigue siendo
   `prisma migrate deploy` en el entrypoint (ya existente, R12 de
-  `release-pipeline.md`).
+  [`spec/release-pipeline.md`](release-pipeline.md)).
 - **X3:** La implementación offline actual no cifra el paquete. Esta
   decisión de transporte es específica de esa variante; no define el
   requisito general de export/import.

@@ -207,7 +207,3 @@ volumes:
 - Migraciones: `npx prisma migrate deploy && npm start` en el CMD.
 - **No exponer 5432** a internet en producción.
 - Dev: volumen `.:/app` para hot-reload con `npm run dev`.
-
-### Migración de app + contenido (export/import)
-
-El objetivo es exportar y restaurar la app junto con su contenido; el detalle del flujo está en [`product/app-migration.md`](../product/app-migration.md) y [`product/spec/app-migration.md`](../product/spec/app-migration.md) (R#/X#/T#). La implementación actual usa un paquete offline autocontenido (imagen Docker + dump de Postgres); ese mecanismo es una decisión de implementación vigente, no una limitación del objetivo general.
