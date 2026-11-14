@@ -81,7 +81,7 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
     }),
-  /** Mueve un doc a otro proyecto: se inserta al final de la raíz (doc-dnd.md §3). */
+  /** Mueve un doc a otro proyecto: se inserta al final de la raíz (doc-tree.md §9, R27). */
   moveDocToProject: (id: string, projectId: string) =>
     request<{ ok: boolean; doc: Document }>(`/api/docs/${id}`, {
       method: "PATCH",

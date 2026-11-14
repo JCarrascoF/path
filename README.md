@@ -20,7 +20,7 @@ docs/
   ground/                # Fase 1: Documentación
     functional.md        # Alcance, flujos, casos del MVP
     technical.md         # Stack, modelo de datos, API, infra
-    spec/ground-view.md  # R#/X#/T# 1:1 con tests E2E
+    spec/doc-tree.md     # R#/X#/T# 1:1 con tests E2E
   haze/                  # Fase 2: Captura (pendiente de definir)
   summit/                # Fase 3: Ejecución (pendiente de definir)
 ```
@@ -39,7 +39,7 @@ Cualquier funcionalidad nueva sigue `docs/definition-flow.md` (7 pasos). El esta
 - **Prisma 7** (ORM + migraciones, client en `src/generated/prisma`)
 - **CodeMirror 6** (editor Markdown) + marked + DOMPurify
 - **TanStack Query v5** (cache + refetch)
-- **Playwright** (E2E, specs 1:1 con `docs/ground/spec/ground-view.md`)
+- **Playwright** (E2E, specs 1:1 con `docs/ground/spec/doc-tree.md`)
 
 ---
 
@@ -240,7 +240,7 @@ scripts/import-app.sh data/exports/ground-<version>.tar.gz --env=prod   # con BD
 scripts/import-app.sh data/exports/ground-<version>.tar.gz --env=prod --force  # con datos existentes
 ```
 
-Ver `docs/product/app-migration.md` para el flujo completo y `docs/product/spec/app-migration.md` para la spec de aceptación.
+Ver `docs/product/technical.md` §5 para la definición técnica y `docs/product/spec/app-migration.md` para la spec de aceptación.
 
 ### Borrar datos
 

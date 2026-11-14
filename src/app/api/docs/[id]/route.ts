@@ -63,7 +63,7 @@ export async function PATCH(req: Request, { params }: Params) {
     return Response.json({ ok: true, doc });
   }
 
-  // El doc se inserta al final de la raíz del proyecto destino (R8 de doc-dnd.md).
+  // El doc se inserta al final de la raíz del proyecto destino (R27 de doc-tree.md).
   const roots = await prisma.document.findMany({
     where: { projectId, parentId: null },
     select: { id: true, sortOrder: true },

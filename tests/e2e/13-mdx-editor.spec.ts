@@ -1,0 +1,168 @@
+/**
+ * docs/ground/spec/mdx-editor.md — T1–T8 (R1–R8, X1–X7).
+ *
+ * Superficie de edición WYSIWYG (MDXEditor) + Split toggleable + componente
+ * embebido `<Task>`. El estado de guardado (autosave, Ctrl+Enter, Ctrl+K,
+ * flush) está en 12-editor-persistence.spec.ts; el tema en 14-theme.spec.ts.
+ */
+import { test, expect } from "../helpers/db-fixture";
+import {
+  gotoApp,
+  createProjectUi,
+  createDocUi,
+  typeInEditor,
+  editorPane,
+  saveIndicator,
+} from "../helpers/project";
+
+/** Botón de toggle modo (WYSIWYG ↔ Split). */
+function modeToggle(page: import("@playwright/test").Page) {
+  return page.locator("header button[aria-label='Cambiar modo de editor']");
+}
+
+/** Pane raw (solo visible en Split). */
+function rawPane(page: import("@playwright/test").Page) {
+  return page.locator("textarea[aria-label='MDX source']");
+}
+
+test.describe("MDXEditor (mdx-editor.md)", () => {
+  test("T1: WYSIWYG renderiza MD (R1)", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createDocUi(page);
+
+    // Escribir heading
+    await typeInEditor(page, "# Hola");
+    // Lexical Shortcut convierte `# ` en <h1>
+    await expect(editorPane(page).locator("h1")).toBeVisible();
+    await expect(editorPane(page).locator("h1")).toContainText("Hola");
+
+    // Escribir blockquote
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("> cita");
+    await expect(editorPane(page).locator("blockquote")).toBeVisible();
+    await expect(editorPane(page).locator("blockquote")).toContainText("cita");
+  });
+
+  test("T2: theme se aplica (R4)", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createDocUi(page);
+
+    // El editor hereda el theme vía CSS variables (R4).
+    const themeVars = await page.evaluate(() => {
+      const root = getComputedStyle(document.documentElement);
+      return {
+        background: root.getPropertyValue("--background"),
+        foreground: root.getPropertyValue("--foreground"),
+      };
+    });
+    expect(themeVars.background).toBeTruthy();
+    expect(themeVars.foreground).toBeTruthy();
+  });
+
+  test("T3: headings render with heading typography (R1)", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createDocUi(page);
+
+    const pane = editorPane(page);
+    await pane.click();
+    await page.keyboard.type("# Título");
+    const h1 = pane.locator("h1").first();
+    await expect(h1).toBeVisible();
+    await expect(h1).toContainText("Título");
+
+    const styles = await h1.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { fontSize: cs.fontSize, fontWeight: cs.fontWeight };
+    });
+    // .md-preview h1 { font-size: 1.6em; font-weight: 600 }
+    expect(styles.fontSize).toBe("25.6px");
+    expect(styles.fontWeight).toBe("600");
+  });
+
+  test("T4: empty toolbar is visually hidden (R1)", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createDocUi(page);
+
+    const toolbar = page.locator(".mdxeditor-toolbar").first();
+    await expect(toolbar).toBeAttached();
+    const box = await toolbar.boundingBox();
+    expect(box).not.toBeNull();
+    const styles = await toolbar.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { padding: cs.padding, overflow: cs.overflow };
+    });
+    // Contenido vacío + padding 0 + overflow hidden: nada visible.
+    expect(styles.padding).toBe("0px");
+    expect(styles.overflow).toBe("hidden");
+  });
+
+  test("T5: Split/WYSIWYG toggle (R2)", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createDocUi(page);
+
+    // Inicial: WYSIWYG (no hay textarea raw visible)
+    await expect(rawPane(page)).not.toBeVisible();
+
+    // Toggle a Split
+    await modeToggle(page).click();
+    await expect(rawPane(page)).toBeVisible();
+
+    // Toggle de vuelta a WYSIWYG
+    await modeToggle(page).click();
+    await expect(rawPane(page)).not.toBeVisible();
+
+    // Verificar localStorage
+    const mode = await page.evaluate(() => localStorage.getItem("ground.editorMode"));
+    expect(mode).toBe("wysiwyg");
+  });
+
+  test.fixme("T6: el render no inyecta <script> desde el contenido (R5)", async () => {
+    // Render sanitizado: el requisito está implementado (render vía MDXEditor),
+    // pero no hay test que lo verifique.
+  });
+
+  test("T7: contenido MDX con Task se renderiza (R6)", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createDocUi(page);
+
+    // Usar Split mode para escribir Task
+    await modeToggle(page).click();
+    await rawPane(page).waitFor({ state: "visible" });
+    await rawPane(page).fill('<Task title="Mi tarea" />');
+    // Esperar setMarkdown
+    await page.waitForTimeout(300);
+
+    // Volver a WYSIWYG
+    await modeToggle(page).click();
+    await page.waitForTimeout(500);
+
+    // El componente Task se renderiza como un bloque (no como MDX crudo)
+    await expect(editorPane(page)).not.toContainText("<Task");
+    await expect(editorPane(page).locator("[data-lexical-decorator]")).toBeVisible();
+  });
+
+  test("T8: Task se inserta desde Split (R6)", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createDocUi(page);
+
+    // Switch a Split
+    await modeToggle(page).click();
+    await rawPane(page).waitFor({ state: "visible" });
+
+    // Escribir Task en el pane raw
+    await rawPane(page).fill('<Task title="Mi tarea" />');
+    await page.waitForTimeout(500);
+
+    // Guardar (Ctrl+Enter)
+    await page.keyboard.press("Control+Enter");
+    await expect(saveIndicator(page, "Guardado")).toBeVisible();
+  });
+});

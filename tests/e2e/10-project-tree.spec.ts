@@ -1,0 +1,132 @@
+/**
+ * docs/ground/spec/project-tree.md — T1–T8 (R1–R10, X1–X3).
+ *
+ * Panel "Proyectos": crear, seleccionar, renombrar y eliminar proyectos, y sus
+ * estados vacío/error. El árbol de documentos está en 11-doc-tree.spec.ts.
+ */
+import { test, expect } from "../helpers/db-fixture";
+import {
+  gotoApp,
+  createProjectUi,
+  newProjectButton,
+  projectRow,
+  selectProject,
+  createDocUi,
+  docRow,
+  docNameButton,
+  renameProjectUi,
+  renameDocUi,
+} from "../helpers/project";
+
+test.describe("Create project", () => {
+  test("T1: create a project, it appears and is selected", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    // R3: listed (the project row is visible in the sidebar). When no doc is
+    // selected the header shows no breadcrumb (doc-tree.md R15), so we
+    // assert on the sidebar row instead.
+    await projectRow(page, "P1").waitFor({ state: "visible" });
+    await expect(page.locator("text=Selecciona un documento")).toBeVisible();
+  });
+
+  test("T2: empty name does not create a project", async ({ page }) => {
+    await gotoApp(page);
+    // The app uses window.prompt; returning an empty string (trimmed) skips
+    // creation. The observable effect: no project row appears in the sidebar.
+    await page.evaluate(() => {
+      (window as any).prompt = () => "";
+    });
+    await newProjectButton(page).click();
+    await newProjectButton(page).waitFor({ state: "visible" });
+    await expect(page.locator("aside button.font-medium")).toHaveCount(0);
+  });
+});
+
+test.describe("Select project", () => {
+  test("T3: selecting a different project shows its docs", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createDocUi(page);
+    await createProjectUi(page, "P2");
+    await selectProject(page, "P2");
+    await expect(page.locator("header nav")).not.toBeVisible();
+    await expect(docRow(page, "Nuevo documento")).toHaveCount(0);
+    await selectProject(page, "P1");
+    await expect(page.locator("header nav")).toContainText("P1");
+    await expect(docNameButton(page, "Nuevo documento")).toBeVisible();
+  });
+
+  test("T4: switching project clears the selected doc", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createDocUi(page);
+    await createProjectUi(page, "P2");
+    await selectProject(page, "P1");
+    await docNameButton(page, "Nuevo documento").click();
+    await expect(page.locator("header nav")).toContainText("Nuevo documento");
+    await selectProject(page, "P2");
+    await expect(page.locator("text=Selecciona un documento")).toBeVisible();
+  });
+});
+
+test.describe("Rename project", () => {
+  // T5 aplazado: la UI actual no implementa rename de proyecto (R6 project-tree.md).
+  test.fixme("T5: double-click renames, updated in list and header", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await selectProject(page, "P1");
+    await expect(projectRow(page, "P1")).toBeVisible();
+    await renameProjectUi(page, "P1", "Otro nombre");
+    await expect(projectRow(page, "Otro nombre")).toBeVisible();
+    await expect(projectRow(page, "P1")).toHaveCount(0);
+  });
+});
+
+test.describe("Delete project", () => {
+  test("T6: deleting a project removes it and its docs", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createDocUi(page);
+    await renameDocUi(page, "Nuevo documento", "D1");
+
+    await projectRow(page, "P1")
+      .locator("button[aria-label='Borrar proyecto P1']")
+      .click();
+    await expect(page.locator("[role=dialog]")).toContainText("P1");
+    await expect(page.locator("[role=dialog]")).toContainText(
+      "todos sus documentos"
+    );
+    const deleted = page.waitForResponse(
+      (response) =>
+        response.url().includes("/api/projects/") &&
+        response.request().method() === "DELETE"
+    );
+    await page.locator("[role=dialog]").getByRole("button", { name: "Borrar" }).click();
+    expect((await deleted).status()).toBe(204);
+
+    await expect(projectRow(page, "P1")).toHaveCount(0);
+    await expect(page.locator("text=Selecciona un documento")).toBeVisible();
+    await expect(page.locator("btn[title='D1'], button[title='D1']")).toHaveCount(0);
+  });
+});
+
+test.describe("Empty states", () => {
+  test("T7: no projects → placeholder", async ({ page }) => {
+    await gotoApp(page);
+    await expect(page.locator("text=Selecciona un documento")).toBeVisible();
+  });
+
+  // T8 aplazado: el requisito está implementado ("Error al cargar"), pero no
+  // hay test que lo verifique.
+  test.fixme("T8: API failure on project load shows 'Error al cargar'", async ({
+    page,
+  }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await page.route("**/api/projects**", (route) =>
+      route.fulfill({ status: 500, body: "{}" })
+    );
+    await page.reload();
+    await expect(page.locator("text=Error al cargar")).toBeVisible();
+  });
+});

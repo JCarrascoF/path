@@ -4,15 +4,15 @@ Registro de ideas no comprometidas. No son specs, no se implementan sin pasar po
 
 ## Editor & keybindings
 
-- **Atajo para el toggle de ghost preview** (`ghost-preview.md` X4): cuando se defina el mapa de keybindings global, asignar una tecla (candidate: `Alt+P`).
+- **Atajo para el toggle de ghost preview** (`mdx-editor.md` X4): cuando se defina el mapa de keybindings global, asignar una tecla (candidate: `Alt+P`).
 
 ## Árbol de documentos (DnD)
 
-- **Cambiar el proyecto activo durante un drag** (`doc-dnd.md` X3): mantener un documento arrastrado sobre el nombre de otro proyecto durante un breve intervalo cambia el proyecto seleccionado y revela su árbol para continuar el drag y soltar el documento en una posición concreta. Actualmente, soltar sobre el nombre del proyecto mueve el documento a su raíz; para anidarlo hay que seleccionar el proyecto y hacer un segundo drag. Esta mejora requiere mantener el drag vivo mientras cambia el árbol montado del proyecto activo; evaluar una arquitectura DnD común a nivel de página y los riesgos de UX antes de definirla como spec.
+- **Cambiar el proyecto activo durante un drag** (`doc-tree.md` X10): mantener un documento arrastrado sobre el nombre de otro proyecto durante un breve intervalo cambia el proyecto seleccionado y revela su árbol para continuar el drag y soltar el documento en una posición concreta. Actualmente, soltar sobre el nombre del proyecto mueve el documento a su raíz; para anidarlo hay que seleccionar el proyecto y hacer un segundo drag. Esta mejora requiere mantener el drag vivo mientras cambia el árbol montado del proyecto activo; evaluar una arquitectura DnD común a nivel de página y los riesgos de UX antes de definirla como spec.
 
 ## Multi-selección
 
-- **Multi-drag** (`doc-dnd.md` X1): selección de múltiples docs con Shift/Ctrl, ghost multi, reindexación batch. Fuera de scope MVP; requiere rediseño de la lógica de `sortOrder` y del endpoint `PATCH /api/docs/:id/move`.
+- **Multi-drag** (`doc-tree.md` X8): selección de múltiples docs con Shift/Ctrl, ghost multi, reindexación batch. Fuera de scope MVP; requiere rediseño de la lógica de `sortOrder` y del endpoint `PATCH /api/docs/:id/move`.
 
 ## Almacenamiento de contenido
 

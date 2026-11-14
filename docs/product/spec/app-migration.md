@@ -1,8 +1,6 @@
 ---
 status: done
 owner: TBD
-started: 2026-11-02
-closed: 2026-11-09
 ---
 
 # Path — Spec de migración de app + contenido (export/import)
@@ -16,21 +14,20 @@ closed: 2026-11-09
 > poder transportar y restaurar el sistema sin depender de un registry en
 > destino. Es el mecanismo actualmente cubierto por los R#/T#, no un
 > requisito conceptual de que toda futura variante de export/import sea
-> offline. El diseño y las decisiones de transporte de esa variante están
-> registrados en `docs/ideas.md` para futura iteración.
+> offline.
 >
-> **Relación con [`release-pipeline.md`](../release-pipeline.md):** el pipeline define
+> **Relación con [`technical.md §4`](../technical.md):** el pipeline define
 > versionado, imagen, CI y deploy desde registry. Esta spec cubre
 > exportación/restauración de app + contenido.
 >
 > **Alcance:** cross-sub-app (infraestructura), mismo criterio que
-> `release-pipeline.md`.
+> el release pipeline.
 
 Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de
 aceptación (Playwright en modo `testCommand`, 1:1 con
 `tests/e2e/26-app-migration.spec.ts`).
 
-**Nota sobre los tests:** como en `release-pipeline.md`, la "E2E" es el
+**Nota sobre los tests:** como en [`spec/release-pipeline.md`](release-pipeline.md), la "E2E" es el
 flujo `export → transporte → import` verificado contra artefactos y, donde
 es seguro, ejecución real contra el stack local (docker disponible en el
 entorno de pruebas).
@@ -101,7 +98,7 @@ entorno de pruebas).
 - **X2:** No hay migración incremental de datos entre versiones: el
   dump es snapshot completo. La migración de *schema* sigue siendo
   `prisma migrate deploy` en el entrypoint (ya existente, R12 de
-  `release-pipeline.md`).
+  [`spec/release-pipeline.md`](release-pipeline.md)).
 - **X3:** La implementación offline actual no cifra el paquete. Esta
   decisión de transporte es específica de esa variante; no define el
   requisito general de export/import.
@@ -142,22 +139,7 @@ en la suite existente).
   `--force` (BD destino intacta). Con `--force` restaura y avisa en
   stdout.
 
-## §6 DoD (Definition of Done)
-
-- [ ] `scripts/export-app.sh` y `scripts/import-app.sh` existen y son
-      executables.
-- [ ] `docker-compose.prod.yml` / `test.yml` no requieren cambios
-      (la imagen se resuelve ya desde `IMAGE_TAG`; el `docker load`
-      deja la imagen local visible para compose).
-- [ ] `docs/product/vision.md` §7 y `docs/ground/technical.md` §4
-      alineados con el objetivo general de export/import y la
-      implementación offline vigente.
-- [ ] `tests/e2e/26-app-migration.spec.ts` T1–T6 pasan (los que
-      requieren docker pasan con docker; el resto inspecciona
-      artefactos).
-- [ ] `docs/PLAN.md` actualizado.
-
-## §7 Notas
+## §6 Notas
 
 - **Imagen local sin registry:** el `Dockerfile` taggea localmente la
   imagen como `ghcr.io/<user>/path:<version>` sin push, de modo que
