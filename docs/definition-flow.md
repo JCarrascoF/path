@@ -101,6 +101,13 @@ Ejecutar los tests de aceptación y las regresiones afectadas; ejecutar la suite
 
 Antes del cierre, comprobar que el código, tests y documentos describen el mismo comportamiento vigente. Cuando todo pase, cambiar la spec a `status: done`, quitarla de la lista activa de `docs/PLAN.md` y retirar el `PLAN.md` raíz. La spec permanece como definición actual; no se guarda un informe de cierre ni una copia de la definición anterior.
 
+Criterio de salida del cierre:
+
+- todos los `T#` de la spec en verde, sin `test.fixme`;
+- `docs/PLAN.md` sin la fila de la spec y sin `PLAN.md` en la raíz;
+- `functional.md`, `technical.md` y la spec describen el mismo comportamiento;
+- suite completa ejecutada (`npm test`); si se limita, justificar qué se omitió y por qué.
+
 ## Estados y registro de trabajo
 
 La spec es la fuente de su estado actual:
