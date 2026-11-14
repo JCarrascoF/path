@@ -1,3 +1,15 @@
 {
-  "extends": ["next/core-web-vitals", "next/typescript"]
+  "extends": [
+    "next/core-web-vitals",
+    "next/typescript"
+  ],
+  "rules": {
+    "no-restricted-syntax": [
+      "error",
+      {
+        "selector": "ImportDeclaration[source.value='next/navigation'] ImportSpecifier[imported.name='useSearchParams']",
+        "message": "Do not import useSearchParams from next/navigation: use <SearchParams> + useSearchParam from @/components/SearchParams (docs/product/spec/search-params-suspense.md R5)."
+      }
+    ]
+  }
 }
