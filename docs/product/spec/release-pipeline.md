@@ -1,12 +1,11 @@
 ---
 status: done
 owner: TBD
-started: 2026-10-30
 ---
 
 # Path — Spec del pipeline de release & deployment
 
-> **Relación con [`release-pipeline.md`](../release-pipeline.md):** esta spec es la
+> **Relación con [`technical.md §4`](../technical.md):** esta spec es la
 > spec de aceptación (R#/X#/T#) de la definición técnica.
 >
 > **Alcance:** cross-sub-app. No pertenece a Ground, Haze ni Summit. Vive en
@@ -106,18 +105,7 @@ Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
 - **T9:** `prisma/migrations/` existe y tiene al menos una carpeta de
   migración con un `.sql`.
 
-## §8 DoD (Definition of Done)
-
-- [ ] `bump-version.sh` funciona end-to-end: `package.json` + commit + tag.
-- [ ] `scripts/deploy.sh` existe y es executable.
-- [ ] `docker-compose.test.yml` existe.
-- [ ] `.github/workflows/release.yml` y `main.yml` existen.
-- [ ] `.env.example` existe.
-- [ ] `.gitignore` actualizado.
-- [ ] `tests/e2e/25-release-pipeline.spec.ts` T1–T9 pasan.
-- [ ] `docs/PLAN.md` actualizado.
-
-## §9 Notas
+## §8 Notas
 
 - **Dry-run de `bump-version.sh`:** para T1 sin hacer push, el test puede
   hacer `npm version minor --no-git-tag-version` + `git tag -d` para limpiar.

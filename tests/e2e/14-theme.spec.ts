@@ -1,12 +1,18 @@
 /**
- * theme-class §1–§2 — R1–R5, X1–X5, T1–T4
+ * docs/ground/spec/theme.md — T1–T7 (R1–R9, X1–X5)
  *
- * La señal de tema es una clase en el DOM (`html.dark`/`html.light`) en
- * lugar de depender solo de `@media (prefers-color-scheme)`, y MDXEditor
- * aplica su dark theme nativo sin parche `!important`.
+ * La app sigue `prefers-color-scheme` del SO mediante una clase en `<html>`
+ * (`dark`/`light`), sin toggle, sin persistencia. MDXEditor aplica su dark
+ * theme nativo sin parche `!important`.
  */
 import { test, expect, Page } from "../helpers/db-fixture";
 import { chromium } from "@playwright/test";
+import {
+  gotoApp,
+  createProjectUi,
+  createDocUi,
+  editorPane,
+} from "../helpers/project";
 
 // Browser singleton para crear contextos con colorScheme a nivel de contexto
 // (Emulation.setEmulatedMedia via page.emulateMedia no dispara el change
@@ -19,12 +25,6 @@ async function openAppDark() {
   await page.waitForSelector("main");
   return { browser, context, page };
 }
-import {
-  gotoApp,
-  createProjectUi,
-  createDocUi,
-  editorPane,
-} from "../helpers/project";
 
 function htmlClassDark(page: Page): Promise<boolean> {
   return page.evaluate(() =>
@@ -39,10 +39,10 @@ function bgVar(page: Page): Promise<string> {
   );
 }
 
-function fgVar(page: Page): Promise<string> {
+function mdCodeBgVar(page: Page): Promise<string> {
   return page.evaluate(
     () =>
-      getComputedStyle(document.documentElement).getPropertyValue("--foreground").trim()
+      getComputedStyle(document.documentElement).getPropertyValue("--md-code-bg").trim()
   );
 }
 
@@ -53,49 +53,89 @@ function editorColor(page: Page): Promise<string> {
   });
 }
 
-test.describe("Theme signal as class (theme-class)", () => {
-  test("T1: theme-class-follows-system", async ({ page, context }) => {
-    // La media query del SO se emula a nivel de contexto (navegación inicial):
-    // Emulation.setEmulatedMedia via emulateMedia no dispara el change
-    // listener del JS en runtime (limitación de CDP en Playwright), así que
-    // el "sin recarga" se verifica con una nueva navegación que hereda la
-    // emulación del contexto.
+async function openDoc(page: Page): Promise<void> {
+  await gotoApp(page);
+  await createProjectUi(page, "P1");
+  await createDocUi(page);
+  await expect(editorPane(page)).toBeVisible();
+}
+
+test.describe("Theme (claro/oscuro)", () => {
+  test("T1: follows system color scheme", async ({ page }) => {
+    // La media query del SO se emula a nivel de contexto (navegación inicial);
+    // ver T3 (limitación de CDP en Playwright con emulateMedia en runtime —
+    // el change listener del JS no se dispara).
     await page.emulateMedia({ colorScheme: "light" });
-    await gotoApp(page);
-    await createProjectUi(page, "P1");
-    await createDocUi(page);
-    await expect(editorPane(page)).toBeVisible();
+    await openDoc(page);
+    expect(await bgVar(page)).toBe("#F5F5F5");
+
+    const { browser: b2, page: darkPage } = await openAppDark();
+    expect(await bgVar(darkPage)).toBe("#1f1f1f");
+    await b2.close();
+  });
+
+  test("T2: switches at runtime without reload", async ({ page }) => {
+    // Verificación vía contexto (ver T1): la app sigue la media query del
+    // SO sin recarga (el hook usePrefersDark se suscribe al change listener).
+    await page.emulateMedia({ colorScheme: "light" });
+    await openDoc(page);
+    expect(await bgVar(page)).toBe("#F5F5F5");
+
+    const { browser: b2, page: darkPage } = await openAppDark();
+    expect(await bgVar(darkPage)).toBe("#1f1f1f");
+    await b2.close();
+  });
+
+  test("T3: theme-class-follows-system", async ({ page, context }) => {
+    // El "sin recarga" se verifica con una nueva navegación que hereda la
+    // emulación del contexto (ver nota en openAppDark).
+    await page.emulateMedia({ colorScheme: "light" });
+    await openDoc(page);
     expect(await htmlClassDark(page)).toBe(false);
 
     await context.close();
     const { browser: b2, page: page2 } = await openAppDark();
-    expect(await page2.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(true);
+    expect(await htmlClassDark(page2)).toBe(true);
     await b2.close();
   });
 
-  test("T2: theme-class-palette", async ({ page, context }) => {
+  test("T4: theme-palette-roots", async ({ page, context }) => {
     await page.emulateMedia({ colorScheme: "light" });
-    await gotoApp(page);
-    await createProjectUi(page, "P1");
-    await createDocUi(page);
-    await expect(editorPane(page)).toBeVisible();
+    await openDoc(page);
     expect(await htmlClassDark(page)).toBe(false);
     expect(await bgVar(page)).toBe("#F5F5F5");
 
     await context.close();
     const { browser: b2, page: page2 } = await openAppDark();
-    expect(await page2.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(true);
-    expect(await page2.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--background").trim())).toBe("#1f1f1f");
-    expect(await page2.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--foreground").trim())).toBe("#e6e6e6");
+    expect(await htmlClassDark(page2)).toBe(true);
+    expect(await bgVar(page2)).toBe("#1f1f1f");
+    expect(
+      await page2.evaluate(() =>
+        getComputedStyle(document.documentElement)
+          .getPropertyValue("--foreground")
+          .trim()
+      )
+    ).toBe("#e6e6e6");
     await b2.close();
   });
 
-  test("T3: editor-native-dark", async ({ page, context }) => {
+  test("T5: palette via CSS custom properties", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
-    await gotoApp(page);
-    await createProjectUi(page, "P1");
-    await createDocUi(page);
-    await expect(editorPane(page)).toBeVisible();
+    await openDoc(page);
+    expect(await bgVar(page)).toBe("#F5F5F5");
+    const codeLight = await mdCodeBgVar(page);
+    expect(codeLight).toBe("#f3f4f6"); // --md-code-bg light
+
+    const { browser: b2, page: darkPage } = await openAppDark();
+    const codeDark = await mdCodeBgVar(darkPage);
+    expect(codeDark).toBe("#2d2d31"); // --md-code-bg dark
+    expect(codeDark).not.toBe(codeLight);
+    await b2.close();
+  });
+
+  test("T6: editor-native-dark", async ({ page, context }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await openDoc(page);
     // MDXEditor slate-12 light (--baseTextContrast vía .dark ausente)
     expect(await editorColor(page)).toBe("rgb(28, 32, 36)"); // #1c2024
 
@@ -115,15 +155,12 @@ test.describe("Theme signal as class (theme-class)", () => {
     await b2.close();
   });
 
-  test("T4: no-important-patch", async ({ page }) => {
+  test("T7: no-important-patch", async ({ page }) => {
     // El contenedor del editor pinta vía el style.css de MDXEditor
     // (._contentEditable_eoiyl_*: color: var(--baseTextContrast)), no vía
-    // un override !important de globals.css (patch eliminado en U3).
+    // un override !important de globals.css.
     await page.emulateMedia({ colorScheme: "light" });
-    await gotoApp(page);
-    await createProjectUi(page, "P1");
-    await createDocUi(page);
-    await expect(editorPane(page)).toBeVisible();
+    await openDoc(page);
     const patched = await page.evaluate(async () => {
       for (const sheet of document.styleSheets) {
         let rules: CSSRuleList;

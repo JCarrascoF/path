@@ -9,10 +9,10 @@ import {
   docNameButton,
 } from "../helpers/project";
 
-/** §9 — R22, R23, R24, R27, T17, T20 */
+/** docs/ground/spec/editor-persistence.md — T1–T4 (R1–R6) */
 
 test.describe("Editor save", () => {
-  test("T17: typing → dirty → autosave (500ms) → saved, survives reload", async ({
+  test("T1: typing → dirty → autosave (500ms) → saved, survives reload", async ({
     page,
   }) => {
     await gotoApp(page);
@@ -34,7 +34,7 @@ test.describe("Editor save", () => {
     });
   });
 
-  test("T20: switching docs flushes pending content", async ({ page }) => {
+  test("T4: switching docs flushes pending content", async ({ page }) => {
     await gotoApp(page);
     await createProjectUi(page, "P1");
     await createDocUi(page);
@@ -53,5 +53,36 @@ test.describe("Editor save", () => {
     const response = await saveResponse;
     expect(await response.json()).toMatchObject({ contentMdx: "contenido uno" });
     await expect(page.locator("header nav")).toContainText("Doc2");
+  });
+});
+
+test.describe("Editor keybindings", () => {
+  test("T2: Ctrl+Enter forces immediate save", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createDocUi(page);
+
+    await typeInEditor(page, "forzado");
+    await page.keyboard.press("Control+Enter");
+    await expect(saveIndicator(page, "guardado")).toBeVisible({
+      timeout: 5_000,
+    });
+  });
+
+  // T3 aplazado: MDXEditor no renderiza una search bar visible (solo
+  // searchPlugin + CSS.highlights).
+  test.fixme("T3: Ctrl+K toggles the search box", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createDocUi(page);
+    await typeInEditor(page, "texto");
+
+    await page.keyboard.press("Control+k");
+    await expect(page.locator(".cm-panels")).toBeVisible({ timeout: 3_000 });
+
+    await page.keyboard.press("Control+k");
+    await expect(page.locator(".cm-panels")).not.toBeVisible({
+      timeout: 3_000,
+    });
   });
 });

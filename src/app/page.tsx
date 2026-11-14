@@ -37,7 +37,7 @@ function readStoredMode(): EditorMode {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Breadcrumb del header (doc-breadcrumb.md R1–R4)                            */
+/* Breadcrumb del header (doc-tree.md §5, R13–R16)                          */
 /* -------------------------------------------------------------------------- */
 
 /** Sube por `parentId` (key por `id`) y devuelve los títulos de la ruta. */

@@ -101,6 +101,13 @@ Ejecutar los tests de aceptación y las regresiones afectadas; ejecutar la suite
 
 Antes del cierre, comprobar que el código, tests y documentos describen el mismo comportamiento vigente. Cuando todo pase, cambiar la spec a `status: done`, quitarla de la lista activa de `docs/PLAN.md` y retirar el `PLAN.md` raíz. La spec permanece como definición actual; no se guarda un informe de cierre ni una copia de la definición anterior.
 
+Criterio de salida del cierre:
+
+- todos los `T#` de la spec en verde, sin `test.fixme`;
+- `docs/PLAN.md` sin la fila de la spec y sin `PLAN.md` en la raíz;
+- `functional.md`, `technical.md` y la spec describen el mismo comportamiento;
+- suite completa ejecutada (`npm test`); si se limita, justificar qué se omitió y por qué.
+
 ## Estados y registro de trabajo
 
 La spec es la fuente de su estado actual:
@@ -108,9 +115,11 @@ La spec es la fuente de su estado actual:
 - `draft` — en refinamiento; no implementable.
 - `defined` — aprobada, completa y lista para implementar.
 - `in-progress` — implementación autorizada y en curso.
-- `done` — implementación y verificaciones conformes; la spec sigue definiendo el comportamiento actual.
+- `done` — implementación y verificaciones conformes; todos los `T#` de la spec están en verde (un `test.fixme` cuenta como pendiente) y la spec sigue definiendo el comportamiento actual.
 
 Si cambia una capacidad `done`, actualizar su spec vigente y reabrir el trabajo; no crear una versión histórica paralela. `docs/PLAN.md` contiene únicamente referencias a specs activas (`draft`, `defined`, `in-progress`), sin fechas, logs ni entradas `done`. El estado se lee del frontmatter de la spec. `PLAN.md` raíz contiene solo el plan temporal de implementación.
+
+Una spec con requisitos pendientes no puede estar `done`: permanece en `in-progress`, declara el pendiente en su sección `## Pendiente` y consta en `docs/PLAN.md`. Un requisito que no se va a implementar se elimina de la spec o se traslada a otro documento; no se deja en una spec `done`.
 
 ## Escalado
 

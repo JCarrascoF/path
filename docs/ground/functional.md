@@ -29,8 +29,8 @@
 
 - Captura rápida de ideas ("Haze").
 - Gestión de tareas ("Summit") — el componente `<Task>` solo se renderiza en Ground; su extracción a Summit es Fase 3.
-- **MDX completo** (arbitrario JSX + expresiones JavaScript): solo el subconjunto GFM + el conjunto controlado de componentes. Ver `IDEAS.md`.
-- **Export a MD plano** de docs con componentes (1:1 para MD plano; lossy/placeholder para componentes). Ver `IDEAS.md`.
+- **MDX completo** (arbitrario JSX + expresiones JavaScript): solo el subconjunto GFM + el conjunto controlado de componentes.
+- **Export a MD plano** de docs con componentes (1:1 para MD plano; lossy/placeholder para componentes).
 - Integración de IA/LLM (por ahora, el editor es puro).
 - Colaboración en tiempo real.
 - Exportación a PDF (salvo copy-paste).
@@ -47,7 +47,7 @@ La interfaz se divide en tres zonas principales:
 | Zona                    | Descripción                                                                                                                                                          |
 | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Sidebar (Izquierda)** | **Navegación Global.** Lista de Proyectos. Al seleccionar un proyecto, despliega el **Tree View** de sus documentos.                                                 |
-| **Header (Superior)**   | **Contexto Actual.** Muestra la ruta del documento activo como breadcrumb (`Proyecto / Sección 1 / Subdoc`). Botón "+" para crear nuevo doc o subdoc. Ver `spec/doc-breadcrumb.md`. |
+| **Header (Superior)**   | **Contexto Actual.** Muestra la ruta del documento activo como breadcrumb (`Proyecto / Sección 1 / Subdoc`). Botón "+" para crear nuevo doc o subdoc. Ver `spec/doc-tree.md`. |
 | **Main Area (Centro)**  | **El Editor MDX.** Ocupa el mayor espacio. WYSIWYG por defecto (edición sobre el render) + modo Split toggleable. Ver `spec/mdx-editor.md`.                    |
 
 ### 2.2. Interacciones Clave
@@ -59,7 +59,7 @@ La interfaz se divide en tres zonas principales:
     - Botón "+" junto al proyecto activo (crea doc raíz).
     - Botón "+" junto a un documento seleccionado (crea sub-doc).
     - _Default:_ Título "Untitled Document".
-3.  **Reordenar y mover documentos:** drag-and-drop en el árbol para reordenar documentos, moverlos bajo otro documento del mismo proyecto o moverlos a la raíz de otro proyecto soltándolos sobre su nombre. Para colocar un documento movido dentro del árbol de destino, primero se selecciona el proyecto destino y luego se hace un segundo drag. Cambiar el proyecto activo mientras se arrastra queda fuera del MVP; ver `docs/ideas.md`.
+3.  **Reordenar y mover documentos:** drag-and-drop en el árbol para reordenar documentos, moverlos bajo otro documento del mismo proyecto o moverlos a la raíz de otro proyecto soltándolos sobre su nombre. Para colocar un documento movido dentro del árbol de destino, primero se selecciona el proyecto destino y luego se hace un segundo drag. Cambiar el proyecto activo mientras se arrastra queda fuera del MVP.
 
 #### B. Edición de Contenido
 
@@ -223,19 +223,18 @@ Para empezar a codear hoy:
 
 ---
 
-## 5. Criterios de Aceptación (Definition of Done)
+## 5. Criterios de Aceptación
 
-Para que la Fase 1 se considere completa y utilizable para dogfooding:
+Capacidades observables que definen la Fase 1. El contrato de verificación de cada
+una son los `T#` de las specs de `spec/` (no se mantiene aquí una lista de estado).
 
-- [ ] Puedo crear un proyecto nuevo.
-- [ ] Puedo crear un documento raíz dentro del proyecto.
-- [ ] Puedo crear un sub-documento dentro del documento raíz.
-- [ ] El árbol lateral refleja correctamente la jerarquía (Padre/Hijo).
-- [ ] Puedo editar el contenido MDX en modo WYSIWYG (escribir sobre el render) y ver el cambio al momento.
-- [ ] Puedo alternar a modo Split (MDX crudo + render) y la preferencia se recuerda.
-- [ ] Puedo insertar un componente `<Task>` y ver su render.
-- [ ] Si recargo la página, el contenido y la estructura se mantienen (Persistencia).
-- [ ] El autoguardado funciona sin pérdidas de datos.
-- [ ] Puedo eliminar un documento y sus hijos se eliminan con él.
-
-Este documento es tu biblia para los próximos 2-3 días de desarrollo. ¿Quieres que profundicemos en algún endpoint específico o en la librería de editor MDX que elegirías?
+- Puedo crear un proyecto nuevo.
+- Puedo crear un documento raíz dentro del proyecto.
+- Puedo crear un sub-documento dentro del documento raíz.
+- El árbol lateral refleja correctamente la jerarquía (Padre/Hijo).
+- Puedo editar el contenido MDX en modo WYSIWYG (escribir sobre el render) y ver el cambio al momento.
+- Puedo alternar a modo Split (MDX crudo + render) y la preferencia se recuerda.
+- Puedo insertar un componente `<Task>` y ver su render.
+- Si recargo la página, el contenido y la estructura se mantienen (Persistencia).
+- El autoguardado funciona sin pérdidas de datos.
+- Puedo eliminar un documento y sus hijos se eliminan con él.
