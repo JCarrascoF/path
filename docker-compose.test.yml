@@ -7,6 +7,8 @@
 #
 # La imagen se resuelve desde ${IMAGE_TAG} (definido en .env.test o por el
 # despliegue: scripts/deploy.sh v0.2.0 --env=test).
+# GROUND_VERSION y HAZE_VERSION se pasan al container como metadata de auditoría
+# (la app ya las sabe desde version.json; aquí quedan visibles en `docker inspect`).
 #
 # Puerto app: 3002 · Puerto db: 5434 · Sin Adminer (no exponemos DB de test por defecto;
 # el puerto db sí queda accesible localmente para debugging).
@@ -19,6 +21,8 @@ services:
     container_name: ground-test-app
     environment:
       DATABASE_URL: postgresql://ground:ground@db:5432/ground?schema=public
+      GROUND_VERSION: ${GROUND_VERSION:-0.1.0}
+      HAZE_VERSION: ${HAZE_VERSION:-0.1.0}
     ports:
       - "3002:3000"
     depends_on:
