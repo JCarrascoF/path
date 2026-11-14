@@ -84,7 +84,7 @@ export function OverviewView() {
   }, [selected]);
 
   const load = useCallback(async () => {
-    const params: any = {};
+    const params: NonNullable<Parameters<typeof api.getHazes>[0]> = {};
     if (filters.q.trim()) params.q = filters.q.trim();
     if (filters.tagsSelected.length) params.tagsSelected = [...filters.tagsSelected];
     if (filters.tagsExcluded.length) params.tagsExcluded = [...filters.tagsExcluded];
