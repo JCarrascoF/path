@@ -1,7 +1,6 @@
 ---
 status: done
 owner: TBD
-started: 2026-10-30
 ---
 
 # Path — Spec del pipeline de release & deployment

@@ -1,3 +1,8 @@
+---
+status: done
+owner: TBD
+---
+
 # Ground — Spec del toggle de la barra lateral
 
 > `sidebar-toggle.md` — el botón `≡` del header colapsa/expands el sidebar (w-64 ↔ w-0). `Escape` cierra.

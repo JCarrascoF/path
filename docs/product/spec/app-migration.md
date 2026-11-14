@@ -1,8 +1,6 @@
 ---
 status: done
 owner: TBD
-started: 2026-11-02
-closed: 2026-11-09
 ---
 
 # Path — Spec de migración de app + contenido (export/import)

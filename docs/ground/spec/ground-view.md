@@ -1,3 +1,8 @@
+---
+status: done
+owner: TBD
+---
+
 # Ground — Spec de la vista principal (ground-view)
 
 Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación (E2E Playwright, 1:1 con `tests/NN-*.spec.ts`).

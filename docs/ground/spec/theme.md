@@ -1,8 +1,6 @@
 ---
 status: done
 owner: TBD
-started: 2025-01-15
-closed: 2025-01-17
 ---
 
 # Ground — Spec de tema claro/oscuro (theme)

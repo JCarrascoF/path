@@ -1,3 +1,8 @@
+---
+status: done
+owner: TBD
+---
+
 # Ground — Spec del editor MDX (WYSIWYG)
 
 > La superficie de edición es **`@mdxeditor/editor`** (React, MDX-native — la lib npm `mdx-editor` está **abandonada**; se usa el fork activo `@mdxeditor/editor` v4.x, ver `functional.md §3.3` y `technical.md §1`) en **modo WYSIWYG por defecto** + **Split toggleable**. El contenido canónico es **MDX**
