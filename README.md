@@ -31,6 +31,7 @@ Cualquier funcionalidad nueva sigue `docs/definition-flow.md`. El estado de las 
 
 - `docs/definition-flow.md` — proceso canónico (entrada → definición → spec → implementación → verificación → cierre)
 - `docs/PLAN.md` — registro de trabajo comprometido: specs activas (estado en el frontmatter) y pendiente de especificar
+- `docs/ideas.md` — ideas sin evaluar; no son specs y no se planifican
 
 ## Stack
 

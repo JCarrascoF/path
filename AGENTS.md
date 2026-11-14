@@ -27,6 +27,7 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
 - Specs vigentes: `docs/<sub-app>/spec/` o `docs/product/spec/`, con estado actual en su frontmatter.
 - Trabajo de definición/implementación activo: `docs/PLAN.md`; no es un archivo de historial.
 - Trabajo comprometido: `docs/PLAN.md` — *Specs activas* (estado en el frontmatter) y *Pendiente de especificar* (aceptado sin spec; entrada formal al flujo, no autoriza implementar).
+- Ideas sin evaluar: `docs/ideas.md`; no es documentación canónica y no se implementan sin pasar por el flujo.
 - Haze y Summit: sus documentos correspondientes bajo `docs/`.
 
 ## Flujo de trabajo
