@@ -223,19 +223,18 @@ Para empezar a codear hoy:
 
 ---
 
-## 5. Criterios de Aceptación (Definition of Done)
+## 5. Criterios de Aceptación
 
-Para que la Fase 1 se considere completa y utilizable para dogfooding:
+Capacidades observables que definen la Fase 1. El contrato de verificación de cada
+una son los `T#` de las specs de `spec/` (no se mantiene aquí una lista de estado).
 
-- [ ] Puedo crear un proyecto nuevo.
-- [ ] Puedo crear un documento raíz dentro del proyecto.
-- [ ] Puedo crear un sub-documento dentro del documento raíz.
-- [ ] El árbol lateral refleja correctamente la jerarquía (Padre/Hijo).
-- [ ] Puedo editar el contenido MDX en modo WYSIWYG (escribir sobre el render) y ver el cambio al momento.
-- [ ] Puedo alternar a modo Split (MDX crudo + render) y la preferencia se recuerda.
-- [ ] Puedo insertar un componente `<Task>` y ver su render.
-- [ ] Si recargo la página, el contenido y la estructura se mantienen (Persistencia).
-- [ ] El autoguardado funciona sin pérdidas de datos.
-- [ ] Puedo eliminar un documento y sus hijos se eliminan con él.
-
-Este documento es tu biblia para los próximos 2-3 días de desarrollo. ¿Quieres que profundicemos en algún endpoint específico o en la librería de editor MDX que elegirías?
+- Puedo crear un proyecto nuevo.
+- Puedo crear un documento raíz dentro del proyecto.
+- Puedo crear un sub-documento dentro del documento raíz.
+- El árbol lateral refleja correctamente la jerarquía (Padre/Hijo).
+- Puedo editar el contenido MDX en modo WYSIWYG (escribir sobre el render) y ver el cambio al momento.
+- Puedo alternar a modo Split (MDX crudo + render) y la preferencia se recuerda.
+- Puedo insertar un componente `<Task>` y ver su render.
+- Si recargo la página, el contenido y la estructura se mantienen (Persistencia).
+- El autoguardado funciona sin pérdidas de datos.
+- Puedo eliminar un documento y sus hijos se eliminan con él.
