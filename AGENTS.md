@@ -24,14 +24,16 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
 - Producto: `docs/product/vision.md`.
 - Cross-app (comportamientos globales de la app): `docs/product/functional.md` y `docs/product/technical.md`.
 - Ground: `docs/ground/functional.md`, `technical.md` y `spec/`.
-- Estado de specs: `docs/PLAN.md`.
-- Haze y Summit: sus documentos correspondientes bajo `docs/` cuando estén definidos.
+- Specs vigentes: `docs/<sub-app>/spec/` o `docs/product/spec/`, con estado actual en su frontmatter.
+- Trabajo de definición/implementación activo: `docs/PLAN.md`; no es un archivo de historial.
+- Haze y Summit: sus documentos correspondientes bajo `docs/`.
 
 ## Flujo de trabajo
 
-- Antes de implementar, lee `docs/PLAN.md`, `docs/definition-flow.md` y la documentación funcional, técnica y spec de la funcionalidad. Implementa solo specs `defined` o `in-progress`; `draft` no se implementa.
-- La definición y la implementación son etapas separadas. Al terminar una definición, informa que está lista y que para implementar hay que iniciar una nueva sesión y pedirlo explícitamente. No empieces a implementar por iniciativa propia.
-- Al empezar una implementación autorizada, crea/actualiza `PLAN.md` en la raíz con unidades concretas y marca la spec `in-progress` en `docs/PLAN.md`. Actualiza el avance por unidad. Al cerrar, sigue el paso de cierre de `docs/definition-flow.md`.
+- Para una solicitud nueva, sigue `docs/definition-flow.md`: extrae intención de la entrada libre, identifica ambigüedades y contexto actual, actualiza la definición funcional/técnica y la spec de capacidad vigente, y presenta la propuesta para aprobación. No conviertas inferencias en decisiones sin aprobación.
+- La spec aprobada describe el contrato completo vigente de su capacidad. Actualiza la spec existente cuando cambia una capacidad; no conserves versiones, notas de supersesión ni documentos de tareas temporales. Git conserva el historial.
+- La aprobación de la definición no autoriza implementación. Tras la aprobación, cierra la etapa y espera una petición explícita en una nueva sesión.
+- Antes de implementar, confirma el estado `defined` en el frontmatter de la spec y revisa `docs/PLAN.md`, el flujo y los documentos funcionales/técnicos. Con autorización explícita, crea rama y `PLAN.md` raíz, cambia la spec a `in-progress` y ejecuta los pasos de verificación y cierre de `docs/definition-flow.md`.
 
 ## Alcance de cambios
 
@@ -45,4 +47,4 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
 
 - Usa Playwright para pruebas E2E. Mantén la relación 1:1 entre `T#` de cada spec y `tests/e2e/*.spec.ts`.
 - Ejecuta las pruebas relevantes tras los cambios; no declares un resultado que no hayas comprobado. Ante un fallo, distingue hechos de hipótesis y prueba una causa cada vez.
-- Mantén alineados los documentos existentes con los cambios de comportamiento. La base de datos de desarrollo/pruebas puede reiniciarse al ejecutar tests; esta excepción nunca aplica a producción ni a entornos no identificados con certeza como desarrollo/pruebas.
+- Mantén código, tests y definición vigente alineados; no dejes decisiones anteriores ni registros de cierre en documentos canónicos. La base de datos de desarrollo/pruebas puede reiniciarse al ejecutar tests; esta excepción nunca aplica a producción ni a entornos no identificados con certeza como desarrollo/pruebas.
