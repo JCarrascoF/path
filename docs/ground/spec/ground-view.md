@@ -93,7 +93,6 @@ Tests:
 
 ## §9 Editor markdown
 
-- **R22** *(superseded por `mdx-editor.md`)*: Modo Split: editor CodeMirror a la izquierda, preview HTML a la derecha (markdown renderizado y sanitizado).
 - **R23** *(conservado; ligado a `mdx-editor.md` R9)*: Indicador de estado: "Sin guardar…" (dirty), "💾 Guardando…" (saving), "✅ Guardado" (saved), "❌ Error al guardar — click para reintentar".
 - **R24** *(conservado; ligado a `mdx-editor.md` R10)*: Autosave con debounce de 500 ms tras dejar de escribir.
 - **R25** *(conservado; ligado a `mdx-editor.md` R11)*: Ctrl+Enter fuerza guardado inmediato.
@@ -108,8 +107,6 @@ Tests:
 - **T18** (editor-keybindings): Ctrl+Enter en el editor dispara guardado (indicador saved) sin esperar debounce.
 - **T19** (editor-keybindings): Ctrl+K muestra la caja de búsqueda del editor; Ctrl+K de nuevo la oculta.
 - **T20** (editor-flush): escribir en doc A, click en doc B antes del debounce → el contenido de A persiste tras reload.
-- ~~**T21** (editor-preview)~~ *(eliminada; reemplazada por `mdx-editor.md` T1/T2)*: escribir "## T" → preview muestra `<h2>`; el HTML no contiene scripts inyectados.
-
 ## §10 Persistencia y estado
 
 - **R28:** El proyecto y documento seleccionados sobreviven a reload (localStorage `ground.state`).

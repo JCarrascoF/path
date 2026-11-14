@@ -7,7 +7,7 @@ closed: 2025-01-17
 
 # Ground — Spec de tema claro/oscuro (theme)
 
-> **Nota (ligada a `mdx-editor.md` §R4):** la superficie WYSIWYG MDX (MDXEditor) debe reutilizar `.md-preview` / `--md-*`; CodeMirror es sustituido por MDXEditor, por lo que el tema del editor se aplica vía esas variables CSS, no vía `githubLight`/`githubDark`.
+> **Nota (ligada a `mdx-editor.md` §R4):** la superficie WYSIWYG MDX (MDXEditor) reutiliza `.md-preview` / `--md-*`; el tema del editor se aplica vía esas variables CSS, no vía `githubLight`/`githubDark`.
 
 Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación (E2E Playwright, 1:1 con `tests/e2e/NN-*.spec.ts`).
 

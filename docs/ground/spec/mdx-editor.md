@@ -1,7 +1,6 @@
 # Ground — Spec del editor MDX (WYSIWYG)
 
-> **Reemplaza** `docs/ground/spec/ghost-preview.md` (done) y `ground-view.md §9` (R22, T21).
-> La superficie de edición pasa de CodeMirror (ghost preview) a **`@mdxeditor/editor`** (React, MDX-native — la lib npm `mdx-editor` está **abandonada**; se usa el fork activo `@mdxeditor/editor` v4.x, ver `functional.md §3.3` y `technical.md §1`) en **modo WYSIWYG por defecto** + **Split toggleable**. El contenido canónico pasa a **MDX**
+> La superficie de edición es **`@mdxeditor/editor`** (React, MDX-native — la lib npm `mdx-editor` está **abandonada**; se usa el fork activo `@mdxeditor/editor` v4.x, ver `functional.md §3.3` y `technical.md §1`) en **modo WYSIWYG por defecto** + **Split toggleable**. El contenido canónico es **MDX**
 > (MD plano GFM + componentes embebidos). Ver `functional.md §3.3` y `technical.md §1` (MDXEditor).
 >
 > Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación E2E (Playwright, 1:1 con `tests/e2e/NN-*.spec.ts`).
@@ -14,8 +13,8 @@
 - **R4:** El render WYSIWYG respeta `prefers-color-scheme` reutilizando las variables CSS `.md-preview` / `--md-*` existentes (ver `theme.md`).
 - **R5:** El render está sanitizado: solo HTML de los GFM básicos y de los componentes declarados; nada de HTML arbitrario ni `<script>` inyectado desde el contenido.
 
-- **X1:** No hay edición de MDX completo (arbitrario JSX + expresiones JavaScript). Solo el subconjunto GFM + el conjunto controlado de componentes. Ver `IDEAS.md §MDX`.
-- **X2:** No hay exportación a MD plano de docs con componentes (1:1 para MD plano; lossy/placeholder para componentes). Ver `IDEAS.md §MDX`.
+- **X1:** No hay edición de MDX completo (arbitrario JSX + expresiones JavaScript). Solo el subconjunto GFM + el conjunto controlado de componentes.
+- **X2:** No hay exportación a MD plano de docs con componentes (1:1 para MD plano; lossy/placeholder para componentes).
 - **X3:** No hay scroll sincronizado vertical entre paneles en modo Split.
 - **X4:** No hay atajo de teclado para el toggle WYSIWYG/Split (se decide con el mapa de keybindings global).
 
@@ -61,9 +60,6 @@ Tests:
 
 ## Reglas de integración
 
-- Al cerrar esta spec, se edita `ghost-preview.md` añadiendo una nota "SUPERSEDIDA por `mdx-editor.md`" en el header (registro histórico, no se borra).
-- Se edita `ground-view.md §9`: R22 (Split legacy) se marca como *superseded* por `mdx-editor.md`; R23–R27 se conservan (ligados a `mdx-editor.md` §R9–R14); T21 se elimina (reemplazado por T1/T2 de esta spec).
-- Se edita `theme.md` con una nota: `.md-preview`/`--md-*` deben aplicarse a la superficie WYSIWYG MDX (ver `mdx-editor.md` §R4).
-- Dependencia nueva: `@mdxeditor/editor` (MDXEditor). **Nota:** la lib npm `mdx-editor` estaba en el doc original de esta spec; está abandonada/deprecada — el paquete activo es `@mdxeditor/editor` v4.x (fork, React 18/19). Spike round-trip GFM + `<Task>` verde.
-- Se eliminan las dependencias de `@uiw/codemirror-*` (CodeMirror) si no se usan en otro sitio. `marked`/`DOMPurify` aún se usan en `tests/helpers/project.ts` (`previewMarkdown`) y `tests/e2e/17-theme.spec.ts`; la limpieza real llega en la unidad U5c cuando se crea `21-mdx-editor.spec.ts` y se eliminan `15-editor-preview.spec.ts` y `18-ghost-preview.spec.ts`.
-- El test file `tests/e2e/18-ghost-preview.spec.ts` se **reemplaza** por `tests/e2e/21-mdx-editor.spec.ts` (T1–T8, 1:1 con esta spec). `15-editor-preview.spec.ts` (T21) se **elimina** (reemplazado por T1/T2 de esta spec).
+- El tema del editor se aplica vía las variables CSS `.md-preview`/`--md-*` de la superficie WYSIWYG MDX, no vía `githubLight`/`githubDark` (ver §R4).
+- Dependencia: `@mdxeditor/editor` (MDXEditor) v4.x (fork, React 18/19). La lib npm `mdx-editor` está abandonada.
+- No hay dependencias de CodeMirror: el editor no usa `@uiw/codemirror-*`.

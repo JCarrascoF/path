@@ -6,10 +6,7 @@ started: 2026-05-05
 
 # Ground — Spec de señal de tema (clase en `<html>`)
 
-> **Relación con `theme.md`:** esta spec **no reemplaza** `theme.md` (sigue
-> vigente: R32–R38, T27–T30). **Añade** la señal de tema como clase en el DOM
-> (`html.dark`/`html.light`) en lugar de depender solo de `@media
-> (prefers-color-scheme)`, y que MDXEditor aplique su dark theme nativo.
+> **Definición:** la señal de tema es una clase en el DOM (`html.dark`/`html.light`) en lugar de depender solo de `@media (prefers-color-scheme)`, y que MDXEditor aplique su dark theme nativo.
 
 Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 E2E (Playwright, 1:1 con `tests/e2e/23-theme-class.spec.ts`).
@@ -25,9 +22,9 @@ E2E (Playwright, 1:1 con `tests/e2e/23-theme-class.spec.ts`).
   `@media (prefers-color-scheme: dark)`). Los valores de `--background`,
   `--foreground`, `--md-*` son los mismos que hoy.
 
-- **X1:** No hay toggle manual ni override (sigue `theme.md` X12).
-- **X2:** No hay persistencia de la preferencia (sigue `theme.md` X13).
-- **X3:** No hay transiciones/animaciones (sigue `theme.md` X14).
+- **X1:** No hay toggle manual ni override en ninguna zona de la UI.
+- **X2:** No hay persistencia de la preferencia (cada carga la lee del SO).
+- **X3:** No hay transiciones/animaciones entre temas.
 - **X4:** No hay modo "system" como opción del usuario (la app siempre sigue el
   SO; no hay selector de tema en la UI).
 
