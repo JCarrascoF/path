@@ -12,6 +12,8 @@ owner: TBD
 
 Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación (E2E Playwright, 1:1 con `tests/e2e/12-editor-persistence.spec.ts`).
 
+**E2E:** [`tests/e2e/12-editor-persistence.spec.ts`](../../../tests/e2e/12-editor-persistence.spec.ts) — un archivo por spec; cada `T#` de abajo es un `test()` de ese archivo.
+
 ## §1 Indicador de estado y autosave
 
 - **R1:** El editor muestra el estado del guardado: "Sin guardar…" (dirty), "💾 Guardando…" (saving), "✅ Guardado" (saved), "❌ Error al guardar — click para reintentar".

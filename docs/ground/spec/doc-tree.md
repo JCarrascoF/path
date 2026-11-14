@@ -11,6 +11,8 @@ owner: TBD
 
 Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación (E2E Playwright, 1:1 con `tests/e2e/11-doc-tree.spec.ts`).
 
+**E2E:** [`tests/e2e/11-doc-tree.spec.ts`](../../../tests/e2e/11-doc-tree.spec.ts) — un archivo por spec; cada `T#` de abajo es un `test()` de ese archivo.
+
 ## §1 Crear documentos
 
 - **R1:** El botón "+" de "Documentos" crea un documento raíz en el proyecto activo, titulado "Nuevo documento".

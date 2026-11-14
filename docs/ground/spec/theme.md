@@ -12,6 +12,8 @@ owner: TBD
 
 Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación (E2E Playwright, 1:1 con `tests/e2e/14-theme.spec.ts`).
 
+**E2E:** [`tests/e2e/14-theme.spec.ts`](../../../tests/e2e/14-theme.spec.ts) — un archivo por spec; cada `T#` de abajo es un `test()` de ese archivo.
+
 ## §1 Seguimiento del sistema y señal de tema
 
 - **R1:** La app sigue `prefers-color-scheme` del SO: con sistema light la UI es light, con sistema dark es dark.
