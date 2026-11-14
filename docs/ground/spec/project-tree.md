@@ -1,0 +1,71 @@
+---
+status: done
+owner: TBD
+---
+
+# Ground — Spec del árbol de proyectos (project-tree)
+
+> **Capacidad:** panel "Proyectos" del sidebar: crear, seleccionar, renombrar y
+> eliminar proyectos, y sus estados vacío/error. El árbol de documentos tiene su
+> propia spec (`doc-tree.md`).
+
+Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación (E2E Playwright, 1:1 con `tests/e2e/10-project-tree.spec.ts`).
+
+## §1 Crear proyecto
+
+- **R1:** El usuario puede crear un proyecto con nombre desde el botón "+" del panel "Proyectos".
+- **R2:** El nombre vacío (o solo espacios) no crea proyecto; el botón "Crear" queda deshabilitado.
+- **R3:** Tras crear, el proyecto aparece en la lista y queda seleccionado automáticamente.
+
+- **X1:** No hay ordenación, búsqueda ni iconos de proyectos.
+- **X2:** No hay proyectos compartidos ni autenticación.
+
+Tests:
+
+- **T1** (create-project): crear "P1" → aparece en la lista, está seleccionado, header muestra "P1".
+- **T2** (create-project): botón "Crear" deshabilitado con nombre vacío.
+
+## §2 Selección de proyecto
+
+- **R4:** Click en un proyecto lo activa y carga sus documentos en el árbol.
+- **R5:** Seleccionar un proyecto distinto limpia la selección de documento: el panel de contenido vuelve al placeholder "Selecciona un documento".
+
+- **X3:** No hay "último proyecto" automático ni multi-selección.
+
+Tests:
+
+- **T3** (select-project): con P1 y P2 creados, click en P2 → P2 activo, header "P2", árbol de P2 visible.
+- **T4** (select-project): documento abierto en P1, click en P2 → placeholder "Selecciona un documento".
+
+## §3 Renombrar proyecto (pendiente de implementación)
+
+- **R6:** ✎ (o doble click) renombra el proyecto; el nombre se actualiza en la lista y el header. **Estado: pendiente de implementación** — la UI actual no lo implementa; el requisito sigue vigente y su test permanece `test.fixme`. No es un `X#`.
+
+Tests:
+
+- **T5** (project-rename, `test.fixme`): doble click en proyecto → "Otro nombre" + Enter → actualizado en lista y header.
+
+## §4 Eliminar proyecto
+
+- **R7:** 🗑 abre diálogo "Borrar «nombre»" con aviso de borrado en cascada; confirmar elimina el proyecto y todo su contenido.
+- **R8:** Si el proyecto activo se borra, la app vuelve al estado "Selecciona un proyecto".
+
+Tests:
+
+- **T6** (project-delete): proyecto con docs → diálogo, confirmar → desaparece de la lista y los docs no son alcanzables.
+- **T7** (project-delete): proyecto activo con docs → confirmar borrado → estado "Selecciona un proyecto".
+
+## §5 Estados vacíos y de error
+
+- **R9:** Sin proyectos, el panel muestra "Sin proyectos". Sin selección, muestra "Selecciona un proyecto".
+- **R10:** Un fallo de carga de proyectos muestra "Error al cargar".
+
+Tests:
+
+- **T8** (empty-states): DB vacía → "Sin proyectos".
+- **T9** (error-states): con proyecto activo, fallo de API → "Error al cargar el proyecto".
+
+## Notas de implementación
+
+- `ProjectDrop` (zona de drop sobre el nombre del proyecto) vive en el panel de proyectos pero su comportamiento DnD está especificado en `doc-tree.md` §9.
+- El proyecto activo se deduce de `otherProjects` en `DocTree` (ver `doc-tree.md` §9).
