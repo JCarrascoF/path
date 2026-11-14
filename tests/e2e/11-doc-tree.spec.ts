@@ -193,7 +193,7 @@ test.describe("Persistence", () => {
     const project = await createProject(base, "P1");
     const doc = await createDoc(base, project.id, "Mi doc");
 
-    await page.goto("/");
+    await page.goto("/ground");
     await page.evaluate((state) => localStorage.setItem("ground.state", JSON.stringify(state)), {
       projectId: project.id,
       docId: doc.id,
@@ -201,7 +201,7 @@ test.describe("Persistence", () => {
     const res = await fetch(`${base}/api/projects/${project.id}`, { method: "DELETE" });
     expect(res.ok).toBeTruthy();
 
-    await page.goto("/");
+    await page.goto("/ground");
     await expect(page.locator("text=Selecciona un documento")).toBeVisible({
       timeout: 10_000,
     });
@@ -216,7 +216,7 @@ test.describe("Persistence", () => {
       body: JSON.stringify({ name: "Solo" }),
     });
     expect(res.ok).toBeTruthy();
-    await page.goto("/");
+    await page.goto("/ground");
     await expect(page.locator("text=Selecciona un documento")).toBeVisible();
     await projectRow(page, "Solo").getByRole("button").first().click();
     await expect(page.locator("text=Selecciona un documento")).toBeVisible();

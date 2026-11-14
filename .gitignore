@@ -35,6 +35,9 @@ yarn-error.log*
 .env.*
 !.env.example
 
+# session plans (mutable working files, not tracked)
+PLAN.md
+
 # vercel
 .vercel
 

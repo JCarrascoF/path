@@ -1,0 +1,197 @@
+# 🌫️ Documento de Especificación: Fase 2 "The Haze"
+
+**Subproducto:** Captura rápida de ideas
+**Objetivo:** Espacio de captura extra-rápida y ágil de conceptos/ideas/notas, revisión rápida y organización de esas ideas, y el puente Haze → Ground para empezar a darle sentido a la idea.
+**MVP Goal:** "Poder capturar ideas sin fricción, organizarlas con tags y filtros, y pasarlas a Ground como documentos de un proyecto en una sola interacción."
+
+**Fuentes:** decisiones H1 cerradas (registradas en `spec/capture.md` y `spec/overview.md`). Los detalles de implementación (API, modelo, editor) viven en `docs/haze/technical.md` (H3).
+
+---
+
+## 1. Alcance del MVP (Scope)
+
+### ✅ Qué SÍ incluye
+
+1. **Vista Capture** (landing de la app):
+   - Haze central con editor WYSIWYG minimalista, input pre-focalizado al abrir la app.
+   - Editor WYSIWYG: mismo set de plugins que Ground, sin toolbar visible (ver §3.1).
+   - Autosave: el haze se crea en la DB al primer carácter; haze vacío = no existe.
+   - Botón fullscreen del haze (no del navegador), efímero de sesión.
+   - Auto-scroll cuando el caret está en el 80% inferior del viewport.
+   - Tag picker fuzzy con creación inline de tags.
+   - Botón "Add to Ground project" (ground individual).
+2. **Vista Overview**:
+   - Grid de cards de tamaño uniforme, responsive, de todos los hazes.
+   - Topbar sticky de filtros: texto, tags (tri-state), fecha.
+   - Edición desde Overview = abrir Capture con el haze cargado.
+   - Batch: selección por checkbox → barra con tags, botón Merge, botón Ground.
+3. **Grounding Haze → Ground**:
+   - Ground individual y en batch (un solo proyecto para todo el batch).
+   - Creación de proyecto al vuelo al groundear.
+4. **Tags globales** compartidos con el resto de la app.
+5. **Tema light/dark** con la misma paleta y mechanism que Ground.
+
+### ❌ Qué NO incluye (Out of Scope para Fase 2)
+
+Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
+
+- Attachments / links dentro del haze.
+- Sharing / multiusuario.
+- Búsqueda semántica / IA.
+- Export de hazes.
+- Reordenar hazes en Overview.
+- Drag-and-drop entre hazes.
+- Multi-proyecto en batch ground (A4: un solo proyecto).
+- Rename de tags.
+- Eliminación de tags de la DB (solo se elimina la relación `HazeTag`; ver A6).
+- Shift-click para rango de selección (C5).
+- Undo de merge / batch ground / grounding (A5 E2, B6).
+- Recovery de haze no-guardado tras re-abrir la app (B2 E11: se pierde si no está en localStorage/sessionStorage).
+- Atajos de teclado en Haze (B2 E12).
+- Filtro "grounded/ungrounded" (no aplica: al groundear el haze se borra, ver A3).
+- Paginación en Overview (D3).
+- Persistencia de filtros de Overview entre sesiones.
+- Persistencia del fullscreen (B3: efímero).
+
+---
+
+## 2. Modelos de usuario
+
+### 2.1. Modelo de datos
+
+`Haze { id, contentMdx, createdAt, updatedAt }` + relación M:N con `Tag`.
+
+- **Sin título.** El contenido es MDX (no MD plano): el harness MDX ya está integrado en Ground y se reutiliza en Haze para no tener dos formatos distintos (A1).
+- **Tags:** `Tag { id, name }` global a la app, `name` único case-insensitive (match en lowercase; la UI muestra el nombre original). Relación `HazeTag { hazeId, tagId }`. Sin límite de tags por haze. Validación del nombre: 1–50 chars, alfanumérico + espacio + guion + guion bajo, con trimming (A6).
+
+### 2.2. Ciclo de vida
+
+1. **Creación:** el haze existe en la DB a partir del primer carácter (autosave con debounce + flush on unload). No hay concepto de "draft" aparte.
+2. **Edición:** en la misma vista Capture; `updatedAt` se actualiza.
+3. **Grounding:** el haze se **borra** en la misma transacción que se crea el doc de Ground. No hay `groundedAt`/`groundedDocId`, no hay histórico, no hay re-grounding. El registro de "lo que fue grounded" no aporta nada: si está en Ground, se puede mover dentro de Ground (A3).
+   - **Implicación en la transacción:** (a) crear doc de Ground, (b) borrar haze + relaciones `HazeTag`. Si (a) falla, no se toca nada. Si (a) OK y (b) falla, (a) se revierte y el haze sigue vivo.
+4. **Merge:** los hazes origen se **borran** al generar el haze resultante.
+
+---
+
+## 3. Vista Capture
+
+### 3.1. Editor
+
+- Reutiliza `@mdxeditor/editor` (el harness MDX de Ground): mismo set de plugins que Ground, con la barra de herramientas vacía (B1). Slash-command disponible.
+- El contenido del haze es MDX; al groundear se pasa `contentMdx` tal cual al doc de Ground, sin conversión. Por construcción del editor, el contenido siempre es MDX válido (no hay sanitización al groundear, A7 E10).
+
+### 3.2. Al abrir la app
+
+- Siempre haze nuevo; el usuario encuentra sus antiguos en Overview. No hay atajos de teclado (B2 E12).
+- Si un haze anterior tenía contenido no-guardado, se pierde si no está en localStorage/sessionStorage — el autosave con debounce + flush on unload minimiza esa ventana (B2 E11).
+
+### 3.3. Fullscreen
+
+- Botón/icono en la esquina superior derecha que alterna fullscreen (el haze ocupa toda la ventana) y vista normal.
+- Efímero de sesión: no persiste. Solo aplica a Capture (B3).
+
+### 3.4. Auto-scroll
+
+- Solo cuando el caret está en el 80% inferior del viewport (B5).
+
+### 3.5. Tag picker
+
+- Botón "tags" en la parte inferior izquierda de la card. Click abre un input en esa posición (dentro del botón, extendido a lo ancho) con foco.
+- Al escribir, fuzzy search de todos los tags de la DB (umbral 0.6). Lista de 4 items visibles, scrollable (B4).
+- Orden y preselección:
+  - Exact match (case-insensitive) arriba y pre-seleccionado.
+  - "Create 'X' tag" en la última posición, salvo que haya exact match.
+  - La opción "Create" solo aparece cuando hay texto escrito; con query vacío no aparece la opción Create — el campo de búsqueda es a la vez el input del posible create (G1). Si el query no produce matches, la opción "Create" es la preseleccionada.
+  - `Enter`: con exact match, selecciona ese tag; sin exact match, crea el tag con el nombre del query (G2).
+- Selección: click en un tag lo marca/desmarca (toggle). Click fuera del input → los tags seleccionados se muestran como pills horizontales a la derecha del botón (que sigue disponible para añadir/quitar). Borrar una pill: hover muestra "delete"; click elimina el tag de ese haze (solo se elimina la relación `HazeTag`, A6).
+
+### 3.6. "Add to Ground project"
+
+- Botón en la parte inferior derecha (el más accesible). Click abre un input con fuzzy search de los proyectos existentes en Ground (mismo mecanismo que el tag picker, B4). Solo se puede seleccionar uno.
+- Opción "Create 'X' project" siempre disponible.
+- Al confirmar: 1 llamada → transacción que crea el doc de Ground y borra el haze + `HazeTag` (B6, A3).
+  - Si se selecciona un proyecto existente: el doc se crea en él.
+  - Si se elige "Create 'X' project": se crea el proyecto (o se usa el existente si ya hay uno con ese nombre case-insensitive, A7 E8) y el doc en él.
+  - El doc creado es raíz (`parentId = null`), con título `"Untitled"` y hereda los tags del haze (tags globales, B6 E16).
+- Tras el ground, la UI abre un haze nuevo (flujo de captura continua).
+
+### 3.7. Overlay sobre toda la app + botón "Nuevo haze"
+
+- Al abrir la app en `/haze` (haze nuevo) **o** en `/haze?haze=<id>` (haze existente), la vista Capture se muestra **encima** de la vista Overview real, con un overlay `bg-black/30` que grisea **toda la app** (header de Haze + canvas) y la hace inoperable. El overlay cubre `<main>` completo; la card de haze (editor + footer) queda por encima, interactuable.
+- El botón " + " (nuevo haze) se muestra **siempre** en el header de Haze, a la derecha del `AppSwitcher`, como botón **independiente** (no dentro del `AppSwitcher`). El `AppSwitcher` no se modifica (`product/spec/navigation.md R3` intacto).
+- El botón " + " tiene dos estados según la vista:
+  - **Capture** (haze nuevo o existente): visible pero **no interactuable** (`disabled` + `aria-disabled`). El overlay lo bloquea geométricamente y semánticamente. No hay lógica de flush: desde Capture no se puede pulsar. Para crear un haze nuevo hay que salir a Overview (`Esc`) y pulsar "+" ahí.
+  - **Overview** (`/haze/overview`): interactuable. Click → `router.push("/haze")` (no hay dirty en Overview).
+- **`Esc` en Capture = a Overview, sin flush.** Descarta el contenido no guardado del haze actual (nuevo o existente). No hay prompt de confirmación.
+- El overlay **bloquea** el `AppSwitcher` (no se puede switchar a Ground desde Capture) y el `FullscreenButton` de Capture durante haze nuevo. Si el user ya está en fullscreen, el overlay se mantiene bajo el fullscreen (no se ve, pero sigue activo).
+- No hay transición animada, no hay atajo de teclado para "nuevo haze", no hay modo "pin" para quitar el overlay. La URL define el modo (`/haze`, `/haze?haze=<id>`, `/haze/overview`).
+
+---
+
+## 4. Vista Overview
+
+### 4.1. Grid
+
+- Todos los hazes a pantalla completa, en cards de **tamaño uniforme** (mismas cards = misma "importancia"), scrolleable.
+- Responsive: 1 columna móvil, 2 tablet, 3–4 desktop; `min-height: 200px` con `line-clamp` (C1).
+- Orden: `createdAt` desc (C8).
+- Sin paginación (D3).
+
+### 4.2. Card
+
+- Contenido del haze.
+- Tags abajo a la izquierda (solo lectura; no se pueden añadir desde esta vista).
+- Checkbox esquina superior izquierda: toggle de selección sin propagar (C5).
+- Botón fullscreen esquina superior derecha (mismo comportamiento que en Capture, B3).
+- Botón "Ground" (mismo comportamiento que en Capture, §3.6).
+- Click en la card (fuera del checkbox) = abrir Capture con el haze cargado (C5).
+
+### 4.3. Filtros (topbar sticky)
+
+- **Texto:** input con búsqueda directa (no dropdown) que actualiza la vista en vivo. Busca **solo en el contenido** del haze, no en tags (C2, C3 E17).
+- **Tags:** picker fuzzy como en Capture pero **sin poder crear tags**. Tri-state por tag (C3): `non-selected → selected → excluded`. Semántica: AND entre tags selected; el haze no debe tener ninguna de las excluded (NOT-any).
+- **Fecha:** sobre `createdAt` (C4):
+  - Quickfilter "Last 24h" (`createdAt ∈ [now − 24h, now]`).
+  - Quickfilter "Last 7 days" (`createdAt ∈ [now − 7×24h, now]`).
+  - Botón calendario → datepicker de rango (inicio/fin).
+  - Los quickfilters son toggles mutuamente excluyentes: activar uno desactiva el otro y el datepicker de rango. Elegir un rango en el datepicker desactiva ambos quickfilters (C3 E19).
+- **Combinación:** los filtros se combinan (text AND tags AND date) (C4 sub).
+- **Selección:** los filtros no afectan la selección activa de hazes (C3 E18, C6).
+- **Persistencia:** la selección persiste al cambiar filtros; hay botón "clear selection" (C6). Los filtros no persisten después de cerrar la pestaña (no `localStorage`; out of scope, §1).
+
+### 4.4. Edición desde Overview
+
+- Abrir un haze (click en la card o botón fullscreen) lleva a Capture con el haze cargado (contenido + tags). Al volver a Overview, se conserva scroll y filtros (C7).
+
+### 4.5. Barra de batch
+
+- Aparece bajo la topbar al seleccionar hazes por checkbox.
+- **Tags (izquierda):** muestra los tags que tienen los hazes seleccionados con semántica **OR** (unión). Muestra 4–5 en lista horizontal + botón "tags" (igual que en Capture) para gestionar.
+- **Merge (centro-derecha):** convierte todos los hazes seleccionados en uno.
+  - Orden de concatenación: orden de selección. Separador `\n---\n` entre contenidos.
+  - El haze resultante hereda `createdAt` del más antiguo y `updatedAt` = ahora.
+  - Tags = unión de los padres, sin duplicados.
+  - Haces origen se borran. Sin undo.
+  - Botón deshabilitado si la selección < 2 (A5 E3). Sin límite de N ni de tamaño en el MVP (A5 E4).
+- **Ground (derecha):** mismo mecanismo de selección de proyecto que §3.6, aplicado al batch con **un solo proyecto** para todos los hazes del batch (A4, B6). Tras el ground batch, la UI permanece en Overview y la selección se limpia (en contraste con el ground individual, que abre un haze nuevo — R16).
+
+---
+
+## 5. Cross-cutting
+
+### 5.1. Tema
+
+- Mismo mechanism que Ground (`usePrefersDark` + `.dark` en `<html>`), misma paleta light/dark. No hay shared package. No hay FOUC (la clase se aplica antes del render) (D1, D2 E21).
+
+### 5.2. Routing
+
+- Haze vive en `/haze`; Ground en `/ground` (no `/`). La landing de la app es `/haze` (D2).
+- Navegación entre sub-apps: un icono en el header de cada vista lleva a la otra (D2 E20).
+
+---
+
+## 6. Notas para la spec (H4)
+
+- Los `X#` de la spec son la lista de out of scope del §1.
+- Casos explícitos a traducir en `T#`: blur del tag picker → pills (3.5); blur del project picker sin confirmación = nada (3.6); tri-state de tags (4.3); selection persist al cambiar filtros (4.3); merge con N<2 deshabilitado (4.5); ground de haze vacío → haze no existe, no hay nada que groundear (2.2, A2).

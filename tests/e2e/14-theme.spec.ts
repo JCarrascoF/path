@@ -21,7 +21,7 @@ async function openAppDark() {
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ colorScheme: "dark" });
   const page = await context.newPage();
-  await page.goto("http://localhost:3000");
+  await page.goto("http://localhost:3000/ground");
   await page.waitForSelector("main");
   return { browser, context, page };
 }

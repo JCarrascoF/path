@@ -30,7 +30,7 @@ export type ApiResponse = {
 };
 
 /** Build an API client bound to a base URL (default: the Playwright baseURL). */
-export function createApiClient(base = "http://localhost:3100"): ApiResponse {
+export function createApiClient(base = "http://localhost:3000"): ApiResponse {
   return { base, fetch };
 }
 
