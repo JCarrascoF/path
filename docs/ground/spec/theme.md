@@ -10,9 +10,9 @@ owner: TBD
 > resuelve a partir de esa clase. La superficie WYSIWYG MDX (MDXEditor) reutiliza
 > `.md-preview` / `--md-*` y aplica su dark nativo (ver §4 y `mdx-editor.md` R4).
 
-Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación (E2E Playwright, 1:1 con `tests/e2e/NN-*.spec.ts`).
+Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación (E2E Playwright, 1:1 con `tests/e2e/14-theme.spec.ts`).
 
-## §1 Seguimiento del sistema
+## §1 Seguimiento del sistema y señal de tema
 
 - **R1:** La app sigue `prefers-color-scheme` del SO: con sistema light la UI es light, con sistema dark es dark.
 - **R2:** La señal es la clase en `<html>`: `dark` con sistema dark, `light` (o sin clase) en light. La clase se actualiza sin recarga cuando cambia la preferencia.
@@ -25,8 +25,9 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 Tests:
 
-- **T1** (theme-follows-system): con `colorScheme: dark` emulado, `document.documentElement.classList` contiene `"dark"`; con `colorScheme: light`, no la contiene. Al cambiar `emulateMedia` en runtime, la clase cambia sin recarga.
-- **T2** (theme-palette-roots): con `html.dark` presente, `--background` = `#1f1f1f` y `--foreground` = `#e6e6e6`; con `html` sin `.dark`, `--background` = `#F5F5F5`.
+- **T1** (theme-follows-system): con `colorScheme: light` el fondo de la app es light (verificable por variable CSS `--background`); con `colorScheme: dark` cambia a dark.
+- **T2** (theme-switch-runtime): cambiando `colorScheme` vía `page.emulateMedia` en runtime, `--background` cambia sin recarga.
+- **T3** (theme-class-signal): con `colorScheme: dark` emulado, `document.documentElement.classList` contiene `"dark"`; con `colorScheme: light`, no la contiene; al cambiar `emulateMedia` en runtime la clase cambia sin recarga.
 
 ## §2 Paleta (verificable vía CSS custom properties)
 
@@ -37,7 +38,8 @@ Tests:
 
 Tests:
 
-- **T3** (theme-palette-preview): en light, el `<code>` del preview tiene background light; en dark, `--background` = `#1f1f1f` y el background del `<code>` cambia.
+- **T4** (theme-palette-roots): con `html.dark` presente, `--background` = `#1f1f1f` y `--foreground` = `#e6e6e6`; con `html` sin `.dark`, `--background` = `#F5F5F5`.
+- **T5** (theme-palette-preview): en light, el `<code>` del preview tiene background light; en dark, `--background` = `#1f1f1f` y el background del `<code>` cambia.
 
 ## §3 Componentes
 
@@ -52,5 +54,5 @@ Tests:
 
 Tests:
 
-- **T4** (editor-native-dark): con `colorScheme: dark` emulado, el color del WYSIWYG pane es el slate-12 dark de la lib (`#edeef0`); con `colorScheme: light`, es el slate-12 light (`#1c2024`).
-- **T5** (no-important-patch): la regla `.mdxeditor .md-preview` de `globals.css` **no contiene** `color: … !important` (aserción sobre el CSS compilado o inspección del DOM: el `color` del pane viene de la lib, no de un override de la app).
+- **T6** (editor-native-dark): con `colorScheme: dark` emulado, el color del WYSIWYG pane es el slate-12 dark de la lib (`#edeef0`); con `colorScheme: light`, es el slate-12 light (`#1c2024`).
+- **T7** (no-important-patch): la regla `.mdxeditor .md-preview` de `globals.css` **no contiene** `color: … !important` (aserción sobre el CSS compilado o inspección del DOM: el `color` del pane viene de la lib, no de un override de la app).

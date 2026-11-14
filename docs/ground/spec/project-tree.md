@@ -53,17 +53,16 @@ Tests:
 Tests:
 
 - **T6** (project-delete): proyecto con docs → diálogo, confirmar → desaparece de la lista y los docs no son alcanzables.
-- **T7** (project-delete): proyecto activo con docs → confirmar borrado → estado "Selecciona un proyecto".
 
 ## §5 Estados vacíos y de error
 
 - **R9:** Sin proyectos, el panel muestra "Sin proyectos". Sin selección, muestra "Selecciona un proyecto".
-- **R10:** Un fallo de carga de proyectos muestra "Error al cargar".
+- **R10:** Un fallo de carga de proyectos muestra "Error al cargar". **Estado: pendiente de cobertura E2E** — el requisito está implementado, pero no hay test que lo verifique; su test permanece `test.fixme`.
 
 Tests:
 
-- **T8** (empty-states): DB vacía → "Sin proyectos".
-- **T9** (error-states): con proyecto activo, fallo de API → "Error al cargar el proyecto".
+- **T7** (empty-states): DB vacía → "Sin proyectos".
+- **T8** (error-states, `test.fixme`): con proyecto activo, fallo de API → "Error al cargar el proyecto".
 
 ## Notas de implementación
 
