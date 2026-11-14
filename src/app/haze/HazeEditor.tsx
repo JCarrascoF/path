@@ -35,7 +35,6 @@ export default function HazeEditor({ haze, onSaved, onValueChange }: Props) {
   hazeRef.current = haze;
   const dirtyRef = useRef(false);
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [focused, setFocused] = useState(false);
 
   // Reset local al cambiar de haze (el flush del anterior se hace abajo).
   useEffect(() => {
@@ -53,7 +52,6 @@ export default function HazeEditor({ haze, onSaved, onValueChange }: Props) {
   useEffect(() => {
     let cancelled = false;
     let raf = 0;
-    let timer: ReturnType<typeof setTimeout> | null = null;
     const attempt = (retries = 10) => {
       if (cancelled) return;
       const el = scrollRef.current?.querySelector<HTMLElement>("[contenteditable=true]");
@@ -73,7 +71,6 @@ export default function HazeEditor({ haze, onSaved, onValueChange }: Props) {
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
-      if (timer) clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [haze?.id]);

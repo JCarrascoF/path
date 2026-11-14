@@ -22,7 +22,6 @@ export default function TagPicker({ haze, onTagsChange, open, setOpen }: Props) 
   const [tags, setTags] = useState<HazeTag[]>([]);
   const [query, setQuery] = useState("");
   const [highlightIdx, setHighlightIdx] = useState(0);
-  const [creating, setCreating] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -54,10 +53,10 @@ export default function TagPicker({ haze, onTagsChange, open, setOpen }: Props) 
 
   const currentTagIds = new Set(haze?.tags.map((t) => t.id) ?? []);
 
-  const { results, hasExact, canCreate } = (() => {
+  const { results, hasExact } = (() => {
     const q = query.trim().toLowerCase();
     if (!q) {
-      return { results: tags as (HazeTag | { __create: true; name: string })[], hasExact: false, canCreate: false };
+      return { results: tags as (HazeTag | { __create: true; name: string })[], hasExact: false };
     }
     const fuse = new Fuse(tags, { keys: ["name"], threshold: FUZZY_THRESHOLD, ignoreLocation: true });
     const matches = fuse.search(q);
@@ -76,7 +75,6 @@ export default function TagPicker({ haze, onTagsChange, open, setOpen }: Props) 
     return {
       results: list,
       hasExact: !!exact,
-      canCreate: !exact,
     };
   })();
 

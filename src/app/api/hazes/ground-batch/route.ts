@@ -1,7 +1,8 @@
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 async function findOrCreateProject(
-  tx: any,
+  tx: Prisma.TransactionClient,
   body: { projectId?: string; projectName?: string }
 ) {
   if (body.projectId) {
@@ -64,8 +65,9 @@ export async function POST(req: Request) {
     });
 
     return Response.json({ docIds }, { status: 200 });
-  } catch (e: any) {
-    if (e.status) return Response.json({ error: e.message }, { status: e.status });
+  } catch (e) {
+    const err = e as { status?: number; message?: string };
+    if (err.status) return Response.json({ error: err.message }, { status: err.status });
     throw e;
   }
 }

@@ -32,7 +32,7 @@ export async function GET(req: Request) {
   const dateFrom = url.searchParams.get("dateFrom");
   const dateTo = url.searchParams.get("dateTo");
 
-  let where: Record<string, unknown> = {};
+  const where: Record<string, unknown> = {};
 
   if (tagsSelected.length > 0) {
     // AND: el haze debe tener TODAS las tags seleccionadas.
