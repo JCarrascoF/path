@@ -60,8 +60,8 @@ La instrumentación debe retirarse al cerrar la investigación si deja de ser ne
 
 ## Referencias
 
-- `tests/e2e/20-doc-dnd.spec.ts` — T1–T8; T3 y T6 verifican la relación persistida por API.
+- `tests/e2e/11-doc-tree.spec.ts` — T17–T24; T19 y T22 verifican la relación persistida por API.
 - `tests/e2e/diag-t3.spec.ts` — reproducción diagnóstica de T3.
 - `src/components/DocTree.tsx` — colisiones y callbacks drag.
 - `src/app/page.tsx` — mutation/API wiring.
-- `docs/ground/spec/doc-dnd.md` — requisitos R1–R11 y tests T1–T8.
+- `docs/ground/spec/doc-tree.md` — requisitos R20–R29 y tests T17–T24.
