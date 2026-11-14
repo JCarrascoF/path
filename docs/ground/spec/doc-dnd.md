@@ -7,7 +7,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 - **R1:** El usuario puede arrastrar un documento (desde cualquier punto de su fila, con `activationConstraint` de 5 px) y soltarlo en una posición diferente **dentro del mismo nivel de hermanos** para reordenarlo. El drop indicator muestra la posición exacta.
 - **R2:** El reordenado no cambia la selección activa (`selectedDocId` no se altera por el drag).
 
-- **X1:** No hay multi-drag (multi-selección con Shift/Ctrl). Solo un doc a la vez. Ver `docs/ideas.md`.
+- **X1:** No hay multi-drag (multi-selección con Shift/Ctrl). Solo un doc a la vez.
 
 Tests:
 
@@ -34,7 +34,7 @@ Tests:
 - **R8:** Al mover a otro proyecto, el doc se inserta al **final** de la lista de raíz del proyecto destino.
 - **R8a:** El drop sobre el nombre de un proyecto debe funcionar **sin depender de la heurística de colisión de dnd-kit**: la zona del proyecto (`ProjectDrop`) responde al `onDragOver` y `onDragEnd` de dnd-kit, y la colisión se resuelve separando explícitamente los targets `proj:` de los targets de doc (el doc más profundo gana sobre sus ancestros). Esto evita que el drop sobre el nombre del proyecto se pierda por el solape de la fila del proyecto con los `sortable` debajo.
 
-- **X3:** No se puede cambiar el proyecto seleccionado durante un drag ni mover a un documento en otro proyecto. La idea futura de mantener el drag sobre el proyecto para seleccionar su árbol y continuar el drop está registrada en `docs/ideas.md`.
+- **X3:** No se puede cambiar el proyecto seleccionado durante un drag ni mover a un documento en otro proyecto. El drag sobre el proyecto para seleccionar su árbol y continuar el drop no está en el MVP.
 
 - **X3a:** El proyecto activo se deduce de `otherProjects` (proyectos ≠ activo): no se pasa `activeProjectId` como prop a `DocTree`.
 
@@ -63,5 +63,4 @@ Tests:
 - **Drop en el mismo padre / misma posición:** no-op silencioso (no se dispara la API). Validación: `newParentId === oldParentId && newSortOrder === oldSortOrder`.
 - **Targets inválidos:** el helper `isDescendantOrSelf(docId, targetId)` marca los nodos que son el propio doc o sus descendencias. Se aplican `opacity: 0.4` + `cursor: not-allowed`.
 - **Endpoint nuevo:** `PATCH /api/docs/:id` con `{ projectId }` para cambio de proyecto (hoy el endpoint `move` devuelve 409 "Cannot move document into another project").
-- **`ground-view.md §6`** (R14-R15, T10-T11): **reemplazado** por esta spec. Al cerrar, se elimina §6 de `ground-view.md` y se añade una nota "ver `doc-dnd.md`".
 - **Colisión cross-project (R8a):** la función `collision` de `DocTree.tsx` separa los candidates `proj:` de los de doc. Si hay algún `proj:` en el resultado, gana (el drop sobre el nombre del proyecto es la intención del usuario). Si solo hay docs, se elige el más profundo (el que tenga más ancestros en el árbol), de forma que soltar sobre un hijo no se resuelva como el padre.

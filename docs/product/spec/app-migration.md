@@ -16,8 +16,7 @@ closed: 2026-11-09
 > poder transportar y restaurar el sistema sin depender de un registry en
 > destino. Es el mecanismo actualmente cubierto por los R#/T#, no un
 > requisito conceptual de que toda futura variante de export/import sea
-> offline. El diseño y las decisiones de transporte de esa variante están
-> registrados en `docs/ideas.md` para futura iteración.
+> offline.
 >
 > **Relación con [`release-pipeline.md`](../release-pipeline.md):** el pipeline define
 > versionado, imagen, CI y deploy desde registry. Esta spec cubre
