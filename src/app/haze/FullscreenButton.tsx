@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * FullscreenButton — botón ⛶/✕ de la barra superior (haze-view.md §R11, §I2).
+ * FullscreenButton — botón ⛶/✕ de la barra superior (capture.md §3, R11).
  * Efímero de sesión: no persiste.
  */
 type Props = {

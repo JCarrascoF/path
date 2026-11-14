@@ -50,7 +50,7 @@ Tests:
 - **T3** (haze-route): `GET /haze` → 200; el nombre de la app visible en el
   header superior-izquierdo es "Haze"; el input del editor
   (`.mdxeditor [contenteditable]`) está focalizado (mismo assertion que
-  `haze-view.md T1`).
+  `capture.md` T1).
 - **T4** (menu-haze→ground): en `/haze`, click en el botón "Cambiar de
   sub-app" → el menú muestra "Haze" y "Ground"; click en "Ground" → la URL es
   `/ground`.
@@ -65,8 +65,9 @@ Tests:
 - **R6:** La navegación interna de cada sub-app (p. ej. `/haze/overview`,
   `/ground` con doc seleccionado) es responsabilidad de esa sub-app y queda
   fuera del alcance de esta spec. Ver
-  [`docs/haze/spec/haze-view.md`](../../haze/spec/haze-view.md) para Haze
-  y [`docs/ground/spec/ground-view.md`](../../ground/spec/ground-view.md)
+  [`docs/haze/spec/capture.md`](../../haze/spec/capture.md) y
+  [`overview.md`](../../haze/spec/overview.md) para Haze
+  y [`docs/ground/spec/doc-tree.md`](../../ground/spec/doc-tree.md)
   para Ground.
 
 - **X1:** No hay una "navbar global" persistente (una barra fija que liste
@@ -94,7 +95,7 @@ Tests:
 
 - **I1:** La redirección `/` → `/haze` se implementa en
   `src/app/page.tsx` (línea única: `redirect("/haze")`). Ver
-  [`haze-view.md I1`](../../haze/spec/haze-view.md).
+  [`capture.md` §Reglas de integración I1](../../haze/spec/capture.md).
 - **I2:** El menú de app-switcher es un componente compartido
   (p. ej. `src/components/AppSwitcher.tsx`) que recibe la sub-app actual y
   se renderiza en el header de `/ground` (`src/app/ground/page.tsx`,

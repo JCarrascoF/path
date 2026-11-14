@@ -4,7 +4,7 @@
 **Objetivo:** Espacio de captura extra-rápida y ágil de conceptos/ideas/notas, revisión rápida y organización de esas ideas, y el puente Haze → Ground para empezar a darle sentido a la idea.
 **MVP Goal:** "Poder capturar ideas sin fricción, organizarlas con tags y filtros, y pasarlas a Ground como documentos de un proyecto en una sola interacción."
 
-**Fuentes:** decisiones H1 cerradas (registradas en `spec/haze-view.md`). Los detalles de implementación (API, modelo, editor) viven en `docs/haze/technical.md` (H3).
+**Fuentes:** decisiones H1 cerradas (registradas en `spec/capture.md` y `spec/overview.md`). Los detalles de implementación (API, modelo, editor) viven en `docs/haze/technical.md` (H3).
 
 ---
 

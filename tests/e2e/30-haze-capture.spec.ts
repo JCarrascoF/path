@@ -1,5 +1,6 @@
 /**
- * Haze — E2E tests (spec: docs/haze/spec/haze-view.md T1–T25, 1:1).
+ * Haze — Capture (editor, tags, grounding, fullscreen) + overlay de captura.
+ * Spec: docs/haze/spec/capture.md — T1–T20, 1:1.
  */
 import { test, expect } from "../helpers/db-fixture";
 import {
@@ -10,21 +11,21 @@ import {
   createTagApi,
   createProjectApi,
   getHazesApi,
+  getDocsByProjectId,
   getTagsApi,
   getProjectsApi,
-  getDocsByProjectId,
-  mergeHazesApi,
-  groundHazeApi,
-  groundBatchHazesApi,
-  openTagPicker,
-  toggleOverviewTag,
   tagsButton,
+  openTagPicker,
   groundProjectButton,
 } from "../helpers/haze";
 
 const BASE = "http://localhost:3000";
 
-test.describe("Haze — §1 Capture (editor)", () => {
+const OVERLAY = '[data-testid="haze-capture-overlay"]';
+const PLUS_BUTTON = 'button[aria-label="Nuevo haze"]';
+
+test.describe("Haze — Capture", () => {
+
   test("T1: capture-landing — editor is focused on /haze, no prior hazes loaded", async ({ page }) => {
     await gotoHazeCapture(page);
     const editor = page.locator(".mdxeditor [contenteditable]");
@@ -59,6 +60,7 @@ test.describe("Haze — §1 Capture (editor)", () => {
 });
 
 test.describe("Haze — §2 Tag picker", () => {
+
   test("T4: tag-picker-fuzzy — exact match first and preselected, low-score items filtered out", async ({ page }) => {
     await createTagApi(BASE, "haze");
     await createTagApi(BASE, "ground");
@@ -131,6 +133,7 @@ test.describe("Haze — §2 Tag picker", () => {
 });
 
 test.describe("Haze — §3 Fullscreen & auto-scroll", () => {
+
   test("T7: fullscreen — toggles full-window layout and back", async ({ page }) => {
     await gotoHazeCapture(page);
     await typeInHazeEditor(page, "fullscreen haze");
@@ -190,6 +193,7 @@ test.describe("Haze — §3 Fullscreen & auto-scroll", () => {
 });
 
 test.describe("Haze — §4 Grounding", () => {
+
   test("T9: ground-existing — UI flow → doc in existing project, haze removed, new haze opens", async ({ page }) => {
     const tag = await createTagApi(BASE, "haze");
     const project = await createProjectApi(BASE, "Ground");
@@ -279,255 +283,8 @@ test.describe("Haze — §4 Grounding", () => {
 });
 
 test.describe("Haze — §5 Overview", () => {
-  test("T12: overview-grid — 5 hazes render; first card is the newest by createdAt", async ({ page }) => {
-    const ids: string[] = [];
-    for (let i = 1; i <= 5; i++) {
-      const h = await createHazeApi(BASE, `haze ${i}`);
-      ids.push(h.id);
-      // 15ms apart so createdAt ordering is stable.
-      await new Promise((r) => setTimeout(r, 15));
-    }
-    await gotoHazeOverview(page);
-    const cards = page.locator("div[data-haze-id]");
-    await expect(cards).toHaveCount(5);
-    // First card = most recent = haze 5.
-    const firstCard = cards.first();
-    await expect(firstCard).toHaveAttribute("data-haze-id", ids[4]);
-    await expect(firstCard).toHaveText(/haze 5/);
-  });
 
-  test("T13: overview-filter-text — 'hola' filter shows only the matching haze", async ({ page }) => {
-    await createHazeApi(BASE, "hola mundo");
-    await createHazeApi(BASE, "foo bar");
-
-    await gotoHazeOverview(page);
-    await page.locator('input[aria-label="Filtro de texto"]').fill("hola");
-    await expect(page.locator("div[data-haze-id]", { hasText: "hola mundo" })).toHaveCount(1);
-    await expect(page.locator("div[data-haze-id]", { hasText: "foo bar" })).toHaveCount(0);
-  });
-
-  test("T14: overview-filter-tags-tri-state — selected AND, excluded NOT-any", async ({ page }) => {
-    const a = await createTagApi(BASE, "a");
-    const b = await createTagApi(BASE, "b");
-    const c = await createTagApi(BASE, "c");
-    const d = await createTagApi(BASE, "d");
-    await createHazeApi(BASE, "haze ab", [a.id, b.id]);
-    await createHazeApi(BASE, "haze ac", [a.id, c.id]);
-
-    await gotoHazeOverview(page);
-    // Start clean (sessionStorage persisted from previous tests must be flushed).
-    await page.evaluate(() => {
-      sessionStorage.removeItem("haze.overview.filters");
-      sessionStorage.removeItem("haze.overview.selection");
-    });
-    await page.reload();
-
-    // Select "a" → both hazes (AND on empty selected).
-    await toggleOverviewTag(page, "a");
-    await expect(page.locator("div[data-haze-id]", { hasText: "haze ab" })).toBeVisible();
-    await expect(page.locator("div[data-haze-id]", { hasText: "haze ac" })).toBeVisible();
-
-    // Cycle "b" → selected "b" → AND(selected=[a,b]) → only "haze ab".
-    await toggleOverviewTag(page, "b");
-    await expect(page.locator("div[data-haze-id]", { hasText: "haze ab" })).toBeVisible();
-    await expect(page.locator("div[data-haze-id]", { hasText: "haze ac" })).toHaveCount(0);
-
-    // Cycle "a" (2nd time, from selected) → excluded a, selected=[b] →
-    // NOT-any(excluded=[a]) → both hazes have "a" → neither appears.
-    await toggleOverviewTag(page, "a");
-    await expect(page.locator("div[data-haze-id]", { hasText: "haze ab" })).toHaveCount(0);
-    await expect(page.locator("div[data-haze-id]", { hasText: "haze ac" })).toHaveCount(0);
-
-    // Exclude a tag not present in any haze → adds to excluded. Now excluded=[a,d], selected=[b].
-    // "haze ab" has b (passes AND) but has a (fails NOT-any) → not visible.
-    // "haze ac" has no b (fails AND) → not visible.
-    await toggleOverviewTag(page, "d");
-    await toggleOverviewTag(page, "d");
-    await expect(page.locator("div[data-haze-id]", { hasText: "haze ab" })).toHaveCount(0);
-    await expect(page.locator("div[data-haze-id]", { hasText: "haze ac" })).toHaveCount(0);
-  });
-
-  test("T15: overview-selection-persist — selection survives filter change; 'clear selection' resets", async ({ page }) => {
-    await createHazeApi(BASE, "selectable one");
-    await createHazeApi(BASE, "selectable two");
-    await createHazeApi(BASE, "unrelated haze");
-
-    await gotoHazeOverview(page);
-    await page.evaluate(() => {
-      sessionStorage.removeItem("haze.overview.filters");
-      sessionStorage.removeItem("haze.overview.selection");
-    });
-    await page.reload();
-
-    await selectByContent(page, "selectable one");
-    await selectByContent(page, "selectable two");
-    await expect(page.locator("text=2 seleccionado(s)")).toBeVisible();
-
-    // Apply a text filter that hides one of the selected cards — selection persists.
-    await page.locator('input[aria-label="Filtro de texto"]').fill("selectable");
-    await expect(page.locator("text=2 seleccionado(s)")).toBeVisible();
-
-    // Clear selection via the batch bar button.
-    await page.locator("button", { hasText: "clear selection" }).click();
-    await expect(page.locator("text=seleccionado(s)")).toHaveCount(0);
-  });
-
-  test("T16: overview-filter-date-last7d — 'Last 7 days' shows only hazes within 7 days", async ({ page }) => {
-    const fresh = await createHazeApi(BASE, "fresh haze");
-    // Backdate one haze by 8 days so it falls outside the 7-day window.
-    const { Pool } = require("pg");
-    const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-    const oldHaze = await createHazeApi(BASE, "old haze");
-    await pool.query(
-      'UPDATE "hazes" SET "createdAt" = NOW() - INTERVAL \'8 days\' WHERE id = $1',
-      [oldHaze.id]
-    );
-    await pool.end();
-
-    await gotoHazeOverview(page);
-    await page.evaluate(() => {
-      sessionStorage.removeItem("haze.overview.filters");
-      sessionStorage.removeItem("haze.overview.selection");
-    });
-    await page.reload();
-
-    // Both hazes visible initially.
-    await expect(page.locator("div[data-haze-id]", { hasText: "fresh haze" })).toBeVisible();
-    await expect(page.locator("div[data-haze-id]", { hasText: "old haze" })).toBeVisible();
-
-    // Activate "Last 7 days" → only the fresh haze remains.
-    await page.locator("button", { hasText: "Last 7 days" }).click();
-    await expect(page.locator("div[data-haze-id]", { hasText: "fresh haze" })).toBeVisible();
-    await expect(page.locator("div[data-haze-id]", { hasText: "old haze" })).toHaveCount(0);
-  });
-
-  test("T17: card-fullscreen-and-ground — fullscreen ring + individual Ground from card", async ({ page }) => {
-    const project = await createProjectApi(BASE, "Ground");
-    const haze1 = await createHazeApi(BASE, "card one");
-    const haze2 = await createHazeApi(BASE, "card two");
-
-    await gotoHazeOverview(page);
-    await page.evaluate(() => {
-      sessionStorage.removeItem("haze.overview.filters");
-      sessionStorage.removeItem("haze.overview.selection");
-    });
-    await page.reload();
-
-    // Fullscreen the first card (newest = haze2).
-    const card = page.locator(`div[data-haze-id="${haze2.id}"]`);
-    await card.locator("button[aria-label='Pantalla completa']").click();
-    // Ring visible on the fullscreen card.
-    await expect(card).toHaveClass(/ring-2/);
-    await expect(card.locator("button[aria-label='Salir de pantalla completa']")).toBeVisible();
-
-    // Ground the fullscreen card to the existing project.
-    await card.locator("button", { hasText: "Ground" }).click();
-    const input = page.locator('input[aria-label="Buscar proyecto"]');
-    await input.waitFor({ state: "visible", timeout: 5000 });
-    await input.fill("Ground");
-    await page.locator("[data-testid='project-picker-list'] button", { hasText: "Ground" }).first().click();
-    await page.locator("button", { hasText: "Confirm" }).last().click();
-
-    await page.waitForTimeout(800);
-    // The grounded haze (haze2) is removed; the other haze (haze1) remains.
-    const hazes = await getHazesApi(BASE);
-    expect(hazes).toHaveLength(1);
-    expect(hazes[0].contentMdx).toBe("card one");
-    // 1 doc created in the project with the grounded content.
-    const docs = await getDocsByProjectId(BASE, project.id);
-    expect(docs).toHaveLength(1);
-    expect(docs[0].contentMdx).toBe("card two");
-    // Fullscreen reset (UI remains in Overview).
-    await expect(page.locator(`div[data-haze-id="${haze2.id}"]`)).toHaveCount(0);
-  });
-
-  test("T18: batchbar-tags-button — 'tags' button opens the Overview tag picker", async ({ page }) => {
-    const a = await createTagApi(BASE, "a");
-    const b = await createTagApi(BASE, "b");
-    await createHazeApi(BASE, "batch tag one", [a.id]);
-    await createHazeApi(BASE, "batch tag two", [b.id]);
-
-    await gotoHazeOverview(page);
-    await page.evaluate(() => {
-      sessionStorage.removeItem("haze.overview.filters");
-      sessionStorage.removeItem("haze.overview.selection");
-    });
-    await page.reload();
-
-    await selectByContent(page, "batch tag one");
-    await selectByContent(page, "batch tag two");
-    // Batch bar visible with the "tags" button.
-    await expect(page.locator("button", { hasText: "tags" }).first()).toBeVisible();
-
-    // Click "tags" → the Overview tag picker opens.
-    await page.locator("button", { hasText: "tags" }).first().click();
-    await expect(page.locator('input[aria-label="Buscar tag"]')).toBeVisible();
-
-    // Select a tag → the filter applies to Overview.
-    await toggleOverviewTag(page, "a");
-    await expect(page.locator("div[data-haze-id]", { hasText: "batch tag one" })).toBeVisible();
-    await expect(page.locator("div[data-haze-id]", { hasText: "batch tag two" })).toHaveCount(0);
-  });
-});
-
-test.describe("Haze — §6 Batch", () => {
-  test("T19: merge — 2 hazes merged into one with '---' separator, oldest createdAt, tag union", async ({ page }) => {
-    const tag1 = await createTagApi(BASE, "tagA");
-    const h1 = await createHazeApi(BASE, "hola", [tag1.id]);
-    await new Promise((r) => setTimeout(r, 15));
-    const h2 = await createHazeApi(BASE, "mundo");
-
-    const merged = await mergeHazesApi(BASE, [h1.id, h2.id]);
-    expect(merged.contentMdx).toBe("hola\n---\nmundo");
-    expect(new Date(merged.createdAt).getTime()).toBeLessThanOrEqual(new Date(h1.createdAt).getTime());
-    // Tags = union without dup (h1 tags + h2 no tags = [tagA]).
-    expect(merged.tags.map((t) => t.id)).toEqual([tag1.id]);
-    // Sources removed.
-    const hazes = await getHazesApi(BASE);
-    expect(hazes.some((h) => h.id === h1.id)).toBe(false);
-    expect(hazes.some((h) => h.id === h2.id)).toBe(false);
-    expect(hazes.some((h) => h.id === merged.id)).toBe(true);
-  });
-
-  test("T20: merge-disabled — the Merge button is disabled with 1 selected", async ({ page }) => {
-    await createHazeApi(BASE, "single haze");
-
-    await gotoHazeOverview(page);
-    await page.evaluate(() => {
-      sessionStorage.removeItem("haze.overview.filters");
-      sessionStorage.removeItem("haze.overview.selection");
-    });
-    await page.reload();
-
-    await selectByContent(page, "single haze");
-    const mergeBtn = page.locator("button", { hasText: "Merge" }).first();
-    await expect(mergeBtn).toBeDisabled();
-  });
-
-  test("T21: ground-batch — 3 hazes grounded to one project; docs inherit tags", async ({ page }) => {
-    const a = await createTagApi(BASE, "a");
-    const b = await createTagApi(BASE, "b");
-    const h1 = await createHazeApi(BASE, "bg a", [a.id]);
-    const h2 = await createHazeApi(BASE, "bg b", [b.id]);
-    const h3 = await createHazeApi(BASE, "bg c", [a.id]);
-
-    const res = await groundBatchHazesApi(BASE, [h1.id, h2.id, h3.id], "Ground");
-    expect(res.docIds).toHaveLength(3);
-
-    const hazes = await getHazesApi(BASE);
-    expect(hazes).toHaveLength(0);
-
-    const projects = await getProjectsApi(BASE);
-    const ground = projects.find((p) => p.name === "Ground");
-    if (!ground) throw new Error("Ground project not created");
-    const docs = await getDocsByProjectId(BASE, ground.id);
-    expect(docs).toHaveLength(3);
-    expect(docs.every((d) => d.title === "Untitled")).toBe(true);
-  });
-});
-
-test.describe("Haze — §7 Cross-cutting", () => {
-  test("T22: theme — dark preference applies to both Capture and Overview", async ({ page }) => {
+  test("T12: theme — dark preference applies to both Capture and Overview", async ({ page }) => {
     // Simulate prefers-color-scheme: dark before navigation.
     await page.emulateMedia({ colorScheme: "dark" });
 
@@ -542,7 +299,7 @@ test.describe("Haze — §7 Cross-cutting", () => {
     await expect(page.locator("main")).toHaveClass(/dark:bg-neutral-950/);
   });
 
-  test("T23: routing — / redirects to /haze; Ground header icons link between views", async ({ page }) => {
+  test("T13: routing — / redirects to /haze; Ground header icons link between views", async ({ page }) => {
     // / → /haze
     await page.goto(`${BASE}/`);
     await expect(page).toHaveURL(/\/haze$/);
@@ -556,7 +313,7 @@ test.describe("Haze — §7 Cross-cutting", () => {
     await expect(page).toHaveURL(/\/ground$/);
   });
 
-  test("T24: capture-save-button — 'Save' button persists the editor content", async ({ page }) => {
+  test("T14: capture-save-button — 'Save' button persists the editor content", async ({ page }) => {
     const haze = await createHazeApi(BASE, "save test");
 
     await gotoHazeCapture(page);
@@ -572,7 +329,7 @@ test.describe("Haze — §7 Cross-cutting", () => {
     expect(hazes[0].contentMdx).toBe("save test edited");
   });
 
-  test("T25: capture-enter-saves — typing a character + Enter persists the content", async ({ page }) => {
+  test("T15: capture-enter-saves — typing a character + Enter persists the content", async ({ page }) => {
     const haze = await createHazeApi(BASE, "enter save");
 
     await gotoHazeCapture(page);
@@ -587,10 +344,142 @@ test.describe("Haze — §7 Cross-cutting", () => {
     const hazes = await getHazesApi(BASE);
     expect(hazes[0].contentMdx).toBe("enter save x");
   });
-});
 
-/** Click the checkbox on the card whose content contains `snippet`. */
-async function selectByContent(page: import("@playwright/test").Page, snippet: string) {
-  const card = page.locator("div[data-haze-id]", { hasText: snippet }).first();
-  await card.locator('input[type="checkbox"]').check();
-}
+  test("T16: capture-overlay-always-on — haze nuevo: overlay presente, pointer-events auto, + disabled", async ({ page }) => {
+    await gotoHazeCapture(page);
+
+    // (a) editor pre-focalizado (capture.md T1).
+    const editor = page.locator(".mdxeditor [contenteditable]");
+    await expect(editor).toBeVisible();
+    await expect(editor).toBeFocused();
+
+    // (b) overlay visible, bg-black/30, pointer-events: auto (R30, I6).
+    const overlay = page.locator(OVERLAY);
+    await expect(overlay).toBeVisible();
+    await expect(overlay).toHaveClass(/bg-black\/30/);
+    await expect(overlay).toHaveClass(/pointer-events-auto/);
+    await expect(overlay).toHaveAttribute("aria-hidden", "true");
+
+    // (c) "+" visible pero disabled (R32, R33).
+    const plus = page.locator(PLUS_BUTTON);
+    await expect(plus).toBeVisible();
+    await expect(plus).toBeDisabled();
+    await expect(plus).toHaveAttribute("aria-disabled", "true");
+  });
+
+  // ── T16 ────────────────────────────────────────────────────────────
+
+  test("T17: capture-overlay-on-existing-haze — haze existente: overlay SÍ presente, + SÍ disabled", async ({ page }) => {
+    const haze = await createHazeApi(BASE, "foo");
+    await page.goto(`${BASE}/haze?haze=${haze.id}`);
+
+    // (a) overlay presente en haze existente (R33: overlay siempre activo en Capture).
+    const overlay = page.locator(OVERLAY);
+    await expect(overlay).toBeVisible();
+    await expect(overlay).toHaveClass(/pointer-events-auto/);
+
+    // (b) "+" disabled en haze existente (R33: siempre disabled en Capture).
+    const plus = page.locator(PLUS_BUTTON);
+    await expect(plus).toBeVisible();
+    await expect(plus).toBeDisabled();
+    await expect(plus).toHaveAttribute("aria-disabled", "true");
+  });
+
+  // ── T17 ────────────────────────────────────────────────────────────
+
+  test("T18: overlay-blocks-overview — Overview inoperable, scroll preservado", async ({ page }) => {
+    await createHazeApi(BASE, "haze alpha one");
+    await createHazeApi(BASE, "haze beta two");
+
+    // Pre-condición: scroll medible en Overview.
+    await gotoHazeOverview(page);
+    const scroller = page.locator("section.overflow-y-auto").first();
+    await expect(scroller).toBeVisible();
+    const scrollTopBefore = await scroller.evaluate((el) => {
+      el.scrollTop = 100;
+      return el.scrollTop;
+    });
+
+    // Navegar a Capture vía "+".
+    await page.locator(PLUS_BUTTON).click();
+    await expect(page).toHaveURL(/\/haze$/);
+
+    // (a) overlay cubre la app completa (header + canvas) (R30).
+    const overlay = page.locator(OVERLAY);
+    await expect(overlay).toBeVisible();
+    await expect(overlay).toHaveClass(/bg-black\/30/);
+
+    // (b) click sobre una HazeCard visible bajo el overlay → URL invariante,
+    // selección de Overview invariante, GET /api/hazes invariante (R30).
+    const selectionBefore = await page.evaluate(() => sessionStorage.getItem("haze.overview.selection"));
+    const urlBefore = page.url();
+    const hazesBefore = JSON.stringify((await getHazesApi(BASE)).map((h) => ({ id: h.id, c: h.contentMdx })));
+
+    const card = page.locator("[data-haze-id]", { hasText: "haze alpha one" }).first();
+    await expect(card).toBeVisible();
+    const cardBox = await card.boundingBox();
+    expect(cardBox, "la HazeCard debe ser visible bajo el overlay").not.toBeNull();
+    await page.mouse.click(cardBox!.x + 10, cardBox!.y + 10);
+    await page.waitForTimeout(300);
+
+    expect(page.url()).toBe(urlBefore);
+    const hazesAfter = JSON.stringify((await getHazesApi(BASE)).map((h) => ({ id: h.id, c: h.contentMdx })));
+    expect(hazesAfter).toBe(hazesBefore);
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem("haze.overview.selection"))).toBe(selectionBefore);
+
+    // (c) click en el FiltersBar → URL invariante, filtros invariante (R30).
+    const filtersBefore = await page.evaluate(() => sessionStorage.getItem("haze.overview.filters"));
+    const last24h = page.getByRole("button", { name: "Last 24h" });
+    await expect(last24h).toBeVisible();
+    const btnBox = await last24h.boundingBox();
+    expect(btnBox, "el botón Last 24h debe ser visible bajo el overlay").not.toBeNull();
+    await page.mouse.click(btnBox!.x + btnBox!.width / 2, btnBox!.y + btnBox!.height / 2);
+    await page.waitForTimeout(300);
+    expect(page.url()).toBe(urlBefore);
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem("haze.overview.filters"))).toBe(filtersBefore);
+
+    // (d) el chrome del header NO està bajo el overlay: R31/R41 (su uso desde
+    // Capture lo cubren T7 y T13 de capture.md).
+
+    // (e) Esc → /haze/overview (R34, X31). Mover el focus fuera del editor
+    // antes de presionar Esc (el editor lo maneja él solo).
+    await page.locator("button[aria-label='Cambiar de sub-app']").focus();
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(/\/haze\/overview$/);
+
+    // (f) scrollTop de Overview es el mismo (R27, overview.md R7).
+    await expect(page.locator("section.overflow-y-auto").first()).toHaveJSProperty("scrollTop", scrollTopBefore);
+  });
+
+  // ── T18 ────────────────────────────────────────────────────────────
+
+  test("T19: plus-button-independent-of-app-switcher — estructura DOM", async ({ page }) => {
+    await gotoHazeCapture(page);
+
+    const appSwitcher = page.getByRole("button", { name: "Cambiar de sub-app" });
+    await expect(appSwitcher).toHaveText("Haze");
+
+    const plus = page.locator(PLUS_BUTTON);
+    // El "+" no está dentro del contenedor del AppSwitcher (div.relative).
+    const outsideAppSwitcher = await plus.evaluate((el) => el.closest("div.relative") === null);
+    expect(outsideAppSwitcher).toBe(true);
+    // El botón del AppSwitcher no contiene el "+".
+    const appButtonHtml = await appSwitcher.innerHTML();
+    expect(appButtonHtml).not.toContain("Nuevo haze");
+  });
+
+  // ── T19 ────────────────────────────────────────────────────────────
+
+  test("T20: overlay-with-dark-theme — dark mode aplicado", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await gotoHazeCapture(page);
+
+    // Estilos dark aplicados (R29, T12).
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(page.locator("main")).toHaveClass(/dark:bg-neutral-950/);
+
+    // Overlay y card de haze visibles en dark mode.
+    await expect(page.locator(OVERLAY)).toBeVisible();
+    await expect(page.locator(".mdxeditor [contenteditable]")).toBeVisible();
+  });
+});

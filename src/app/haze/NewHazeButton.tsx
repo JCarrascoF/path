@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 
 /**
- * NewHazeButton — botón "+" independiente del AppSwitcher (haze-capture-overlay.md
+ * NewHazeButton — botón "+" independiente del AppSwitcher (capture.md §6
  * R38, R39). Abre un haze nuevo en `/haze`.
  *
  * - `disabled`: true en modo Capture (overlay activo, R32). En Capture el botón

@@ -5,7 +5,7 @@ import { api, type Project } from "@/lib/api";
 import Fuse from "fuse.js";
 
 /**
- * ProjectPicker — modal fuzzy de proyectos reutilizable (haze-view.md §R13–R15).
+ * ProjectPicker — modal fuzzy de proyectos reutilizable (capture.md §4, R13–R15).
  * Mismo mecanismo que TagPicker (R7). Solo 1 selección.
  * "Create 'X' project" siempre disponible; si X coincide case-insensitive con
  * un proyecto existente, se usa el existente (R15).

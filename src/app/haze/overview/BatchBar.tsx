@@ -5,7 +5,7 @@ import { api, type Haze } from "@/lib/api";
 import ProjectPicker from "../ProjectPicker";
 
 /**
- * BatchBar — barra bajo la topbar al seleccionar hazes (haze-view.md §R23–R26).
+ * BatchBar — barra bajo la topbar al seleccionar hazes (overview.md §3, R8–R9).
  * Muestra tags OR (R23), botón Merge (deshabilitado si < 2, R24/R26),
  * botón Ground (abre ProjectPicker; D5: tras el ground batch la UI
  * permanece en Overview y la selección se limpia).

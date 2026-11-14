@@ -6,7 +6,7 @@ import { OverviewView, useHazesCount } from "./OverviewView";
 
 /**
  * Haze Overview — página: header (AppSwitcher + counter) + cuerpo `OverviewView`.
- * (haze-view.md §5, §6; haze-capture-overlay.md I5: `OverviewView` es el cuerpo reutilizable.)
+ * (overview.md §1–§3; capture.md §6 I4: `OverviewView` es el cuerpo reutilizable.)
  */
 export default function HazeOverview() {
   const hazesCount = useHazesCount();

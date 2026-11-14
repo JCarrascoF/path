@@ -3,7 +3,7 @@
 import type { Haze } from "@/lib/api";
 
 /**
- * HazeCard — card de Overview (haze-view.md §R18–R19).
+ * HazeCard — card de Overview (overview.md §1, R1–R2).
  * - min-height 200px, line-clamp del contenido.
  * - Checkbox: toggle de selección sin propagar el click.
  * - Click en la card (fuera del checkbox) → abrir Capture con el haze (R19, R29).
