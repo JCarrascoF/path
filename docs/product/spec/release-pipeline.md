@@ -24,7 +24,15 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
 - **R1:** `bump-version.sh [major|minor|patch]` actualiza `package.json`
   (versión semver), hace commit con mensaje `chore(release): vX.Y.Z` y crea
   tag git `vX.Y.Z`. **No hace `git push`.**
+- **R1a:** `bump-version.sh --app=<sub> [major|minor|patch]` actualiza
+  `src/app/<sub>/version.json`, hace commit con mensaje
+  `chore(release): <sub> v<version>` y crea tag git `<sub>/vX.Y.Z`.
+  **No hace `git push`.**
+- **R1b:** `bump-version.sh --pre=<label>` crea una prerelease:
+  el tag se marca con sufijo `vX.Y.Z-<pre>.N` (p. ej. `v0.2.0-beta.1`).
+  Las prerelease son inmutables y no mueven `latest`.
 - **R2:** El tag git es inmutable: nunca se borra ni se mueve.
+  Aplica tanto a tags de app (`vX.Y.Z`) como a tags de sub-app (`<sub>/vX.Y.Z`).
 - **R3:** La versión en `package.json` refleja la última release publicada
   (es decir, el tag más reciente en `main`).
 
@@ -32,9 +40,11 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
 
 - **R4:** Cada tag `vX.Y.Z` produce una imagen Docker
   `ghcr.io/<user>/path:vX.Y.Z` (inmutable) + `ghcr.io/<user>/path:latest`
-  (re-etiquetado, apunta al último release).
-- **R5:** La imagen se construye desde el tag (no desde `main`). No hay
-  imágenes `main` en el registry.
+  (re-etiquetado, apunta al último release **estable**).
+- **R4a:** Los tags de sub-app (`<sub>/vX.Y.Z`) **no** producen imagen Docker
+  ni release de GitHub. Se apoyan en el tag de app del mismo commit.
+- **R5:** La imagen se construye desde el tag `v*` (no desde `main`, no desde
+  tags de sub-app). No hay imágenes `main` en el registry.
 - **R6:** El Dockerfile es multi-stage (build → runtime). El entrypoint
   ejecuta `prisma migrate deploy` antes de `next start`.
 
@@ -42,7 +52,7 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
 
 - **R7:** `.github/workflows/release.yml` se dispara por `push tags: ['v*']`
   y ejecuta `docker build` + `docker push` de `ghcr.io:latest` y
-  `ghcr.io:vX.Y.Z`.
+  `ghcr.io:vX.Y.Z`. **No** se dispara por tags de sub-app (`<sub>/v*`).
 - **R8:** `.github/workflows/main.yml` se dispara por `push branches: [main]`
   y ejecuta `tsc --noEmit` + `npm run lint`. No ejecuta Playwright.
 - **R9:** El CI no hace despliegue. El deploy es manual.
@@ -79,6 +89,8 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
 - **X4:** No hay secrets management (Vault, etc.).
 - **X5:** No hay `main` → `latest` en el registry.
 - **X6:** No hay release notes automátados.
+- **X7:** No hay imágenes Docker ni releases de GitHub para tags de sub-app
+  (`<sub>/vX.Y.Z`). El artefacto desplegable es siempre la app.
 
 ## §7 Tests de aceptación
 
@@ -88,6 +100,12 @@ Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
 - **T1:** `bump-version.sh` (dry-run con `--dry-run` flag, o inspección del
   script) produce: `package.json.version` incrementado, commit con mensaje
   correcto, tag git creado. Verificar con `git tag -l 'v*'`.
+- **T1a:** `bump-version.sh --app=<sub>` (inspección del script) produce:
+  `src/app/<sub>/version.json` actualizado, commit con mensaje
+  `chore(release): <sub> v<version>`, tag git `<sub>/vX.Y.Z` creado.
+  Verificar con `git tag -l '<sub>/*'`.
+- **T1b:** `bump-version.sh --pre=<label>` (inspección del script) produce
+  tag con sufijo `vX.Y.Z-<pre>.N`. Verificar formato con regex.
 - **T2:** `Dockerfile` es multi-stage (`FROM ... AS build` + `FROM ... AS
   runtime`). El entrypoint incluye `prisma migrate deploy`.
 - **T3:** `.github/workflows/release.yml` existe, tiene `on.push.tags: ['v*']`,
