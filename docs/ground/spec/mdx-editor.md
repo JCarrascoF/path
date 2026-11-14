@@ -8,15 +8,15 @@ owner: TBD
 > La superficie de edición es **`@mdxeditor/editor`** (React, MDX-native — la lib npm `mdx-editor` está **abandonada**; se usa el fork activo `@mdxeditor/editor` v4.x, ver `functional.md §3.3` y `technical.md §1`) en **modo WYSIWYG por defecto** + **Split toggleable**. El contenido canónico es **MDX**
 > (MD plano GFM + componentes embebidos). Ver `functional.md §3.3` y `technical.md §1` (MDXEditor).
 >
-> Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación E2E (Playwright, 1:1 con `tests/e2e/NN-*.spec.ts`).
+> Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación E2E (Playwright, 1:1 con `tests/e2e/13-mdx-editor.spec.ts`).
 
 ## §1 Superficie de edición
 
 - **R1:** El editor es **WYSIWYG por defecto**: se escribe sobre el texto ya renderizado (estilo Typora). No hay MD crudo visible como superficie principal.
 - **R2:** Existe un **toggle a modo Split** (MDX crudo + render lado a lado) en la cabecera del editor (icono + `aria-pressed`). La preferencia se persiste en `localStorage["ground.editorMode"]` y se aplica a todos los docs.
 - **R3:** El contenido MDX persiste en `Document.contentMdx` (campo canónico). MD plano es MDX válido; los docs existentes (escritos como MD) se renderizan sin migración de contenido.
-- **R4:** El render WYSIWYG respeta `prefers-color-scheme` reutilizando las variables CSS `.md-preview` / `--md-*` existentes (ver `theme.md`).
-- **R5:** El render está sanitizado: solo HTML de los GFM básicos y de los componentes declarados; nada de HTML arbitrario ni `<script>` inyectado desde el contenido.
+- **R4:** El render WYSIWYG respeta `prefers-color-scheme` reutilizando las variables CSS `.md-preview` / `--md-*` existentes (ver `theme.md` §4).
+- **R5:** El render está sanitizado: solo HTML de los GFM básicos y de los componentes declarados; nada de HTML arbitrario ni `<script>` inyectado desde el contenido. **Estado: pendiente de cobertura E2E** — el requisito está implementado (render vía MDXEditor), pero no hay test que lo verifique; su test permanece `test.fixme`.
 
 - **X1:** No hay edición de MDX completo (arbitrario JSX + expresiones JavaScript). Solo el subconjunto GFM + el conjunto controlado de componentes.
 - **X2:** No hay exportación a MD plano de docs con componentes (1:1 para MD plano; lossy/placeholder para componentes).
@@ -26,9 +26,12 @@ owner: TBD
 Tests:
 
 - **T1** (editor-wysiwyg): crear doc, escribir `# Hola` → la superficie WYSIWYG muestra `h1` "Hola" renderizado (edición in situ); no hay botones de modo "Editor"/"Preview" legacy.
-- **T2** (editor-wysiwyg): escribir `> cita` → el render contiene `blockquote`; el render no contiene `<script>` inyectado.
-- **T3** (editor-theme): con `prefers-color-scheme: dark` simulado, la superficie WYSIWYG renderiza con los estilos dark (mismo comportamiento que `theme.md` §2 aplicado a MDX).
-- **T4** (editor-split): toggle a Split → aparece el pane MDX crudo + el render; toggle de nuevo → WYSIWYG; la preferencia persiste tras reload (`localStorage["ground.editorMode"]`).
+- **T2** (editor-theme): con `prefers-color-scheme: dark` simulado, la superficie WYSIWYG renderiza con los estilos dark.
+- **T3** (editor-theme-pane): el color del pane WYSIWYG sigue el tema (dark/light) resuelto desde las variables de la lib.
+- **T4** (editor-headings): los headings del contenido renderizado usan la tipografía de heading del editor.
+- **T5** (editor-toolbar-hidden): la toolbar vacía del editor no es visible.
+- **T6** (editor-split): toggle a Split → aparece el pane MDX crudo + el render; toggle de nuevo → WYSIWYG; la preferencia persiste tras reload (`localStorage["ground.editorMode"]`).
+- **T7** (editor-sanitize, `test.fixme`): el render no contiene `<script>` inyectado desde el contenido.
 
 ## §2 Componentes embebidos
 
@@ -42,7 +45,8 @@ Tests:
 
 Tests:
 
-- **T5** (componente-task): insertar un `<Task>` (vía slash-command o botón) en el doc → el render WYSIWYG muestra el bloque `<Task>` con su título; el contenido MDX persiste el componente en `contentMdx`.
+- **T8** (componente-task-render): un doc con contenido MDX que incluye `<Task>` lo renderiza en WYSIWYG.
+- **T9** (componente-task-insert): insertar un `<Task>` en el doc → el render WYSIWYG muestra el bloque `<Task>` con su título; el contenido MDX persiste el componente en `contentMdx`.
 
 ## §3 Estado de guardado
 
