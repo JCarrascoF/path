@@ -28,7 +28,7 @@
 ### ❌ Qué NO incluye (Out of Scope para Fase 1)
 
 - Captura rápida de ideas ("Haze").
-- Gestión de tareas ("Summit") — el componente `<Task>` solo se renderiza en Ground; su extracción a Summit es Fase 3.
+- Gestión de tareas ("Summit") como tablero: el kanban vive en Summit. Ground solo **muestra** las tareas que un documento originó y permite **crearlas** (§2.4, `spec/doc-tasks.md`).
 - **MDX completo** (arbitrario JSX + expresiones JavaScript): solo el subconjunto GFM + el conjunto controlado de componentes.
 - **Export a MD plano** de docs con componentes (1:1 para MD plano; lossy/placeholder para componentes).
 - Integración de IA/LLM (por ahora, el editor es puro).
@@ -74,7 +74,7 @@ La interfaz se divide en tres zonas principales:
     - Enlaces.
     - Bloques de código (code blocks).
     - Cita (blockquote).
-    - **Componente `<Task>`** (MVP): bloque embebido que renderiza una tarea (título + estado); se edita sobre el render. Ver `spec/mdx-editor.md`.
+    - **Componente `<Task cardId="…">`**: bloque embebido que **referencia** una card de Summit y muestra su estado real (título, columna, prioridad, vencimiento). El título se edita en Summit, no en el componente. Ver `spec/doc-tasks.md` y `spec/mdx-editor.md §2`.
 3.  **Autoguardado:**
     - Debounce de 1-2 segundos tras dejar de escribir.
     - Indicador de estado en el header:
@@ -90,6 +90,17 @@ La interfaz se divide en tres zonas principales:
 - **Tipografía:**
   - _Editor (Split):_ Monoespaciada (ej. `JetBrains Mono` o `Fira Code`) para el MDX crudo.
   - _Editor (WYSIWYG) / Preview:_ Sans-serif legible (ej. `Inter` o `Roboto`) para el render.
+
+### 2.4. Tareas del documento (puente con Summit)
+
+Un documento es el **origen** de tareas y, a la vez, su **lector**. Ground no almacena estado de tareas ni lo sincroniza: lo lee de Summit en el render.
+
+- **Lista derivada de tareas:** el documento muestra las cards cuyo documento de origen es ese documento. Es de solo lectura. Incluye también las archivadas, atenuadas al final, y marca de forma discreta las que además están citadas en el texto.
+- **Crear tarea desde el documento:** acción sobre el documento; el título de la card es el texto seleccionado en el editor (o vacío si no hay selección) y la card se crea al final de la primera columna de Summit.
+- **Componente `<Task cardId="…">`:** se inserta en el contenido y renderiza la card real en vivo. Si la card ya no existe, el bloque muestra un estado explícito ("tarea eliminada") sin romper el documento. Borrar el nodo pregunta si se borra solo el texto o también la card.
+- **Sin copia de contenido:** el MDX guarda el vínculo, nunca el título ni el estado. No hay doble fuente de verdad.
+
+El contrato de aceptación vive en `spec/doc-tasks.md`; el componente como plugin del editor, en `spec/mdx-editor.md §2`.
 
 ---
 
@@ -234,7 +245,8 @@ una son los `T#` de las specs de `spec/` (no se mantiene aquí una lista de esta
 - El árbol lateral refleja correctamente la jerarquía (Padre/Hijo).
 - Puedo editar el contenido MDX en modo WYSIWYG (escribir sobre el render) y ver el cambio al momento.
 - Puedo alternar a modo Split (MDX crudo + render) y la preferencia se recuerda.
-- Puedo insertar un componente `<Task>` y ver su render.
+- Puedo insertar un componente `<Task>` y ver el estado real de la tarea que crea.
+- Puedo ver en un documento la lista de las tareas que originó, con su estado actual.
 - Si recargo la página, el contenido y la estructura se mantienen (Persistencia).
 - El autoguardado funciona sin pérdidas de datos.
 - Puedo eliminar un documento y sus hijos se eliminan con él.
