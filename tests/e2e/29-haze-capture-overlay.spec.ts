@@ -74,7 +74,7 @@ test.describe("Haze — capture overlay + nuevo haze (R30–R42, T26–T32)", ()
   });
 
   // ── T30 ─────────────────────────────────────────────────────────────────
-  test("T30: overlay-blocks-app-interaction — toda la app bloqueada, scroll preservado", async ({ page }) => {
+  test("T30: overlay-blocks-overview — Overview inoperable, scroll preservado", async ({ page }) => {
     await createHazeApi(BASE, "haze alpha one");
     await createHazeApi(BASE, "haze beta two");
 
@@ -125,16 +125,8 @@ test.describe("Haze — capture overlay + nuevo haze (R30–R42, T26–T32)", ()
     expect(page.url()).toBe(urlBefore);
     await expect.poll(() => page.evaluate(() => sessionStorage.getItem("haze.overview.filters"))).toBe(filtersBefore);
 
-    // (d) click en el AppSwitcher → menú NO aparece, URL invariante (R41).
-    const appSwitcher = page.getByRole("button", { name: "Cambiar de sub-app" });
-    await expect(appSwitcher).toBeVisible();
-    const appBox = await appSwitcher.boundingBox();
-    expect(appBox, "AppSwitcher debe ser visible bajo el overlay").not.toBeNull();
-    await page.mouse.click(appBox!.x + appBox!.width / 2, appBox!.y + appBox!.height / 2);
-    await page.waitForTimeout(300);
-    const menu = page.getByRole("menu");
-    await expect(menu).toHaveCount(0);
-    expect(page.url()).toBe(urlBefore);
+    // (d) el chrome del header NO està bajo el overlay: R31/R41 (su uso desde
+    // Capture lo cubren T7 y T23 de haze-view.md).
 
     // (e) Esc → /haze/overview (R34, X31). Mover el focus fuera del editor
     // antes de presionar Esc (el editor lo maneja él solo).

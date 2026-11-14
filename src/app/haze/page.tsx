@@ -125,7 +125,9 @@ export default function HazeCapture() {
         />
       )}
 
-      <header className="relative z-10 flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
+      {/* haze-capture-overlay.md R30, I6: el overlay bloquea solo la vista Overview
+          (picker de captura y chrome del header quedan por encima). */}
+      <header className="relative z-30 flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
         <AppSwitcher current={{ label: "Haze", path: "/haze" }} />
         <div className="flex items-center gap-2">
           <NewHazeButton disabled />
