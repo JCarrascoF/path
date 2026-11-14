@@ -18,6 +18,8 @@ Convertir entradas libres —ideas, conceptos, observaciones o instrucciones— 
 
 La fuente puede ser una conversación, nota de revisión, issue o `TOREVIEW.md`. Tratarla como material de entrada, no como documentación canónica. No crear todavía una spec ni cambiar código.
 
+Si la entrada se acepta pero **no se va a definir ni implementar ahora**, se registra en [`pending.md`](pending.md) con los documentos que la enmarcan y el próximo paso; ahí espera sin convertirse en spec. `pending.md` es la entrada formal al flujo para trabajo diferido, no una autorización para implementarlo.
+
 ### 1. Extraer y refinar la intención
 
 Descomponer la entrada en afirmaciones y clasificarlas como:
@@ -106,7 +108,8 @@ Criterio de salida del cierre:
 - todos los `T#` de la spec en verde, sin `test.fixme`;
 - `docs/PLAN.md` sin la fila de la spec y sin `PLAN.md` en la raíz;
 - `functional.md`, `technical.md` y la spec describen el mismo comportamiento;
-- suite completa ejecutada (`npm test`); si se limita, justificar qué se omitió y por qué.
+- suite completa ejecutada (`npm test`); si se limita, justificar qué se omitió y por qué;
+- `docs/pending.md` refleja lo que se difiere al cerrar (nada pendiente queda solo en la conversación).
 
 ## Estados y registro de trabajo
 
@@ -119,7 +122,7 @@ La spec es la fuente de su estado actual:
 
 Si cambia una capacidad `done`, actualizar su spec vigente y reabrir el trabajo; no crear una versión histórica paralela. `docs/PLAN.md` contiene únicamente referencias a specs activas (`draft`, `defined`, `in-progress`), sin fechas, logs ni entradas `done`. El estado se lee del frontmatter de la spec. `PLAN.md` raíz contiene solo el plan temporal de implementación.
 
-Una spec con requisitos pendientes no puede estar `done`: permanece en `in-progress`, declara el pendiente en su sección `## Pendiente` y consta en `docs/PLAN.md`. Un requisito que no se va a implementar se elimina de la spec o se traslada a otro documento; no se deja en una spec `done`.
+Una spec con requisitos pendientes no puede estar `done`: permanece en `in-progress`, declara el pendiente en su sección `## Pendiente` y consta en `docs/PLAN.md`. Un requisito que no se va a implementar se elimina de la spec; si hay que conservarlo, se traslada a `docs/pending.md` (nunca se deja en una spec `done`). Al revés: cuando una entrada de `pending.md` pasa a spec, se borra de `pending.md` y se enlaza la spec.
 
 ## Escalado
 

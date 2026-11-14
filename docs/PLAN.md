@@ -10,6 +10,7 @@ Este archivo es el registro de trabajo **actual**, no un catálogo de features n
 - Al cerrar una spec, quitar su fila. La spec permanece como contrato vigente.
 - Las unidades detalladas de una implementación viven en `PLAN.md` raíz, que es temporal y solo existe mientras se implementa.
 - Antes de programar, confirmar estado `defined` o `in-progress`, leer `docs/definition-flow.md` y la documentación funcional/técnica de la capacidad.
+- El trabajo que se acepta pero queda diferido, o que no tiene spec todavía, vive en [`pending.md`](pending.md): este archivo indexa solo specs activas.
 
 ## Specs activas
 
