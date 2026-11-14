@@ -84,7 +84,7 @@ Una definición está lista solo si:
 - documentos funcionales, técnicos y spec concuerdan;
 - los paths de spec y test, y el impacto esperado, son claros.
 
-Presentar al usuario la síntesis de alcance, decisiones, exclusiones, dudas técnicas resueltas y cobertura de requisitos. Solo tras su aprobación, poner `status: defined` en el frontmatter y añadir la spec a `docs/PLAN.md`. Cerrar la etapa de definición y esperar una solicitud explícita en una nueva sesión para implementar.
+Presentar al usuario la síntesis de alcance, decisiones, exclusiones, dudas técnicas resueltas y cobertura de requisitos. Solo tras su aprobación, poner `status: defined` en el frontmatter y añadir la spec a `docs/PLAN.md`. Lo que se decida no cubrir en esta spec se registra en `docs/pending.md`, no en notas sueltas. Cerrar la etapa de definición y esperar una solicitud explícita en una nueva sesión para implementar.
 
 ### 7. Autorizar y planificar la implementación
 
@@ -92,7 +92,7 @@ La implementación requiere una petición explícita posterior a la definición.
 
 1. confirmar que la spec sigue en `defined` y que sus dependencias están definidas;
 2. crear una rama para esa capacidad (`feat/<scope>`, `fix/<scope>` o `docs/<scope>` según corresponda; una spec `in-progress` por rama);
-3. crear `PLAN.md` raíz con unidades concretas y verificables;
+3. crear `PLAN.md` raíz con unidades concretas y verificables (lo que se decida diferir va a `docs/pending.md`);
 4. cambiar el estado de la spec a `in-progress` y comenzar la implementación.
 
 Cada unidad implementa los `R#` sin violar los `X#`. Mantener tests y definiciones alineados mientras se cambia el comportamiento. Si aparece una decisión de producto no definida o se amplía el alcance, detener la implementación afectada, actualizar y volver a aprobar la spec antes de proceder.
