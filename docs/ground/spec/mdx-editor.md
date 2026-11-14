@@ -10,6 +10,8 @@ owner: TBD
 >
 > Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación E2E (Playwright, 1:1 con `tests/e2e/13-mdx-editor.spec.ts`).
 
+**E2E:** [`tests/e2e/13-mdx-editor.spec.ts`](../../../tests/e2e/13-mdx-editor.spec.ts) — un archivo por spec; cada `T#` de abajo es un `test()` de ese archivo.
+
 ## §1 Superficie de edición
 
 - **R1:** El editor es **WYSIWYG por defecto**: se escribe sobre el texto ya renderizado (estilo Typora). No hay MD crudo visible como superficie principal.
@@ -27,11 +29,10 @@ Tests:
 
 - **T1** (editor-wysiwyg): crear doc, escribir `# Hola` → la superficie WYSIWYG muestra `h1` "Hola" renderizado (edición in situ); no hay botones de modo "Editor"/"Preview" legacy.
 - **T2** (editor-theme): con `prefers-color-scheme: dark` simulado, la superficie WYSIWYG renderiza con los estilos dark.
-- **T3** (editor-theme-pane): el color del pane WYSIWYG sigue el tema (dark/light) resuelto desde las variables de la lib.
-- **T4** (editor-headings): los headings del contenido renderizado usan la tipografía de heading del editor.
-- **T5** (editor-toolbar-hidden): la toolbar vacía del editor no es visible.
-- **T6** (editor-split): toggle a Split → aparece el pane MDX crudo + el render; toggle de nuevo → WYSIWYG; la preferencia persiste tras reload (`localStorage["ground.editorMode"]`).
-- **T7** (editor-sanitize, `test.fixme`): el render no contiene `<script>` inyectado desde el contenido.
+- **T3** (editor-headings): los headings del contenido renderizado usan la tipografía de heading del editor.
+- **T4** (editor-toolbar-hidden): la toolbar vacía del editor no es visible.
+- **T5** (editor-split): toggle a Split → aparece el pane MDX crudo + el render; toggle de nuevo → WYSIWYG; la preferencia persiste tras reload (`localStorage["ground.editorMode"]`).
+- **T6** (editor-sanitize, `test.fixme`): el render no contiene `<script>` inyectado desde el contenido.
 
 ## §2 Componentes embebidos
 
@@ -45,8 +46,8 @@ Tests:
 
 Tests:
 
-- **T8** (componente-task-render): un doc con contenido MDX que incluye `<Task>` lo renderiza en WYSIWYG.
-- **T9** (componente-task-insert): insertar un `<Task>` en el doc → el render WYSIWYG muestra el bloque `<Task>` con su título; el contenido MDX persiste el componente en `contentMdx`.
+- **T7** (componente-task-render): un doc con contenido MDX que incluye `<Task>` lo renderiza en WYSIWYG.
+- **T8** (componente-task-insert): insertar un `<Task>` en el doc → el render WYSIWYG muestra el bloque `<Task>` con su título; el contenido MDX persiste el componente en `contentMdx`.
 
 ## §3 Estado de guardado
 

@@ -7,6 +7,8 @@ owner: TBD
 
 > `sidebar-toggle.md` — el botón `≡` del header colapsa/expands el sidebar (w-64 ↔ w-0). `Escape` cierra.
 
+**E2E:** [`tests/e2e/15-sidebar-toggle.spec.ts`](../../../tests/e2e/15-sidebar-toggle.spec.ts) — un archivo por spec; cada `T#` de abajo es un `test()` de ese archivo.
+
 ## 1. Contexto
 
 - El sidebar izquierdo (`Ground — + Proyecto` + árbol de proyectos) existe desde `project-tree.md` R1.
