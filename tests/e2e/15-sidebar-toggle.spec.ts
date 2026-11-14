@@ -16,7 +16,7 @@ test.describe("Sidebar toggle", () => {
     await createDocUi(page);
   });
 
-  test("T1: toggle ≡ muestra/oculta el sidebar; Escape cierra", async ({
+  test("T1: toggle ≡ muestra/oculta el sidebar; Escape NO cierra", async ({
     page,
   }) => {
     // Estado inicial: visible (R1)
