@@ -105,7 +105,7 @@ export default function ProjectPicker({ title = "Buscar o crear proyecto…", on
   };
 
   return (
-    <div className="fixed inset-0 z-20 flex items-start justify-center bg-black/30 pt-32" onClick={onClose}>
+    <div className="fixed inset-0 z-40 flex items-start justify-center bg-black/30 pt-32" onClick={onClose}>
       <div
         className="w-[28rem] overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-lg dark:border-neutral-700 dark:bg-neutral-900"
         onClick={(e) => e.stopPropagation()}
