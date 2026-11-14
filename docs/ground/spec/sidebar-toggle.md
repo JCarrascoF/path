@@ -9,7 +9,7 @@ owner: TBD
 
 ## 1. Contexto
 
-- El sidebar izquierdo (`Ground — + Proyecto` + árbol de proyectos) existe desde `ground-view.md §R1`.
+- El sidebar izquierdo (`Ground — + Proyecto` + árbol de proyectos) existe desde `project-tree.md` R1.
 - Anteriormente el botón `≡` abría un overlay `absolute inset-y-0 left-0 z-20` con backdrop `fixed inset-0 z-10 bg-black/40`; no movía el contenido, lo cubría.
 - Con el cambio a toggle (`w-64` ↔ `w-0 border-r-0 overflow-hidden`), el botón `≡` muestra/oculta el sidebar de forma inline (el contenido se re-expande).
 

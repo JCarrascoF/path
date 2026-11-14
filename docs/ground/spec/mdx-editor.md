@@ -28,7 +28,7 @@ Tests:
 - **T1** (editor-wysiwyg): crear doc, escribir `# Hola` → la superficie WYSIWYG muestra `h1` "Hola" renderizado (edición in situ); no hay botones de modo "Editor"/"Preview" legacy.
 - **T2** (editor-wysiwyg): escribir `> cita` → el render contiene `blockquote`; el render no contiene `<script>` inyectado.
 - **T3** (editor-theme): con `prefers-color-scheme: dark` simulado, la superficie WYSIWYG renderiza con los estilos dark (mismo comportamiento que `theme.md` §2 aplicado a MDX).
-- **T6** (editor-split): toggle a Split → aparece el pane MDX crudo + el render; toggle de nuevo → WYSIWYG; la preferencia persiste tras reload (`localStorage["ground.editorMode"]`).
+- **T4** (editor-split): toggle a Split → aparece el pane MDX crudo + el render; toggle de nuevo → WYSIWYG; la preferencia persiste tras reload (`localStorage["ground.editorMode"]`).
 
 ## §2 Componentes embebidos
 
@@ -42,26 +42,12 @@ Tests:
 
 Tests:
 
-- **T4** (componente-task): insertar un `<Task>` (vía slash-command o botón) en el doc → el render WYSIWYG muestra el bloque `<Task>` con su título; el contenido MDX persiste el componente en `contentMdx`.
+- **T5** (componente-task): insertar un `<Task>` (vía slash-command o botón) en el doc → el render WYSIWYG muestra el bloque `<Task>` con su título; el contenido MDX persiste el componente en `contentMdx`.
 
-## §3 Estado de guardado (re-encasillado de `ground-view.md` R23–R27)
+## §3 Estado de guardado
 
-- **R9:** Indicator de estado de guardado (re-encasillado de `ground-view.md` R23): "Sin guardar…" (dirty), "💾 Guardando…" (saving), "✅ Guardado" (saved), "❌ Error al guardar — click para reintentar".
-- **R10:** Autosave con debounce de **500 ms** tras dejar de escribir (re-encasillado de R24).
-- **R11:** Ctrl+Enter fuerza guardado inmediato (re-encasillado de R25).
-- **R12:** Ctrl+K abre/cierra el buscador del editor MDXEditor (re-encasillado de R26).
-- **R13:** Cambiar de doc flusha los cambios pendientes del doc anterior (re-encasillado de R27).
-- **R14:** El autosave persiste a `Document.contentMdx` (no `contentMd`).
-
-- **X8:** No hay cambio de API/endpoint más allá del rename del campo (`contentMd` → `contentMdx`).
-- **X9:** No hay edición colaborativa ni historial de versiones.
-- **X10:** No hay formato con click (solo MDX/MD plano + componentes).
-
-Tests:
-
-- **T5** (editor-flush): escribir en doc A, click en doc B antes del debounce → contenido de A persiste en `contentMdx` tras reload.
-- **T7** (editor-keybindings): Ctrl+Enter en el editor dispara guardado inmediato (indicador "✅ Guardado") sin esperar debounce.
-- **T8** (editor-keybindings): Ctrl+K muestra la caja de búsqueda del editor MDXEditor; Ctrl+K de nuevo la oculta.
+Indicador de estado, autosave con debounce, Ctrl+Enter, Ctrl+K y flush al cambiar
+de documento: ver [`editor-persistence.md`](editor-persistence.md) (R1–R6, T1–T4).
 
 ## Reglas de integración
 
