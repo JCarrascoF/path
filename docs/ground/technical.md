@@ -120,7 +120,7 @@ enum TaskStatus {
 | `Document.sourceTasks` | Relación inversa para sync doc↔tarea (Fase 3) |
 | `Note.tags: String[]` | Array nativo de Postgres, sin tabla de tags |
 | `Project.notes` | Notas crudas vinculadas al proyecto (Fase 2) |
-| `Document.contentMdx` (MDX canónico) | MDX = superset de MD. Portabilidad 1:1 para MD plano; lossy/placeholder para docs con componentes (export a MD plano → `IDEAS.md`). Backward-compat: MD plano ya escrito es MDX válido, no hay migración de contenido, solo rename de columna |
+| `Document.contentMdx` (MDX canónico) | MDX = superset de MD. Portabilidad 1:1 para MD plano; lossy/placeholder para docs con componentes (export a MD plano post-MVP). Backward-compat: MD plano ya escrito es MDX válido, no hay migración de contenido, solo rename de columna |
 
 ### Reglas de negocio
 
@@ -210,4 +210,4 @@ volumes:
 
 ### Migración de app + contenido (export/import)
 
-El objetivo es exportar y restaurar la app junto con su contenido; el detalle del flujo está en [`product/app-migration.md`](../product/app-migration.md) y [`product/spec/app-migration.md`](../product/spec/app-migration.md) (R#/X#/T#). La implementación actual usa un paquete offline autocontenido (imagen Docker + dump de Postgres), descrito por la variante en `docs/ideas.md`; ese mecanismo es una decisión de implementación vigente, no una limitación del objetivo general.
+El objetivo es exportar y restaurar la app junto con su contenido; el detalle del flujo está en [`product/app-migration.md`](../product/app-migration.md) y [`product/spec/app-migration.md`](../product/spec/app-migration.md) (R#/X#/T#). La implementación actual usa un paquete offline autocontenido (imagen Docker + dump de Postgres); ese mecanismo es una decisión de implementación vigente, no una limitación del objetivo general.

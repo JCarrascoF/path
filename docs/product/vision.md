@@ -58,7 +58,7 @@ La herramienta se basa en la metáfora de **materializar**: tomar lo que flota e
 | # | Decisión | Default (si no se resuelve) |
 |---|---|---|
 | 1 | Auth: ¿single-user sin auth? | **Sí, sin auth** en Fase 1-3 |
-| 2 | Editor: **MDX WYSIWYG** (edición sobre el render) + **Split toggleable** | **MDX WYSIWYG** por defecto, `MDXEditor` (React, MDX-native, MIT). El Ghost Preview (CodeMirror + widget inline) queda superseded. Ver spec `docs/ground/spec/mdx-editor.md` |
+| 2 | Editor: **MDX WYSIWYG** (edición sobre el render) + **Split toggleable** | **MDX WYSIWYG** por defecto, `MDXEditor` (React, MDX-native, MIT). Ver spec `docs/ground/spec/mdx-editor.md` |
 | 3 | Red: ¿Caddy/Nginx reverse proxy? | Para dogfooding: no. Para acceso externo: Caddy |
 | 4 | Backups automáticos | `pg_dump` nightly script (fase post-MVP) |
 
@@ -80,19 +80,19 @@ La herramienta se basa en la metáfora de **materializar**: tomar lo que flota e
 
 ### Out of scope (release pipeline)
 
-- La variante offline actualmente implementada usa transporte manual (`scp`/`rsync`/USB) y no cifra el paquete (single-user, canal de transporte confiable). Esos detalles pertenecen a esa variante, no al objetivo general de export/import; ver `docs/ideas.md`.
+- La variante offline actualmente implementada usa transporte manual (`scp`/`rsync`/USB) y no cifra el paquete (single-user, canal de transporte confiable). Esos detalles pertenecen a esa variante, no al objetivo general de export/import.
 - Multi-tenant / multi-servidor de despliegue (single-user, single-node).
 - CD automático al desplegar en prod: el deploy es manual (`deploy.sh`). El CI solo construye y publica la imagen.
 - Rollback automático: rollback = `deploy.sh vX.Y.Z` (versión anterior).
 - Secrets management (Vault etc.): los secrets viven en GitHub Actions secrets + `.env` local.
 
-Ver [`product/release-pipeline.md`](product/release-pipeline.md) (definición técnica), [`product/spec/release-pipeline.md`](product/spec/release-pipeline.md) (spec de aceptación) y [`product/app-migration.md`](product/app-migration.md) para el flujo de export/import. La variante offline actualmente implementada está descrita en [`product/spec/app-migration.md`](product/spec/app-migration.md) y registrada como idea para iterar en `docs/ideas.md`.
+Ver [`product/release-pipeline.md`](product/release-pipeline.md) (definición técnica), [`product/spec/release-pipeline.md`](product/spec/release-pipeline.md) (spec de aceptación) y [`product/app-migration.md`](product/app-migration.md) para el flujo de export/import. La variante offline actualmente implementada está descrita en [`product/spec/app-migration.md`](product/spec/app-migration.md).
 
 ## 8. Out of Scope Global (todas las fases)
 
-- **IA / LLM** — No hay integración de inteligencia artificial en el MVP. (Ver `IDEAS.md` §IA/LLM)
-- **MDX completo** (cualquier JSX + expresiones) — el MVP limita a MD plano (GFM) + un conjunto pequeño y definido de componentes (ver `IDEAS.md` §MDX).
-- **Export a MD plano con componentes** — el MD plano exporta 1:1; un doc con componentes embebidos exporta lossy/placeholder (post-MVP, ver `IDEAS.md` §MDX).
+- **IA / LLM** — No hay integración de inteligencia artificial en el MVP.
+- **MDX completo** (cualquier JSX + expresiones) — el MVP limita a MD plano (GFM) + un conjunto pequeño y definido de componentes.
+- **Export a MD plano con componentes** — el MD plano exporta 1:1; un doc con componentes embebidos exporta lossy/placeholder (post-MVP).
 - Multi-usuario / colab en tiempo real.
 - Exportación a PDF.
 - Búsqueda global por contenido (solo por título).

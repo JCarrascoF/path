@@ -29,8 +29,8 @@
 
 - Captura rápida de ideas ("Haze").
 - Gestión de tareas ("Summit") — el componente `<Task>` solo se renderiza en Ground; su extracción a Summit es Fase 3.
-- **MDX completo** (arbitrario JSX + expresiones JavaScript): solo el subconjunto GFM + el conjunto controlado de componentes. Ver `IDEAS.md`.
-- **Export a MD plano** de docs con componentes (1:1 para MD plano; lossy/placeholder para componentes). Ver `IDEAS.md`.
+- **MDX completo** (arbitrario JSX + expresiones JavaScript): solo el subconjunto GFM + el conjunto controlado de componentes.
+- **Export a MD plano** de docs con componentes (1:1 para MD plano; lossy/placeholder para componentes).
 - Integración de IA/LLM (por ahora, el editor es puro).
 - Colaboración en tiempo real.
 - Exportación a PDF (salvo copy-paste).
@@ -59,7 +59,7 @@ La interfaz se divide en tres zonas principales:
     - Botón "+" junto al proyecto activo (crea doc raíz).
     - Botón "+" junto a un documento seleccionado (crea sub-doc).
     - _Default:_ Título "Untitled Document".
-3.  **Reordenar y mover documentos:** drag-and-drop en el árbol para reordenar documentos, moverlos bajo otro documento del mismo proyecto o moverlos a la raíz de otro proyecto soltándolos sobre su nombre. Para colocar un documento movido dentro del árbol de destino, primero se selecciona el proyecto destino y luego se hace un segundo drag. Cambiar el proyecto activo mientras se arrastra queda fuera del MVP; ver `docs/ideas.md`.
+3.  **Reordenar y mover documentos:** drag-and-drop en el árbol para reordenar documentos, moverlos bajo otro documento del mismo proyecto o moverlos a la raíz de otro proyecto soltándolos sobre su nombre. Para colocar un documento movido dentro del árbol de destino, primero se selecciona el proyecto destino y luego se hace un segundo drag. Cambiar el proyecto activo mientras se arrastra queda fuera del MVP.
 
 #### B. Edición de Contenido
 

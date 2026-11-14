@@ -34,7 +34,7 @@ Las *convenciones de repo* (flujo de definición, registro de specs, etc.) sigue
 - **Definición técnica:** [`app-migration.md`](app-migration.md)
 - **Spec de aceptación:** [`spec/app-migration.md`](spec/app-migration.md) (done)
 - **Tests E2E:** `tests/e2e/26-app-migration.spec.ts`
-- **Variante offline (mecanismo actual):** `docs/ideas.md §Variante offline de migración` — es una decisión de implementación vigente, no una limitación del objetivo general.
+- **Variante offline (mecanismo actual):** transporta la imagen de la app + el dump de la BD sin registry remoto; es una decisión de implementación vigente, no una limitación del objetivo general.
 
 ## 6. Convenciones de código transversales
 
