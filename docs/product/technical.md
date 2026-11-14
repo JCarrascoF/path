@@ -37,9 +37,18 @@ Aplica a todo el repo (Ground hoy; Haze y Summit cuando lleguen). Es cross-sub-a
 | Versión semver | `package.json.version` | Actualizada solo por `bump-version.sh` |
 | Tag git | `vX.Y.Z` | Inmutable. Se crea con `bump-version.sh`. Nunca se borra ni se mueve |
 | Imagen Docker | `ghcr.io/<user>/path:vX.Y.Z` | Se construye desde el tag, en CI. Imagen inmutable |
-| `latest` | `ghcr.io/<user>/path:latest` | Se re-etiqueta en cada release. Apunta al último release |
+| `latest` | `ghcr.io/<user>/path:latest` | Se re-etiqueta en cada release **estable**. Apunta al último release estable |
+| Versión de sub-app | `src/app/<sub>/version.json` (`{ "version": "X.Y.Z[-pre]" }`) | Actualizada solo por `bump-version.sh --app=<sub>` |
+| Tag de sub-app | `<sub>/vX.Y.Z[-pre]`, con `<sub>` ∈ `ground`, `haze`, `summit` | Inmutable. Se crea solo sobre un commit que ya es release de app |
+| Prerelease | Tag de app con sufijo `vX.Y.Z-<pre>.N` (p. ej. `v0.2.0-beta.1`) | Inmutable. No mueve `latest` |
 
-**Relación 1:1:** tag git `vX.Y.Z` ⇔ image `:vX.Y.Z` ⇔ release en GitHub. Sin excepciones.
+**Relación 1:1:** tag git de app `vX.Y.Z` ⇔ image `:vX.Y.Z` ⇔ release en GitHub. Sin excepciones.
+
+**Relación tag de app ⇔ tag de sub-app:** el artefacto desplegable es siempre la
+app, no la sub-app. Un tag `<sub>/vX.Y.Z` no genera imagen ni release de GitHub
+propias: se apoya en el tag de app del **mismo commit**, que es el que define la
+imagen. Un tag de sub-app sin tag de app en su commit es un error, no una
+release desplegable.
 
 #### 4.1.2 Ciclo de vida de una release
 
@@ -60,23 +69,45 @@ Despliegue manual: scripts/deploy.sh vX.Y.Z
 Entorno con la versión exacta vX.Y.Z deployada
 ```
 
+Release de una sub-app (etiqueta sobre un artefacto ya construido):
+
+```
+main (dev)
+  │  npm run bump-version              # release de app (define el artefacto)
+  │  npm run bump-version -- --app=haze --minor --pre=beta
+  │  → src/app/haze/version.json = 0.1.0-beta
+  │  → commit "chore(release): haze v0.1.0-beta" + tag haze/v0.1.0-beta
+  ▼
+Mismo commit que el tag de app vX.Y.Z[-pre] → imagen ya publicada por ese tag
+```
+
 #### 4.1.3 Reglas de versionado
 
 - `patch` → fix de bug sin cambio de API/UX observable.
 - `minor` → feature nueva, cambio de comportamiento observable.
 - `major` → breaking change (schema migration destructiva, cambio de API).
+- Las versiones de sub-app siguen el mismo criterio `patch`/`minor`/`major`,
+  aplicado al alcance de esa sub-app.
+- **Prerelease (`--pre=<label>`):** una release de prueba se marca con sufijo
+  (`v0.2.0-beta.1`, `haze/v0.1.0-beta.1`). Las prerelease son inmutables y
+  no mueven `latest`.
 - No se versiona por rama. `main` = "próxima release en desarrollo".
 
 ### 4.2 Scripts locales
 
-#### 4.2.1 `scripts/bump-version.sh [major|minor|patch]`
+#### 4.2.1 `scripts/bump-version.sh [major|minor|patch] [--app=<sub>] [--pre=<label>]`
 
-- **Input:** part del semver (`minor` por defecto).
-- **Acciones:**
+- **Input:** part del semver (`minor` por defecto). Opcional: `--app=<sub>` para versionar una sub-app, `--pre=<label>` para marcar prerelease.
+- **Acciones (release de app):**
   1. `npm version <part> --no-git-tag-version` → actualiza `package.json` + `package-lock.json`.
   2. `git add package.json package-lock.json && git commit -m "chore(release): v<version>"`.
-  3. `git tag v<version>`.
+  3. `git tag v<version>` (o `v<version>-<pre>.N` si `--pre`).
   4. **No hace `git push`** — el push es deliberado y manual (`git push && git push origin v<version>`), para que no se dispare la CI sin querer.
+- **Acciones (release de sub-app, `--app=<sub>`):**
+  1. Actualiza `src/app/<sub>/version.json` con la nueva versión.
+  2. `git add src/app/<sub>/version.json && git commit -m "chore(release): <sub> v<version>"`.
+  3. `git tag <sub>/v<version>` (o `<sub>/v<version>-<pre>.N` si `--pre`).
+  4. **No hace `git push`.**
 - **Post-condición:** working tree limpio, tag local creado, commit en `main`.
 
 #### 4.2.2 `scripts/deploy.sh [version]`
@@ -169,7 +200,8 @@ jobs:
 #### 4.4.3 Reglas
 
 - **Solo se sube `v*` de `main`.** No hay tags de ramas.
-- **La imagen solo se construye desde el tag.** No hay `main` → `latest` (evita imágenes "borrador" en el registry).
+- **La imagen solo se construye desde el tag `v*`.** No se construye desde tags de sub-app (`<sub>/v*`).
+- **No hay `main` → `latest`** (evita imágenes "borrador" en el registry).
 - **GHCR privado:** el repo debe ser privado (o la imagen privada). Se accede con `docker login ghcr.io` (token `GITHUB_TOKEN` o personal).
 
 ### 4.5 Dockerfile
