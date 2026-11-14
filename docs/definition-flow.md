@@ -53,10 +53,10 @@
 
 - **Qué:** al terminar una spec (tests verdes + doc alignment verificado):
   1. La spec pasa a `status: done` en su front-matter.
-  2. En `docs/PLAN.md`: se mueve la fila del índice a `done`, se añade la fecha de cierre, y se borra el bloque de unidades de la spec (ya no hay WIP).
+  2. En `docs/PLAN.md`: se elimina la fila del índice y el bloque de unidades de la spec (solo se listan specs activas). El estado `done` queda únicamente en el front-matter de la spec.
   3. `PLAN.md` en la raíz (plan de sesión) se borra.
-- **Criterio de salida:** `docs/PLAN.md` refleja el estado `done` de la spec; `PLAN.md` en la raíz no existe; `definition-flow.md` sigue siendo válido (no hay doc que contradiga el flujo).
-- **Nota:** el `PLAN.md` de la raíz es el plan de ejecución de la sesión — se crea al empezar una spec `in-progress` y se borra al cerrar. `docs/PLAN.md` es el registro a largo plazo; no se borra.
+- **Criterio de salida:** `docs/PLAN.md` ya no lista la spec; `PLAN.md` en la raíz no existe; `definition-flow.md` sigue siendo válido (no hay doc que contradiga el flujo).
+- **Nota:** el `PLAN.md` de la raíz es el plan de ejecución de la sesión — se crea al empezar una spec `in-progress` y se borra al cerrar. `docs/PLAN.md` indexa solo specs activas (`draft`/`defined`/`in-progress`); no se borra.
 
 ## Estados de specs
 
@@ -86,4 +86,4 @@ draft ──(revisión de specs aprobada)──▶ defined ──(implementació
 - Este flujo codifica la convención ya establecida en `AGENTS.md` ("E2E tests en Playwright. Specs 1:1 con `tests/*.spec.ts` en `docs/*/spec/`") y la extiende a los pasos de decisión, verificación y cierre.
 - **Localización de specs:** `docs/<sub-app>/spec/*.md` para decisiones internas a una sub-app; `docs/product/spec/*.md` para decisiones transversales a la app. La regla de frontera vive en `docs/product/functional.md §1`.
 - Specs canónicas vigentes que siguen este formato: `docs/ground/spec/ground-view.md` (done), `docs/ground/spec/theme-class.md` (done), `docs/product/spec/release-pipeline.md` (done), `docs/product/spec/app-migration.md` (done).
-- El registro de estado de specs vive en `docs/PLAN.md`. `PLAN.md` en la raíz es el plan de sesión y no es permanente.
+- El estado de cada spec vive en su front-matter (`status:`). `docs/PLAN.md` indexa solo las specs activas (`draft`/`defined`/`in-progress`); `PLAN.md` en la raíz es el plan de sesión y no es permanente.
