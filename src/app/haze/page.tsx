@@ -12,7 +12,7 @@ import NewHazeButton from "./NewHazeButton";
 import { OverviewView } from "./overview/OverviewView";
 
 /**
- * Haze Capture — vista de captura (haze-view.md §1, §2, §3, §4).
+ * Haze Capture — vista de captura (capture.md §1–§4).
  * Layout: card centrada con editor + footer (tags a la izquierda, "Add to Ground project" a la derecha).
  * Fullscreen: botón arriba a la derecha, efímero de sesión.
  * H13: botón "Save" en el footer persiste el contenido del editor (R3, X2).
@@ -29,7 +29,7 @@ export default function HazeCapture() {
   const searchParams = useSearchParams();
   const openHazeId = searchParams.get("haze");
 
-  // haze-capture-overlay.md R30, R33: overlay siempre activo en Capture
+  // capture.md §6, R22–R23: overlay siempre activo en Capture
   // (haze nuevo o existente). Toda la app (header + canvas) queda bajo el cristal.
   const isCaptureOverlay = true;
 
@@ -39,7 +39,7 @@ export default function HazeCapture() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openHazeId]);
 
-  // haze-capture-overlay.md R35: el counter de remount se gestiona aquí en la
+  // capture.md §6, R25: el counter de remount se gestiona aquí en la
   // página, pero se usa openHazeId (no haze?.id) para distinguir la
   // transición existente → nuevo de nuevo → nuevo (no cambia el key en ese
   // caso). openHazeId cambia de inmediato con router.push; haze?.id solo
@@ -91,7 +91,7 @@ export default function HazeCapture() {
     setFullscreen(false);
   }, []);
 
-  // haze-capture-overlay.md R34, X31: Esc en Capture → a Overview sin flush.
+  // capture.md §6, R26, X23: Esc en Capture → a Overview sin flush.
   // Descarta lo no guardado. No hay prompt de confirmación.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -110,8 +110,8 @@ export default function HazeCapture() {
 
   return (
     <main className="relative flex h-screen flex-col overflow-hidden bg-neutral-50 dark:bg-neutral-950">
-      {/* haze-capture-overlay.md R30, I6: Overview real bajo el overlay, siempre
-          en Capture. No se desmonta al volver (R37, haze-view.md R22). */}
+      {/* capture.md §6, R22, I5: Overview real bajo el overlay, siempre
+          en Capture. No se desmonta al volver (R37, overview.md R7). */}
       {isCaptureOverlay && (
         <div className="pointer-events-none absolute inset-0 flex flex-col overflow-hidden">
           <OverviewView />
@@ -125,7 +125,7 @@ export default function HazeCapture() {
         />
       )}
 
-      {/* haze-capture-overlay.md R30, I6: el overlay bloquea solo la vista Overview
+      {/* capture.md §6, R22, I5: el overlay bloquea solo la vista Overview
           (picker de captura y chrome del header quedan por encima). */}
       <header className="relative z-30 flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
         <AppSwitcher current={{ label: "Haze", path: "/haze" }} />

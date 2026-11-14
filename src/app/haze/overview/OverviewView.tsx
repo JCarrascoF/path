@@ -14,7 +14,7 @@ import ProjectPicker from "../ProjectPicker";
  * - Filtros via FiltersBar (texto fuzzy, tags tri-state, fecha).
  * - Selección persiste al cambiar filtros (R21).
  * - Scroll y filtros se conservan al volver (R22) — vía sessionStorage.
- * - Reutilizado bajo el overlay en Capture (haze-capture-overlay.md R30, I5).
+ * - Reutilizado bajo el overlay en Capture (capture.md §6, R22, I4).
  */
 
 const FILTERS_KEY = "haze.overview.filters";

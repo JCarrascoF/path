@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import Fuse from "fuse.js";
 
 /**
- * FiltersBar — topbar sticky de Overview (haze-view.md §R20).
+ * FiltersBar — topbar sticky de Overview (overview.md §2, R3–R5).
  * - Texto: fuzzy sobre contentMdx (umbral 0.6) — se resuelve en el API.
  * - Tags: picker fuzzy sin creación, tri-state (non-selected → selected → excluded, AND/OR).
  * - Fecha: quickfilters Last 24h / Last 7d (toggles) + rango de fechas. Los toggles

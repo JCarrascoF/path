@@ -5,7 +5,7 @@ import { api, type Haze, type HazeTag } from "@/lib/api";
 import Fuse from "fuse.js";
 
 /**
- * TagPicker — botón "tags" + dropdown fuzzy (haze-view.md §R6–R10).
+ * TagPicker — botón "tags" + dropdown fuzzy (capture.md §2, R6–R10).
  * Pills horizontales a la derecha del botón (R9).
  */
 type Props = {

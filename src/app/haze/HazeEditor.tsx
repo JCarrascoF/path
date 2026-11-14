@@ -15,7 +15,7 @@ import { usePrefersDark } from "@/lib/theme";
 
 /**
  * HazeEditor — WYSIWYG. Mismo set de plugins que Ground, con toolbar vacío
- * (haze-view.md §R2, X1). Sin split (X3).
+ * (capture.md §1, R2, X1). Sin split (X3).
  */
 type Props = {
   haze: Haze | null;
@@ -75,7 +75,7 @@ export default function HazeEditor({ haze, onSaved, onValueChange }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [haze?.id]);
 
-  // haze-capture-overlay.md R35: si el haze actual ya estaba montado (p. ej.
+  // capture.md §6 R22: si el haze actual ya estaba montado (p. ej.
   // router.push("/haze") desde Capture con haze existente), resetear el editor
   // al contenido vacío del haze nuevo (haze === null). El autofocus se
   // re-dispara con el remount forzado por `editorKey` en el page.tsx.
@@ -163,7 +163,7 @@ export default function HazeEditor({ haze, onSaved, onValueChange }: Props) {
       markdownShortcutPlugin(),
       quotePlugin(),
       toolbarPlugin({
-        // Barra vacía: la UI de Haze no tiene toolbar (haze-view.md §R2).
+        // Barra vacía: la UI de Haze no tiene toolbar (capture.md §1, R2).
         toolbarContents: () => <></>,
       }),
     ],
