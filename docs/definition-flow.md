@@ -16,7 +16,7 @@ Convertir entradas libres —ideas, conceptos, observaciones o instrucciones— 
 
 ### 0. Recibir la entrada
 
-La fuente puede ser una conversación, nota de revisión, issue o `TOREVIEW.md`. Tratarla como material de entrada, no como documentación canónica. No crear todavía una spec ni cambiar código.
+La fuente puede ser una conversación, nota de revisión, issue, `TOREVIEW.md` o una idea de [`ideas.md`](ideas.md). Tratarla como material de entrada, no como documentación canónica. No crear todavía una spec ni cambiar código. Una idea aceptada sale de `ideas.md` y se registra en la sección *Pendiente de especificar* de [`PLAN.md`](PLAN.md); una idea rechazada o no revisada se queda en `ideas.md` y no se planifica.
 
 Si la entrada se acepta pero **no se va a definir ni implementar ahora**, se registra en la sección *Pendiente de especificar* de [`PLAN.md`](PLAN.md) con los documentos que la enmarcan y el próximo paso; ahí espera sin convertirse en spec. Esa sección es la entrada formal al flujo para trabajo diferido, no una autorización para implementarlo.
 
@@ -120,9 +120,22 @@ La spec es la fuente de su estado actual:
 - `in-progress` — implementación autorizada y en curso.
 - `done` — implementación y verificaciones conformes; todos los `T#` de la spec están en verde (un `test.fixme` cuenta como pendiente) y la spec sigue definiendo el comportamiento actual.
 
-Si cambia una capacidad `done`, actualizar su spec vigente y reabrir el trabajo; no crear una versión histórica paralela. `docs/PLAN.md` contiene únicamente referencias a specs activas (`draft`, `defined`, `in-progress`), sin fechas, logs ni entradas `done`. El estado se lee del frontmatter de la spec. `PLAN.md` raíz contiene solo el plan temporal de implementación.
+Si cambia una capacidad `done`, actualizar su spec vigente y reabrir el trabajo; no crear una versión histórica paralela. El estado se lee del frontmatter de la spec. `docs/PLAN.md` tiene dos secciones: *Specs activas* (referencias a specs `draft`/`defined`/`in-progress`) y *Pendiente de especificar* (trabajo aceptado sin spec); ninguna admite fechas, logs ni entradas `done`. `PLAN.md` en la raíz contiene solo el plan temporal de implementación.
 
 Una spec con requisitos pendientes no puede estar `done`: permanece en `in-progress`, declara el pendiente en su sección `## Pendiente` y consta en `docs/PLAN.md`. Un requisito que no se va a implementar se elimina de la spec; si hay que conservarlo, se traslada a la sección *Pendiente de especificar* de `docs/PLAN.md` (nunca se deja en una spec `done`). Al revés: cuando una entrada de esa sección pasa a spec, se borra de ahí y se enlaza la spec.
+
+## Dónde vive cada cosa
+
+Cuatro sitios, cada uno con un grado distinto de compromiso. No se solapan:
+
+| Sitio | Qué contiene | Compromiso | Transición de salida |
+|---|---|---|---|
+| [`ideas.md`](ideas.md) | Ideas sin evaluar | Ninguno; no se planifican | Se acepta → pasa a *Pendiente de especificar* |
+| `PLAN.md` — *Pendiente de especificar* | Trabajo aceptado **sin spec**: qué, documentos que lo enmarcan y próximo paso | Aceptado, sin definir | Se escribe la spec → pasa a *Specs activas* |
+| `PLAN.md` — *Specs activas* | Specs `draft`/`defined`/`in-progress` que existen en el árbol | Definido/aprobado | Se cierra → sale del registro |
+| `## Pendiente` de una spec | Requisitos pendientes de una capacidad que **ya tiene spec** | Aprobado y en curso | Se implementa (desaparece del bloque) o se traslada a *Pendiente de especificar* |
+
+Regla de desambiguación: si la capacidad tiene spec, su pendiente va en la spec; si no la tiene, va en *Pendiente de especificar*. `PLAN.md` en la raíz (plan de sesión, temporal) no es ninguno de estos cuatro registros y se borra al cerrar.
 
 ## Escalado
 
