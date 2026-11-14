@@ -110,7 +110,7 @@ Tests:
 - **R24:** El header es **operable** durante Capture: `AppSwitcher` (menú) y `FullscreenButton`. El `+` queda `disabled` (R25).
 - **R25:** El botón `+` (`aria-label="Nuevo haze"`) se muestra siempre en el header, a la derecha del `AppSwitcher`, como botón independiente. En Capture está `disabled` + `aria-disabled="true"`; en Overview es interactuable y hace `router.push("/haze")`.
 - **R26:** `Esc` en Capture (nuevo o existente) → `/haze/overview`, **sin flush**: descarta lo no guardado. No hay prompt de confirmación. Un haze existente queda en la DB con su último estado guardado.
-- **R27:** El overlay grisa pero **no** desmonta Overview: al volver, los filtros son los que había al entrar (`sessionStorage`).
+- **R27:** El overlay no descarta el estado de Overview: al volver, los filtros y el scroll son los que había al entrar (se conservan en `sessionStorage`, ver `overview.md` R7).
 - **R28:** `+` es el componente `src/app/haze/NewHazeButton.tsx`, con prop `disabled?: boolean`; no modifica el `AppSwitcher` (`navigation.md` R3 intacto).
 - **R29:** El overlay no afecta al tema: `bg-black/30` en claro y oscuro.
 - **R30:** El overlay no bloquea el `AppSwitcher`: desde Capture se puede cambiar de sub-app.
