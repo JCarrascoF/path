@@ -60,6 +60,10 @@ Mientras quede una entrada aquí, la spec no puede marcarse `done`.
 
 - **R5 / T6** (sanitize): comportamiento implementado vía MDXEditor, sin
   cobertura E2E; `T6` es `test.fixme`.
+- **R6 / R7 / X5** (`<Task>` con `cardId`): contrato actualizado, no implementado.
+  El código sigue registrando el descriptor `<Task title>` (`src/components/MarkdownEditor.tsx`)
+  y `tests/e2e/13-mdx-editor.spec.ts` T7/T8 aún afirman el render puro. Se
+  implementa con [`doc-tasks.md`](doc-tasks.md), que depende de Summit.
 
 ## Reglas de integración
 

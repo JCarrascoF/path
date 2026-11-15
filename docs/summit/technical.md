@@ -130,7 +130,7 @@ Y en el `Tag` existente: `color String?` (hex de la paleta predefinida).
 | `GET`/`POST` | `/api/saved-views` | Listar y crear vista guardada |
 | `DELETE` | `/api/saved-views/:id` | Borrar vista |
 | `POST` | `/api/tags` *(existente)* | Acepta `color` opcional (ver §7) |
-| `GET` | `/api/docs/:id/tasks` | Lista derivada para Ground: cards por `sourceDocumentId` |
+| `GET` | `/api/docs/:id/tasks` | Lista derivada para Ground: cards por `sourceDocumentId` (contrato en [`ground/technical.md §3`](../ground/technical.md)) |
 
 Todas las mutaciones de estado devuelven el recurso afectado y fallan con
 conflicto si la precondición no se cumple (p. ej. borrar la última columna).
