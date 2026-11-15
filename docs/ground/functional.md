@@ -106,135 +106,29 @@ El contrato de aceptación vive en `spec/doc-tasks.md`; el componente como plugi
 
 ## 3. Especificaciones Técnicas
 
+Esta sección existía como copia del detalle técnico y había divergido del código
+(`uuid()` frente a `cuid()`, `onDelete` del padre, rutas de proyecto inexistentes).
+Para evitar una segunda fuente de verdad, el detalle vive en
+[`technical.md`](../ground/technical.md) y en las specs; aquí solo quedan los
+punteros, que son los que citan otros documentos.
+
 ### 3.1. Modelo de Datos (Schema SQL/ORM)
 
-Necesitamos un modelo recursivo para los documentos.
-
-```prisma
-model Project {
-  id        String   @id @default(uuid())
-  name      String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  docs      Document[]
-}
-
-model Document {
-  id          String   @id @default(uuid())
-  title       String   @default("Untitled")
-  contentMdx  String   @db.Text @default("")
-  projectId   String
-  parentId    String?  // FK a otro Document (recursivo)
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  parent      Document? @relation("DocStructure", fields: [parentId], references: [id], onDelete: SetNull)
-  children    Document[] @relation("DocStructure")
-
-  @@index([projectId])
-  @@index([parentId])
-}
-```
-
-- _Nota:_ `sortOrder` es crucial para mantener el orden manual. Al crear un hijo, el `sortOrder` es 0. Al mover, se reindexa.
-- _Nota:_ `contentMdx` es el campo canónico. MD plano es MDX válido, así que los docs existentes (escritos como MD) no requieren migración de contenido, solo de la columna.
+Schema canónico: `prisma/schema.prisma`, reproducido en [`technical.md §2`](technical.md). Sin modelo `Task` en Ground: la tarea es `Card` y vive en Summit.
 
 ### 3.2. Endpoints de API (REST)
 
-| Método   | Endpoint                 | Descripción                           | Body/Payload                       |
-| :------- | :----------------------- | :------------------------------------ | :--------------------------------- |
-| `POST`   | `/api/projects`          | Crear proyecto                        | `{ name: "Mi Proyecto" }`          |
-| `GET`    | `/api/projects/:id/tree` | Obtener árbol completo de docs        | -                                  |
-| `POST`   | `/api/projects/:id/docs` | Crear doc raíz                        | `{ title: "Intro" }`               |
-| `POST`   | `/api/docs/:id/children` | Crear sub-doc                         | `{ title: "Subsection" }`          |
-| `PUT`    | `/api/docs/:id`          | Actualizar título o contenido         | `{ title?, contentMdx? }`          |
-| `PATCH`  | `/api/docs/:id/move`     | Mover doc (cambiar padre o orden)     | `{ newParentId?, newSortOrder? }`  |
-| `DELETE` | `/api/docs/:id`          | Eliminar doc (y sus hijos en cascada) | -                                  |
+Rutas y propósitos reales: [`technical.md §3`](technical.md).
 
 ### 3.3. Implementación del Editor MDX
 
-- **Librería Sugerida:** `@mdxeditor/editor` (MDXEditor v4.x, React, MDX-native) — soporta componentes embebidos como plugins. **Nota:** la lib npm `mdx-editor` está abandonada; el paquete activo es `@mdxeditor/editor` (fork, React 18/19). Alternativas evaluadas: Novel (TipTap, HTML-canónico, round-trip MD débil), Milkdown (MD plano, no MDX, sin componentes). Ver `docs/ground/technical.md §1`.
-- **Lógica de Autoguardado:**
-
-  ```javascript
-  // Pseudocódigo React
-  const [content, setContent] = useState(initialContent);
-  const [status, setStatus] = useState("saved");
-
-  useEffect(() => {
-    if (status === "saved") return;
-
-    const timer = setTimeout(() => {
-      setStatus("saving");
-      api
-        .updateDoc(docId, { contentMdx: content })
-        .then(() => setStatus("saved"))
-        .catch(() => setStatus("error"));
-    }, 500); // Debounce 500ms (spec mdx-editor.md R10)
-
-    return () => clearTimeout(timer);
-  }, [content, status]);
-  ```
-
-- **Renderizado:**
-  - El editor MDX renderiza in situ (WYSIWYG): no hay HTML persistente; el render es una vista del MDX en memoria.
-  - Los componentes (`<Task>`) se registran como plugins del editor.
-  - La salida del render se sanitiza (componentes y HTML solo de los plugins declarados; nada de HTML arbitrario).
+Ver [`technical.md §1`](technical.md) y la spec [`spec/mdx-editor.md`](spec/mdx-editor.md).
 
 ### 3.4. Gestión del Árbol (Frontend Logic)
 
-- **Estructura de Datos en Estado:**
-  - Mantener el árbol en memoria como una estructura recursiva:
-  ```json
-  {
-    "id": "doc-1",
-    "title": "Root",
-    "children": [
-      { "id": "doc-2", "title": "Child 1", "children": [] },
-      {
-        "id": "doc-3",
-        "title": "Child 2",
-        "children": [{ "id": "doc-4", "title": "Grandchild", "children": [] }]
-      }
-    ]
-  }
-  ```
-- **Operaciones:**
-  - _Add:_ Insertar en el array `children` del nodo padre.
-  - _Remove:_ Filtrar el nodo por ID de los `children` del padre.
-  - _Move:_ Quitar de `children` del padre actual, actualizar `parentId`, insertar en `children` del nuevo padre.
+Ver [`technical.md §1`](technical.md) y la spec [`spec/doc-tree.md`](spec/doc-tree.md).
 
----
-
-## 4. Plan de Iteración Inmediata (Sprint 0)
-
-Para empezar a codear hoy:
-
-1.  **Setup del Proyecto:**
-    - Inicializar Next.js/Tailwind.
-    - Configurar conexión a BD (Supabase/Postgres) con Prisma.
-2.  **Migraciones:**
-    - Ejecutar migraciones para `Project` y `Document`.
-3.  **Backend Básico:**
-    - Implementar `POST /projects` y `GET /projects`.
-    - Implementar `GET /projects/:id/tree` (devolver la lista plana de docs y montar el árbol en el frontend, o devolver el árbol ya montado desde API. _Recomendación: devolver lista plana + montar en frontend para flexibilidad_).
-4.  **Frontend Shell:**
-    - Sidebar estático con lista de proyectos.
-    - Área principal vacía.
-5.  **Feature 1 (CRUD Docs):**
-    - Botón "Crear Doc" que lanza API.
-    - Listado de docs en sidebar (sin jerarquía aún, solo raíz).
-    - Click en doc abre editor simple (textarea).
-6.  **Feature 2 (Jerarquía y Editor MDX):**
-    - Añadir opción "Crear Subdoc".
-    - Integrar Editor MDX (WYSIWYG + Split toggleable).
-    - Implementar Auto-save.
-
----
-
-## 5. Criterios de Aceptación
+## 4. Criterios de Aceptación
 
 Capacidades observables que definen la Fase 1. El contrato de verificación de cada
 una son los `T#` de las specs de `spec/` (no se mantiene aquí una lista de estado).
