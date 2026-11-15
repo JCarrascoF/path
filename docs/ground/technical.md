@@ -51,7 +51,6 @@ model Project {
   updatedAt   DateTime @updatedAt
 
   documents   Document[]
-  tasks       Task[]
   notes       Note[]
 }
 
@@ -69,25 +68,8 @@ model Document {
   parent      Document? @relation("DocHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
   children    Document[] @relation("DocHierarchy")
 
-  sourceTasks Task[]
-
   @@index([projectId])
   @@index([parentId])
-}
-
-model Task {
-  id          String   @id @default(uuid())
-  title       String
-  description String?
-  status      TaskStatus @default(PENDING)
-  dueDate     DateTime?
-  projectId   String
-  sourceDocId String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  sourceDoc   Document? @relation(fields: [sourceDocId], references: [id], onDelete: SetNull)
 }
 
 model Note {
@@ -103,13 +85,6 @@ model Note {
 
   project     Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
 }
-
-enum TaskStatus {
-  PENDING
-  IN_PROGRESS
-  DONE
-  CANCELLED
-}
 ```
 
 ### Decisiones sobre el modelo
@@ -118,8 +93,8 @@ enum TaskStatus {
 |---|---|
 | `uuid()` para IDs | Consistente con `functional.md`; cuid() descartado |
 | `Note.mergedFrom: String[]` | Preserva historia de merges sin perder contexto |
-| `Task.sourceDocId` con `onDelete: SetNull` | Si se borra el doc, la tarea sobrevive sin contexto |
-| `Document.sourceTasks` | Relación inversa para sync doc↔tarea (Fase 3) |
+| **Sin modelo `Task` en Ground** | La tarea es `Card` y vive en Summit (`docs/summit/technical.md §2`). Ground no duplica entidades de otra sub-app |
+| **`Card.sourceDocumentId` con `onDelete: SetNull`** | Si se borra el doc, la tarea sobrevive sin procedencia |
 | `Note.tags: String[]` | Array nativo de Postgres, sin tabla de tags |
 | `Project.notes` | Notas crudas vinculadas al proyecto (Fase 2) |
 | `Document.contentMdx` (MDX canónico) | MDX = superset de MD. Portabilidad 1:1 para MD plano; lossy/placeholder para docs con componentes (export a MD plano post-MVP). Backward-compat: MD plano ya escrito es MDX válido, no hay migración de contenido, solo rename de columna |
@@ -128,7 +103,7 @@ enum TaskStatus {
 
 1. **Grounding:** `POST /notes/:id/ground` NO borra la nota. Actualiza `projectId` y `isGrounded = true`, y crea un nuevo `Document` en el proyecto con el contenido de la nota.
 2. **Jerarquía de docs:** `parentId = null` es raíz. La UI monta el árbol desde una lista plana.
-3. **Sync tarea-doc** (Fase 3): si `Task.sourceDocId` existe y el doc cambia título, la tarea hereda el nuevo título (o al menos se alerta en UI).
+3. **Tareas del documento (Fase 3):** no hay sincronización. El documento **lee** las cards cuyo `sourceDocumentId` es él, en el render (lista derivada, `spec/doc-tasks.md` §1). El MDX guarda solo `cardId` en los nodos `<Task>`: ni el título ni el estado se copian al contenido. Ver [`summit/technical.md §2`](../summit/technical.md).
 4. **Ordenación:** `sortOrder` se reindexa entre hermanos al mover.
 
 ## 3. API
@@ -162,14 +137,14 @@ enum TaskStatus {
 | `POST` | `/api/notes/:id/merge` | `{ targetNoteId }` | Merge: concatena contenido, actualiza `mergedFrom` |
 | `DELETE` | `/api/notes/:id` | — | Eliminar |
 
-### Fase 3 — Tareas (Summit)
+### Fase 3 — Tareas en el documento (Summit)
+
+Endpoints de cards (`/api/cards`, `/api/columns`, …) pertenecen a Summit: ver [`summit/technical.md §3`](../summit/technical.md). Ground solo expone la lectura que necesita el documento.
 
 | Método | Endpoint | Body | Descripción |
 |---|---|---|---|
-| `GET` | `/api/tasks?projectId=&status=` | — | Lista (filtros) |
-| `POST` | `/api/projects/:id/tasks` | `{ title?, description?, dueDate?, sourceDocId? }` | Crear (si no title, hereda del doc) |
-| `PUT` | `/api/tasks/:id` | `{ title?, description?, status?, dueDate? }` | Actualizar |
-| `DELETE` | `/api/tasks/:id` | — | Eliminar |
+| `GET` | `/api/docs/:id/tasks` | — | Lista derivada: cards con `sourceDocumentId = :id` (incluye archivadas, orden por columna y posición) |
+| `POST` | `/api/docs/:id/tasks` | `{ title, selection? }` | Crear card desde el documento: primer columna de Summit, origen fijado (ver `spec/doc-tasks.md` §2) |
 
 ## 4. Infraestructura (Docker-first)
 
