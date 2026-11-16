@@ -83,9 +83,19 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   const [ready, setReady] = useState(!openDocId);
   const pendingSelectRef = useRef<string | null>(null);
   const noAutoSelectRef = useRef(false);
+  // Último `doc` de la URL ya aplicado. Sin esto, la sincronización de la URL
+  // (que también reescribe `?doc=`) volvería a resolver el parámetro anterior y
+  // desharía el cambio de documento o de proyecto.
+  const appliedParamRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!openDocId) return;
+    if (!openDocId || openDocId === appliedParamRef.current) return;
+    // La URL apunta al documento que ya está abierto: nada que resolver.
+    if (openDocId === selectedIdRef.current) {
+      appliedParamRef.current = openDocId;
+      return;
+    }
+    appliedParamRef.current = openDocId;
     let cancelled = false;
     api
       .getDoc(openDocId)
