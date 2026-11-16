@@ -1,23 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import type { Prisma } from "@/generated/prisma/client";
-import { parseSavedViewBody, type SavedViewCriteria } from "./lib";
-
-type SavedViewRow = { id: string; name: string; criteria: Prisma.JsonValue };
-
-/** Forma pública de una vista: `criteria` siempre con las cuatro claves. */
-export function serializeSavedView(view: SavedViewRow) {
-  const criteria = (view.criteria ?? {}) as Partial<SavedViewCriteria>;
-  return {
-    id: view.id,
-    name: view.name,
-    criteria: {
-      tagIds: criteria.tagIds ?? [],
-      text: criteria.text ?? "",
-      order: criteria.order ?? "manual",
-      includeArchived: criteria.includeArchived ?? false,
-    } satisfies SavedViewCriteria,
-  };
-}
+import { parseSavedViewBody, serializeSavedView } from "./lib";
 
 /** Vistas guardadas, de la más antigua a la más reciente (filtering.md §2). */
 export async function GET() {
