@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 owner: TBD
 ---
 
@@ -113,12 +113,3 @@ Tests:
 - **X7:** Ground no crea, mueve ni archiva cards por otra vía que §2 y §3.
 - **X8:** Borrar el documento no borra sus cards: la card sobrevive y pierde la
   procedencia (`sourceDocumentId` pasa a nulo).
-
-## Pendiente
-
-Mientras quede una entrada aquí, la spec no puede marcarse `done`.
-
-- **Implementación:** sus dependencias (`summit/spec/board.md` y
-  `summit/spec/card-detail.md`) están `done`, así que la spec es implementable;
-  falta el trabajo de código de `<Task>`, la lista de tareas en el documento y la
-  creación de cards desde la selección.
