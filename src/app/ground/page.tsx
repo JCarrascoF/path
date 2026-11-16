@@ -17,6 +17,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import { SearchParams, useSearchParam } from "@/components/SearchParams";
 import AppSwitcher from "@/components/AppSwitcher";
 import DocTree from "@/components/DocTree";
+import DocTasks from "./DocTasks";
 import MarkdownEditor, {
   type EditorMode,
   type EditorSaveState,
@@ -445,6 +446,10 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                     }
                   />
                 </div>
+                <DocTasks
+                  docId={selectedDoc.id}
+                  contentMdx={selectedDoc.contentMdx}
+                />
               </div>
             </div>
           ) : (

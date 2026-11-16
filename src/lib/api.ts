@@ -79,6 +79,16 @@ export type SavedView = { id: string; name: string; criteria: SavedViewCriteria 
 
 export type CardComment = { id: string; body: string; createdAt: string };
 
+/** Tarea derivada de un documento: card de Summit con ese origen (doc-tasks.md R1). */
+export type DocTask = {
+  id: string;
+  title: string;
+  priority: SummitPriority | null;
+  dueDate: string | null;
+  archived: boolean;
+  column: { id: string; name: string; isDone: boolean };
+};
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   if (!res.ok) {
@@ -228,6 +238,8 @@ export const api = {
 
   // Documents
   getDoc: (id: string) => request<Document>(`/api/docs/${id}`),
+  /** Tareas derivadas del documento (docs/ground/spec/doc-tasks.md R1). */
+  getDocTasks: (id: string) => request<DocTask[]>(`/api/docs/${id}/tasks`),
   createDoc: (projectId: string, title?: string) =>
     request<Document>(`/api/projects/${projectId}/docs`, {
       method: "POST",
