@@ -36,6 +36,32 @@ export type Tag = {
   name: string;
 };
 
+export type SummitPriority = "low" | "medium" | "high";
+
+export type SummitTag = { id: string; name: string; color: string | null };
+
+export type SummitCard = {
+  id: string;
+  title: string;
+  priority: SummitPriority | null;
+  dueDate: string | null;
+  completedAt: string | null;
+  sortOrder: number;
+  columnId: string;
+  sourceDocumentId: string | null;
+  tags: SummitTag[];
+};
+
+export type SummitColumn = {
+  id: string;
+  name: string;
+  sortOrder: number;
+  isDone: boolean;
+  cards: SummitCard[];
+};
+
+export type SummitBoard = { columns: SummitColumn[]; archived?: SummitCard[] };
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   if (!res.ok) {
@@ -60,6 +86,12 @@ const json = (data: unknown): RequestInit => ({
 
 const post = (data: unknown): RequestInit => ({
   method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(data),
+});
+
+const patch = (data: unknown): RequestInit => ({
+  method: "PATCH",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(data),
 });
@@ -115,6 +147,46 @@ export const api = {
   // Tags
   getTags: () => request<Tag[]>("/api/tags"),
   createTag: (name: string) => request<Tag>("/api/tags", post({ name })),
+
+  // Summit — tablero (docs/summit/spec/board.md)
+  getBoard: (params?: { includeArchived?: boolean }) =>
+    request<SummitBoard>(
+      `/api/summit/board${params?.includeArchived ? "?includeArchived=1" : ""}`
+    ),
+  createColumn: (name: string) => request<SummitColumn>("/api/columns", post({ name })),
+  updateColumn: (id: string, data: { name?: string; isDone?: boolean }) =>
+    request<SummitColumn>(`/api/columns/${id}`, patch(data)),
+  moveColumn: (id: string, position: number) =>
+    request<SummitColumn>(`/api/columns/${id}/move`, patch({ position })),
+  deleteColumn: (id: string, moveToColumnId?: string) =>    request<{ ok: boolean }>(`/api/columns/${id}`, {
+      method: "DELETE",
+      ...(moveToColumnId
+        ? {
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ moveToColumnId }),
+          }
+        : {}),
+    }),
+  moveCard: (id: string, data: { columnId: string; position: number }) =>
+    request<SummitCard>(`/api/cards/${id}/move`, patch(data)),
+  createCard: (data: { columnId: string; title?: string; sourceDocumentId?: string }) =>
+    request<SummitCard>("/api/cards", post(data)),
+  updateCard: (
+    id: string,
+    data: {
+      title?: string;
+      descriptionMdx?: string;
+      priority?: SummitPriority | null;
+      dueDate?: string | null;
+      tagIds?: string[];
+    }
+  ) => request<SummitCard>(`/api/cards/${id}`, patch(data)),
+  archiveCards: (ids: string[]) =>
+    request<{ ok: boolean; count: number }>("/api/cards/batch", post({ ids, action: "archive" })),
+  deleteCards: (ids: string[]) =>
+    request<{ ok: boolean; count: number }>("/api/cards/batch", post({ ids, action: "delete" })),
+  unarchiveCard: (id: string) =>
+    request<SummitCard>(`/api/cards/${id}/unarchive`, { method: "POST" }),
 
   // Documents
   createDoc: (projectId: string, title?: string) =>
