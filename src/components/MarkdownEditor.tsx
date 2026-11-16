@@ -2,7 +2,6 @@
 
 import {
   MDXEditor,
-  GenericJsxEditor,
   headingsPlugin,
   jsxPlugin,
   markdownShortcutPlugin,
@@ -15,6 +14,7 @@ import {
 import "@mdxeditor/editor/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePrefersDark } from "@/lib/theme";
+import TaskNode from "@/components/TaskNode";
 import { Realm } from "@mdxeditor/gurx";
 
 /* Realm secundario solo para la celda searchOpen$ (Ctrl+K). MDXEditor monta
@@ -41,6 +41,11 @@ type Props = {
   onSave: (contentMdx: string) => Promise<unknown>;
   /** Los documentos aceptan `<Task>`; la descripción de una card no (§8). */
   withTaskComponent?: boolean;
+  /**
+   * Markdown a insertar en el cursor. Cambia `nonce` para repetir la misma
+   * inserción; Ground lo usa para `<Task cardId="…">` (doc-tasks.md R10).
+   */
+  insertRequest?: { markdown: string; nonce: number } | null;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -48,16 +53,18 @@ type Props = {
 /* -------------------------------------------------------------------------- */
 
 /**
- * Descriptor del único componente del MVP: <Task title="…">.
- * Editor: GenericJsxEditor (prop title como texto editable). R7: render puro,
- * sin BD, sin extracción a Summit.
+ * Descriptor del único componente del MVP: `<Task cardId="…">`
+ * (docs/ground/spec/doc-tasks.md §3, mdx-editor.md §2 R6–R8).
+ *
+ * El MDX guarda solo `cardId`; el Editor pinta datos vivos de Summit y no
+ * permite editar propiedades (X5). Sin JSX libre (X6).
  */
 const TASK_DESCRIPTORS = [
   {
     name: "Task",
     kind: "flow" as const,
-    props: [{ name: "title", type: "string" as const, required: true }],
-    Editor: GenericJsxEditor,
+    props: [{ name: "cardId", type: "string" as const, required: true }],
+    Editor: TaskNode,
   },
 ];
 
@@ -108,6 +115,7 @@ export default function MarkdownEditor({
   onSave,
   mode,
   withTaskComponent = true,
+  insertRequest = null,
 }: Props) {
   const editorRef = useRef<MDXEditorMethods | null>(null);
   const contentRef = useRef(contentMdx);
@@ -182,6 +190,21 @@ export default function MarkdownEditor({
     return () => clearTimeout(autosaveTimer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick]);
+
+  // Inserción imperativa (doc-tasks.md R10). `insertMarkdown` necesita foco y
+  // selección: el botón que la dispara vive fuera del editor, así que se enfoca
+  // primero y se inserta al final del contenido.
+  useEffect(() => {
+    if (!insertRequest) return;
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus(() => editor.insertMarkdown(insertRequest.markdown), {
+      defaultSelection: "rootEnd",
+      preventScroll: true,
+    });
+    // Solo el nonce identifica una inserción nueva.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [insertRequest?.nonce]);
 
   // Flush al desmontar / cambiar de recurso (R13).
   useEffect(() => {

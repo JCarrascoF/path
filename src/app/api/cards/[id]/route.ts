@@ -5,6 +5,22 @@ type Params = { params: Promise<{ id: string }> };
 
 const PRIORITIES = ["low", "medium", "high"] as const;
 
+/**
+ * Card por id con su columna. Lo consume el bloque `<Task>` del documento para
+ * pintar datos vivos sin copiarlos en el MDX (ground/spec/doc-tasks.md R9).
+ */
+export async function GET(_req: Request, { params }: Params) {
+  const { id } = await params;
+  const card = await prisma.card.findUnique({
+    where: { id },
+    include: { ...cardInclude, column: { select: { id: true, name: true, isDone: true } } },
+  });
+  if (!card) {
+    return Response.json({ error: "Card not found" }, { status: 404 });
+  }
+  return Response.json(serializeCard(card));
+}
+
 const cardInclude = {
   cardTags: { include: { tag: { select: { id: true, name: true, color: true } } } },
 } as const;
