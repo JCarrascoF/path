@@ -1,0 +1,96 @@
+---
+status: done
+owner: TBD
+---
+
+# Summit — Spec del detalle de la card
+
+> Panel de detalle sobre el tablero: campos de la card, descripción MDX, tags y
+> comentarios. Ver [`functional.md §3.2`](../functional.md) y
+> [`technical.md §5, §7`](../technical.md).
+>
+> Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
+> E2E (Playwright, 1:1 con `tests/e2e/34-summit-card-detail.spec.ts`).
+
+**E2E:** [`tests/e2e/34-summit-card-detail.spec.ts`](../../../tests/e2e/34-summit-card-detail.spec.ts)
+
+## §1 Panel y ruta
+
+- **R1:** El detalle se sirve en `/summit/card/:id` y se renderiza como panel sobre
+  el tablero, que permanece montado detrás.
+- **R2:** Abrir una card escribe la URL; cerrar el panel vuelve a `/summit`
+  conservando filtros, orden y scroll del tablero.
+- **R3:** Un acceso directo a `/summit/card/:id` carga el tablero con el panel
+  abierto. Si la card no existe, se muestra un estado "no encontrada" con salida
+  al tablero.
+- **R4:** `Esc` cierra el panel. Los botones atrás/adelante del navegador abren y
+  cierran el panel de forma consistente con R2/R3.
+
+- **X1:** No hay vista a pantalla completa del detalle.
+
+Tests:
+
+- **T1** (detail-open): click en una card → URL `/summit/card/:id` y panel visible
+  sobre el tablero.
+- **T2** (detail-close): cerrar el panel o `Esc` → URL `/summit` y el tablero
+  conserva filtro y scroll.
+- **T3** (detail-deeplink): abrir `/summit/card/:id` directamente → tablero con el
+  panel abierto.
+- **T4** (detail-not-found): `/summit/card/inexistente` → estado "no encontrada".
+
+## §2 Campos
+
+- **R5:** El título se edita en el panel. Puede quedar vacío; un título formado
+  solo por espacios se recorta a vacío.
+- **R6:** La descripción es **MDX** y se autoguarda con el debounce existente
+  (500 ms) mostrando indicador "guardando…/guardado". No acepta componentes
+  embebidos.
+- **R7:** La fecha límite es opcional y se puede fijar, cambiar y quitar.
+- **R8:** La prioridad es opcional (`low` / `medium` / `high`) y se puede quitar
+  sin asignar otra.
+- **R9:** Los tags se gestionan con el selector de tags de la app: búsqueda sobre
+  los existentes, entrada explícita "crear tag" y eliminación desde el chip.
+  Nunca se crea un tag de forma silenciosa.
+- **R10:** Si la card no tiene documento de origen, el panel permite elegirlo; una
+  vez fijado se muestra como enlace a Ground y **no** es editable.
+- **R11:** En el tablero, la card muestra los indicadores de prioridad (punto de
+  color) y de fecha límite; una fecha pasada se muestra como vencida.
+- **R12:** Los errores de guardado se muestran en el panel y no descartan lo
+  escrito.
+
+- **X2:** No hay adjuntos ni imágenes.
+- **X3:** No hay campos de estimación, asignado ni etiqueta de estado manual.
+
+Tests:
+
+- **T5** (detail-title): editar el título en el panel → el tablero muestra el nuevo
+  título tras recargar.
+- **T6** (detail-description-autosave): escribir en la descripción → indicador de
+  guardado y contenido persistido tras recargar.
+- **T7** (detail-due-priority): fijar fecha y prioridad → se ven en el panel y como
+  indicadores en la card; quitar ambos → desaparecen.
+- **T8** (detail-due-overdue): fecha en el pasado → la card se muestra vencida.
+- **T9** (detail-tags): añadir un tag existente y crear uno nuevo desde el
+  selector; quitar un tag desde el chip → persiste tras recargar.
+- **T10** (detail-source-doc): elegir documento de origen en una card sin origen →
+  queda fijado, enlaza a Ground y ya no es editable.
+
+## §3 Comentarios
+
+- **R13:** Los comentarios se listan en orden cronológico ascendente, con fecha y
+  hora. No hay campo de autor (single-user).
+- **R14:** Se pueden crear, editar y borrar. No se marca si un comentario fue
+  editado.
+- **R15:** El contenido es texto plano con saltos de línea preservados; no se
+  interpreta como Markdown ni MDX.
+- **R16:** Un comentario vacío no se crea.
+- **R17:** Borrar un comentario pide confirmación y no afecta al resto.
+
+- **X4:** No hay hilos, respuestas anidadas ni menciones.
+- **X5:** No hay notificaciones ni historial de actividad.
+
+Tests:
+
+- **T11** (comment-crud): crear, editar y borrar un comentario → el listado
+  refleja cada cambio y el orden se mantiene ascendente.
+- **T12** (comment-empty): intentar guardar un comentario vacío → no se crea.

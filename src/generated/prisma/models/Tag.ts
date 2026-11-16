@@ -27,18 +27,21 @@ export type AggregateTag = {
 export type TagMinAggregateOutputType = {
   id: string | null
   name: string | null
+  color: string | null
   createdAt: Date | null
 }
 
 export type TagMaxAggregateOutputType = {
   id: string | null
   name: string | null
+  color: string | null
   createdAt: Date | null
 }
 
 export type TagCountAggregateOutputType = {
   id: number
   name: number
+  color: number
   createdAt: number
   _all: number
 }
@@ -47,18 +50,21 @@ export type TagCountAggregateOutputType = {
 export type TagMinAggregateInputType = {
   id?: true
   name?: true
+  color?: true
   createdAt?: true
 }
 
 export type TagMaxAggregateInputType = {
   id?: true
   name?: true
+  color?: true
   createdAt?: true
 }
 
 export type TagCountAggregateInputType = {
   id?: true
   name?: true
+  color?: true
   createdAt?: true
   _all?: true
 }
@@ -138,6 +144,7 @@ export type TagGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs
 export type TagGroupByOutputType = {
   id: string
   name: string
+  color: string | null
   createdAt: Date
   _count: TagCountAggregateOutputType | null
   _min: TagMinAggregateOutputType | null
@@ -165,17 +172,21 @@ export type TagWhereInput = {
   NOT?: Prisma.TagWhereInput | Prisma.TagWhereInput[]
   id?: Prisma.StringFilter<"Tag"> | string
   name?: Prisma.StringFilter<"Tag"> | string
+  color?: Prisma.StringNullableFilter<"Tag"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Tag"> | Date | string
   hazeTags?: Prisma.HazeTagListRelationFilter
   docs?: Prisma.DocumentTagListRelationFilter
+  cardTags?: Prisma.CardTagListRelationFilter
 }
 
 export type TagOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  color?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   hazeTags?: Prisma.HazeTagOrderByRelationAggregateInput
   docs?: Prisma.DocumentTagOrderByRelationAggregateInput
+  cardTags?: Prisma.CardTagOrderByRelationAggregateInput
 }
 
 export type TagWhereUniqueInput = Prisma.AtLeast<{
@@ -184,14 +195,17 @@ export type TagWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.TagWhereInput | Prisma.TagWhereInput[]
   OR?: Prisma.TagWhereInput[]
   NOT?: Prisma.TagWhereInput | Prisma.TagWhereInput[]
+  color?: Prisma.StringNullableFilter<"Tag"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Tag"> | Date | string
   hazeTags?: Prisma.HazeTagListRelationFilter
   docs?: Prisma.DocumentTagListRelationFilter
+  cardTags?: Prisma.CardTagListRelationFilter
 }, "id" | "name">
 
 export type TagOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  color?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.TagCountOrderByAggregateInput
   _max?: Prisma.TagMaxOrderByAggregateInput
@@ -204,80 +218,99 @@ export type TagScalarWhereWithAggregatesInput = {
   NOT?: Prisma.TagScalarWhereWithAggregatesInput | Prisma.TagScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"Tag"> | string
   name?: Prisma.StringWithAggregatesFilter<"Tag"> | string
+  color?: Prisma.StringNullableWithAggregatesFilter<"Tag"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Tag"> | Date | string
 }
 
 export type TagCreateInput = {
   id?: string
   name: string
+  color?: string | null
   createdAt?: Date | string
   hazeTags?: Prisma.HazeTagCreateNestedManyWithoutTagInput
   docs?: Prisma.DocumentTagCreateNestedManyWithoutTagInput
+  cardTags?: Prisma.CardTagCreateNestedManyWithoutTagInput
 }
 
 export type TagUncheckedCreateInput = {
   id?: string
   name: string
+  color?: string | null
   createdAt?: Date | string
   hazeTags?: Prisma.HazeTagUncheckedCreateNestedManyWithoutTagInput
   docs?: Prisma.DocumentTagUncheckedCreateNestedManyWithoutTagInput
+  cardTags?: Prisma.CardTagUncheckedCreateNestedManyWithoutTagInput
 }
 
 export type TagUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  color?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hazeTags?: Prisma.HazeTagUpdateManyWithoutTagNestedInput
   docs?: Prisma.DocumentTagUpdateManyWithoutTagNestedInput
+  cardTags?: Prisma.CardTagUpdateManyWithoutTagNestedInput
 }
 
 export type TagUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  color?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hazeTags?: Prisma.HazeTagUncheckedUpdateManyWithoutTagNestedInput
   docs?: Prisma.DocumentTagUncheckedUpdateManyWithoutTagNestedInput
+  cardTags?: Prisma.CardTagUncheckedUpdateManyWithoutTagNestedInput
 }
 
 export type TagCreateManyInput = {
   id?: string
   name: string
+  color?: string | null
   createdAt?: Date | string
 }
 
 export type TagUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  color?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type TagUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  color?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type TagCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  color?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
 export type TagMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  color?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
 export type TagMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  color?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
 export type TagScalarRelationFilter = {
   is?: Prisma.TagWhereInput
   isNot?: Prisma.TagWhereInput
+}
+
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
 }
 
 export type TagCreateNestedOneWithoutHazeTagsInput = {
@@ -308,18 +341,36 @@ export type TagUpdateOneRequiredWithoutDocsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.TagUpdateToOneWithWhereWithoutDocsInput, Prisma.TagUpdateWithoutDocsInput>, Prisma.TagUncheckedUpdateWithoutDocsInput>
 }
 
+export type TagCreateNestedOneWithoutCardTagsInput = {
+  create?: Prisma.XOR<Prisma.TagCreateWithoutCardTagsInput, Prisma.TagUncheckedCreateWithoutCardTagsInput>
+  connectOrCreate?: Prisma.TagCreateOrConnectWithoutCardTagsInput
+  connect?: Prisma.TagWhereUniqueInput
+}
+
+export type TagUpdateOneRequiredWithoutCardTagsNestedInput = {
+  create?: Prisma.XOR<Prisma.TagCreateWithoutCardTagsInput, Prisma.TagUncheckedCreateWithoutCardTagsInput>
+  connectOrCreate?: Prisma.TagCreateOrConnectWithoutCardTagsInput
+  upsert?: Prisma.TagUpsertWithoutCardTagsInput
+  connect?: Prisma.TagWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TagUpdateToOneWithWhereWithoutCardTagsInput, Prisma.TagUpdateWithoutCardTagsInput>, Prisma.TagUncheckedUpdateWithoutCardTagsInput>
+}
+
 export type TagCreateWithoutHazeTagsInput = {
   id?: string
   name: string
+  color?: string | null
   createdAt?: Date | string
   docs?: Prisma.DocumentTagCreateNestedManyWithoutTagInput
+  cardTags?: Prisma.CardTagCreateNestedManyWithoutTagInput
 }
 
 export type TagUncheckedCreateWithoutHazeTagsInput = {
   id?: string
   name: string
+  color?: string | null
   createdAt?: Date | string
   docs?: Prisma.DocumentTagUncheckedCreateNestedManyWithoutTagInput
+  cardTags?: Prisma.CardTagUncheckedCreateNestedManyWithoutTagInput
 }
 
 export type TagCreateOrConnectWithoutHazeTagsInput = {
@@ -341,29 +392,37 @@ export type TagUpdateToOneWithWhereWithoutHazeTagsInput = {
 export type TagUpdateWithoutHazeTagsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  color?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   docs?: Prisma.DocumentTagUpdateManyWithoutTagNestedInput
+  cardTags?: Prisma.CardTagUpdateManyWithoutTagNestedInput
 }
 
 export type TagUncheckedUpdateWithoutHazeTagsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  color?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   docs?: Prisma.DocumentTagUncheckedUpdateManyWithoutTagNestedInput
+  cardTags?: Prisma.CardTagUncheckedUpdateManyWithoutTagNestedInput
 }
 
 export type TagCreateWithoutDocsInput = {
   id?: string
   name: string
+  color?: string | null
   createdAt?: Date | string
   hazeTags?: Prisma.HazeTagCreateNestedManyWithoutTagInput
+  cardTags?: Prisma.CardTagCreateNestedManyWithoutTagInput
 }
 
 export type TagUncheckedCreateWithoutDocsInput = {
   id?: string
   name: string
+  color?: string | null
   createdAt?: Date | string
   hazeTags?: Prisma.HazeTagUncheckedCreateNestedManyWithoutTagInput
+  cardTags?: Prisma.CardTagUncheckedCreateNestedManyWithoutTagInput
 }
 
 export type TagCreateOrConnectWithoutDocsInput = {
@@ -385,15 +444,71 @@ export type TagUpdateToOneWithWhereWithoutDocsInput = {
 export type TagUpdateWithoutDocsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  color?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hazeTags?: Prisma.HazeTagUpdateManyWithoutTagNestedInput
+  cardTags?: Prisma.CardTagUpdateManyWithoutTagNestedInput
 }
 
 export type TagUncheckedUpdateWithoutDocsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  color?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hazeTags?: Prisma.HazeTagUncheckedUpdateManyWithoutTagNestedInput
+  cardTags?: Prisma.CardTagUncheckedUpdateManyWithoutTagNestedInput
+}
+
+export type TagCreateWithoutCardTagsInput = {
+  id?: string
+  name: string
+  color?: string | null
+  createdAt?: Date | string
+  hazeTags?: Prisma.HazeTagCreateNestedManyWithoutTagInput
+  docs?: Prisma.DocumentTagCreateNestedManyWithoutTagInput
+}
+
+export type TagUncheckedCreateWithoutCardTagsInput = {
+  id?: string
+  name: string
+  color?: string | null
+  createdAt?: Date | string
+  hazeTags?: Prisma.HazeTagUncheckedCreateNestedManyWithoutTagInput
+  docs?: Prisma.DocumentTagUncheckedCreateNestedManyWithoutTagInput
+}
+
+export type TagCreateOrConnectWithoutCardTagsInput = {
+  where: Prisma.TagWhereUniqueInput
+  create: Prisma.XOR<Prisma.TagCreateWithoutCardTagsInput, Prisma.TagUncheckedCreateWithoutCardTagsInput>
+}
+
+export type TagUpsertWithoutCardTagsInput = {
+  update: Prisma.XOR<Prisma.TagUpdateWithoutCardTagsInput, Prisma.TagUncheckedUpdateWithoutCardTagsInput>
+  create: Prisma.XOR<Prisma.TagCreateWithoutCardTagsInput, Prisma.TagUncheckedCreateWithoutCardTagsInput>
+  where?: Prisma.TagWhereInput
+}
+
+export type TagUpdateToOneWithWhereWithoutCardTagsInput = {
+  where?: Prisma.TagWhereInput
+  data: Prisma.XOR<Prisma.TagUpdateWithoutCardTagsInput, Prisma.TagUncheckedUpdateWithoutCardTagsInput>
+}
+
+export type TagUpdateWithoutCardTagsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  color?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  hazeTags?: Prisma.HazeTagUpdateManyWithoutTagNestedInput
+  docs?: Prisma.DocumentTagUpdateManyWithoutTagNestedInput
+}
+
+export type TagUncheckedUpdateWithoutCardTagsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  color?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  hazeTags?: Prisma.HazeTagUncheckedUpdateManyWithoutTagNestedInput
+  docs?: Prisma.DocumentTagUncheckedUpdateManyWithoutTagNestedInput
 }
 
 
@@ -404,11 +519,13 @@ export type TagUncheckedUpdateWithoutDocsInput = {
 export type TagCountOutputType = {
   hazeTags: number
   docs: number
+  cardTags: number
 }
 
 export type TagCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   hazeTags?: boolean | TagCountOutputTypeCountHazeTagsArgs
   docs?: boolean | TagCountOutputTypeCountDocsArgs
+  cardTags?: boolean | TagCountOutputTypeCountCardTagsArgs
 }
 
 /**
@@ -435,38 +552,51 @@ export type TagCountOutputTypeCountDocsArgs<ExtArgs extends runtime.Types.Extens
   where?: Prisma.DocumentTagWhereInput
 }
 
+/**
+ * TagCountOutputType without action
+ */
+export type TagCountOutputTypeCountCardTagsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CardTagWhereInput
+}
+
 
 export type TagSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   name?: boolean
+  color?: boolean
   createdAt?: boolean
   hazeTags?: boolean | Prisma.Tag$hazeTagsArgs<ExtArgs>
   docs?: boolean | Prisma.Tag$docsArgs<ExtArgs>
+  cardTags?: boolean | Prisma.Tag$cardTagsArgs<ExtArgs>
   _count?: boolean | Prisma.TagCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["tag"]>
 
 export type TagSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   name?: boolean
+  color?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["tag"]>
 
 export type TagSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   name?: boolean
+  color?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["tag"]>
 
 export type TagSelectScalar = {
   id?: boolean
   name?: boolean
+  color?: boolean
   createdAt?: boolean
 }
 
-export type TagOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "createdAt", ExtArgs["result"]["tag"]>
+export type TagOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "color" | "createdAt", ExtArgs["result"]["tag"]>
 export type TagInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   hazeTags?: boolean | Prisma.Tag$hazeTagsArgs<ExtArgs>
   docs?: boolean | Prisma.Tag$docsArgs<ExtArgs>
+  cardTags?: boolean | Prisma.Tag$cardTagsArgs<ExtArgs>
   _count?: boolean | Prisma.TagCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type TagIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -477,10 +607,12 @@ export type $TagPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   objects: {
     hazeTags: Prisma.$HazeTagPayload<ExtArgs>[]
     docs: Prisma.$DocumentTagPayload<ExtArgs>[]
+    cardTags: Prisma.$CardTagPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     name: string
+    color: string | null
     createdAt: Date
   }, ExtArgs["result"]["tag"]>
   composites: {}
@@ -878,6 +1010,7 @@ export interface Prisma__TagClient<T, Null = never, ExtArgs extends runtime.Type
   readonly [Symbol.toStringTag]: "PrismaPromise"
   hazeTags<T extends Prisma.Tag$hazeTagsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tag$hazeTagsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$HazeTagPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   docs<T extends Prisma.Tag$docsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tag$docsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DocumentTagPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  cardTags<T extends Prisma.Tag$cardTagsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tag$cardTagsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CardTagPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -909,6 +1042,7 @@ export interface Prisma__TagClient<T, Null = never, ExtArgs extends runtime.Type
 export interface TagFieldRefs {
   readonly id: Prisma.FieldRef<"Tag", 'String'>
   readonly name: Prisma.FieldRef<"Tag", 'String'>
+  readonly color: Prisma.FieldRef<"Tag", 'String'>
   readonly createdAt: Prisma.FieldRef<"Tag", 'DateTime'>
 }
     
@@ -1348,6 +1482,30 @@ export type Tag$docsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   take?: number
   skip?: number
   distinct?: Prisma.DocumentTagScalarFieldEnum | Prisma.DocumentTagScalarFieldEnum[]
+}
+
+/**
+ * Tag.cardTags
+ */
+export type Tag$cardTagsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CardTag
+   */
+  select?: Prisma.CardTagSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CardTag
+   */
+  omit?: Prisma.CardTagOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CardTagInclude<ExtArgs> | null
+  where?: Prisma.CardTagWhereInput
+  orderBy?: Prisma.CardTagOrderByWithRelationInput | Prisma.CardTagOrderByWithRelationInput[]
+  cursor?: Prisma.CardTagWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CardTagScalarFieldEnum | Prisma.CardTagScalarFieldEnum[]
 }
 
 /**

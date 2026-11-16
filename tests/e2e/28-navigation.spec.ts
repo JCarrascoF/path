@@ -1,7 +1,8 @@
 /**
- * Navigation — E2E tests (spec: docs/product/spec/navigation.md T1–T6, 1:1).
+ * Navigation — E2E tests (spec: docs/product/spec/navigation.md T1–T8, 1:1).
  */
 import { test, expect } from "../helpers/db-fixture";
+import { createProject, createDoc } from "../helpers/api";
 
 const BASE = "http://localhost:3000";
 
@@ -58,9 +59,58 @@ test.describe("Navigation — §1 first-level routing", () => {
     await expect(page).toHaveURL(/\/haze$/);
   });
 
-  test("T6: menu-no-summit", async ({ page }) => {
+  test("T6: menu-summit", async ({ page }) => {
     await page.goto(`${BASE}/haze`);
     const menu = await openAppMenu(page);
-    await expect(menu.getByRole("menuitem", { name: "Summit" })).toHaveCount(0);
+    await menu.getByRole("menuitem", { name: "Summit" }).click();
+    await expect(page).toHaveURL(/\/summit$/);
+  });
+
+});
+
+test.describe("Navigation — §3 deep links", () => {
+  test("T7: deeplink-ground-doc", async ({ page }) => {
+    const alpha = await createProject(BASE, "Alfa");
+    const beta = await createProject(BASE, "Beta");
+    const docAlpha = await createDoc(BASE, alpha.id, "DocAlfa");
+    const docBeta = await createDoc(BASE, beta.id, "DocBeta");
+
+    // R7: abre el documento y cambia al proyecto al que pertenece.
+    await page.goto(`${BASE}/ground?doc=${docBeta.id}`);
+    await expect(page.getByRole("button", { name: "DocBeta", exact: true })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`doc=${docBeta.id}`));
+
+    // R7: la URL se sincroniza con el documento que se abre después.
+    await page.locator("nav").getByRole("button", { name: "Alfa", exact: true }).click();
+    await page.getByRole("button", { name: "DocAlfa", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`doc=${docAlpha.id}`));
+
+    // R7: id inexistente → sin documento seleccionado y sin error.
+    await page.goto(`${BASE}/ground?doc=inexistente`);
+    await expect(page.getByText("Selecciona un documento")).toBeVisible();
+    // Sin error visible en la app (el overlay de Next en dev vive fuera de main).
+    await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+  });
+
+  test("T8: deeplink-summit-card", async ({ page }) => {
+    const project = await createProject(BASE, "Origen");
+    const doc = await createDoc(BASE, project.id, "DocOrigen");
+    const boardRes = await page.request.get(`${BASE}/api/summit/board`);
+    const board = (await boardRes.json()) as {
+      columns: { id: string; cards: { id: string }[] }[];
+    };
+    const cardRes = await page.request.post(`${BASE}/api/cards`, {
+      data: { columnId: board.columns[0].id, title: "CardEnlace", sourceDocumentId: doc.id },
+    });
+    const card = (await cardRes.json()) as { id: string };
+
+    // R8: tablero montado + panel abierto, igual que al hacer click en la card.
+    await page.goto(`${BASE}/summit/card/${card.id}`);
+    await expect(page.getByRole("dialog", { name: "Detalle de la card" })).toBeVisible();
+    await expect(page.getByTestId("summit-canvas")).toBeVisible();
+
+    // R7: el panel enlaza al documento real de Ground (misma pestaña).
+    const link = page.getByRole("link", { name: /DocOrigen/ });
+    await expect(link).toHaveAttribute("href", `/ground?doc=${doc.id}`);
   });
 });

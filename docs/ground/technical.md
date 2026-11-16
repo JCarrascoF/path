@@ -34,81 +34,90 @@
 
 ### Schema Prisma
 
+Fuente de verdad: `prisma/schema.prisma`. Se reproduce aquí para lectura; si
+divergen, manda el archivo.
+
 ```prisma
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
-generator client {
-  provider = "prisma-client-js"
+datasource db {
+  provider = "postgresql"
 }
 
 model Project {
-  id          String   @id @default(uuid())
-  name        String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String     @id @default(cuid())
+  name      String
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  docs      Document[]
 
-  documents   Document[]
-  tasks       Task[]
-  notes       Note[]
+  @@map("projects")
 }
 
 model Document {
-  id          String   @id @default(uuid())
-  title       String   @default("Untitled")
-  contentMdx  String   @db.Text @default("")
-  projectId   String
-  parentId    String?
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  parent      Document? @relation("DocHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
-  children    Document[] @relation("DocHierarchy")
-
-  sourceTasks Task[]
+  id         String        @id @default(cuid())
+  title      String        @default("Untitled")
+  contentMdx String        @default("")
+  parentId   String?
+  projectId  String
+  sortOrder  Int           @default(0)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  project    Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parent     Document?     @relation("DocHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children   Document[]    @relation("DocHierarchy")
+  docTags    DocumentTag[]
 
   @@index([projectId])
   @@index([parentId])
+  @@map("documents")
 }
 
-model Task {
-  id          String   @id @default(uuid())
-  title       String
-  description String?
-  status      TaskStatus @default(PENDING)
-  dueDate     DateTime?
-  projectId   String
-  sourceDocId String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+model Haze {
+  id         String    @id @default(cuid())
+  contentMdx String    @default("")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  hazeTags   HazeTag[]
 
-  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  sourceDoc   Document? @relation(fields: [sourceDocId], references: [id], onDelete: SetNull)
+  @@index([createdAt(sort: Desc)])
+  @@map("hazes")
 }
 
-model Note {
-  id          String   @id @default(uuid())
-  content     String   @db.Text
-  tags        String[]
-  isGrounded  Boolean  @default(false)
-  projectId   String?
-  relatedTo   String?
-  mergedFrom  String[] // IDs de notas absorbidas en merge
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+model Tag {
+  id        String        @id @default(cuid())
+  name      String        @unique
+  createdAt DateTime      @default(now())
+  hazeTags  HazeTag[]
+  docs      DocumentTag[]
 
-  project     Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  @@index([name(sort: Desc)])
+  @@map("tags")
 }
 
-enum TaskStatus {
-  PENDING
-  IN_PROGRESS
-  DONE
-  CANCELLED
+model DocumentTag {
+  doc   Document @relation(fields: [docId], references: [id], onDelete: Cascade)
+  tag   Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  docId String
+  tagId String
+
+  @@id([docId, tagId])
+  @@index([tagId])
+  @@map("document_tags")
+}
+
+model HazeTag {
+  haze  Haze @relation(fields: [hazeId], references: [id], onDelete: Cascade)
+  tag   Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  hazeId String
+  tagId  String
+
+  @@id([hazeId, tagId])
+  @@index([tagId])
+  @@map("haze_tags")
 }
 ```
 
@@ -116,60 +125,68 @@ enum TaskStatus {
 
 | Decisión | Racional |
 |---|---|
-| `uuid()` para IDs | Consistente con `functional.md`; cuid() descartado |
-| `Note.mergedFrom: String[]` | Preserva historia de merges sin perder contexto |
-| `Task.sourceDocId` con `onDelete: SetNull` | Si se borra el doc, la tarea sobrevive sin contexto |
-| `Document.sourceTasks` | Relación inversa para sync doc↔tarea (Fase 3) |
-| `Note.tags: String[]` | Array nativo de Postgres, sin tabla de tags |
-| `Project.notes` | Notas crudas vinculadas al proyecto (Fase 2) |
-| `Document.contentMdx` (MDX canónico) | MDX = superset de MD. Portabilidad 1:1 para MD plano; lossy/placeholder para docs con componentes (export a MD plano post-MVP). Backward-compat: MD plano ya escrito es MDX válido, no hay migración de contenido, solo rename de columna |
+| `cuid()` para IDs | Ordenable y sin colisiones, coherente con las sub-apps existentes |
+| `@@map` en snake_case plural | Convención de nombres en la base de datos (`projects`, `documents`, `haze_tags`) |
+| `Document.contentMdx` (MDX canónico) | MDX = superset de MD. Portabilidad 1:1 para MD plano; lossy/placeholder para docs con componentes |
+| `Document.parent` con `onDelete: Cascade` | Borrar un documento borra su subárbol; es el comportamiento definido en `functional.md §5` |
+| `Haze` sin tabla de notas aparte | La idea capturada es una fila con `contentMdx`; los tags van por pivote |
+| `Tag` transversal con pivote por entidad | `HazeTag` y `DocumentTag`; Summit añade `CardTag` (`summit/technical.md §2`) |
+| **Sin modelo `Task` en Ground** | La tarea es `Card` y vive en Summit. Ground no duplica entidades de otra sub-app |
+| **`Card.sourceDocumentId` con `onDelete: SetNull`** | Si se borra el doc, la tarea sobrevive sin procedencia |
+| `<Task>` como componente del editor | Vive en la capa de contenido (`src/components/MarkdownEditor.tsx`), no en el modelo de datos |
 
 ### Reglas de negocio
 
-1. **Grounding:** `POST /notes/:id/ground` NO borra la nota. Actualiza `projectId` y `isGrounded = true`, y crea un nuevo `Document` en el proyecto con el contenido de la nota.
+1. **Grounding:** `POST /api/hazes/:id/ground` es una transacción que crea un `Document` raíz en el proyecto destino (título `"Untitled"`, hereda los tags del haze) y **elimina el haze** con sus `HazeTag`. Ver [`haze/functional.md §3.6`](../haze/functional.md).
 2. **Jerarquía de docs:** `parentId = null` es raíz. La UI monta el árbol desde una lista plana.
-3. **Sync tarea-doc** (Fase 3): si `Task.sourceDocId` existe y el doc cambia título, la tarea hereda el nuevo título (o al menos se alerta en UI).
+3. **Tareas del documento (Fase 3):** no hay sincronización. El documento **lee** las cards cuyo `sourceDocumentId` es él, en el render (lista derivada, `spec/doc-tasks.md` §1). El MDX guarda solo `cardId` en los nodos `<Task>`: ni el título ni el estado se copian al contenido. Ver [`summit/technical.md §2`](../summit/technical.md).
 4. **Ordenación:** `sortOrder` se reindexa entre hermanos al mover.
 
 ## 3. API
 
-### Fase 1 — Proyectos & Docs
+Contratos en `src/app/api/**/route.ts`. Tabla de rutas existentes:
+
+| Método | Endpoint | Propósito |
+|---|---|---|
+| `GET` | `/api/projects` | Listar proyectos |
+| `POST` | `/api/projects` | Crear proyecto |
+| `GET` | `/api/projects/:id` | Proyecto con su árbol de documentos |
+| `PUT` | `/api/projects/:id` | Renombrar proyecto |
+| `DELETE` | `/api/projects/:id` | Borrar proyecto (cascade documentos) |
+| `POST` | `/api/projects/:id/docs` | Crear documento raíz en el proyecto |
+| `GET` | `/api/docs/:id` | Documento por id (resuelve `?doc=` y enlaces profundos) |
+| `PUT` | `/api/docs/:id` | Renombrar / guardar contenido |
+| `PATCH` | `/api/docs/:id` | Actualización parcial |
+| `DELETE` | `/api/docs/:id` | Borrar documento (cascade hijos) |
+| `POST` | `/api/docs/:id/children` | Crear sub-documento |
+| `PATCH` | `/api/docs/:id/move` | Mover: `parentId` + `sortOrder` (reindexado) |
+| `GET` | `/api/hazes` | Listar hazes (filtros: texto, tags, fecha) |
+| `POST` | `/api/hazes` | Crear haze |
+| `GET` | `/api/hazes/:id` | Haze con sus tags |
+| `PATCH` | `/api/hazes/:id` | Editar contenido y tags |
+| `POST` | `/api/hazes/:id/ground` | Grounding a un proyecto (regla 1) |
+| `POST` | `/api/hazes/ground-batch` | Grounding en bloque |
+| `POST` | `/api/hazes/merge` | Fusionar hazes |
+| `GET` | `/api/tags` | Listar tags |
+| `POST` | `/api/tags` | Crear tag (validación en `api/tags/lib.ts`) |
+| `GET` | `/api/health` | Healthcheck |
+
+### Fase 3 — Tareas en el documento (Summit)
+
+Endpoints de cards (`/api/cards`, `/api/columns`, …) pertenecen a Summit: ver [`summit/technical.md §3`](../summit/technical.md). Ground solo expone la lectura que necesita el documento.
 
 | Método | Endpoint | Body | Descripción |
 |---|---|---|---|
-| `POST` | `/api/projects` | `{ name }` | Crear proyecto |
-| `GET` | `/api/projects` | — | Lista de proyectos |
-| `GET` | `/api/projects/:id` | — | Detalle + lista plana de docs |
-| `PUT` | `/api/projects/:id` | `{ name? }` | Renombrar |
-| `DELETE` | `/api/projects/:id` | — | Eliminar (cascade docs) |
-| `POST` | `/api/projects/:id/docs` | `{ title? }` | Crear doc raíz |
-| `POST` | `/api/docs/:id/children` | `{ title? }` | Crear sub-doc |
-| `PUT` | `/api/docs/:id` | `{ title?, contentMdx? }` | Actualizar |
-| `PATCH` | `/api/docs/:id/move` | `{ newParentId?, newSortOrder? }` | Mover/reordenar dentro del mismo proyecto |
-| `PATCH` | `/api/docs/:id` | `{ projectId }` | Mover documento a la raíz de otro proyecto (reindexa ambos proyectos) |
-| `DELETE` | `/api/docs/:id` | — | Eliminar (cascade hijos) |
+| `GET` | `/api/docs/:id/tasks` | — | Lista derivada: cards con `sourceDocumentId = :id` (incluye archivadas, orden por columna y posición) |
+| `POST` | `/api/docs/:id/tasks` | `{ title, selection? }` | Crear card desde el documento: primer columna de Summit, origen fijado (ver `spec/doc-tasks.md` §2) |
 
-> **Tree:** la API devuelve lista plana (`GET /api/projects/:id` → `docs: [{id, title, parentId, sortOrder, ...}]`). El frontend monta el árbol recursivamente. El DnD mueve a otro proyecto soltando en el nombre de proyecto; la colocación dentro de ese proyecto requiere seleccionarlo y realizar otro drag.
+### Enlace profundo `?doc=<id>`
 
-### Fase 2 — Notas (Haze)
-
-| Método | Endpoint | Body | Descripción |
-|---|---|---|---|
-| `GET` | `/api/notes?grounded=true/false` | — | Lista (filtro por estado) |
-| `POST` | `/api/notes` | `{ content, tags? }` | Guardar idea rápida |
-| `PUT` | `/api/notes/:id` | `{ content?, tags? }` | Editar |
-| `POST` | `/api/notes/:id/ground` | `{ projectId?, newTitle? }` | Grounding: crea doc en proyecto, marca nota |
-| `POST` | `/api/notes/:id/merge` | `{ targetNoteId }` | Merge: concatena contenido, actualiza `mergedFrom` |
-| `DELETE` | `/api/notes/:id` | — | Eliminar |
-
-### Fase 3 — Tareas (Summit)
-
-| Método | Endpoint | Body | Descripción |
-|---|---|---|---|
-| `GET` | `/api/tasks?projectId=&status=` | — | Lista (filtros) |
-| `POST` | `/api/projects/:id/tasks` | `{ title?, description?, dueDate?, sourceDocId? }` | Crear (si no title, hereda del doc) |
-| `PUT` | `/api/tasks/:id` | `{ title?, description?, status?, dueDate? }` | Actualizar |
-| `DELETE` | `/api/tasks/:id` | — | Eliminar |
+`/ground?doc=<id>` abre Ground con ese documento seleccionado y su proyecto
+activo (ver [`product/spec/navigation.md §3`](../product/spec/navigation.md)). La
+URL se mantiene sincronizada con el documento abierto (`router.replace`). Un id
+inexistente o borrado deja Ground sin documento seleccionado y sin error. El
+selector vive en `src/app/ground/page.tsx` (wrapper `<SearchParams>`).
 
 ## 4. Infraestructura (Docker-first)
 
@@ -181,7 +198,7 @@ services:
     build: .
     ports: ["3000:3000"]
     environment:
-      DATABASE_URL: postgresql://user:pass@db:5432/grounddb
+      DATABASE_URL: postgresql://ground:ground@db:5432/ground?schema=public
     depends_on: [db]
     restart: unless-stopped
 

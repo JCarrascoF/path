@@ -37,6 +37,7 @@ yarn-error.log*
 
 # session plans (mutable working files, not tracked)
 PLAN.md
+handoff.md
 
 # vercel
 .vercel

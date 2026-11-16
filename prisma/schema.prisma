@@ -18,10 +18,10 @@ model Project {
 }
 
 model Haze {
-  id         String     @id @default(cuid())
-  contentMdx String     @default("")
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
+  id         String    @id @default(cuid())
+  contentMdx String    @default("")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
   hazeTags   HazeTag[]
 
   @@index([createdAt(sort: Desc)])
@@ -29,19 +29,21 @@ model Haze {
 }
 
 model Tag {
-  id        String     @id @default(cuid())
-  name      String     @unique
-  createdAt DateTime   @default(now())
+  id        String        @id @default(cuid())
+  name      String        @unique
+  color     String?
+  createdAt DateTime      @default(now())
   hazeTags  HazeTag[]
   docs      DocumentTag[]
+  cardTags  CardTag[]
 
   @@index([name(sort: Desc)])
   @@map("tags")
 }
 
 model HazeTag {
-  haze  Haze @relation(fields: [hazeId], references: [id], onDelete: Cascade)
-  tag   Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  haze   Haze   @relation(fields: [hazeId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
   hazeId String
   tagId  String
 
@@ -51,18 +53,19 @@ model HazeTag {
 }
 
 model Document {
-  id          String     @id @default(cuid())
-  title       String     @default("Untitled")
-  contentMdx  String     @default("")
-  parentId    String?
-  projectId   String
-  sortOrder   Int        @default(0)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  parent      Document?  @relation("DocHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
-  children    Document[] @relation("DocHierarchy")
-  docTags     DocumentTag[]
+  id         String        @id @default(cuid())
+  title      String        @default("Untitled")
+  contentMdx String        @default("")
+  parentId   String?
+  projectId  String
+  sortOrder  Int           @default(0)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  project    Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parent     Document?     @relation("DocHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children   Document[]    @relation("DocHierarchy")
+  docTags    DocumentTag[]
+  cards      Card[]
 
   @@index([projectId])
   @@index([parentId])
@@ -78,4 +81,80 @@ model DocumentTag {
   @@id([docId, tagId])
   @@index([tagId])
   @@map("document_tags")
+}
+
+enum Priority {
+  low
+  medium
+  high
+}
+
+model Column {
+  id        String   @id @default(cuid())
+  name      String
+  sortOrder Int
+  isDone    Boolean  @default(false)
+  cards     Card[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sortOrder])
+  @@map("columns")
+}
+
+model Card {
+  id               String    @id @default(cuid())
+  title            String    @default("")
+  descriptionMdx   String    @default("")
+  priority         Priority?
+  dueDate          DateTime?
+  sortOrder        Int
+  completedAt      DateTime?
+  archivedAt       DateTime?
+  columnId         String
+  sourceDocumentId String?
+  column           Column    @relation(fields: [columnId], references: [id])
+  sourceDocument   Document? @relation(fields: [sourceDocumentId], references: [id], onDelete: SetNull)
+  cardTags         CardTag[]
+  comments         Comment[]
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([columnId, sortOrder])
+  @@index([sourceDocumentId])
+  @@index([archivedAt])
+  @@map("cards")
+}
+
+model CardTag {
+  card   Card   @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  cardId String
+  tagId  String
+
+  @@id([cardId, tagId])
+  @@index([tagId])
+  @@map("card_tags")
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  body      String
+  cardId    String
+  card      Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([cardId, createdAt])
+  @@map("comments")
+}
+
+model SavedView {
+  id        String   @id @default(cuid())
+  name      String
+  criteria  Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("saved_views")
 }

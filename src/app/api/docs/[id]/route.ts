@@ -2,6 +2,16 @@ import { prisma } from "@/lib/prisma";
 
 type Params = { params: Promise<{ id: string }> };
 
+/** Devuelve un documento por id (usado por el enlace profundo `?doc=`, R7). */
+export async function GET(_req: Request, { params }: Params) {
+  const { id } = await params;
+  const doc = await prisma.document.findUnique({ where: { id } });
+  if (!doc) {
+    return Response.json({ error: "Document not found" }, { status: 404 });
+  }
+  return Response.json(doc);
+}
+
 export async function PUT(req: Request, { params }: Params) {
   const { id } = await params;
   const existing = await prisma.document.findUnique({ where: { id } });

@@ -9,7 +9,10 @@
 * 🟢 You can import this file directly.
 */
 
+export const Priority = {
+  low: 'low',
+  medium: 'medium',
+  high: 'high'
+} as const
 
-
-// This file is empty because there are no enums in the schema.
-export {}
+export type Priority = (typeof Priority)[keyof typeof Priority]

@@ -26,9 +26,11 @@ Decisión de producto: **una paleta light/dark compartida por toda la app** (Haz
 
 ### 2.2 Navegación entre sub-apps
 
-**Estado:** `done` — definido en `product/spec/navigation.md` (capa de aceptación).
+**Estado:** `draft` — en definición: enlace profundo a un documento de Ground (§2.2, último párrafo).
 
-Cada sub-app se sirve en su path propio: `/haze`, `/ground`, `/summit` (cuando exista). **No hay homepage**: el root `/` redirige a `/haze` (la sub-app de captura). La navegación entre sub-apps se hace por **un único mecanismo UI**: el nombre de la app actual, en la posición superior-izquierda del header de cada sub-app, es un botón que abre un menú desplegable con las sub-apps disponibles (Haze, Ground; Summit se añadirá cuando se implemente). La URL directa sigue funcionando como mecanismo alternativo. No hay navbar global persistente, no hay "remember last sub-app", no hay icono de switch separado del menú. La decisión técnica del routing vive en [`docs/haze/technical.md §7`](../haze/technical.md#7-routing); la capa de aceptación (R#/X#/T#) vive en [`docs/product/spec/navigation.md`](spec/navigation.md).
+Cada sub-app se sirve en su path propio: `/haze`, `/ground`, `/summit`. **No hay homepage**: el root `/` redirige a `/haze` (la sub-app de captura). La navegación entre sub-apps se hace por **un único mecanismo UI**: el nombre de la app actual, en la posición superior-izquierda del header de cada sub-app, es un botón que abre un menú desplegable con las sub-apps disponibles (Haze, Ground, Summit). La URL directa sigue funcionando como mecanismo alternativo. No hay navbar global persistente, no hay "remember last sub-app", no hay icono de switch separado del menú. La decisión técnica del routing vive en [`docs/haze/technical.md §7`](../haze/technical.md#7-routing); la capa de aceptación (R#/X#/T#) vive en [`docs/product/spec/navigation.md`](spec/navigation.md).
+
+**Enlace profundo a un documento de Ground:** llevar información de una sub-app a otra exige poder abrir el elemento concreto, no solo la sub-app. Ground acepta `?doc=<id>` en su URL, abre ese documento seleccionado (cambiando al proyecto al que pertenece) y mantiene la URL sincronizada con el documento abierto; un `id` ausente o inexistente deja Ground sin documento seleccionado, sin error. Summit acepta `/summit/card/<id>` y abre el tablero con esa card en su panel de detalle. Los dos enlaces abren en la misma pestaña y son los únicos enlaces profundos entre sub-apps del MVP: no hay parámetros para seleccionar hazes de Haze ni filtros de Summit.
 
 > **Nota:** la redirección `/` → `/haze` es una decisión de *default* del producto, no una limitación técnica. Si el usuario quiere cambiar la vista por defecto del root en el futuro, se decide como producto (no se hace "mover" ninguna sub-app).
 
@@ -38,6 +40,14 @@ Cada sub-app se sirve en su path propio: `/haze`, `/ground`, `/summit` (cuando e
 
 **Estado:** out of scope para el MVP. Single-user, self-hosted. El usuario ya sabe qué es Path.
 
+### 2.4 Tags (pieza transversal)
+
+**Estado:** `defined` — `Tag.color` se implementa con Summit; el render del color en Haze y Ground queda pendiente (P4).
+
+Los tags son **una entidad única compartida** por Haze, Ground y Summit: `Tag` con `name` único (`prisma/schema.prisma`), API en `src/app/api/tags/` (validación `validateTagName`, reutilización case-insensitive `findTagIgnoreCase`) y una tabla pivote por entidad (`HazeTag`, `DocumentTag`, y `CardTag` para Summit). No hay pantalla global de gestión de tags, y ninguna sub-app define un modelo de tag propio.
+
+Decisión de producto: **`Tag.color` opcional** sobre una paleta predefinida (~8 colores), elegido al crear el tag. El color es una propiedad **del tag**, no de cada uso: si un tag se ve de una forma en Summit y de otra en Ground, es una inconsistencia temporal aceptada mientras P4 no se cierre.
+
 ## 3. Decisiones pendientes
 
 | # | Decisión | Estado |
@@ -45,6 +55,8 @@ Cada sub-app se sirve en su path propio: `/haze`, `/ground`, `/summit` (cuando e
 | P1 | El toggle manual de tema (sobreponer a `prefers-color-scheme`) | pendiente de definir |
 | P2 | Mecanismo de navegación entre sub-apps (URL vs. UI) | ya definido — ver §2.2: cada sub-app en su path propio, root redirige a `/haze`, navegación UI por menú desplegable en el nombre de la app (único mecanismo UI) + URL directa |
 | P3 | Comportamiento de datos exportables (qué se incluye en un export) | ya definido — ver `technical.md §5` |
+| P4 | Render de `Tag.color` en Haze y Ground (hoy solo Summit lo pinta) | pendiente de definir |
+| P5 | Alternativa por teclado al drag-and-drop de Summit | pendiente de definir |
 
 ## 4. Out of scope (decisión global)
 
