@@ -32,7 +32,6 @@ pero todavía no tiene spec.
 | [`ground/spec/project-tree.md`](ground/spec/project-tree.md) | Rename de proyecto (R6/T5) y cobertura de error-states (R10/T8) |
 | [`ground/spec/editor-persistence.md`](ground/spec/editor-persistence.md) | Buscador Ctrl+K (R5/T3) |
 | [`ground/spec/mdx-editor.md`](ground/spec/mdx-editor.md) | Cobertura de sanitize (R5/T6) |
-| [`ground/spec/doc-tasks.md`](ground/spec/doc-tasks.md) | `defined` — implementable: dependencias Summit ya cerradas |
 
 ## Pendiente de especificar
 
