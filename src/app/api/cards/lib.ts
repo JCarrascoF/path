@@ -1,5 +1,17 @@
 import { prisma } from "@/lib/prisma";
 
+type TagRow = { cardTags: { tag: { id: string; name: string; color: string | null } }[] };
+
+/**
+ * Forma pública de una card: los tags salen como `tags` y no como la tabla
+ * intermedia `cardTags`, igual que en `GET /api/summit/board`. Sin esto el
+ * cliente recibía `tags: undefined` y descartaba los tags al guardar.
+ */
+export function serializeCard<T extends TagRow>(card: T) {
+  const { cardTags, ...rest } = card;
+  return { ...rest, tags: cardTags.map((cardTag) => cardTag.tag) };
+}
+
 /**
  * Operaciones de reindexado denso de una columna: activas primero en su orden
  * relativo y archivadas después, sin huecos (technical.md §4).

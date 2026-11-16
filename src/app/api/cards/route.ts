@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { serializeCard } from "./lib";
 
 export async function POST(req: Request) {
   let body: unknown;
@@ -56,8 +57,8 @@ export async function POST(req: Request) {
       // Nace dentro de una columna final: queda completada (board.md R12).
       ...(column.isDone ? { completedAt: new Date() } : {}),
     },
-    include: { cardTags: { include: { tag: { select: { id: true, name: true } } } } },
+    include: { cardTags: { include: { tag: { select: { id: true, name: true, color: true } } } } },
   });
 
-  return Response.json(card, { status: 201 });
+  return Response.json(serializeCard(card), { status: 201 });
 }

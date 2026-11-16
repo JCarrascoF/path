@@ -1,11 +1,12 @@
 import { prisma } from "@/lib/prisma";
+import { serializeCard } from "../lib";
 
 type Params = { params: Promise<{ id: string }> };
 
 const PRIORITIES = ["low", "medium", "high"] as const;
 
 const cardInclude = {
-  cardTags: { include: { tag: { select: { id: true, name: true } } } },
+  cardTags: { include: { tag: { select: { id: true, name: true, color: true } } } },
 } as const;
 
 export async function PATCH(req: Request, { params }: Params) {
@@ -22,20 +23,45 @@ export async function PATCH(req: Request, { params }: Params) {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const { title, descriptionMdx, priority, dueDate, tagIds } = body as {
-    title?: unknown;
-    descriptionMdx?: unknown;
-    priority?: unknown;
-    dueDate?: unknown;
-    tagIds?: unknown;
-  };
+  const { title, descriptionMdx, priority, dueDate, tagIds, sourceDocumentId } =
+    body as {
+      title?: unknown;
+      descriptionMdx?: unknown;
+      priority?: unknown;
+      dueDate?: unknown;
+      tagIds?: unknown;
+      sourceDocumentId?: unknown;
+    };
 
   const data: {
     title?: string;
     descriptionMdx?: string;
     priority?: "low" | "medium" | "high" | null;
     dueDate?: Date | null;
+    sourceDocumentId?: string;
   } = {};
+
+  if (sourceDocumentId !== undefined) {
+    if (typeof sourceDocumentId !== "string") {
+      return Response.json(
+        { error: "sourceDocumentId must be a string" },
+        { status: 400 }
+      );
+    }
+    // El origen se fija una sola vez y no cambia (card-detail.md R10,
+    // functional.md §2.4).
+    if (card.sourceDocumentId) {
+      return Response.json(
+        { error: "Source document is already set and cannot be changed" },
+        { status: 409 }
+      );
+    }
+    const doc = await prisma.document.findUnique({ where: { id: sourceDocumentId } });
+    if (!doc) {
+      return Response.json({ error: "Source document not found" }, { status: 404 });
+    }
+    data.sourceDocumentId = sourceDocumentId;
+  }
 
   if (title !== undefined) {
     if (typeof title !== "string") {
@@ -106,7 +132,7 @@ export async function PATCH(req: Request, { params }: Params) {
       where: { id: card.id },
       include: cardInclude,
     });
-    return Response.json(updated);
+    return Response.json(updated ? serializeCard(updated) : updated);
   }
 
   if (Object.keys(data).length === 0) {
@@ -118,7 +144,7 @@ export async function PATCH(req: Request, { params }: Params) {
     data,
     include: cardInclude,
   });
-  return Response.json(updated);
+  return Response.json(serializeCard(updated));
 }
 
 /** Borrado definitivo: solo desde la vista de archivadas (board.md R14). */

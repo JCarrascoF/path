@@ -80,10 +80,12 @@ export function DraggableCard({
   cardId,
   children,
   className,
+  onOpen,
 }: {
   cardId: string;
   children: React.ReactNode;
   className?: string;
+  onOpen?: () => void;
 }) {
   const drag = useDraggable({ id: `${CARD_DRAG}${cardId}` });
   const drop = useDroppable({ id: `${CARD_DROP}${cardId}` });
@@ -96,6 +98,7 @@ export function DraggableCard({
       }}
       {...drag.attributes}
       {...drag.listeners}
+      onClick={onOpen}
       data-dragging={drag.isDragging ? "true" : undefined}
       className={`${className ?? ""} ${drag.isDragging ? "opacity-40" : ""} touch-manipulation`}
     >
