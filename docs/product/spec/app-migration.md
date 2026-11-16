@@ -151,5 +151,9 @@ en la suite existente).
   SQL+gzip de `backup.sh` para el caso de migración (el backup queda
   como está; no se toca).
 - **Idempotencia del import:** el restore se hace sobre la BD **después**
-  de `migrate deploy`; `pg_restore -c --if-exists` limpia el estado
-  previo. `R8` protege contra borrar datos de otra instancia por error.
+  de `migrate deploy`. Antes de restaurar se vacía el schema destino
+  (`DROP SCHEMA public CASCADE; CREATE SCHEMA public;`) y después se
+  ejecuta `pg_restore -c --if-exists`: un `--clean` solo no basta cuando el
+  destino tiene tablas con dependientes que el dump no incluye (drift de
+  migraciones), porque Postgres no puede soltar las tablas del dump. `R8`
+  protege contra borrar datos de otra instancia por error.
