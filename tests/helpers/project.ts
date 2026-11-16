@@ -70,7 +70,14 @@ export function projectRow(page: Page, name: string): Locator {
 
 /** Selects a project by clicking its name. */
 export async function selectProject(page: Page, name: string): Promise<void> {
-  await projectRow(page, name).getByRole("button").first().click();
+  const button = projectRow(page, name).getByRole("button").first();
+  // Justo después de un drop, dnd-kit se traga el primer clic: se reintenta
+  // hasta que el botón se marca como proyecto activo (`aria-current`).
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await button.click();
+    if ((await button.getAttribute("aria-current")) === "true") return;
+    await page.waitForTimeout(200);
+  }
 }
 
 /** Renames a project via double-click inline edit in the sidebar. */
