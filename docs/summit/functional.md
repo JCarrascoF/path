@@ -105,7 +105,8 @@ Una card **es** una tarea: no hay una entidad separada de la tarjeta visual.
 - **Filtros ad-hoc:** por tag y por texto (título y descripción). Se aplican al instante y se pierden al recargar, salvo que se guarden.
 - **Vistas guardadas:** nombre + criterios, incluido el orden. Se crean, se aplican y se borran.
 - **Orden explícito:** `Manual` (por defecto) / `Fecha límite` / `Prioridad`. Fuera de `Manual` no se puede reordenar dentro de la columna; arrastrar solo cambia de columna.
-- **Archivadas:** ocultas por defecto; la vista de archivadas permite desarchivar y borrar definitivamente.
+- **Archivadas:** ocultas por defecto; `?archived=1` las muestra en su columna,
+  atenuadas y marcadas, y permite desarchivar y borrar definitivamente.
 
 ### 3.4. Tareas en el documento (Ground)
 

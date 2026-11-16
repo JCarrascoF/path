@@ -91,6 +91,14 @@ docker compose -f docker-compose.dev.yml up -d    # si está apagado
 npx playwright test
 ```
 
+La suite compila y sirve un build de producción en `:3000` (no `next dev`: las
+compilaciones bajo demanda reseteaban conexiones a mitad de test). El puerto debe
+estar libre, así que detén antes el contenedor de desarrollo:
+
+```bash
+docker compose -f docker-compose.dev.yml stop dev-app
+```
+
 ⚠️ **Los tests resetean la BD dev** (`prisma migrate reset --force` en `tests/global-setup.ts`). Si tienes datos de trabajo en dev, haz `npm run backup -- dev` antes.
 
 ---
