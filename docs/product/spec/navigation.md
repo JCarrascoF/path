@@ -1,8 +1,6 @@
 ---
 status: done
 owner: TBD
-started: 2026-11-09
-closed: 2026-11-16
 ---
 
 # Path — Spec de navegación entre sub-apps
@@ -27,8 +25,8 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 ## §1 Routing de primer nivel
 
 - **R1:** Cada sub-app se sirve en su path propio: `/haze`, `/ground`,
-  `/summit` (Summit aún sin implementar). No hay sub-carpeta de
-  "home" dentro de una sub-app; cada path es el root de esa sub-app.
+  `/summit`. No hay sub-carpeta de "home" dentro de una sub-app; cada path es
+  el root de esa sub-app.
 - **R2:** El root `/` redirige a `/haze` (307). La redirección es una
   decisión de *default* del producto, no una limitación técnica.
 - **R3:** El nombre de la app actual, en la posición superior-izquierda del
@@ -36,9 +34,9 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
   abre un menú desplegable con las sub-apps disponibles. El texto del botón
   **no cambia** entre vistas dentro de una misma sub-app (p. ej. dentro de
   Haze: siempre "Haze", nunca "Haze Overview" ni "Haze Capture").
-- **R4:** El menú de R3 lista `{Haze, Ground}`. Cada item lleva a la sub-app
-  elegida (Haze → `/haze`, Ground → `/ground`). **Summit no está en el menú**
-  hasta que se implemente y su spec de navegación lo añada explícitamente.
+- **R4:** El menú de R3 lista `{Haze, Ground, Summit}`. Cada item lleva a la
+  sub-app elegida (Haze → `/haze`, Ground → `/ground`, Summit → `/summit`).
+  Ninguna sub-app futura se lista antes de implementarse (§Pendiente).
 - **R5:** El menú se cierra sin navegar al hacer click fuera, en el item de
   la sub-app **actual** (si aplica) o con `Esc`.
 
@@ -57,8 +55,8 @@ Tests:
 - **T5** (menu-ground→haze): en `/ground`, click en el botón "Cambiar de
   sub-app" → el menú muestra "Haze" y "Ground"; click en "Haze" → la URL es
   `/haze`.
-- **T6** (menu-no-summit): en `/haze`, click en el botón "Cambiar de sub-app"
-  → el menú **no** muestra "Summit".
+- **T6** (menu-summit): en `/haze`, click en el botón "Cambiar de sub-app"
+  → el menú muestra "Summit"; click en él → la URL es `/summit`.
 
 ## §2 Navegación de segundo nivel (dentro de una sub-app)
 
@@ -76,9 +74,6 @@ Tests:
   URL directa.
 - **X2:** No hay "remember last sub-app". El default al abrir `/` es siempre
   `/haze`, no la sub-app donde el usuario estaba.
-- **X3:** No hay deep-linking entre sub-apps (p. ej. `/haze?doc=<ground-doc-id>`).
-  El ground de un haze crea un doc en Ground y cierra el haze; no se
-  preserva el contexto.
 - **X4:** No hay i18n de rutas (las rutas son en inglés por convención de
   repo).
 - **X5:** No hay icono/cruzado de sub-app separado del menú de R3 (p. ej. un
@@ -88,8 +83,39 @@ Tests:
 ## §3 Out of scope
 
 - **X6:** No hay autenticación ni "última sub-app" por usuario.
-- **X7:** No hay sub-apps adicionales fuera de {Haze, Ground, Summit}. Summit
-  no se lista en R4 hasta que exista y su spec de navegación lo añada.
+- **X7:** No hay sub-apps adicionales fuera de {Haze, Ground, Summit}. Una
+  sub-app solo se lista en R4 cuando existe en el árbol.
+
+## §3 Enlaces profundos entre sub-apps
+
+> Esta sección sustituye al no-requisito de deep-linking de la versión anterior:
+> llevar información de una sub-app a otra exige abrir el elemento concreto, no
+> solo la sub-app.
+
+- **R7:** Ground acepta `?doc=<id>` y abre la sub-app con ese documento
+  seleccionado en el árbol y en el editor, cambiando al proyecto del documento si
+  no es el activo. La URL se mantiene **sincronizada** con el documento abierto:
+  seleccionar otro documento (o quedarse sin selección) reescribe el parámetro.
+  Un `id` ausente, borrado o inexistente deja Ground sin documento seleccionado y
+  sin error visible. Summit enlaza a `/ground?doc=<id>` desde el panel de una card
+  con documento de origen.
+- **R8:** Summit acepta `/summit/card/<id>` y abre el tablero con esa card en el
+  panel de detalle, igual que si se hubiera hecho click en ella (ver
+  [`summit/spec/card-detail.md`](../../summit/spec/card-detail.md) R1–R3).
+- **R9:** Los enlaces de R7 y R8 abren en la **misma pestaña**.
+- **X3:** Estos son los únicos enlaces profundos entre sub-apps: no hay parámetros
+  para seleccionar hazes de Haze, no se enlaza a filtros ni vistas de Summit, y no
+  se preserva más contexto que el elemento abierto (el ground de un haze crea un
+  doc en Ground y cierra el haze).
+
+Tests:
+
+- **T7** (deeplink-ground-doc): crear un documento, abrir `/ground?doc=<id>` → ese
+  documento queda seleccionado (el editor y el breadcrumb lo muestran); seleccionar
+  otro documento reescribe la URL con el nuevo `id`; `/ground?doc=inexistente` →
+  Ground carga sin documento seleccionado y sin error.
+- **T8** (deeplink-summit-card): abrir `/summit/card/<id>` → el tablero está
+  montado y el panel de esa card abierto.
 
 ## Reglas de integración
 
@@ -107,18 +133,11 @@ Tests:
   R3). Los tests T4/T5 de la revisión previa (icono ir-a-haze / ir-a-ground)
   se sustituyen por los T4/T5 de esta spec (menú).
 - **I4:** Los tests de esta spec viven en `tests/e2e/28-navigation.spec.ts`
-  (T1–T6, 1:1 con la spec). No hay helpers nuevos: se reutilizan
+  (T1–T8, 1:1 con la spec). No hay helpers nuevos: se reutilizan
   `gotoApp` (de `tests/helpers/project.ts`, que ahora apunta a `/ground`)
   y `page.goto("/haze")` directamente.
 
-## Definición pendiente
+## Pendiente
 
-Esta spec está en `done` (2026-11-16): U1–U3 completadas.
-
-- **U1:** Componente `AppSwitcher` (menú desplegable con items R4) +
-  reemplazo del `h1 "Ground"` de `src/app/ground/page.tsx` y del botón
-  "Haze Overview" de `src/app/haze/overview/page.tsx` y del header de
-  `src/app/haze/page.tsx` por el componente. *(R3–R5, I2, I3)*
-- **U2:** `tests/e2e/28-navigation.spec.ts` T1–T6. *(T1–T6)*
-- **U3:** Cierre: suite de tests completa, `docs/PLAN.md` actualizado, spec
-  `done`.
+No hay requisitos pendientes: `R4` incluye `Summit` en el menú desde que
+`/summit` existe, y `T6` (`menu-summit`) está en verde.

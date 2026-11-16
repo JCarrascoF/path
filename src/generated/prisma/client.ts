@@ -71,3 +71,28 @@ export type Document = Prisma.DocumentModel
  * 
  */
 export type DocumentTag = Prisma.DocumentTagModel
+/**
+ * Model Column
+ * 
+ */
+export type Column = Prisma.ColumnModel
+/**
+ * Model Card
+ * 
+ */
+export type Card = Prisma.CardModel
+/**
+ * Model CardTag
+ * 
+ */
+export type CardTag = Prisma.CardTagModel
+/**
+ * Model Comment
+ * 
+ */
+export type Comment = Prisma.CommentModel
+/**
+ * Model SavedView
+ * 
+ */
+export type SavedView = Prisma.SavedViewModel

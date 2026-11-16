@@ -170,12 +170,21 @@ if [[ "$DB_HAS_DATA" == "true" && "$FORCE" == "true" ]]; then
   echo "⚠ R8: el volumen pgdata-${ENV} tiene datos previos. Se van a borrar con --force."
 fi
 
-# --- 5. pg_restore -c --if-exists ---
+# --- 5. Limpiar el schema destino y restaurar el dump ---
+# La BD destino se reemplaza entera. `pg_restore -c` no basta: si el destino
+# tiene tablas con dependientes que el dump no incluye (drift de migraciones),
+# Postgres no puede soltar las tablas del dump. Es lo que exige R5.4 («--force
+# borre la BD primero») y lo que hace re-ejecutable el import (R7).
+echo "→ vaciando schema public"
+docker compose -f "$COMPOSE_FILE" exec -T db \
+  psql -U ground -d ground -c "DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;" >/dev/null
+
+# --- 6. pg_restore -c --if-exists ---
 echo "→ pg_restore -c --if-exists"
 docker compose -f "$COMPOSE_FILE" exec -T db \
   pg_restore -U ground -d ground -h /var/run/postgresql -c --if-exists < "$DUMP"
 
-# --- 6. docker compose up -d app + health-check curl ---
+# --- 7. docker compose up -d app + health-check curl ---
 echo "→ docker compose up -d app"
 IMAGE_TAG="$VERSION" docker compose -f "$COMPOSE_FILE" up -d --force-recreate app
 

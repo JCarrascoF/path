@@ -56,7 +56,12 @@ export const ModelName = {
   Tag: 'Tag',
   HazeTag: 'HazeTag',
   Document: 'Document',
-  DocumentTag: 'DocumentTag'
+  DocumentTag: 'DocumentTag',
+  Column: 'Column',
+  Card: 'Card',
+  CardTag: 'CardTag',
+  Comment: 'Comment',
+  SavedView: 'SavedView'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -98,6 +103,7 @@ export type HazeScalarFieldEnum = (typeof HazeScalarFieldEnum)[keyof typeof Haze
 export const TagScalarFieldEnum = {
   id: 'id',
   name: 'name',
+  color: 'color',
   createdAt: 'createdAt'
 } as const
 
@@ -134,12 +140,79 @@ export const DocumentTagScalarFieldEnum = {
 export type DocumentTagScalarFieldEnum = (typeof DocumentTagScalarFieldEnum)[keyof typeof DocumentTagScalarFieldEnum]
 
 
+export const ColumnScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  sortOrder: 'sortOrder',
+  isDone: 'isDone',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ColumnScalarFieldEnum = (typeof ColumnScalarFieldEnum)[keyof typeof ColumnScalarFieldEnum]
+
+
+export const CardScalarFieldEnum = {
+  id: 'id',
+  title: 'title',
+  descriptionMdx: 'descriptionMdx',
+  priority: 'priority',
+  dueDate: 'dueDate',
+  sortOrder: 'sortOrder',
+  completedAt: 'completedAt',
+  archivedAt: 'archivedAt',
+  columnId: 'columnId',
+  sourceDocumentId: 'sourceDocumentId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CardScalarFieldEnum = (typeof CardScalarFieldEnum)[keyof typeof CardScalarFieldEnum]
+
+
+export const CardTagScalarFieldEnum = {
+  cardId: 'cardId',
+  tagId: 'tagId'
+} as const
+
+export type CardTagScalarFieldEnum = (typeof CardTagScalarFieldEnum)[keyof typeof CardTagScalarFieldEnum]
+
+
+export const CommentScalarFieldEnum = {
+  id: 'id',
+  body: 'body',
+  cardId: 'cardId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CommentScalarFieldEnum = (typeof CommentScalarFieldEnum)[keyof typeof CommentScalarFieldEnum]
+
+
+export const SavedViewScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  criteria: 'criteria',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SavedViewScalarFieldEnum = (typeof SavedViewScalarFieldEnum)[keyof typeof SavedViewScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
 } as const
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {
@@ -156,4 +229,13 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 

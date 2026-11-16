@@ -36,18 +36,18 @@ Tests:
 
 ## §2 Componentes embebidos
 
-- **R6:** El componente `<Task>` (MVP, único) se puede insertar en el doc y se renderiza como un bloque de tarea (título + estado) en la superficie WYSIWYG.
-- **R7:** El componente `<Task>` es un **render puro** en Ground: no crea entidades de la BD, no se extrae a Summit (Fase 3) y no es editable como entidad aparte.
+- **R6:** El componente `<Task cardId="…">` (único del MVP) se inserta en el doc y se renderiza como bloque de tarea con **título, columna, prioridad y vencimiento leídos de la card real** en Summit. El MDX no almacena ninguno de esos valores.
+- **R7:** El componente es una **referencia, no una copia**: el contenido guarda solo `cardId`; el estado se lee en el render. No existe doble fuente de verdad entre documento y card. Insertar el componente **crea la card** al final de la primera columna de Summit (ver `doc-tasks.md`).
 - **R8:** Los componentes se registran como **plugins** del editor MDXEditor; no hay soporte para componentes arbitrarios (ver `X1`).
 
-- **X5:** No hay edición in-place de propiedades del componente `<Task>` en el MVP (solo el título editable como texto dentro del componente).
+- **X5:** No hay edición in-place de propiedades del componente `<Task>`: el título, la columna, la prioridad y el vencimiento se editan en Summit. El componente solo permite crear la card (al insertarse) y eliminarse.
 - **X6:** No hay otros componentes embebidos en el MVP (solo `<Task>`).
 - **X7:** No hay validación/autocomplete de componentes en el MDX crudo.
 
 Tests:
 
-- **T7** (componente-task-render): un doc con contenido MDX que incluye `<Task>` lo renderiza en WYSIWYG.
-- **T8** (componente-task-insert): insertar un `<Task>` en el doc → el render WYSIWYG muestra el bloque `<Task>` con su título; el contenido MDX persiste el componente en `contentMdx`.
+- **T7** (componente-task-render): un doc con contenido MDX que incluye `<Task cardId="…">` renderiza el bloque con el título actual de la card; al cambiar de columna la card en Summit, el bloque refleja la nueva columna tras recargar el doc.
+- **T8** (componente-task-insert): insertar un `<Task>` en el doc crea una card (cubierto por `doc-tasks.md`) y el `contentMdx` persiste el componente **con su `cardId`**, no con un título copiado.
 
 ## §3 Estado de guardado
 
@@ -60,6 +60,10 @@ Mientras quede una entrada aquí, la spec no puede marcarse `done`.
 
 - **R5 / T6** (sanitize): comportamiento implementado vía MDXEditor, sin
   cobertura E2E; `T6` es `test.fixme`.
+- **R6 / R7 / X5** (`<Task>` con `cardId`): contrato actualizado, no implementado.
+  El código sigue registrando el descriptor `<Task title>` (`src/components/MarkdownEditor.tsx`)
+  y `tests/e2e/13-mdx-editor.spec.ts` T7/T8 aún afirman el render puro. Se
+  implementa con [`doc-tasks.md`](doc-tasks.md), que depende de Summit.
 
 ## Reglas de integración
 

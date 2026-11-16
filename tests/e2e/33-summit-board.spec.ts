@@ -1,0 +1,330 @@
+/**
+ * docs/summit/spec/board.md — T1–T13 (R1–R17, X1–X7).
+ *
+ * One test per acceptance criterion, 1:1 with the spec. Card detail, filters and
+ * the Ground integration live in their own specs (34-, 35-, ...).
+ */
+import { test, expect, type Page } from "../helpers/db-fixture";
+
+const APP = "http://localhost:3000";
+
+type ApiCard = {
+  id: string;
+  title: string;
+  completedAt: string | null;
+  columnId: string;
+};
+type ApiColumn = { id: string; name: string; isDone: boolean; cards: ApiCard[] };
+type ApiBoard = { columns: ApiColumn[]; archived?: ApiCard[] };
+
+async function getBoard(page: Page): Promise<ApiBoard> {
+  const res = await page.request.get(`${APP}/api/summit/board?includeArchived=1`);
+  return res.json();
+}
+
+async function createCard(page: Page, columnId: string, title: string) {
+  const res = await page.request.post(`${APP}/api/cards`, {
+    data: { columnId, title },
+  });
+  return res.json();
+}
+
+function column(page: Page, name: string) {
+  return page.locator(`section[aria-label="${name}"]`);
+}
+
+function columnMenuButton(page: Page, name: string) {
+  return column(page, name).getByRole("button", { name: /Acciones de la columna/ });
+}
+
+async function openBoard(page: Page): Promise<void> {
+  await page.goto(`${APP}/summit`);
+  await expect(page.getByTestId("summit-canvas")).toBeVisible();
+  await expect(column(page, "Backlog")).toBeVisible();
+}
+
+async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 12, from.y + 12, { steps: 4 });
+  await page.mouse.move(to.x, to.y, { steps: 12 });
+  await page.mouse.up();
+}
+
+async function center(locator: ReturnType<Page["locator"]>) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error("Element is not visible");
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+async function dragInto(
+  page: Page,
+  from: ReturnType<Page["locator"]>,
+  to: ReturnType<Page["locator"]>
+) {
+  await drag(page, await center(from), await center(to));
+  await page.waitForTimeout(900);
+}
+
+async function reloadBoard(page: Page): Promise<void> {
+  await page.reload();
+  await expect(page.getByTestId("summit-canvas")).toBeVisible();
+}
+
+test.describe("Summit board — §1 columns", () => {
+  test("T1: column-seed — a fresh board has Backlog, En curso and Hecho (final)", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    await expect(page.locator("section[aria-label]")).toHaveCount(3);
+    await expect(column(page, "Backlog")).toBeVisible();
+    await expect(column(page, "En curso")).toBeVisible();
+    await expect(column(page, "Hecho")).toBeVisible();
+    await expect(column(page, "Hecho").getByText("final")).toBeVisible();
+  });
+
+  test("T2: column-create — + creates an empty column at the end and persists", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    await page.getByRole("button", { name: "Nueva columna" }).click();
+    await page.getByLabel("Nombre de la nueva columna").fill("Revisión");
+    await page.keyboard.press("Enter");
+    await expect(column(page, "Revisión")).toBeVisible();
+
+    await reloadBoard(page);
+    const labels = await page.$$eval("section[aria-label]", (nodes) =>
+      nodes.map((n) => n.getAttribute("aria-label"))
+    );
+    expect(labels).toEqual(["Backlog", "En curso", "Hecho", "Revisión"]);
+    await expect(column(page, "Revisión").getByText("Sin cards")).toBeVisible();
+  });
+
+  test("T3: column-menu — ⋯ shows rename, delete and toggle-final on hover and hides", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    const trigger = columnMenuButton(page, "En curso");
+    // R3: hidden until hover, and no rename dialog before opening.
+    await expect(trigger).toHaveCSS("opacity", "0");
+
+    await column(page, "En curso").locator("h2").hover();
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+
+    const menu = page.getByRole("menu");
+    await expect(menu.getByRole("menuitem", { name: "Renombrar" })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Borrar columna" })).toBeVisible();
+    await expect(
+      menu.getByRole("menuitem", { name: "Marcar como final" })
+    ).toBeVisible();
+
+    // Close by clicking outside (mouse, so the trigger does not keep
+    // `:focus-visible`), then check the trigger hides again (R3).
+    await page.locator("h1", { hasText: "Summit" }).click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expect(trigger).toHaveCSS("opacity", "0");
+  });
+
+  test("T4: column-reorder — dragging a header reorders and persists", async ({ page }) => {
+    await openBoard(page);
+    await dragInto(page, column(page, "Hecho").locator("h2"), column(page, "Backlog"));
+
+    const order = async () =>
+      page.$$eval("section[aria-label]", (nodes) =>
+        nodes.map((n) => n.getAttribute("aria-label"))
+      );
+    expect(await order()).toEqual(["Hecho", "Backlog", "En curso"]);
+
+    await reloadBoard(page);
+    expect(await order()).toEqual(["Hecho", "Backlog", "En curso"]);
+  });
+
+  test("T5: column-delete-move — deleting a column with cards asks for a destination", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    for (const title of ["uno", "dos", "tres"]) await createCard(page, backlog.id, title);
+    await reloadBoard(page);
+
+    await columnMenuButton(page, "Backlog").click();
+    await page.getByRole("menuitem", { name: "Borrar columna" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByLabel("Columna destino")).toBeVisible();
+    await dialog.getByLabel("Columna destino").selectOption({ label: "En curso" });
+    await dialog.getByRole("button", { name: "Borrar" }).click();
+
+    await expect(column(page, "Backlog")).toHaveCount(0);
+    const after = await getBoard(page);
+    const target = after.columns.find((c) => c.name === "En curso")!;
+    expect(target.cards.map((c) => c.title)).toEqual(["uno", "dos", "tres"]);
+  });
+
+  test("T6: column-last — delete is disabled when one column is left", async ({ page }) => {
+    await openBoard(page);
+    for (const name of ["Backlog", "En curso"]) {
+      await columnMenuButton(page, name).click();
+      await page.getByRole("menuitem", { name: "Borrar columna" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Borrar" }).click();
+      await expect(column(page, name)).toHaveCount(0);
+    }
+    await expect(page.locator("section[aria-label]")).toHaveCount(1);
+
+    await columnMenuButton(page, "Hecho").click();
+    await expect(page.getByRole("menuitem", { name: "Borrar columna" })).toBeDisabled();
+  });
+});
+
+test.describe("Summit board — §2 cards", () => {
+  test("T7: card-create — a new card lands at the end of its column and persists", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    await createCard(page, backlog.id, "primera");
+    await reloadBoard(page);
+
+    await column(page, "Backlog")
+      .getByRole("button", { name: "Nueva card en Backlog" })
+      .click();
+    await expect(column(page, "Backlog").locator("[data-dragging]")).toHaveCount(0);
+
+    await reloadBoard(page);
+    const cards = (await getBoard(page)).columns.find((c) => c.name === "Backlog")!.cards;
+    expect(cards.map((c) => c.title)).toEqual(["primera", ""]);
+  });
+
+  test("T8: card-move — dragging a card to another column persists", async ({ page }) => {
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    await createCard(page, backlog.id, "mover");
+    await reloadBoard(page);
+
+    await dragInto(
+      page,
+      column(page, "Backlog").getByText("mover", { exact: true }),
+      column(page, "En curso")
+    );
+
+    const after = await getBoard(page);
+    expect(after.columns.find((c) => c.name === "Backlog")!.cards).toHaveLength(0);
+    expect(
+      after.columns.find((c) => c.name === "En curso")!.cards.map((c) => c.title)
+    ).toEqual(["mover"]);
+  });
+
+  test("T9: card-reorder — dragging the last card to the first position persists", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    for (const title of ["uno", "dos", "tres"]) await createCard(page, backlog.id, title);
+    await reloadBoard(page);
+
+    await dragInto(
+      page,
+      column(page, "Backlog").getByText("tres", { exact: true }),
+      column(page, "Backlog").getByText("uno", { exact: true })
+    );
+
+    await reloadBoard(page);
+    const cards = (await getBoard(page)).columns.find((c) => c.name === "Backlog")!.cards;
+    expect(cards.map((c) => c.title)).toEqual(["tres", "uno", "dos"]);
+  });
+
+  test("T10: card-completed — entering a final column sets completion, leaving clears it", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    await createCard(page, backlog.id, "terminable");
+    await reloadBoard(page);
+
+    await dragInto(
+      page,
+      column(page, "Backlog").getByText("terminable", { exact: true }),
+      column(page, "Hecho")
+    );
+    let done = (await getBoard(page)).columns.find((c) => c.name === "Hecho")!.cards;
+    expect(done[0].completedAt).not.toBeNull();
+
+    await dragInto(
+      page,
+      column(page, "Hecho").getByText("terminable", { exact: true }),
+      column(page, "En curso")
+    );
+    const reopened = (await getBoard(page)).columns.find((c) => c.name === "En curso")!
+      .cards;
+    expect(reopened[0].completedAt).toBeNull();
+  });
+
+  test("T11: card-archive — archiving removes it from the board and keeps completedAt", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    const board = await getBoard(page);
+    const hecho = board.columns.find((c) => c.name === "Hecho")!;
+    await createCard(page, hecho.id, "archivable");
+    await reloadBoard(page);
+
+    await column(page, "Hecho").getByLabel("Seleccionar card archivable").check();
+    await page.getByRole("button", { name: "Archivar", exact: true }).click();
+    await expect(column(page, "Hecho").getByText("archivable")).toHaveCount(0);
+
+    const after = await getBoard(page);
+    expect(after.archived?.map((c) => c.title)).toContain("archivable");
+    expect(after.archived?.find((c) => c.title === "archivable")!.completedAt).not.toBeNull();
+  });
+
+  test("T12: card-batch-archive — selecting three cards archives all three", async ({ page }) => {
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    for (const title of ["uno", "dos", "tres"]) await createCard(page, backlog.id, title);
+    await reloadBoard(page);
+
+    for (const title of ["uno", "dos", "tres"]) {
+      await column(page, "Backlog").getByLabel(`Seleccionar card ${title}`).check();
+    }
+    await expect(page.getByRole("region", { name: "Acciones de la selección" })).toContainText(
+      "3 seleccionada(s)"
+    );
+    await page.getByRole("button", { name: "Archivar", exact: true }).click();
+    await expect(column(page, "Backlog").locator("input[type=checkbox]")).toHaveCount(0);
+
+    const after = await getBoard(page);
+    expect(after.columns.find((c) => c.name === "Backlog")!.cards).toHaveLength(0);
+    expect(after.archived?.map((c) => c.title).sort()).toEqual(["dos", "tres", "uno"]);
+  });
+
+  test("T13: card-delete-archived — permanent delete asks for confirmation", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    const card = await createCard(page, backlog.id, "borrable");
+    await page.request.post(`${APP}/api/cards/${card.id}/archive`);
+    await reloadBoard(page);
+
+    await page.getByRole("button", { name: "Archivadas" }).click();
+    const row = page.locator('ul[aria-label="Cards archivadas"] li', {
+      hasText: "borrable",
+    });
+    await row.getByRole("button", { name: "Borrar" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Borrar" }).click();
+
+    await expect(row).toHaveCount(0);
+    const after = await getBoard(page);
+    expect(after.archived?.some((c) => c.id === card.id)).toBe(false);
+  });
+});

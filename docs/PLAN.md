@@ -32,6 +32,8 @@ pero todavía no tiene spec.
 | [`ground/spec/project-tree.md`](ground/spec/project-tree.md) | Rename de proyecto (R6/T5) y cobertura de error-states (R10/T8) |
 | [`ground/spec/editor-persistence.md`](ground/spec/editor-persistence.md) | Buscador Ctrl+K (R5/T3) |
 | [`ground/spec/mdx-editor.md`](ground/spec/mdx-editor.md) | Cobertura de sanitize (R5/T6) |
+| [`ground/spec/doc-tasks.md`](ground/spec/doc-tasks.md) | `defined` — implementable: dependencias Summit ya cerradas |
+| [`summit/spec/filtering.md`](summit/spec/filtering.md) | `defined` — lista para rama de implementación |
 
 ## Pendiente de especificar
 
@@ -39,3 +41,5 @@ pero todavía no tiene spec.
 |---|---|---|
 | **Tema — bootstrap antes del primer pintado.** Evitar el flash de tema incorrecto en la primera carga: el tema debe resolverse antes de que el navegador pinte (hoy la clase se aplica al montar React). | [`product/technical.md §3`](product/technical.md), [`ground/spec/theme.md`](ground/spec/theme.md), [`ground/technical.md §1.5`](ground/technical.md) | Especificar `docs/product/spec/theme-initial-render.md` (`R#`/`X#`/`T#` + E2E) y, tras aprobación, implementarlo en una rama aparte. |
 | **E2E — deuda de lint en `tests/`.** Los cuerpos de `tests/e2e/*` arrastran variables sin usar y un `require()` que `npm run lint` no reporta porque `next lint` solo cubre `src/`. | [`definition-flow.md`](definition-flow.md) (paso 8), `tests/e2e/*` afectados | Decidir si `tests/` entra en el lint del repo o se limpia a mano; es una unidad propia. |
+| **Tags — color transversal.** `Tag.color` opcional (paleta predefinida) y su render solo en Summit en el MVP. | [`product/functional.md §2.4`](product/functional.md) | Definir el render del color en Haze y Ground (§2.4 de `ground/functional.md` y `haze/functional.md`) cuando se retome; hoy es deuda declarada (P4). |
+| **Summit — ítems diferidos del MVP.** Lo excluido al aprobar las specs de Summit: subtareas/checklists, dependencias entre cards, recurrencia y calendario, adjuntos e imágenes, plantillas de card, multi-usuario/asignados/menciones/notificaciones, métricas e historial (tiempo por columna, WIP limits, burndown), búsqueda full-text con ranking y en comentarios, `<Task>` en contenido exportado a MD plano, gestor de vistas guardadas (renombrar/editar criterios). | [`summit/functional.md §1`](summit/functional.md), [`summit/spec/board.md`](summit/spec/board.md) (X1–X7), [`summit/spec/card-detail.md`](summit/spec/card-detail.md) (X1–X5), [`summit/spec/filtering.md`](summit/spec/filtering.md) (X1–X5), [`ground/spec/doc-tasks.md`](ground/spec/doc-tasks.md) (X1–X8) | Valorar tras cerrar el MVP; cada ítem que se acepte se especifica como capacidad propia. No implementar sin spec. |
