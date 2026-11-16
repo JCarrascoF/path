@@ -1,4 +1,6 @@
-import Board from "../../Board";
+import type { ReactNode } from "react";
+import { SearchParams } from "@/components/SearchParams";
+import SummitBoardRoute from "../../SummitBoardRoute";
 import CardPanel from "../../CardPanel";
 import { loadCardDetail, loadSourceDocuments } from "../../loadCardDetail";
 
@@ -6,7 +8,8 @@ type Params = { params: Promise<{ id: string }> };
 
 /**
  * Acceso directo a `/summit/card/:id` (card-detail.md R3): el tablero se carga
- * igualmente y el panel se abre encima.
+ * igualmente y el panel se abre encima. El tablero se monta dentro de
+ * `<SearchParams>` porque su estado vive en la URL (filtering.md R4).
  */
 export default async function CardPage({ params }: Params) {
   const { id } = await params;
@@ -14,9 +17,14 @@ export default async function CardPage({ params }: Params) {
     loadCardDetail(id),
     loadSourceDocuments(),
   ]);
+  const board: ReactNode = (
+    <SearchParams>
+      <SummitBoardRoute />
+    </SearchParams>
+  );
   return (
     <>
-      <Board />
+      {board}
       <CardPanel card={card} cardId={id} sourceOptions={sourceOptions} />
     </>
   );

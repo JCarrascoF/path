@@ -14,8 +14,10 @@ import {
 import { useRouter } from "next/navigation";
 import AppSwitcher from "@/components/AppSwitcher";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import { api, type SummitBoard, type SummitColumn } from "@/lib/api";
-import ArchivedCards from "./ArchivedCards";
+import FilterBar from "./FilterBar";
+import { api, type SummitBoard, type SummitCard, type SummitColumn } from "@/lib/api";
+import type { SetBoardParams } from "./SummitBoardRoute";
+
 import CardIndicators from "./CardIndicators";
 import ColumnMenu from "./ColumnMenu";
 import {
@@ -30,31 +32,71 @@ import {
   DraggableCard,
 } from "./Draggables";
 
+/** Los tres órdenes de filtering.md R12 (U5 los conecta al selector). */
+const SUMMIT_ORDERS = ["manual", "dueDate", "priority"] as const;
+
+function isSummitOrder(value: string | null): value is (typeof SUMMIT_ORDERS)[number] {
+  return value !== null && (SUMMIT_ORDERS as readonly string[]).includes(value);
+}
+
+/**
+ * Filtros ad-hoc sobre el tablero ya cargado (filtering.md R1–R3, R5): texto sin
+ * distinguir mayúsculas sobre título y descripción, y tags combinados con Y.
+ * Ocultar una card no altera datos; solo deja de renderizarse.
+ */
+function matchesFilters(
+  card: SummitCard,
+  needle: string,
+  tagIds: string[]
+): boolean {
+  if (needle) {
+    const haystack = `${card.title}\n${card.descriptionMdx ?? ""}`.toLowerCase();
+    if (!haystack.includes(needle)) return false;
+  }
+  return tagIds.every((tagId) => card.tags.some((tag) => tag.id === tagId));
+}
+
 /**
  * Summit — tablero kanban único (docs/summit/spec/board.md).
- * U5: canvas con scroll horizontal, cabeceras con menú `⋯` y botón `+`.
+ * El estado de filtros y orden vive en la URL (filtering.md R4); este componente
+ * lo recibe ya resuelto por la página y escribe los cambios con `router.replace`.
  */
-export default function Board() {
+export default function Board({
+  text,
+  tags,
+  order,
+  archived,
+  setParams,
+}: {
+  text: string | null;
+  tags: string | null;
+  order: string | null;
+  archived: string | null;
+  setParams: SetBoardParams;
+}) {
   const [board, setBoard] = useState<SummitBoard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [deleting, setDeleting] = useState<SummitColumn | null>(null);
+  const [pendingArchivedDelete, setPendingArchivedDelete] = useState<SummitCard | null>(null);
   const [moveTo, setMoveTo] = useState("");
   const [isPending, setIsPending] = useState(false);
   const [selection, setSelection] = useState<string[]>([]);
-  const [showArchived, setShowArchived] = useState(false);
   const addInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
+  const showArchived = archived === "1";
+  const sortOrder = isSummitOrder(order) ? order : "manual";
+
   const load = useCallback(async () => {
     try {
-      setBoard(await api.getBoard({ includeArchived: showArchived }));
+      setBoard(await api.getBoard({ includeArchived: showArchived, order: sortOrder }));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo cargar el tablero");
     }
-  }, [showArchived]);
+  }, [showArchived, sortOrder]);
 
   useEffect(() => {
     void load();
@@ -121,6 +163,39 @@ export default function Board() {
   };
 
   const columns = board?.columns ?? [];
+  const archivedCards = board?.archived ?? [];
+
+  const filterText = text ?? "";
+  const needle = filterText.trim().toLowerCase();
+  const filterTagIds = (tags ?? "").split(",").filter(Boolean);
+  const filtersActive = needle !== "" || filterTagIds.length > 0;
+
+  // R5: filtrar no toca los datos. La selección se vacía al filtrar para que una
+  // card oculta no participe en acciones en bloque (board.md R16).
+  const visibleColumns = filtersActive
+    ? columns.map((column) => ({
+        ...column,
+        cards: column.cards.filter((card) => matchesFilters(card, needle, filterTagIds)),
+        total: column.cards.length,
+      }))
+    : columns.map((column) => ({ ...column, total: column.cards.length }));
+  const visibleCount = visibleColumns.reduce((sum, c) => sum + c.cards.length, 0);
+  const totalCount = columns.reduce((sum, c) => sum + c.cards.length, 0);
+
+  // Un filtro activo no puede dejar cards ocultas en la selección (R5).
+  useEffect(() => {
+    setSelection([]);
+  }, [needle, tags]);
+
+  /**
+   * Archivadas de una columna, para mostrarlas atenuadas junto a las activas
+   * (filtering.md R7). El servidor las devuelve planas, ordenadas por
+   * `archivedAt desc`.
+   */
+  const archivedCardsForColumn = (columnId: string): SummitCard[] =>
+    archivedCards
+      .filter((card) => card.columnId === columnId)
+      .filter((card) => matchesFilters(card, needle, filterTagIds));
   const destinationOptions = deleting
     ? columns.filter((c) => c.id !== deleting.id)
     : [];
@@ -203,6 +278,10 @@ export default function Board() {
       const movedCardId = activeId.slice(CARD_DRAG.length);
       const target = cardDropTarget(movedCardId, overId);
       if (!target) return;
+      // R14: con un orden distinto de `Manual` el arrastre solo cambia de
+      // columna; el orden manual guardado no se toca.
+      const source = columns.find((c) => c.cards.some((card) => card.id === movedCardId));
+      if (sortOrder !== "manual" && source?.id === target.columnId) return;
       void run(() =>
         api.moveCard(movedCardId, { columnId: target.columnId, position: target.position })
       );
@@ -220,11 +299,11 @@ export default function Board() {
             aria-pressed={showArchived}
             onClick={() => {
               setSelection([]);
-              setShowArchived((v) => !v);
+              setParams({ archived: showArchived ? null : "1" });
             }}
             className="text-xs px-2 py-1 rounded border border-gray-300 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
           >
-            {showArchived ? "Volver al tablero" : "Archivadas"}
+            {showArchived ? "Ocultar archivadas" : "Ver archivadas"}
           </button>
         </div>
         {error && (
@@ -238,27 +317,60 @@ export default function Board() {
         <p className="p-4 text-sm text-gray-500 dark:text-gray-400">Cargando tablero…</p>
       )}
 
-      {board && showArchived && (
-        <ArchivedCards
-          cards={board.archived ?? []}
-          isPending={isPending}
-          onUnarchive={(id) => void run(() => api.unarchiveCard(id))}
-          onDelete={(ids) => void run(() => api.deleteCards(ids))}
+      {board && (
+        <FilterBar
+          criteria={{ text: filterText, tagIds: filterTagIds, order: sortOrder, includeArchived: showArchived }}
+          onChange={(patch) => {
+            if (patch.order !== undefined) setSelection([]);
+            setParams({
+              ...(patch.text !== undefined ? { text: patch.text } : {}),
+              ...(patch.tagIds !== undefined ? { tags: patch.tagIds.join(",") } : {}),
+              ...(patch.order !== undefined
+                ? { order: patch.order === "manual" ? null : patch.order }
+                : {}),
+            });
+          }}
+          onApplyView={(criteria) => {
+            setSelection([]);
+            setParams({
+              text: criteria.text,
+              tags: criteria.tagIds.join(","),
+              order: criteria.order === "manual" ? null : criteria.order,
+              archived: criteria.includeArchived ? "1" : null,
+            });
+          }}
         />
       )}
 
-      {board && !showArchived && (
+      {board && (
         <div
           data-testid="summit-canvas"
           className="flex-1 overflow-x-auto overflow-y-hidden p-4"
         >
+          {filtersActive && visibleCount === 0 && totalCount > 0 && (
+            <div
+              data-testid="summit-filters-empty"
+              className="mb-3 flex items-center gap-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-3 py-2"
+            >
+              <p className="text-sm text-gray-600 dark:text-gray-300">
+                Ninguna card coincide con los filtros.
+              </p>
+              <button
+                type="button"
+                onClick={() => setParams({ text: null, tags: null })}
+                className="text-xs px-2 py-1 rounded border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800"
+              >
+                Limpiar filtros
+              </button>
+            </div>
+          )}
           <div className="flex items-start gap-3 h-full">
             <DndContext
               sensors={sensors}
               collisionDetection={collisionDetection}
               onDragEnd={handleDragEnd}
             >
-              {columns.map((column) => (
+              {visibleColumns.map((column) => (
               <ColumnDropZone
                 key={column.id}
                 columnId={column.id}
@@ -280,7 +392,7 @@ export default function Board() {
                     )}
                   </ColumnDragHandle>
                   <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">
-                    {column.cards.length}
+                    {filtersActive ? `${column.cards.length}/${column.total}` : column.cards.length}
                   </span>
                   <ColumnMenu
                     name={column.name}
@@ -302,7 +414,8 @@ export default function Board() {
                   columnId={column.id}
                   className="flex-1 overflow-y-auto p-2 space-y-2"
                 >
-                  {column.cards.length === 0 ? (
+                  {column.cards.length === 0 &&
+                  archivedCardsForColumn(column.id).length === 0 ? (
                     <p className="text-xs text-gray-400 dark:text-gray-500 px-1 py-2">
                       Sin cards
                     </p>
@@ -334,6 +447,49 @@ export default function Board() {
                       </DraggableCard>
                     ))
                   )}
+                  {archivedCardsForColumn(column.id).map((card) => (
+                    <div
+                      key={card.id}
+                      data-archived="true"
+                      className="flex items-start gap-2 rounded-md border border-dashed border-gray-200 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-800/30 px-2 py-1.5 text-sm text-gray-400 dark:text-gray-500 opacity-60"
+                    >
+                      <span
+                        title="Archivada"
+                        className="text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400"
+                      >
+                        archivada
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          router.push(`/summit/card/${card.id}`, { scroll: false })
+                        }
+                        className="flex-1 truncate text-left"
+                      >
+                        {card.title ||
+                          <span className="text-gray-400 dark:text-gray-500">Sin título</span>}
+                      </button>
+                      {/* board.md R13–R15, X7: solo desarchivar y borrar. */}
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => void run(() => api.unarchiveCard(card.id))}
+                        aria-label={`Desarchivar card ${card.title || "sin título"}`}
+                        className="text-[10px] uppercase tracking-wide hover:text-gray-900 dark:hover:text-gray-100"
+                      >
+                        Desarchivar
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => setPendingArchivedDelete(card)}
+                        aria-label={`Borrar card ${card.title || "sin título"}`}
+                        className="text-[10px] uppercase tracking-wide text-red-600 dark:text-red-400"
+                      >
+                        Borrar
+                      </button>
+                    </div>
+                  ))}
                   <button
                     type="button"
                     onClick={() =>
@@ -445,6 +601,21 @@ export default function Board() {
               "Esta columna está vacía. Se borrará de forma definitiva."
             )
           }
+        />
+      )}
+
+      {pendingArchivedDelete && (
+        <ConfirmDialog
+          title={`Borrar card «${pendingArchivedDelete.title || "sin título"}»`}
+          confirmLabel="Borrar"
+          isPending={isPending}
+          onCancel={() => setPendingArchivedDelete(null)}
+          onConfirm={() => {
+            const card = pendingArchivedDelete;
+            setPendingArchivedDelete(null);
+            void run(() => api.deleteCards([card.id]));
+          }}
+          body="El borrado es definitivo y no se puede deshacer."
         />
       )}
     </div>
