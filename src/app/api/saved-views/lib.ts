@@ -1,3 +1,5 @@
+import type { Prisma } from "@/generated/prisma/client";
+
 /**
  * Criterios de una vista guardada (technical.md §6). El orden y el texto se
  * normalizan al guardar; los tags se validan contra los existentes.
@@ -57,5 +59,25 @@ export function parseSavedViewBody(
     ok: true,
     name: raw.name.trim(),
     criteria: { tagIds: tagIds as string[], text: text.trim(), order, includeArchived },
+  };
+}
+
+type SavedViewRow = { id: string; name: string; criteria: Prisma.JsonValue };
+
+/**
+ * Forma pública de una vista: `criteria` siempre con las cuatro claves. Vive
+ * aquí y no en `route.ts` porque un route file solo puede exportar handlers.
+ */
+export function serializeSavedView(view: SavedViewRow) {
+  const criteria = (view.criteria ?? {}) as Partial<SavedViewCriteria>;
+  return {
+    id: view.id,
+    name: view.name,
+    criteria: {
+      tagIds: criteria.tagIds ?? [],
+      text: criteria.text ?? "",
+      order: criteria.order ?? "manual",
+      includeArchived: criteria.includeArchived ?? false,
+    } satisfies SavedViewCriteria,
   };
 }
