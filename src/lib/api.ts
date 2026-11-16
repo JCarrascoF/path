@@ -54,6 +54,11 @@ export type SummitCard = {
   tags: SummitTag[];
 };
 
+/** Card con su columna: es lo que pinta el bloque `<Task>` de un documento. */
+export type SummitCardWithColumn = SummitCard & {
+  column: { id: string; name: string; isDone: boolean };
+};
+
 export type SummitColumn = {
   id: string;
   name: string;
@@ -78,6 +83,16 @@ export type SavedViewCriteria = {
 export type SavedView = { id: string; name: string; criteria: SavedViewCriteria };
 
 export type CardComment = { id: string; body: string; createdAt: string };
+
+/** Tarea derivada de un documento: card de Summit con ese origen (doc-tasks.md R1). */
+export type DocTask = {
+  id: string;
+  title: string;
+  priority: SummitPriority | null;
+  dueDate: string | null;
+  archived: boolean;
+  column: { id: string; name: string; isDone: boolean };
+};
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -189,6 +204,8 @@ export const api = {
     }),
   moveCard: (id: string, data: { columnId: string; position: number }) =>
     request<SummitCard>(`/api/cards/${id}/move`, patch(data)),
+  /** Card con su columna, para el bloque `<Task>` (doc-tasks.md R9). */
+  getCard: (id: string) => request<SummitCardWithColumn>(`/api/cards/${id}`),
   createCard: (data: { columnId: string; title?: string; sourceDocumentId?: string }) =>
     request<SummitCard>("/api/cards", post(data)),
   updateCard: (
@@ -228,6 +245,8 @@ export const api = {
 
   // Documents
   getDoc: (id: string) => request<Document>(`/api/docs/${id}`),
+  /** Tareas derivadas del documento (docs/ground/spec/doc-tasks.md R1). */
+  getDocTasks: (id: string) => request<DocTask[]>(`/api/docs/${id}/tasks`),
   createDoc: (projectId: string, title?: string) =>
     request<Document>(`/api/projects/${projectId}/docs`, {
       method: "POST",

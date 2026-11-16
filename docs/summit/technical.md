@@ -125,6 +125,7 @@ Y en el `Tag` existente: `color String?` (hex de la paleta predefinida).
 | `PATCH` | `/api/columns/:id/move` | Reordenar columna (`{ position }`) |
 | `DELETE` | `/api/columns/:id` | Borrar columna; requiere `{ moveToColumnId }` si tiene cards |
 | `POST` | `/api/cards` | Crear card (`columnId`, `title`, `sourceDocumentId?`) |
+| `GET` | `/api/cards/:id` | Card con su columna; lo consume el bloque `<Task>` de Ground (no lo usa el tablero) |
 | `PATCH` | `/api/cards/:id` | Título, descripción MDX, prioridad, fecha límite, tags |
 | `PATCH` | `/api/cards/:id/move` | Mover en el tablero (`{ columnId, position }`) |
 | `POST` | `/api/cards/:id/archive` · `/unarchive` | Archivar / desarchivar |
