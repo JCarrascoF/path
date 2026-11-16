@@ -62,6 +62,8 @@ export type SummitColumn = {
 
 export type SummitBoard = { columns: SummitColumn[]; archived?: SummitCard[] };
 
+export type CardComment = { id: string; body: string; createdAt: string };
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   if (!res.ok) {
@@ -188,6 +190,16 @@ export const api = {
     request<{ ok: boolean; count: number }>("/api/cards/batch", post({ ids, action: "delete" })),
   unarchiveCard: (id: string) =>
     request<SummitCard>(`/api/cards/${id}/unarchive`, { method: "POST" }),
+
+  // Summit — comentarios (card-detail.md §3)
+  getComments: (cardId: string) =>
+    request<CardComment[]>(`/api/cards/${cardId}/comments`),
+  createComment: (cardId: string, body: string) =>
+    request<CardComment>(`/api/cards/${cardId}/comments`, post({ body })),
+  updateComment: (id: string, body: string) =>
+    request<CardComment>(`/api/comments/${id}`, patch({ body })),
+  deleteComment: (id: string) =>
+    request<{ ok: boolean }>(`/api/comments/${id}`, { method: "DELETE" }),
 
   // Documents
   getDoc: (id: string) => request<Document>(`/api/docs/${id}`),

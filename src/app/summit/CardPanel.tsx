@@ -4,9 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import MarkdownEditor, { type EditorSaveState } from "@/components/MarkdownEditor";
 import TagPicker from "@/components/TagPicker";
-import { api, type SummitPriority, type SummitTag } from "@/lib/api";
-
-export type CardComment = { id: string; body: string; createdAt: string };
+import CardComments from "./CardComments";
+import { api, type CardComment, type SummitPriority, type SummitTag } from "@/lib/api";
 
 /** Indicador de guardado del editor (R6). */
 const SAVE_LABELS: Record<EditorSaveState["status"], string> = {
@@ -332,6 +331,8 @@ export default function CardPanel({
               />
             </div>
           </section>
+
+          <CardComments cardId={card.id} initialComments={card.comments} />
         </div>
       </aside>
     </div>
