@@ -177,8 +177,12 @@ Endpoints de cards (`/api/cards`, `/api/columns`, …) pertenecen a Summit: ver 
 
 | Método | Endpoint | Body | Descripción |
 |---|---|---|---|
-| `GET` | `/api/docs/:id/tasks` | — | Lista derivada: cards con `sourceDocumentId = :id` (incluye archivadas, orden por columna y posición) |
-| `POST` | `/api/docs/:id/tasks` | `{ title, selection? }` | Crear card desde el documento: primer columna de Summit, origen fijado (ver `spec/doc-tasks.md` §2) |
+| `GET` | `/api/docs/:id/tasks` | — | Lista derivada: cards con `sourceDocumentId = :id` (incluye archivadas al final, orden por columna y posición) |
+
+Crear una tarea desde el documento no necesita endpoint propio: la UI resuelve la
+primera columna con `GET /api/summit/board` y usa `POST /api/cards` con
+`sourceDocumentId` (ver `spec/doc-tasks.md` §2). El bloque `<Task>` pinta datos
+vivos en el render y lee la card con `GET /api/cards/:id`.
 
 ### Enlace profundo `?doc=<id>`
 

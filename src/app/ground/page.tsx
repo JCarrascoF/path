@@ -17,6 +17,8 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import { SearchParams, useSearchParam } from "@/components/SearchParams";
 import AppSwitcher from "@/components/AppSwitcher";
 import DocTree from "@/components/DocTree";
+import DocTasks from "./DocTasks";
+import { citedCardIds } from "@/lib/docTasks";
 import MarkdownEditor, {
   type EditorMode,
   type EditorSaveState,
@@ -67,6 +69,14 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   const [docs, setDocs] = useState<Document[]>([]);
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  // Contador que refresca la lista de tareas sin recargar ni navegar (R8).
+  const [tasksNonce, setTasksNonce] = useState(0);
+  // Inserción imperativa de `<Task>` en el editor (R10).
+  const [insertRequest, setInsertRequest] = useState<{ markdown: string; nonce: number } | null>(
+    null
+  );
+  // R12: nodos `<Task>` quitados del texto, pendientes de decidir.
+  const [removedTasks, setRemovedTasks] = useState<string[]>([]);
   const [confirm, setConfirm] = useState<null | {
     title: string;
     body: string;
@@ -178,6 +188,65 @@ function Ground({ openDocId }: { openDocId: string | null }) {
 
   const refreshAfter = (fn: () => Promise<unknown>) =>
     fn().catch((e) => console.error(e)).finally(() => load());
+
+  /**
+   * Crea una card con el documento como origen y refresca la lista derivada
+   * (docs/ground/spec/doc-tasks.md R6–R8): el título es el texto seleccionado y
+   * la card nace al final de la primera columna de Summit (R7). Sin navegación
+   * ni recarga, para no perder el foco ni el scroll del editor.
+   */
+  /** R10: insertar `<Task>` crea la card (R6/R7) y persiste su `cardId`. */
+  const insertTask = async (docId: string, selectedText: string) => {
+    try {
+      const card = await createCardFor(docId, selectedText);
+      if (!card) return;
+      setInsertRequest((current) => ({
+        markdown: `<Task cardId="${card.id}" />\n`,
+        nonce: (current?.nonce ?? 0) + 1,
+      }));
+      setTasksNonce((n) => n + 1);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const createCardFor = async (docId: string, selectedText: string) => {
+    const board = await api.getBoard();
+    const first = board.columns[0];
+    if (!first) return null;
+    const title = selectedText.trim();
+    return api.createCard({
+      columnId: first.id,
+      ...(title ? { title } : {}),
+      sourceDocumentId: docId,
+    });
+  };
+
+  const createTask = async (docId: string, selectedText: string) => {
+    try {
+      await createCardFor(docId, selectedText);
+      setTasksNonce((n) => n + 1);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  /**
+   * Guarda el contenido y detecta los `<Task>` que desaparecieron del texto
+   * (docs/ground/spec/doc-tasks.md R12): el modal ofrece quitar solo el bloque
+   * (por defecto) o archivar también la tarea.
+   */
+  const saveDocContent = async (
+    docId: string,
+    previous: string,
+    next: string
+  ) => {
+    await api.updateDoc(docId, { contentMdx: next });
+    const before = citedCardIds(previous);
+    const after = new Set(citedCardIds(next));
+    const removed = before.filter((id) => !after.has(id));
+    if (removed.length > 0) setRemovedTasks(removed);
+  };
 
   const doDeleteDoc = (id: string, title: string, descendants: number) => {
     setConfirm({
@@ -440,11 +509,23 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                     contentMdx={selectedDoc.contentMdx}
                     mode={editorMode}
                     onSaveStateChange={onEditorSaveStateChange}
+                    insertRequest={insertRequest}
                     onSave={(contentMdx) =>
-                      api.updateDoc(selectedDoc.id, { contentMdx })
+                      saveDocContent(selectedDoc.id, selectedDoc.contentMdx, contentMdx)
                     }
                   />
                 </div>
+                <DocTasks
+                  docId={selectedDoc.id}
+                  contentMdx={selectedDoc.contentMdx}
+                  refreshKey={tasksNonce}
+                  onCreateTask={(selectedText) =>
+                    void createTask(selectedDoc.id, selectedText)
+                  }
+                  onInsertTask={(selectedText) =>
+                    void insertTask(selectedDoc.id, selectedText)
+                  }
+                />
               </div>
             </div>
           ) : (
@@ -456,6 +537,23 @@ function Ground({ openDocId }: { openDocId: string | null }) {
           )}
         </div>
       </section>
+
+      {removedTasks.length > 0 && (
+        <ConfirmDialog
+          title="Has quitado una tarea del texto"
+          confirmLabel="Archivar también"
+          body="La card sigue existiendo en Summit. Puedes quitarla solo del texto o archivar también la tarea (reversible desde la papelera de Summit)."
+          onCancel={() => setRemovedTasks([])}
+          onConfirm={() => {
+            const ids = removedTasks;
+            setRemovedTasks([]);
+            ids.forEach((id) => {
+              api.archiveCards([id]).catch(console.error);
+            });
+            setTasksNonce((n) => n + 1);
+          }}
+        />
+      )}
 
       {confirm && (
         <ConfirmDialog
