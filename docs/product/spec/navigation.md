@@ -74,9 +74,6 @@ Tests:
   URL directa.
 - **X2:** No hay "remember last sub-app". El default al abrir `/` es siempre
   `/haze`, no la sub-app donde el usuario estaba.
-- **X3:** No hay deep-linking entre sub-apps (p. ej. `/haze?doc=<ground-doc-id>`).
-  El ground de un haze crea un doc en Ground y cierra el haze; no se
-  preserva el contexto.
 - **X4:** No hay i18n de rutas (las rutas son en inglés por convención de
   repo).
 - **X5:** No hay icono/cruzado de sub-app separado del menú de R3 (p. ej. un
@@ -88,6 +85,37 @@ Tests:
 - **X6:** No hay autenticación ni "última sub-app" por usuario.
 - **X7:** No hay sub-apps adicionales fuera de {Haze, Ground, Summit}. Una
   sub-app solo se lista en R4 cuando existe en el árbol.
+
+## §3 Enlaces profundos entre sub-apps
+
+> Esta sección sustituye al no-requisito de deep-linking de la versión anterior:
+> llevar información de una sub-app a otra exige abrir el elemento concreto, no
+> solo la sub-app.
+
+- **R7:** Ground acepta `?doc=<id>` y abre la sub-app con ese documento
+  seleccionado en el árbol y en el editor, cambiando al proyecto del documento si
+  no es el activo. La URL se mantiene **sincronizada** con el documento abierto:
+  seleccionar otro documento (o quedarse sin selección) reescribe el parámetro.
+  Un `id` ausente, borrado o inexistente deja Ground sin documento seleccionado y
+  sin error visible. Summit enlaza a `/ground?doc=<id>` desde el panel de una card
+  con documento de origen.
+- **R8:** Summit acepta `/summit/card/<id>` y abre el tablero con esa card en el
+  panel de detalle, igual que si se hubiera hecho click en ella (ver
+  [`summit/spec/card-detail.md`](../../summit/spec/card-detail.md) R1–R3).
+- **R9:** Los enlaces de R7 y R8 abren en la **misma pestaña**.
+- **X3:** Estos son los únicos enlaces profundos entre sub-apps: no hay parámetros
+  para seleccionar hazes de Haze, no se enlaza a filtros ni vistas de Summit, y no
+  se preserva más contexto que el elemento abierto (el ground de un haze crea un
+  doc en Ground y cierra el haze).
+
+Tests:
+
+- **T7** (deeplink-ground-doc): crear un documento, abrir `/ground?doc=<id>` → ese
+  documento queda seleccionado (el editor y el breadcrumb lo muestran); seleccionar
+  otro documento reescribe la URL con el nuevo `id`; `/ground?doc=inexistente` →
+  Ground carga sin documento seleccionado y sin error.
+- **T8** (deeplink-summit-card): abrir `/summit/card/<id>` → el tablero está
+  montado y el panel de esa card abierto.
 
 ## Reglas de integración
 
@@ -105,7 +133,7 @@ Tests:
   R3). Los tests T4/T5 de la revisión previa (icono ir-a-haze / ir-a-ground)
   se sustituyen por los T4/T5 de esta spec (menú).
 - **I4:** Los tests de esta spec viven en `tests/e2e/28-navigation.spec.ts`
-  (T1–T6, 1:1 con la spec). No hay helpers nuevos: se reutilizan
+  (T1–T8, 1:1 con la spec). No hay helpers nuevos: se reutilizan
   `gotoApp` (de `tests/helpers/project.ts`, que ahora apunta a `/ground`)
   y `page.goto("/haze")` directamente.
 

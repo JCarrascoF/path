@@ -154,6 +154,7 @@ Contratos en `src/app/api/**/route.ts`. Tabla de rutas existentes:
 | `PUT` | `/api/projects/:id` | Renombrar proyecto |
 | `DELETE` | `/api/projects/:id` | Borrar proyecto (cascade documentos) |
 | `POST` | `/api/projects/:id/docs` | Crear documento raíz en el proyecto |
+| `GET` | `/api/docs/:id` | Documento por id (resuelve `?doc=` y enlaces profundos) |
 | `PUT` | `/api/docs/:id` | Renombrar / guardar contenido |
 | `PATCH` | `/api/docs/:id` | Actualización parcial |
 | `DELETE` | `/api/docs/:id` | Borrar documento (cascade hijos) |
@@ -178,6 +179,14 @@ Endpoints de cards (`/api/cards`, `/api/columns`, …) pertenecen a Summit: ver 
 |---|---|---|---|
 | `GET` | `/api/docs/:id/tasks` | — | Lista derivada: cards con `sourceDocumentId = :id` (incluye archivadas, orden por columna y posición) |
 | `POST` | `/api/docs/:id/tasks` | `{ title, selection? }` | Crear card desde el documento: primer columna de Summit, origen fijado (ver `spec/doc-tasks.md` §2) |
+
+### Enlace profundo `?doc=<id>`
+
+`/ground?doc=<id>` abre Ground con ese documento seleccionado y su proyecto
+activo (ver [`product/spec/navigation.md §3`](../product/spec/navigation.md)). La
+URL se mantiene sincronizada con el documento abierto (`router.replace`). Un id
+inexistente o borrado deja Ground sin documento seleccionado y sin error. El
+selector vive en `src/app/ground/page.tsx` (wrapper `<SearchParams>`).
 
 ## 4. Infraestructura (Docker-first)
 
