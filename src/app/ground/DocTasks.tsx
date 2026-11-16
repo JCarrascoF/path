@@ -14,9 +14,15 @@ import { api, type DocTask } from "@/lib/api";
 export default function DocTasks({
   docId,
   contentMdx,
+  refreshKey,
+  onCreateTask,
 }: {
   docId: string;
   contentMdx: string;
+  /** Cambia cuando se crea una tarea para recargar la lista sin navegar (R8). */
+  refreshKey: number;
+  /** Crea una card con el texto seleccionado en el editor (R6). */
+  onCreateTask: (selectedText: string) => void;
 }) {
   const [tasks, setTasks] = useState<DocTask[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,16 +42,27 @@ export default function DocTasks({
     return () => {
       cancelled = true;
     };
-  }, [docId]);
+  }, [docId, refreshKey]);
 
   return (
     <section
       aria-label="Tareas del documento"
       className="shrink-0 border-t border-neutral-200 px-4 py-2 dark:border-neutral-800"
     >
-      <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
-        Tareas
-      </h2>
+      <div className="mb-1 flex items-center gap-2">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+          Tareas
+        </h2>
+        <button
+          type="button"
+          // `preventDefault` conserva el foco y la selección del editor (R8).
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => onCreateTask(window.getSelection()?.toString() ?? "")}
+          className="text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
+        >
+          Crear tarea
+        </button>
+      </div>
 
       {error && (
         <p role="alert" className="text-xs text-red-600 dark:text-red-400">

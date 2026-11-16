@@ -151,3 +151,61 @@ test.describe("Ground doc tasks — §1 derived list", () => {
     await expect(taskList(page)).toHaveCount(0);
   });
 });
+
+/** Selecciona todo el contenido del editor sin salir de él. */
+async function selectAllInEditor(page: Page) {
+  await page.evaluate(() => {
+    const editable = document.querySelector<HTMLElement>('[contenteditable="true"]');
+    if (!editable) throw new Error("editor not found");
+    const range = document.createRange();
+    range.selectNodeContents(editable);
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  });
+}
+
+test.describe("Ground doc tasks — §2 create from the document", () => {
+  test("T6: create-desde-seleccion — the selected text becomes the card title in the first column", async ({
+    page,
+    request,
+  }) => {
+    const { doc } = await setupDoc(request);
+    const columns = (await board(request)).columns;
+    await openDoc(page, doc.id);
+
+    const editor = page.getByRole("textbox", { name: "editable markdown" }).first();
+    await editor.click();
+    await page.keyboard.type("comprar pan");
+    await page.waitForTimeout(800);
+    await selectAllInEditor(page);
+
+    await page.getByRole("button", { name: "Crear tarea" }).click();
+
+    await expect(taskList(page).getByRole("listitem")).toHaveCount(1);
+    const res = await request.get(`${BASE}/api/docs/${doc.id}/tasks`);
+    const tasks = (await res.json()) as { title: string; column: { id: string } }[];
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0].title).toBe("comprar pan");
+    expect(tasks[0].column.id).toBe(columns[0].id);
+  });
+
+  test("T7: create-sin-seleccion — without a selection the card is created with an empty title", async ({
+    page,
+    request,
+  }) => {
+    const { doc } = await setupDoc(request);
+    await openDoc(page, doc.id);
+
+    await page.getByRole("button", { name: "Crear tarea" }).click();
+
+    const item = taskList(page).getByRole("listitem");
+    await expect(item).toHaveCount(1);
+    await expect(item).toContainText("Sin título");
+
+    const res = await request.get(`${BASE}/api/docs/${doc.id}/tasks`);
+    const tasks = (await res.json()) as { title: string; archived: boolean }[];
+    expect(tasks[0].title).toBe("");
+    expect(tasks[0].archived).toBe(false);
+  });
+});

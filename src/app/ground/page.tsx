@@ -68,6 +68,8 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   const [docs, setDocs] = useState<Document[]>([]);
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  // Contador que refresca la lista de tareas sin recargar ni navegar (R8).
+  const [tasksNonce, setTasksNonce] = useState(0);
   const [confirm, setConfirm] = useState<null | {
     title: string;
     body: string;
@@ -179,6 +181,29 @@ function Ground({ openDocId }: { openDocId: string | null }) {
 
   const refreshAfter = (fn: () => Promise<unknown>) =>
     fn().catch((e) => console.error(e)).finally(() => load());
+
+  /**
+   * Crea una card con el documento como origen y refresca la lista derivada
+   * (docs/ground/spec/doc-tasks.md R6–R8): el título es el texto seleccionado y
+   * la card nace al final de la primera columna de Summit (R7). Sin navegación
+   * ni recarga, para no perder el foco ni el scroll del editor.
+   */
+  const createTask = async (docId: string, selectedText: string) => {
+    try {
+      const board = await api.getBoard();
+      const first = board.columns[0];
+      if (!first) return;
+      const title = selectedText.trim();
+      await api.createCard({
+        columnId: first.id,
+        ...(title ? { title } : {}),
+        sourceDocumentId: docId,
+      });
+      setTasksNonce((n) => n + 1);
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   const doDeleteDoc = (id: string, title: string, descendants: number) => {
     setConfirm({
@@ -449,6 +474,10 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                 <DocTasks
                   docId={selectedDoc.id}
                   contentMdx={selectedDoc.contentMdx}
+                  refreshKey={tasksNonce}
+                  onCreateTask={(selectedText) =>
+                    void createTask(selectedDoc.id, selectedText)
+                  }
                 />
               </div>
             </div>
