@@ -41,6 +41,14 @@ export type CardDetail = {
 };
 
 /**
+ * Avisa al tablero de que sus datos cambiaron (el panel guarda por API y el
+ * tablero está montado detrás). Lo escucha `Board`.
+ */
+export function notifyBoardChanged() {
+  window.dispatchEvent(new Event("summit:board-changed"));
+}
+
+/**
  * Panel de detalle sobre el tablero (card-detail.md §1).
  * Se renderiza encima del tablero, que sigue montado detrás (R1), y se cierra
  * con `Esc` o el botón volviendo a `/summit` sin recargar el tablero (R2, R4).
@@ -94,6 +102,7 @@ export default function CardPanel({
       setFieldError(null);
       try {
         await api.updateCard(card.id, data);
+        notifyBoardChanged();
       } catch (e) {
         setFieldError(e instanceof Error ? e.message : "No se pudo guardar");
       }
@@ -258,6 +267,7 @@ export default function CardPanel({
                   setFieldError(null);
                   try {
                     await api.updateCard(card.id, { sourceDocumentId: documentId });
+                    notifyBoardChanged();
                     setSourceDoc(
                       sourceOptions.find((doc) => doc.id === documentId) ?? null
                     );
@@ -296,6 +306,7 @@ export default function CardPanel({
                 try {
                   const updated = await api.updateCard(card.id, { tagIds });
                   setTagList(updated.tags ?? []);
+                  notifyBoardChanged();
                 } catch (e) {
                   setFieldError(
                     e instanceof Error ? e.message : "No se pudieron guardar los tags"

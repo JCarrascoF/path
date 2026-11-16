@@ -36,13 +36,16 @@ export default function CardComments({
     [...list].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
   const submit = async () => {
-    if (draft.trim().length === 0) return; // R16
+    const submitted = draft;
+    if (submitted.trim().length === 0) return; // R16
     setIsPending(true);
     setError(null);
     try {
-      const created = await api.createComment(cardId, draft);
+      const created = await api.createComment(cardId, submitted);
       setComments((current) => sortByDate([...current, created]));
-      setDraft("");
+      // Solo se limpia el borrador si sigue siendo el que se envió: si la
+      // persona ya escribió el siguiente comentario, no se le borra.
+      setDraft((current) => (current === submitted ? "" : current));
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo guardar el comentario");
     } finally {
