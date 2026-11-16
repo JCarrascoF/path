@@ -11,10 +11,12 @@ import {
   type CollisionDetection,
   type DragEndEvent,
 } from "@dnd-kit/core";
+import { useRouter } from "next/navigation";
 import AppSwitcher from "@/components/AppSwitcher";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { api, type SummitBoard, type SummitColumn } from "@/lib/api";
 import ArchivedCards from "./ArchivedCards";
+import CardIndicators from "./CardIndicators";
 import ColumnMenu from "./ColumnMenu";
 import {
   CARD_DRAG,
@@ -43,6 +45,7 @@ export default function Board() {
   const [selection, setSelection] = useState<string[]>([]);
   const [showArchived, setShowArchived] = useState(false);
   const addInputRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
 
   const load = useCallback(async () => {
     try {
@@ -300,6 +303,9 @@ export default function Board() {
                       <DraggableCard
                         key={card.id}
                         cardId={card.id}
+                        onOpen={() =>
+                          router.push(`/summit/card/${card.id}`, { scroll: false })
+                        }
                         className="flex items-start gap-2 rounded-md border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/60 px-2 py-1.5 text-sm text-gray-900 dark:text-gray-100 cursor-grab"
                       >
                         <input
@@ -307,6 +313,7 @@ export default function Board() {
                           aria-label={`Seleccionar card ${card.title || "sin título"}`}
                           checked={selection.includes(card.id)}
                           onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => e.stopPropagation()}
                           onChange={() => toggleSelection(card.id)}
                           className="mt-0.5 accent-blue-600"
                         />
@@ -315,6 +322,7 @@ export default function Board() {
                             <span className="text-gray-400 dark:text-gray-500">Sin título</span>
                           )}
                         </span>
+                        <CardIndicators card={card} />
                       </DraggableCard>
                     ))
                   )}
