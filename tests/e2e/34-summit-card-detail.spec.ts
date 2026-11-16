@@ -104,8 +104,14 @@ test.describe("Card detail — §2 campos", () => {
 
     const title = page.getByLabel("Título de la card");
     await title.fill("titulo nuevo");
+    // El guardado va en el `blur`: se espera su respuesta para que una
+    // navegación posterior no aborte la petición en vuelo.
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === "PATCH" && /\/api\/cards\/[^/]+$/.test(response.url())
+    );
     await title.blur();
-    await page.waitForTimeout(600);
+    expect((await saved).ok()).toBeTruthy();
 
     // R5: el tablero muestra el nuevo título tras recargar.
     await page.goto(`${BASE}/summit`);
