@@ -1,25 +1,37 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { api, type Haze, type HazeTag } from "@/lib/api";
+import { api, type Tag } from "@/lib/api";
 import Fuse from "fuse.js";
 
 /**
- * TagPicker — botón "tags" + dropdown fuzzy (capture.md §2, R6–R10).
- * Pills horizontales a la derecha del botón (R9).
+ * TagPicker — botón "tags" + dropdown fuzzy.
+ *
+ * Componente compartido por Haze (`capture.md` R6–R10) y Summit
+ * (`card-detail.md` R9). No conoce la entidad: recibe los tags seleccionados y
+ * devuelve el array de ids (technical.md §7).
  */
 type Props = {
-  haze: Haze | null;
-  onTagsChange: (tagIds: string[]) => void;
+  /** Tags actualmente asociados al recurso. */
+  selected: Tag[];
+  onChange: (tagIds: string[]) => void;
   open: boolean;
   setOpen: (open: boolean) => void;
+  /** Sin recurso sobre el que operar (p. ej. Haze aún no guardado). */
+  disabled?: boolean;
 };
 
 const FUZZY_THRESHOLD = 0.6;
 const MAX_RESULTS = 16;
 
-export default function TagPicker({ haze, onTagsChange, open, setOpen }: Props) {
-  const [tags, setTags] = useState<HazeTag[]>([]);
+export default function TagPicker({
+  selected,
+  onChange,
+  open,
+  setOpen,
+  disabled = false,
+}: Props) {
+  const [tags, setTags] = useState<Tag[]>([]);
   const [query, setQuery] = useState("");
   const [highlightIdx, setHighlightIdx] = useState(0);
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -51,17 +63,17 @@ export default function TagPicker({ haze, onTagsChange, open, setOpen }: Props) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const currentTagIds = new Set(haze?.tags.map((t) => t.id) ?? []);
+  const currentTagIds = new Set(selected.map((t) => t.id));
 
   const { results, hasExact } = (() => {
     const q = query.trim().toLowerCase();
     if (!q) {
-      return { results: tags as (HazeTag | { __create: true; name: string })[], hasExact: false };
+      return { results: tags as (Tag | { __create: true; name: string })[], hasExact: false };
     }
     const fuse = new Fuse(tags, { keys: ["name"], threshold: FUZZY_THRESHOLD, ignoreLocation: true });
     const matches = fuse.search(q);
     const exact = tags.find((t) => t.name.toLowerCase() === q);
-    let list: (HazeTag | { __create: true; name: string })[];
+    let list: (Tag | { __create: true; name: string })[];
     if (exact) {
       // Exact match arriba + pre-seleccionado; el resto sigue orden fuzzy.
       const rest = matches
@@ -80,29 +92,29 @@ export default function TagPicker({ haze, onTagsChange, open, setOpen }: Props) 
 
   const visible = results.slice(0, MAX_RESULTS);
 
-  const toggleTag = (tag: HazeTag) => {
-    if (!haze) return;
+  const toggleTag = (tag: Tag) => {
+    if (disabled) return;
     const next = new Set(currentTagIds);
     if (next.has(tag.id)) next.delete(tag.id);
     else next.add(tag.id);
-    onTagsChange([...next]);
+    onChange([...next]);
   };
 
   const createTag = async (name: string) => {
-    if (!haze || !name.trim()) return;
+    if (disabled || !name.trim()) return;
     const created = await api.createTag(name.trim());
     const next = new Set(currentTagIds);
     next.add(created.id);
-    onTagsChange([...next]);
+    onChange([...next]);
     setTags((prev) => (prev.some((t) => t.id === created.id) ? prev : [...prev, created]));
     setOpen(false);
   };
 
   const removePill = (tagId: string) => {
-    if (!haze) return;
+    if (disabled) return;
     const next = new Set(currentTagIds);
     next.delete(tagId);
-    onTagsChange([...next]);
+    onChange([...next]);
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -120,7 +132,7 @@ export default function TagPicker({ haze, onTagsChange, open, setOpen }: Props) 
       if ("__create" in item && item.__create) {
         void createTag(item.name);
       } else {
-        toggleTag(item as HazeTag);
+        toggleTag(item as Tag);
       }
     } else if (e.key === "Escape") {
       setOpen(false);
@@ -133,6 +145,7 @@ export default function TagPicker({ haze, onTagsChange, open, setOpen }: Props) 
         className="flex items-center gap-1 rounded px-2 py-1 text-xs text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
+        disabled={disabled}
       >
         <span>🏷</span>
         <span>tags</span>
@@ -140,7 +153,7 @@ export default function TagPicker({ haze, onTagsChange, open, setOpen }: Props) 
 
       {/* Pills (R9) */}
       <div className="flex flex-wrap items-center gap-1">
-        {(haze?.tags ?? []).map((t) => (
+        {selected.map((t) => (
           <span
             key={t.id}
             className="group flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
@@ -177,21 +190,21 @@ export default function TagPicker({ haze, onTagsChange, open, setOpen }: Props) 
             )}
             {visible.map((item, i) => {
               const isCreate = "__create" in item && item.__create;
-              const name = isCreate ? `Create '${item.name}' tag` : (item as HazeTag).name;
-              const exact = !isCreate && query.trim().toLowerCase() === (item as HazeTag).name.toLowerCase();
+              const name = isCreate ? `Create '${item.name}' tag` : (item as Tag).name;
+              const exact = !isCreate && query.trim().toLowerCase() === (item as Tag).name.toLowerCase();
               return (
-                <li key={isCreate ? `create-${item.name}` : (item as HazeTag).id}>
+                <li key={isCreate ? `create-${item.name}` : (item as Tag).id}>
                   <button
                     className={`flex w-full items-center gap-2 px-3 py-1.5 text-left ${
                       i === highlightIdx ? "bg-neutral-100 dark:bg-neutral-800" : ""
                     } ${exact ? "font-semibold" : ""}`}
                     onClick={() => {
                       if (isCreate) void createTag(item.name);
-                      else toggleTag(item as HazeTag);
+                      else toggleTag(item as Tag);
                     }}
                   >
-                    <span className={currentTagIds.has((item as HazeTag).id ?? "") ? "text-green-600" : ""}>
-                      {currentTagIds.has((item as HazeTag).id ?? "") ? "✓" : "•"}
+                    <span className={currentTagIds.has((item as Tag).id ?? "") ? "text-green-600" : ""}>
+                      {currentTagIds.has((item as Tag).id ?? "") ? "✓" : "•"}
                     </span>
                     {name}
                   </button>
