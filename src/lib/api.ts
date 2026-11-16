@@ -179,6 +179,7 @@ export const api = {
       priority?: SummitPriority | null;
       dueDate?: string | null;
       tagIds?: string[];
+      sourceDocumentId?: string;
     }
   ) => request<SummitCard>(`/api/cards/${id}`, patch(data)),
   archiveCards: (ids: string[]) =>
@@ -189,6 +190,7 @@ export const api = {
     request<SummitCard>(`/api/cards/${id}/unarchive`, { method: "POST" }),
 
   // Documents
+  getDoc: (id: string) => request<Document>(`/api/docs/${id}`),
   createDoc: (projectId: string, title?: string) =>
     request<Document>(`/api/projects/${projectId}/docs`, {
       method: "POST",

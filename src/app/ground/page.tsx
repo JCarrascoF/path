@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useRouter } from "next/navigation";
 import {
   api,
   buildDocTree,
@@ -13,6 +14,7 @@ import {
   type Project,
 } from "@/lib/api";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { SearchParams, useSearchParam } from "@/components/SearchParams";
 import AppSwitcher from "@/components/AppSwitcher";
 import DocTree from "@/components/DocTree";
 import MarkdownEditor, {
@@ -54,7 +56,12 @@ function docPathTitles(docs: Document[], docId: string | null): string[] {
   return titles;
 }
 
-export default function Home() {
+/**
+ * Enlace profundo `?doc=<id>` (navigation.md R7): la URL selecciona el proyecto
+ * y el documento. El resto de la app lee el parámetro a través del wrapper.
+ */
+function Ground({ openDocId }: { openDocId: string | null }) {
+  const router = useRouter();
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [docs, setDocs] = useState<Document[]>([]);
@@ -71,6 +78,34 @@ export default function Home() {
     status: "idle",
   });
   const [editorMode, setEditorMode] = useState<EditorMode>(readStoredMode);
+
+  // Deep link `?doc=` (R7): se resuelve antes de la primera carga del proyecto.
+  const [ready, setReady] = useState(!openDocId);
+  const pendingSelectRef = useRef<string | null>(null);
+  const noAutoSelectRef = useRef(false);
+
+  useEffect(() => {
+    if (!openDocId) return;
+    let cancelled = false;
+    api
+      .getDoc(openDocId)
+      .then((doc) => {
+        if (cancelled) return;
+        pendingSelectRef.current = doc.id;
+        setActiveProjectId(doc.projectId);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        // Documento inexistente: Ground sin selección y sin error (R7).
+        noAutoSelectRef.current = true;
+      })
+      .finally(() => {
+        if (!cancelled) setReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [openDocId]);
 
   // Persistencia del modo (R4).
   useEffect(() => {
@@ -96,9 +131,13 @@ export default function Home() {
       const list = withDocs.docs.map((d) => ({ ...d, projectId: pid }));
       setDocs(list);
       const first = list[0];
-      setSelectedDocId((cur) =>
-        cur && list.some((d) => d.id === cur) ? cur : first?.id ?? null
-      );
+      const pending = pendingSelectRef.current;
+      pendingSelectRef.current = null;
+      setSelectedDocId((cur) => {
+        if (pending && list.some((d) => d.id === pending)) return pending;
+        if (cur && list.some((d) => d.id === cur)) return cur;
+        return noAutoSelectRef.current ? null : first?.id ?? null;
+      });
     } else {
       setDocs([]);
       setSelectedDocId(null);
@@ -109,9 +148,17 @@ export default function Home() {
   selectedIdRef.current = selectedDocId;
 
   useEffect(() => {
+    if (!ready) return;
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeProjectId]);
+  }, [activeProjectId, ready]);
+
+  // La URL sigue al documento abierto (R7: sincronización).
+  useEffect(() => {
+    if (!ready) return;
+    const target = selectedDocId ? `/ground?doc=${selectedDocId}` : "/ground";
+    router.replace(target, { scroll: false });
+  }, [selectedDocId, ready, router]);
 
   const refreshAfter = (fn: () => Promise<unknown>) =>
     fn().catch((e) => console.error(e)).finally(() => load());
@@ -372,9 +419,13 @@ export default function Home() {
                 </div>
                 <div className="flex-1 overflow-y-auto px-4 py-3">
                   <MarkdownEditor
-                    doc={selectedDoc}
+                    docId={selectedDoc.id}
+                    contentMdx={selectedDoc.contentMdx}
                     mode={editorMode}
                     onSaveStateChange={onEditorSaveStateChange}
+                    onSave={(contentMdx) =>
+                      api.updateDoc(selectedDoc.id, { contentMdx })
+                    }
                   />
                 </div>
               </div>
@@ -399,5 +450,17 @@ export default function Home() {
         />
       )}
     </main>
+  );
+}
+
+function GroundRoute() {
+  return <Ground openDocId={useSearchParam("doc")} />;
+}
+
+export default function Page() {
+  return (
+    <SearchParams>
+      <GroundRoute />
+    </SearchParams>
   );
 }
