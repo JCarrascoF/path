@@ -118,5 +118,7 @@ Tests:
 
 Mientras quede una entrada aquí, la spec no puede marcarse `done`.
 
-- **Implementación:** dependiente de `summit/spec/board.md` y de
-  `summit/spec/card-detail.md`; no implementable hasta que existan cards.
+- **Implementación:** sus dependencias (`summit/spec/board.md` y
+  `summit/spec/card-detail.md`) están `done`, así que la spec es implementable;
+  falta el trabajo de código de `<Task>`, la lista de tareas en el documento y la
+  creación de cards desde la selección.
