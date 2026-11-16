@@ -59,9 +59,10 @@ Tests:
 - **R11:** El arrastre mueve **una** card a la vez: con varias cards seleccionadas,
   arrastrar una no mueve las demás.
 - **R12:** Entrar en una columna final fija `completedAt`; salir de ella lo limpia.
-- **R13:** Archivar una card la retira del tablero sin tocar `completedAt`. La card
-  es recuperable desde la vista de archivadas.
-- **R14:** El borrado definitivo solo está disponible en la vista de archivadas y
+- **R13:** Archivar una card la retira del tablero sin tocar `completedAt`. Con
+  `?archived=1` la card reaparece en su columna, atenuada y marcada, y se puede
+  desarchivar desde ahí.
+- **R14:** El borrado definitivo solo está disponible sobre una card archivada y
   exige confirmación explícita.
 - **R15:** Con cards seleccionadas, la barra de acciones permite archivar o borrar
   en bloque. El borrado en bloque solo aparece en la vista de archivadas.
@@ -95,5 +96,5 @@ Tests:
 ## §3 Límites
 
 - **X6:** No hay más de un tablero; no existe selector ni creación de tableros.
-- **X7:** La vista de archivadas no permite editar el detalle completo: solo
-  desarchivar y borrar.
+- **X7:** La vista de archivadas (`?archived=1`) no permite editar el detalle
+  completo: solo desarchivar y borrar.

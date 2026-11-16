@@ -43,6 +43,8 @@ export type SummitTag = { id: string; name: string; color: string | null };
 export type SummitCard = {
   id: string;
   title: string;
+  /** Solo lo expone el tablero: el filtro de texto busca aquí (filtering.md R1). */
+  descriptionMdx?: string;
   priority: SummitPriority | null;
   dueDate: string | null;
   completedAt: string | null;
@@ -61,6 +63,19 @@ export type SummitColumn = {
 };
 
 export type SummitBoard = { columns: SummitColumn[]; archived?: SummitCard[] };
+
+/** Orden explícito de las cards en el tablero (filtering.md §3). */
+export type SummitOrder = "manual" | "dueDate" | "priority";
+
+/** Criterios de una vista guardada (technical.md §6). */
+export type SavedViewCriteria = {
+  tagIds: string[];
+  text: string;
+  order: SummitOrder;
+  includeArchived: boolean;
+};
+
+export type SavedView = { id: string; name: string; criteria: SavedViewCriteria };
 
 export type CardComment = { id: string; body: string; createdAt: string };
 
@@ -151,10 +166,13 @@ export const api = {
   createTag: (name: string) => request<Tag>("/api/tags", post({ name })),
 
   // Summit — tablero (docs/summit/spec/board.md)
-  getBoard: (params?: { includeArchived?: boolean }) =>
-    request<SummitBoard>(
-      `/api/summit/board${params?.includeArchived ? "?includeArchived=1" : ""}`
-    ),
+  getBoard: (params?: { includeArchived?: boolean; order?: SummitOrder }) => {
+    const query = new URLSearchParams();
+    if (params?.includeArchived) query.set("includeArchived", "1");
+    if (params?.order && params.order !== "manual") query.set("order", params.order);
+    const suffix = query.toString();
+    return request<SummitBoard>(`/api/summit/board${suffix ? `?${suffix}` : ""}`);
+  },
   createColumn: (name: string) => request<SummitColumn>("/api/columns", post({ name })),
   updateColumn: (id: string, data: { name?: string; isDone?: boolean }) =>
     request<SummitColumn>(`/api/columns/${id}`, patch(data)),
@@ -190,6 +208,13 @@ export const api = {
     request<{ ok: boolean; count: number }>("/api/cards/batch", post({ ids, action: "delete" })),
   unarchiveCard: (id: string) =>
     request<SummitCard>(`/api/cards/${id}/unarchive`, { method: "POST" }),
+
+  // Summit — vistas guardadas (filtering.md §2)
+  getSavedViews: () => request<SavedView[]>("/api/saved-views"),
+  createSavedView: (name: string, criteria: SavedViewCriteria) =>
+    request<SavedView>("/api/saved-views", post({ name, criteria })),
+  deleteSavedView: (id: string) =>
+    request<{ ok: boolean }>(`/api/saved-views/${id}`, { method: "DELETE" }),
 
   // Summit — comentarios (card-detail.md §3)
   getComments: (cardId: string) =>

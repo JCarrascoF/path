@@ -128,31 +128,37 @@ function Ground({ openDocId }: { openDocId: string | null }) {
 
   const selectedDoc = docs.find((d) => d.id === selectedDocId) ?? null;
 
+  // `refreshAfter` puede invocar un `load` capturado con un proyecto anterior
+  // (p. ej. mover un doc a otro proyecto termina después del cambio de vista).
+  // Se compara siempre contra el proyecto vigente para no pisar la lista nueva.
+  const activeProjectIdRef = useRef(activeProjectId);
+  activeProjectIdRef.current = activeProjectId;
+
   const load = useCallback(async () => {
     const p = await api.getProjects();
     setProjects(p);
-    const pid =
-      activeProjectId && p.some((x) => x.id === activeProjectId)
-        ? activeProjectId
-        : p[0]?.id ?? null;
-    if (pid && pid !== activeProjectId) setActiveProjectId(pid);
-    if (pid) {
-      const withDocs = await api.getProject(pid);
-      const list = withDocs.docs.map((d) => ({ ...d, projectId: pid }));
-      setDocs(list);
-      const first = list[0];
-      const pending = pendingSelectRef.current;
-      pendingSelectRef.current = null;
-      setSelectedDocId((cur) => {
-        if (pending && list.some((d) => d.id === pending)) return pending;
-        if (cur && list.some((d) => d.id === cur)) return cur;
-        return noAutoSelectRef.current ? null : first?.id ?? null;
-      });
-    } else {
+    const current = activeProjectIdRef.current;
+    const pid = current && p.some((x) => x.id === current) ? current : p[0]?.id ?? null;
+    if (pid && pid !== current) setActiveProjectId(pid);
+    if (!pid) {
       setDocs([]);
       setSelectedDocId(null);
+      return;
     }
-  }, [activeProjectId]);
+    const withDocs = await api.getProject(pid);
+    // Cambio de proyecto durante la carga: la respuesta ya no es la vigente.
+    if (activeProjectIdRef.current !== pid) return;
+    const list = withDocs.docs.map((d) => ({ ...d, projectId: pid }));
+    setDocs(list);
+    const first = list[0];
+    const pending = pendingSelectRef.current;
+    pendingSelectRef.current = null;
+    setSelectedDocId((cur) => {
+      if (pending && list.some((d) => d.id === pending)) return pending;
+      if (cur && list.some((d) => d.id === cur)) return cur;
+      return noAutoSelectRef.current ? null : first?.id ?? null;
+    });
+  }, []);
 
   const selectedIdRef = useRef(selectedDocId);
   selectedIdRef.current = selectedDocId;
@@ -261,6 +267,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                 >
                   <button
                     onClick={() => setActiveProjectId(p.id)}
+                    aria-current={p.id === activeProjectId ? "true" : undefined}
                     className="flex-1 truncate text-left text-sm font-medium text-neutral-800 dark:text-neutral-200"
                   >
                     {p.name}

@@ -104,8 +104,14 @@ test.describe("Card detail — §2 campos", () => {
 
     const title = page.getByLabel("Título de la card");
     await title.fill("titulo nuevo");
+    // El guardado va en el `blur`: se espera su respuesta para que una
+    // navegación posterior no aborte la petición en vuelo.
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === "PATCH" && /\/api\/cards\/[^/]+$/.test(response.url())
+    );
     await title.blur();
-    await page.waitForTimeout(600);
+    expect((await saved).ok()).toBeTruthy();
 
     // R5: el tablero muestra el nuevo título tras recargar.
     await page.goto(`${BASE}/summit`);
@@ -179,16 +185,19 @@ test.describe("Card detail — §2 campos", () => {
     const card = await createCard(page, columnId, "con tags");
     await page.goto(`${BASE}/summit/card/${card.id}`);
 
-    const tagsButton = page.getByRole("button", { name: "🏷 tags" });
+    // Todo el selector se limita al panel: el tablero de fondo también muestra
+    // los tags del filtro, con nombres accesibles que contienen el del tag.
+    const panel = page.getByRole("dialog", { name: "Detalle de la card" });
+    const tagsButton = panel.getByRole("button", { name: "🏷 tags" });
     await tagsButton.click();
-    await page.getByPlaceholder("Buscar o crear tag…").fill("casa");
-    await page.getByRole("button", { name: /casa/ }).first().click();
+    await panel.getByPlaceholder("Buscar o crear tag…").fill("casa");
+    await panel.getByRole("button", { name: /casa/ }).first().click();
     // El chip se identifica por su botón de quitar (el texto incluye la ×).
-    await expect(page.locator('[aria-label="Quitar tag casa"]')).toHaveCount(1);
+    await expect(panel.locator('[aria-label="Quitar tag casa"]')).toHaveCount(1);
 
     // Crear un tag nuevo desde el selector (R9: nunca silencioso).
-    await page.getByPlaceholder("Buscar o crear tag…").fill("nuevo-tag");
-    await page.getByRole("button", { name: /Create 'nuevo-tag' tag/ }).click();
+    await panel.getByPlaceholder("Buscar o crear tag…").fill("nuevo-tag");
+    await panel.getByRole("button", { name: /Create 'nuevo-tag' tag/ }).click();
     await page.waitForTimeout(700);
 
     let res = await page.request.get(`${BASE}/api/summit/board`);
@@ -201,13 +210,13 @@ test.describe("Card detail — §2 campos", () => {
     expect(tags.sort()).toEqual(["casa", "nuevo-tag"]);
 
     // Quitar desde el chip (el botón aparece al hover; se fuerza para el click).
-    await page.getByText("casa", { exact: false }).first().hover();
-    await page.locator('[aria-label="Quitar tag casa"]').click({ force: true });
+    await panel.getByText("casa", { exact: false }).first().hover();
+    await panel.locator('[aria-label="Quitar tag casa"]').click({ force: true });
     await page.waitForTimeout(700);
 
     await page.reload();
-    await expect(page.locator('[aria-label="Quitar tag nuevo-tag"]')).toHaveCount(1);
-    await expect(page.locator('[aria-label="Quitar tag casa"]')).toHaveCount(0);
+    await expect(panel.locator('[aria-label="Quitar tag nuevo-tag"]')).toHaveCount(1);
+    await expect(panel.locator('[aria-label="Quitar tag casa"]')).toHaveCount(0);
   });
 
   test("T10: detail-source-doc — the source document is fixed once and links to Ground", async ({

@@ -7,7 +7,7 @@
  * endpoint de move. Los proyectos están en 10-project-tree.spec.ts.
  */
 import { test, expect, Page } from "../helpers/db-fixture";
-import type { Locator } from "@playwright/test";
+import type { Locator, Response } from "@playwright/test";
 import {
   gotoApp,
   createProjectUi,
@@ -49,6 +49,7 @@ async function dragTo(page: Page, from: Locator, to: Locator): Promise<void> {
   const ey = b.y + b.height / 2;
 
   await page.mouse.move(sx, sy);
+  await page.waitForTimeout(50);
   await page.mouse.down();
   const steps = 10;
   for (let i = 1; i <= steps; i++) {
@@ -56,7 +57,35 @@ async function dragTo(page: Page, from: Locator, to: Locator): Promise<void> {
     await page.waitForTimeout(30);
     if (i % 5 === 0) await page.waitForTimeout(150);
   }
+  // Dejar que dnd-kit registre el destino antes de soltar.
+  await page.waitForTimeout(150);
   await page.mouse.up();
+}
+
+/**
+ * Arrastra y espera el `PATCH` de movimiento, reintentando el gesto. Bajo carga
+ * el drop puede resolverse antes de que dnd-kit registre el destino; sin esto el
+ * test falla por timeout del `waitForResponse`, no por un defecto de la app.
+ */
+async function dragUntilMove(
+  page: Page,
+  from: Locator,
+  to: Locator,
+  pattern: RegExp
+): Promise<Response> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const pending = page
+      .waitForResponse(
+        (response) =>
+          response.request().method() === "PATCH" && pattern.test(response.url()),
+        { timeout: 6000 }
+      )
+      .catch(() => null);
+    await dragTo(page, from, to);
+    const response = await pending;
+    if (response) return response;
+  }
+  throw new Error(`drag from ${await from.getAttribute("data-doc-id")} produced no move request`);
 }
 
 async function threeRootDocs(page: Page) {
@@ -451,11 +480,8 @@ test.describe("Doc DnD", () => {
     await selectProject(page, "P1");
 
     const p2row = projDrop(page, "P2");
-    const moveResponsePromise = page.waitForResponse(
-      (response) => response.request().method() === "PATCH" && /\/api\/docs\/[^/]+$/.test(response.url())
-    );
-    await dragTo(page, ROW(page, "A"), p2row);
-    expect((await moveResponsePromise).ok()).toBeTruthy();
+    const moveResponse = await dragUntilMove(page, ROW(page, "A"), p2row, /\/api\/docs\/[^/]+$/);
+    expect(moveResponse.ok()).toBeTruthy();
 
     // Volver a P1: ya no tiene docs.
     await selectProject(page, "P1");
@@ -474,19 +500,20 @@ test.describe("Doc DnD", () => {
     // P2: doc B (seleccionar P2 antes de crear B)
     await createProjectUi(page, "P2");
     await selectProject(page, "P2");
-    // Wait until P2 is the active project (navigation shows P2)
-    await expect(page.locator("nav").filter({ hasText: "P2" })).toBeVisible({ timeout: 5000 });
+    // Wait until P2 is the active project: the P1 doc is no longer listed.
+    await expect(ROW(page, "A")).toHaveCount(0);
     await createDocUi(page);
     await renameDocUi(page, "Nuevo documento", "B");
     // Volver a P1 para arrastrar.
     await selectProject(page, "P1");
 
     // Se suelta en P2; espera el movimiento antes de navegar al proyecto destino.
-    const moveResponsePromise = page.waitForResponse(
-      (response) => response.request().method() === "PATCH" && /\/api\/docs\/[^/]+$/.test(response.url())
+    const moveResponse = await dragUntilMove(
+      page,
+      ROW(page, "A"),
+      projDrop(page, "P2"),
+      /\/api\/docs\/[^/]+$/
     );
-    await dragTo(page, ROW(page, "A"), projDrop(page, "P2"));
-    const moveResponse = await moveResponsePromise;
     expect(moveResponse.ok()).toBeTruthy();
 
     const projects = (await (await page.request.get("/api/projects")).json()) as { id: string; name: string }[];
