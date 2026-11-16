@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { api, type Haze } from "@/lib/api";
 import AppSwitcher from "@/components/AppSwitcher";
 import HazeEditor from "./HazeEditor";
-import TagPicker from "./TagPicker";
+import TagPicker from "@/components/TagPicker";
 import ProjectPicker from "./ProjectPicker";
 import FullscreenButton from "./FullscreenButton";
 import NewHazeButton from "./NewHazeButton";
@@ -146,8 +146,9 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
           <footer className="flex items-center justify-between border-t border-neutral-200 px-4 py-2 dark:border-neutral-800">
             <div className="flex items-center gap-2">
               <TagPicker
-                haze={haze}
-                onTagsChange={(tagIds) => {
+                selected={haze?.tags ?? []}
+                disabled={!haze}
+                onChange={(tagIds) => {
                   if (!haze) return;
                   api.updateHaze(haze.id, { tagIds }).then(setHaze).catch(console.error);
                 }}
