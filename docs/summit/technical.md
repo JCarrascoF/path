@@ -119,7 +119,7 @@ Y en el `Tag` existente: `color String?` (hex de la paleta predefinida).
 
 | Método | Ruta | Uso |
 |---|---|---|
-| `GET` | `/api/summit/board` | Columnas + cards activas del tablero (excluye archivadas); con `?includeArchived=1` añade `archived` |
+| `GET` | `/api/summit/board` | Columnas + cards activas del tablero (excluye archivadas); con `?includeArchived=1` añade `archived`; con `?order=manual\|dueDate\|priority` ordena cada columna (§6) |
 | `POST` | `/api/columns` | Crear columna (al final) |
 | `PATCH` | `/api/columns/:id` | Renombrar, marcar/desmarcar `isDone` |
 | `PATCH` | `/api/columns/:id/move` | Reordenar columna (`{ position }`) |
@@ -228,8 +228,19 @@ dispararía bucles de guardado.
 
 ## 6. Filtros y vistas guardadas
 
-- Filtros ad-hoc en cliente sobre el tablero ya cargado (tag, texto) + query
-  params en la URL para que una vista sea enlazable.
+- **Estado en la URL**, leído en `src/app/summit/SummitBoardRoute.tsx` dentro de
+  `<SearchParams>` y escrito con `router.replace`: `text`, `tags` (ids separados
+  por coma), `order` y `archived=1`. Sin parámetros = sin filtros.
+- **Filtros ad-hoc en cliente** sobre el tablero ya cargado: texto sobre título y
+  `descriptionMdx` (por eso el `GET` del tablero expone la descripción) y tags con
+  Y entre tags y entre dimensiones. Filtrar no muta datos; la selección se vacía
+  al cambiar los filtros.
+- **`order` lo aplica el servidor** en `GET /api/summit/board?order=…`
+  (`dueDate asc nulls last`, `priority desc nulls last`, ambos desempatados por
+  `sortOrder`); un valor desconocido cae a `manual`. Con un orden no manual el
+  cliente ignora los drops dentro de la misma columna.
+- **Archivadas:** `?archived=1` las muestra en su columna, atenuadas y marcadas,
+  con desarchivar y borrar definitivo; no hay vista de archivadas separada.
 - `SavedView.criteria`:
 
 ```json
