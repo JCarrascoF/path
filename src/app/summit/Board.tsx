@@ -60,6 +60,14 @@ export default function Board() {
     void load();
   }, [load]);
 
+  // El panel de detalle guarda por API: al cambiar algo, el tablero se refresca
+  // para que título e indicadores no queden desactualizados (card-detail.md R11).
+  useEffect(() => {
+    const onBoardChanged = () => void load();
+    window.addEventListener("summit:board-changed", onBoardChanged);
+    return () => window.removeEventListener("summit:board-changed", onBoardChanged);
+  }, [load]);
+
   useEffect(() => {
     if (adding) addInputRef.current?.focus();
   }, [adding]);
