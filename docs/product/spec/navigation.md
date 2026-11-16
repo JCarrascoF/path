@@ -1,7 +1,6 @@
 ---
-status: in-progress
+status: done
 owner: TBD
-started: 2026-11-09
 ---
 
 # Path — Spec de navegación entre sub-apps
@@ -112,11 +111,5 @@ Tests:
 
 ## Pendiente
 
-Mientras quede una entrada aquí, la spec no puede marcarse `done`.
-
-- **Summit en el menú de sub-apps (R4, T6):** la spec exige que el menú liste
-  `{Haze, Ground, Summit}`. Hasta que `/summit` exista, el item no está en el menú
-  y **T6 (`menu-summit`) está en rojo** en `tests/e2e/28-navigation.spec.ts`: el
-  test expresa el comportamiento exigido y no se silencia como `test.fixme`. Al
-  implementar la sub-app: añadir el item al menú
-  (`src/components/AppSwitcher.tsx`); T6 pasa a verde sin tocar el test.
+No hay requisitos pendientes: `R4` incluye `Summit` en el menú desde que
+`/summit` existe, y `T6` (`menu-summit`) está en verde.
