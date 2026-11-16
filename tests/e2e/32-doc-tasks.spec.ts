@@ -209,3 +209,128 @@ test.describe("Ground doc tasks — §2 create from the document", () => {
     expect(tasks[0].archived).toBe(false);
   });
 });
+
+const taskBlock = (page: Page) => page.locator("[data-task-card]");
+
+/** Guarda contenido MDX con un `<Task>` citando la card. */
+async function citeTask(request: APIRequestContext, docId: string, cardId: string) {
+  await request.put(`${BASE}/api/docs/${docId}`, {
+    data: { contentMdx: `Antes\n\n<Task cardId="${cardId}" />\n` },
+  });
+}
+
+test.describe("Ground doc tasks — §3 <Task> in the content", () => {
+  test("T8: task-render-en-vivo — moving the card in Summit changes the block after reload", async ({
+    page,
+    request,
+  }) => {
+    const { doc } = await setupDoc(request);
+    const columns = (await board(request)).columns;
+    const cardId = await createCard(request, {
+      columnId: columns[0].id,
+      title: "viva",
+      sourceDocumentId: doc.id,
+    });
+    await citeTask(request, doc.id, cardId);
+
+    await openDoc(page, doc.id);
+    const block = taskBlock(page).filter({ hasText: "viva" });
+    await expect(block).toContainText(columns[0].name);
+
+    // Cambiar de columna en Summit y recargar el documento.
+    await request.patch(`${BASE}/api/cards/${cardId}/move`, {
+      data: { columnId: columns[1].id, position: 0 },
+    });
+    await page.reload();
+    await expect(taskBlock(page).filter({ hasText: "viva" })).toContainText(
+      columns[1].name
+    );
+  });
+
+  test("T9: task-insert-crea-card — inserting <Task> creates the card and stores its cardId", async ({
+    page,
+    request,
+  }) => {
+    const { doc } = await setupDoc(request);
+    const columns = (await board(request)).columns;
+    await openDoc(page, doc.id);
+
+    await page.getByRole("button", { name: "Insertar tarea" }).click();
+
+    type InsertedTask = { id: string; column: { id: string } };
+    const readTasks = async (): Promise<InsertedTask[]> =>
+      (await (await request.get(`${BASE}/api/docs/${doc.id}/tasks`)).json()) as InsertedTask[];
+    // La card se crea al pulsar: se espera a que el POST se refleje.
+    await expect.poll(async () => (await readTasks()).length).toBe(1);
+    const tasks = await readTasks();
+    expect(tasks[0].column.id).toBe(columns[0].id);
+
+    await expect(taskBlock(page)).toHaveCount(1);
+    await expect
+      .poll(async () => {
+        const saved = (await (await request.get(`${BASE}/api/docs/${doc.id}`)).json()) as {
+          contentMdx: string;
+        };
+        return saved.contentMdx;
+      })
+      .toContain(`cardId="${tasks[0].id}"`);
+  });
+
+  test("T10: task-card-borrada — a deleted card renders 'tarea eliminada' without breaking the doc", async ({
+    page,
+    request,
+  }) => {
+    const { doc } = await setupDoc(request);
+    const columns = (await board(request)).columns;
+    const cardId = await createCard(request, {
+      columnId: columns[0].id,
+      title: "efímera",
+      sourceDocumentId: doc.id,
+    });
+    await citeTask(request, doc.id, cardId);
+
+    // Borrado definitivo: primero archivar, luego borrar.
+    await request.post(`${BASE}/api/cards/${cardId}/archive`);
+    await request.delete(`${BASE}/api/cards/${cardId}`);
+
+    await openDoc(page, doc.id);
+    await expect(page.locator("[data-task-missing]")).toContainText("tarea eliminada");
+    // El resto del documento sigue renderizándose.
+    await expect(page.getByRole("textbox", { name: "editable markdown" }).first()).toContainText(
+      "Antes"
+    );
+  });
+
+  test("T11: task-borrar-nodo — deleting the node offers both exits and 'solo el texto' keeps the card", async ({
+    page,
+    request,
+  }) => {
+    const { doc } = await setupDoc(request);
+    const columns = (await board(request)).columns;
+    const cardId = await createCard(request, {
+      columnId: columns[0].id,
+      title: "sobrevive",
+      sourceDocumentId: doc.id,
+    });
+    await citeTask(request, doc.id, cardId);
+
+    await openDoc(page, doc.id);
+    await expect(taskBlock(page).filter({ hasText: "sobrevive" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Quitar bloque de tarea" }).click();
+
+    // R12: el modal ofrece las dos salidas.
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Archivar también" })).toBeVisible();
+
+    // La opción por defecto es la no destructiva: solo el texto.
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    const card = (await (await request.get(`${BASE}/api/cards/${cardId}`)).json()) as {
+      columnId: string;
+    };
+    expect(card.columnId).toBe(columns[0].id);
+  });
+});

@@ -16,6 +16,7 @@ export default function DocTasks({
   contentMdx,
   refreshKey,
   onCreateTask,
+  onInsertTask,
 }: {
   docId: string;
   contentMdx: string;
@@ -23,6 +24,8 @@ export default function DocTasks({
   refreshKey: number;
   /** Crea una card con el texto seleccionado en el editor (R6). */
   onCreateTask: (selectedText: string) => void;
+  /** Inserta un `<Task>` en el texto creando la card (R10). */
+  onInsertTask: (selectedText: string) => void;
 }) {
   const [tasks, setTasks] = useState<DocTask[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +64,14 @@ export default function DocTasks({
           className="text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
         >
           Crear tarea
+        </button>
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => onInsertTask(window.getSelection()?.toString() ?? "")}
+          className="text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
+        >
+          Insertar tarea
         </button>
       </div>
 

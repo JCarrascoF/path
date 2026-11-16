@@ -54,6 +54,11 @@ export type SummitCard = {
   tags: SummitTag[];
 };
 
+/** Card con su columna: es lo que pinta el bloque `<Task>` de un documento. */
+export type SummitCardWithColumn = SummitCard & {
+  column: { id: string; name: string; isDone: boolean };
+};
+
 export type SummitColumn = {
   id: string;
   name: string;
@@ -199,6 +204,8 @@ export const api = {
     }),
   moveCard: (id: string, data: { columnId: string; position: number }) =>
     request<SummitCard>(`/api/cards/${id}/move`, patch(data)),
+  /** Card con su columna, para el bloque `<Task>` (doc-tasks.md R9). */
+  getCard: (id: string) => request<SummitCardWithColumn>(`/api/cards/${id}`),
   createCard: (data: { columnId: string; title?: string; sourceDocumentId?: string }) =>
     request<SummitCard>("/api/cards", post(data)),
   updateCard: (
