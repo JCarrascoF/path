@@ -13,6 +13,11 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
+  // El servidor de desarrollo compila bajo demanda: en la suite completa
+  // (~4 min) una navegación puede tardar más que los 30 s por defecto y el
+  // test falla por timeout, no por comportamiento.
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: "http://localhost:3000",
