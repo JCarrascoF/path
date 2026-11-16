@@ -156,6 +156,12 @@ conflicto si la precondición no se cumple (p. ej. borrar la última columna).
   forma verificable de R14/R15 sin depender de la vista que use el cliente.
 - **`DELETE /api/columns/:id` lee el cuerpo con `req.text()`**: debe funcionar con
   y sin `moveToColumnId`, y `req.json()` fallaría con un cuerpo vacío.
+- **El origen de una card se fija una sola vez.** `PATCH /api/cards/:id` acepta
+  `sourceDocumentId` solo si la card no tiene origen (`409` en otro caso) y
+  valida que el documento exista (`404`), coherente con `functional.md §2.4`.
+- **Las respuestas de card exponen `tags`, nunca la tabla intermedia
+  `cardTags`.** Se normaliza en `serializeCard` (`src/app/api/cards/lib.ts`) para
+  que `POST`/`PATCH` y el `GET` del tablero devuelvan la misma forma.
 
 ## 4. Orden, DnD y reindexado
 
@@ -195,13 +201,22 @@ conflicto si la precondición no se cumple (p. ej. borrar la última columna).
 - Ruta real `/summit/card/:id`, renderizada como **panel sobre el tablero** con
   una ruta interceptora (App Router): `src/app/summit/@panel/(.)card/[id]` +
   `src/app/summit/card/[id]` para acceso directo. El tablero permanece montado
-  detrás del panel.
-- La card se carga en servidor por `id`; si no existe, `notFound()`.
-- **Persistencia de la descripción:** `MarkdownEditor` recibe la función de
-  guardado por props (hoy cableada al documento). Summit la conecta a
-  `PATCH /api/cards/:id` con el debounce existente y muestra el indicador de
-  estado ya implementado.
+  detrás del panel. El cierre usa `router.back()` desde la ruta interceptora (un
+  slot paralelo conserva su último contenido en navegaciones soft) y
+  `router.push("/summit")` en acceso directo.
+- La card se carga en servidor por `id` (`src/app/summit/loadCardDetail.ts`); si
+  no existe se muestra el estado "no encontrada" con salida al tablero
+  ([`spec/card-detail.md`](spec/card-detail.md) R3), no la página 404.
+- **Persistencia de la descripción:** `MarkdownEditor` recibe `docId`,
+  `contentMdx` y una función `onSave` inyectada; no conoce la entidad. Summit la
+  conecta a `PATCH /api/cards/:id` con el debounce de 500 ms existente y el mismo
+  indicador de estado. `withTaskComponent={false}` desactiva los descriptores de
+  `<Task>` (§8). Los effects de autoguardado y flush usan un ref al `onSave`
+  vigente: si dependieran de su identidad, un callback inline del padre
+dispararía bucles de guardado.
 - **Comentarios:** texto plano (no MDX), orden `createdAt asc`.
+- **Enlace al documento de origen:** `/ground?doc=<id>` en la misma pestaña
+  ([`product/spec/navigation.md §3`](../product/spec/navigation.md) R7).
 - **El tablero no edita el título.** Crear una card desde el tablero la deja con
   título vacío («Sin título») y el título se edita en el panel: R9 exige que el
   título sea editable *después*, y ese «después» es esta ruta.
@@ -227,8 +242,8 @@ conflicto si la precondición no se cumple (p. ej. borrar la última columna).
 
 | Pieza | Estado | Trabajo |
 |---|---|---|
-| `MarkdownEditor` | Autoguarda contra el documento (`500 ms`) | Parametrizar la persistencia por callback; el comportamiento visible no cambia |
-| `TagPicker` (`src/app/haze/`) | Acoplado a la entidad `haze` | Generalizar (`tags`, `onChange`) y mover a `src/components/TagPicker.tsx`; Haze pasa a usarlo |
+| `MarkdownEditor` | Autoguarda contra el documento (`500 ms`) | Parametrizado: `docId` + `contentMdx` + `onSave` por props; el comportamiento visible no cambia |
+| `TagPicker` | Acoplado a la entidad `haze` (en `src/app/haze/`) | Generalizado y movido a `src/components/TagPicker.tsx` (`selected`, `onChange`, `disabled`); Haze pasa a usarlo |
 | `POST /api/tags` | Sin `color` | Aceptar `color` opcional validado contra la paleta (+ migración de `Tag.color`) |
 
 ## 8. Out of scope técnico
