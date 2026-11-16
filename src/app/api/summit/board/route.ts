@@ -17,14 +17,33 @@ async function seedBoard() {
 }
 
 /**
- * Tablero: columnas con sus cards activas, ordenadas por `sortOrder`.
- * Con `?includeArchived=1` añade la lista de archivadas para la vista de
- * archivadas (board.md X7).
+ * Orden de las cards dentro de la columna (filtering.md R12, R15). `manual` usa
+ * el `sortOrder` denso; los demás órdenes desempatan por él para que el orden
+ * manual guardado siga siendo determinista al volver a `Manual` (R14).
+ */
+const CARD_ORDERS = {
+  manual: [{ sortOrder: "asc" }],
+  dueDate: [{ dueDate: { sort: "asc", nulls: "last" } }, { sortOrder: "asc" }],
+  priority: [{ priority: { sort: "desc", nulls: "last" } }, { sortOrder: "asc" }],
+} as const;
+
+type CardOrder = keyof typeof CARD_ORDERS;
+
+/**
+ * Tablero: columnas con sus cards activas. Con `?includeArchived=1` añade la
+ * lista de archivadas para la vista de archivadas (board.md X7). Con
+ * `?order=dueDate|priority` ordena las cards de cada columna (filtering.md §3).
  */
 export async function GET(req: Request) {
   await seedBoard();
 
-  const includeArchived = new URL(req.url).searchParams.get("includeArchived") === "1";
+  const query = new URL(req.url).searchParams;
+  const includeArchived = query.get("includeArchived") === "1";
+  const requestedOrder = query.get("order");
+  const order: CardOrder =
+    requestedOrder !== null && requestedOrder in CARD_ORDERS
+      ? (requestedOrder as CardOrder)
+      : "manual";
 
   const columns = await prisma.column.findMany({
     orderBy: { sortOrder: "asc" },
@@ -35,10 +54,11 @@ export async function GET(req: Request) {
       isDone: true,
       cards: {
         where: { archivedAt: null },
-        orderBy: { sortOrder: "asc" },
+        orderBy: [...CARD_ORDERS[order]],
         select: {
           id: true,
           title: true,
+          descriptionMdx: true,
           priority: true,
           dueDate: true,
           completedAt: true,
