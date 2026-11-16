@@ -16,6 +16,7 @@ type AppSwitcherProps = {
 const SUB_APPS: { label: string; path: string }[] = [
   { label: "Haze", path: "/haze" },
   { label: "Ground", path: "/ground" },
+  { label: "Summit", path: "/summit" },
 ];
 
 export default function AppSwitcher({ current }: AppSwitcherProps) {
