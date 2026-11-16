@@ -106,7 +106,12 @@ Y en el `Tag` existente: `color String?` (hex de la paleta predefinida).
 - **`completedAt` vs `archivedAt` son ortogonales.** El primero lo gestiona la
   columna final (`Column.isDone`); el segundo, la acción de archivar.
 - **`sortOrder` entero denso** por columna, reindexado en la transacción del
-  movimiento. Sin huecos, fraccionales ni lexorank.
+  movimiento. Sin huecos, fraccionales ni lexorank. El orden denso cubre también
+  las cards archivadas, ubicadas después de las activas de la columna.
+- **Borrar una columna no borra sus cards.** La relación `Card.column` es
+  `RESTRICT`: la columna solo se puede borrar moviendo todas sus cards (activas
+  y archivadas) a otra columna, que es también lo que exige
+  [`spec/board.md`](spec/board.md) R5.
 - **`SavedView.criteria` es JSON** (forma en §6) para no crear una tabla de
   criterios por dimensión.
 
@@ -114,7 +119,7 @@ Y en el `Tag` existente: `color String?` (hex de la paleta predefinida).
 
 | Método | Ruta | Uso |
 |---|---|---|
-| `GET` | `/api/summit/board` | Columnas + cards activas del tablero (excluye archivadas) |
+| `GET` | `/api/summit/board` | Columnas + cards activas del tablero (excluye archivadas); con `?includeArchived=1` añade `archived` |
 | `POST` | `/api/columns` | Crear columna (al final) |
 | `PATCH` | `/api/columns/:id` | Renombrar, marcar/desmarcar `isDone` |
 | `PATCH` | `/api/columns/:id/move` | Reordenar columna (`{ position }`) |
@@ -135,6 +140,23 @@ Y en el `Tag` existente: `color String?` (hex de la paleta predefinida).
 Todas las mutaciones de estado devuelven el recurso afectado y fallan con
 conflicto si la precondición no se cumple (p. ej. borrar la última columna).
 
+### Decisiones de la API
+
+- **Validación manual por handler**, sin librería de esquemas: `400` para forma
+  inválida, `404` para recurso inexistente, `409` para precondición incumplida.
+  Un `PATCH` sin ningún campo actualizable es `400`, no un `200` sin efecto.
+- **El seed del tablero se hace en `GET /api/summit/board`**, no en migración ni
+  script: R1 habla del «primer acceso» y no hay tabla `Board` que declare estado
+  inicial. Producto single-user: dos `GET` simultáneos antes del primer seed
+  podrían duplicar columnas.
+- **Las archivadas se leen con `?includeArchived=1`**, sin endpoint propio: §6 ya
+  modela `includeArchived` como criterio de vista.
+- **El borrado definitivo exige que la card esté archivada**, tanto en
+  `DELETE /api/cards/:id` como en `/api/cards/batch` (`409` en otro caso). Es la
+  forma verificable de R14/R15 sin depender de la vista que use el cliente.
+- **`DELETE /api/columns/:id` lee el cuerpo con `req.text()`**: debe funcionar con
+  y sin `moveToColumnId`, y `req.json()` fallaría con un cuerpo vacío.
+
 ## 4. Orden, DnD y reindexado
 
 - **Mover una card:** `PATCH /api/cards/:id/move` recibe `columnId` y `position`
@@ -142,12 +164,28 @@ conflicto si la precondición no se cumple (p. ej. borrar la última columna).
   resultante y se actualiza el `sortOrder` de cada card afectada (reindexado
   denso `0..n-1`).
 - **Cambio de columna:** si la columna destino tiene `isDone`, la transacción fija
-  `completedAt`; al salir de una columna final lo limpia.
+  `completedAt`; al salir de una columna final lo limpia. Una card creada en una
+  columna final nace con `completedAt` (es la misma regla vista al revés).
+- **`isDone` no reescribe `completedAt` de las cards actuales** (board.md R7):
+  solo afecta a las que entren o salgan de la columna después.
+- **Archivar o desarchivar** reindexa la columna con el mismo criterio: las
+  archivadas quedan después de las activas y la card desarchivada pasa al final
+  de las activas. Así el orden denso se mantiene también fuera del arrastre.
 - **Reordenar columnas:** mismo patrón con `PATCH /api/columns/:id/move`.
-- **Cliente:** `dnd-kit` con `PointerSensor` + `TouchSensor`. El drag de card
-  mueve **una** card (la selección múltiple no arrastra). El drag de columna se
-  activa desde la cabecera, con `activationConstraint` de `delay` en táctil para
-  no secuestrar el scroll horizontal.
+- **Borrar una columna:** en una transacción se mueven sus cards al destino
+  (`moveToColumnId`) —activas primero en su orden relativo, archivadas después—,
+  se borra la columna y se reindexan las restantes.
+- **Cliente:** `dnd-kit` con `MouseSensor` (umbral de 5 px) + `TouchSensor`
+  (pulsación larga, `delay` 250 ms / `tolerance` 8) para no secuestrar el scroll
+  horizontal del canvas. El drag de card mueve **una** card (la selección
+  múltiple no arrastra). El drag de columna se activa desde el asa de la
+  cabecera (nombre + badge), no desde toda la cabecera: el menú `⋯` vive en ella
+  y el asa capturaría sus clics.
+- **Detección de colisiones filtrada por tipo:** un arrastre de columna solo
+  considera zonas de columna; uno de card, solo cards y cuerpos de columna, con
+  `closestCenter` sobre ese subconjunto.
+- **Semántica del drop:** soltar sobre una card inserta en la posición de esa
+  card; soltar en el cuerpo de la columna añade al final.
 - **Orden explícito:** con `Manual` el orden es `sortOrder`; con `Fecha` o
   `Prioridad` el servidor ordena (`dueDate asc nulls last`, `priority desc`) y la
   UI desactiva el drag intra-columna.
@@ -164,6 +202,14 @@ conflicto si la precondición no se cumple (p. ej. borrar la última columna).
   `PATCH /api/cards/:id` con el debounce existente y muestra el indicador de
   estado ya implementado.
 - **Comentarios:** texto plano (no MDX), orden `createdAt asc`.
+- **El tablero no edita el título.** Crear una card desde el tablero la deja con
+  título vacío («Sin título») y el título se edita en el panel: R9 exige que el
+  título sea editable *después*, y ese «después» es esta ruta.
+- **La selección múltiple es estado del cliente**: no se persiste ni tiene
+  endpoint. Como solo contiene cards visibles, un filtro activo nunca selecciona
+  cards ocultas (board.md R16). Archivar una card suelta se hace seleccionándola
+  y usando la barra de acciones; el borrado en bloque solo existe en la vista de
+  archivadas (R15).
 
 ## 6. Filtros y vistas guardadas
 
@@ -195,3 +241,13 @@ conflicto si la precondición no se cumple (p. ej. borrar la última columna).
 - La descripción de una card **no** acepta componentes embebidos: se reutiliza el
   editor sin los descriptores de `<Task>` (un `<Task>` dentro de una card sería
   una card dentro de una card).
+
+## 9. Verificación
+
+- Cada spec de Summit tiene su archivo E2E 1:1; el del tablero es
+  `tests/e2e/33-summit-board.spec.ts` (T1–T13).
+- `tests/helpers/db.ts` vacía también `columns` (cascada a `cards`, `card_tags`,
+  `comments`) y `saved_views` entre tests: sin ello el estado del tablero se
+  filtra de un test al siguiente.
+- Los tests preparan cards por API (`POST /api/cards`) cuando necesitan datos con
+  título; la UI del título pertenece a la spec de detalle (§5).

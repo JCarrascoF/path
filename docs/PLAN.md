@@ -33,10 +33,8 @@ pero todavía no tiene spec.
 | [`ground/spec/editor-persistence.md`](ground/spec/editor-persistence.md) | Buscador Ctrl+K (R5/T3) |
 | [`ground/spec/mdx-editor.md`](ground/spec/mdx-editor.md) | Cobertura de sanitize (R5/T6) |
 | [`ground/spec/doc-tasks.md`](ground/spec/doc-tasks.md) | `defined` — implementable; depende de `board.md`/`card-detail.md` |
-| [`summit/spec/board.md`](summit/spec/board.md) | `defined` — lista para rama de implementación |
 | [`summit/spec/card-detail.md`](summit/spec/card-detail.md) | `defined` — lista para rama de implementación |
 | [`summit/spec/filtering.md`](summit/spec/filtering.md) | `defined` — lista para rama de implementación |
-| [`product/spec/navigation.md`](product/spec/navigation.md) | Summit en el menú de sub-apps al crear `/summit` (R4; T6 en rojo) |
 
 ## Pendiente de especificar
 
