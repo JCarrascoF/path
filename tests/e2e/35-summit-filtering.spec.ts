@@ -140,7 +140,8 @@ test.describe("Summit filtering — §2 saved views", () => {
 
     await expect(page).toHaveURL(/text=a/);
     await expect(page).toHaveURL(/order=priority/);
-    expect(await visibleTitles(page)).toEqual(["alta", "media", "baja"]);
+    // El orden lo aplica el servidor: se espera al tablero ya reordenado.
+    await expect.poll(() => visibleTitles(page)).toEqual(["alta", "media", "baja"]);
   });
 
   test("T6: view-delete — deleting a view removes it from the selector and it stays gone", async ({
@@ -174,7 +175,7 @@ test.describe("Summit filtering — §3 explicit order", () => {
     }
 
     await openBoard(page, "?order=priority");
-    expect(await visibleTitles(page)).toEqual(["alta", "media", "baja"]);
+    await expect.poll(() => visibleTitles(page)).toEqual(["alta", "media", "baja"]);
 
     // Arrastrar la última sobre la primera no cambia el orden (R14).
     const last = column(page, "Backlog").getByText("baja", { exact: true });
@@ -188,7 +189,7 @@ test.describe("Summit filtering — §3 explicit order", () => {
     await page.mouse.up();
 
     await page.waitForTimeout(600);
-    expect(await visibleTitles(page)).toEqual(["alta", "media", "baja"]);
+    await expect.poll(() => visibleTitles(page)).toEqual(["alta", "media", "baja"]);
   });
 
   test("T8: order-back-to-manual — returning to Manual restores the previous manual order", async ({
@@ -203,7 +204,12 @@ test.describe("Summit filtering — §3 explicit order", () => {
     });
 
     await openBoard(page);
-    expect(await visibleTitles(page)).toEqual(["primera", "segunda", "tercera", "cuarta"]);
+    await expect.poll(() => visibleTitles(page)).toEqual([
+      "primera",
+      "segunda",
+      "tercera",
+      "cuarta",
+    ]);
 
     await page.getByLabel("Orden de las cards").selectOption("dueDate");
     await expect(page).toHaveURL(/order=dueDate/);
