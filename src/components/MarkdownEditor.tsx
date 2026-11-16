@@ -14,7 +14,6 @@ import {
 } from "@mdxeditor/editor";
 import "@mdxeditor/editor/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, type Document } from "@/lib/api";
 import { usePrefersDark } from "@/lib/theme";
 import { Realm } from "@mdxeditor/gurx";
 
@@ -33,9 +32,15 @@ export type EditorSaveState = {
 export type EditorMode = "wysiwyg" | "split";
 
 type Props = {
-  doc: Document;
+  /** Id del recurso editado; se informa en cada cambio de estado de guardado. */
+  docId: string;
+  contentMdx: string;
   mode: EditorMode;
   onSaveStateChange: (s: EditorSaveState) => void;
+  /** Persistencia inyectada: el editor no conoce la entidad (technical.md §7). */
+  onSave: (contentMdx: string) => Promise<unknown>;
+  /** Los documentos aceptan `<Task>`; la descripción de una card no (§8). */
+  withTaskComponent?: boolean;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -97,45 +102,51 @@ function useFlushShortcut(onSave: () => void) {
 /* -------------------------------------------------------------------------- */
 
 export default function MarkdownEditor({
-  doc,
-  mode,
+  docId,
+  contentMdx,
   onSaveStateChange,
+  onSave,
+  mode,
+  withTaskComponent = true,
 }: Props) {
   const editorRef = useRef<MDXEditorMethods | null>(null);
-  const docRef = useRef(doc);
-  docRef.current = doc;
-  const valueRef = useRef(doc.contentMdx);
+  const contentRef = useRef(contentMdx);
+  contentRef.current = contentMdx;
+  const valueRef = useRef(contentMdx);
   const dirtyRef = useRef(false);
   const autosaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const [value, setValue] = useState(doc.contentMdx);
+  const [value, setValue] = useState(contentMdx);
   const [tick, setTick] = useState(0);
 
-  // Reset local al cambiar de doc (el flush del doc anterior se hace en el
-  // cleanup del useEffect de [doc.id] más abajo, R13).
+  // Reset local al cambiar de recurso (el flush del anterior se hace en el
+  // cleanup del useEffect de [docId] más abajo, R13).
   useEffect(() => {
-    valueRef.current = doc.contentMdx;
+    valueRef.current = contentMdx;
     dirtyRef.current = false;
-    setValue(doc.contentMdx);
+    setValue(contentMdx);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc.id]);
+  }, [docId]);
 
   const save = useCallback(() => {
-    const current = docRef.current;
-    if (!current || valueRef.current === current.contentMdx) return;
-    onSaveStateChange({ docId: current.id, status: "saving" });
-    api
-      .updateDoc(current.id, { contentMdx: valueRef.current })
-      .then((updated) => {
-        if (docRef.current?.id === updated.id) {
-          dirtyRef.current = false;
-          onSaveStateChange({ docId: updated.id, status: "saved" });
-        }
+    if (valueRef.current === contentRef.current) return;
+    const saving = valueRef.current;
+    onSaveStateChange({ docId, status: "saving" });
+    onSave(saving)
+      .then(() => {
+        if (contentRef.current === contentRef.current) dirtyRef.current = false;
+        onSaveStateChange({ docId, status: "saved" });
       })
       .catch(() => {
-        onSaveStateChange({ docId: current.id, status: "error" });
+        onSaveStateChange({ docId, status: "error" });
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [docId, onSave]);
+
+  /* La persistencia llega como prop y puede cambiar de identidad en cada render
+   * del padre: los effects guardan un ref al `save` vigente para no re-disparar
+   * el autoguardado ni el flush al desmontar (evita bucles de guardado). */
+  const saveRef = useRef(save);
+  saveRef.current = save;
 
   // Shortcuts tras la declaración de `save` (R11/R12).
   useToggleSearch();
@@ -147,11 +158,11 @@ export default function MarkdownEditor({
       valueRef.current = next;
       setValue(next);
       const wasDirty = dirtyRef.current;
-      dirtyRef.current = next !== docRef.current.contentMdx;
+      dirtyRef.current = next !== contentRef.current;
       if (dirtyRef.current && !wasDirty) {
-        onSaveStateChange({ docId: docRef.current.id, status: "dirty" });
+        onSaveStateChange({ docId, status: "dirty" });
       } else if (!dirtyRef.current && wasDirty) {
-        onSaveStateChange({ docId: docRef.current.id, status: "idle" });
+        onSaveStateChange({ docId, status: "idle" });
       }
       setTick((t) => t + 1);
       // Sincronizar el editor WYSIWYG cuando el cambio viene del pane raw.
@@ -167,33 +178,35 @@ export default function MarkdownEditor({
   useEffect(() => {
     if (!dirtyRef.current) return;
     clearTimeout(autosaveTimer.current);
-    autosaveTimer.current = setTimeout(save, 500);
+    autosaveTimer.current = setTimeout(() => saveRef.current(), 500);
     return () => clearTimeout(autosaveTimer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tick, save]);
+  }, [tick]);
 
-  // Flush al desmontar / cambiar de doc (R13).
+  // Flush al desmontar / cambiar de recurso (R13).
   useEffect(() => {
     return () => {
       clearTimeout(autosaveTimer.current);
-      if (dirtyRef.current) save();
+      if (dirtyRef.current) saveRef.current();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc.id, save]);
+  }, [docId]);
 
   const plugins = useMemo(
     () => [
       headingsPlugin(),
       markdownShortcutPlugin(),
       quotePlugin(),
-      jsxPlugin({ jsxComponentDescriptors: TASK_DESCRIPTORS }),
+      jsxPlugin({
+        jsxComponentDescriptors: withTaskComponent ? TASK_DESCRIPTORS : [],
+      }),
       searchPlugin(),
       toolbarPlugin({
         // Barra vacía: la UI de Path no tiene toolbar propia (spec §1).
         toolbarContents: () => <></>,
       }),
     ],
-    []
+    [withTaskComponent]
   );
 
   const isSplit = mode === "split";
@@ -209,7 +222,7 @@ export default function MarkdownEditor({
       <div className={isSplit ? "h-full w-1/2 min-w-0" : "h-full w-full"}>
         <MDXEditor
           ref={editorRef}
-          markdown={doc.contentMdx}
+          markdown={contentMdx}
           plugins={plugins}
           trim={false}
           contentEditableClassName="md-preview"
