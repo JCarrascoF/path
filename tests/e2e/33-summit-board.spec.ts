@@ -277,6 +277,12 @@ test.describe("Summit board — §2 cards", () => {
     await page.getByRole("button", { name: "Archivar", exact: true }).click();
     await expect(column(page, "Hecho").getByText("archivable")).toHaveCount(0);
 
+    // R13 + filtering.md R7: reaparece en la vista de archivadas, en su columna.
+    await page.goto(`${APP}/summit?archived=1`);
+    await expect(
+      column(page, "Hecho").locator('[data-archived="true"]', { hasText: "archivable" })
+    ).toBeVisible();
+
     const after = await getBoard(page);
     expect(after.archived?.map((c) => c.title)).toContain("archivable");
     expect(after.archived?.find((c) => c.title === "archivable")!.completedAt).not.toBeNull();
@@ -313,11 +319,11 @@ test.describe("Summit board — §2 cards", () => {
     await page.request.post(`${APP}/api/cards/${card.id}/archive`);
     await reloadBoard(page);
 
-    await page.getByRole("button", { name: "Archivadas" }).click();
-    const row = page.locator('ul[aria-label="Cards archivadas"] li', {
+    await page.goto(`${APP}/summit?archived=1`);
+    const row = column(page, "Backlog").locator('[data-archived="true"]', {
       hasText: "borrable",
     });
-    await row.getByRole("button", { name: "Borrar" }).click();
+    await row.getByRole("button", { name: "Borrar card borrable" }).click();
 
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();

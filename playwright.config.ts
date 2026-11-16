@@ -13,6 +13,11 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
+  // El servidor de desarrollo compila bajo demanda: en la suite completa
+  // (~4 min) una navegación puede tardar más que los 30 s por defecto y el
+  // test falla por timeout, no por comportamiento.
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: "http://localhost:3000",
@@ -26,9 +31,14 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npx next dev -H 0.0.0.0 -p 3000",
+    // La suite corre contra un build de producción: `next dev` compila bajo
+    // demanda y puede resetear la conexión a mitad de un test (fallos
+    // aleatorios de `ERR_CONNECTION_RESET`), no por comportamiento de la app.
+    command: "npm run build && npm run start",
     url: "http://localhost:3000",
-    reuseExistingServer: true,
-    timeout: 120_000,
+    // No se reutiliza un servidor existente: si el contenedor de desarrollo
+    // sigue en :3000, el test fallaría contra dev en vez de este build.
+    reuseExistingServer: false,
+    timeout: 180_000,
   },
 });
