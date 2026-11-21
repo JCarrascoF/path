@@ -1,5 +1,5 @@
 ---
-status: done
+status: defined
 owner: TBD
 ---
 
@@ -17,6 +17,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 - **R1:** Grid de cards de tamaño uniforme y responsive (1 columna móvil, 2 tablet, 3–4 desktop), `min-height: 200px` con `line-clamp`. Orden: `createdAt` descendente.
 - **R2:** En cada card: click fuera del checkbox abre Capture con ese haze cargado; el checkbox hace toggle de selección sin propagar el click; un botón fullscreen alterna la card a pantalla completa (efímero, con ring visible y el botón pasa a ✕); un botón "Ground" hace el ground individual de `capture.md` §4 (el haze se borra, se crea el doc y la UI **permanece** en Overview, con el fullscreen reseteado).
+- **R11:** Cada `HazeCard` destaca visualmente la primera línea no vacía como título, muestra la fecha de creación en formato relativo (con la fecha exacta en tooltip `title`), y expone una acción rápida de borrar al hacer *hover* (pide confirmación y borra el haze vía `DELETE /api/hazes/:id`).
 
 - **X1:** No hay paginación.
 - **X2:** No hay reordenar hazes en Overview.
@@ -62,6 +63,7 @@ Tests:
 - **T9** (merge-disabled): con 1 seleccionado, "Merge" tiene `disabled`.
 - **T10** (ground-batch): 3 hazes con tags `["a","b","a"]` → "Ground" en la barra → proyecto → los 3 hazes se borran, aparecen 3 docs con los tags heredados y la UI permanece en Overview con la selección limpia.
 - **T11** (overview-plus-button-opens-new-haze): en `/haze/overview` el `+` está visible y habilitado → click → URL `/haze` y editor focalizado.
+- **T12** (overview-card-title-relative-date-and-delete): una card con varias líneas destaca la primera línea, muestra fecha relativa con tooltip exacto, y al pulsar borrar en hover + confirmar desaparece de Overview y de `GET /api/hazes`.
 
 ## Reglas de integración
 

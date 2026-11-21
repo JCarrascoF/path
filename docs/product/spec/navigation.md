@@ -1,5 +1,5 @@
 ---
-status: done
+status: defined
 owner: TBD
 ---
 
@@ -117,6 +117,18 @@ Tests:
 - **T8** (deeplink-summit-card): abrir `/summit/card/<id>` → el tablero está
   montado y el panel de esa card abierto.
 
+## §4 Paleta global (`⌘K` / `Ctrl+K`)
+
+- **R10:** Pulsar `⌘K` (macOS) o `Ctrl+K` (Windows/Linux) en cualquier sub-app (`/haze`, `/haze/overview`, `/ground`, `/summit`) abre una paleta modal centrada con foco inmediato en el campo de búsqueda. `Esc` o click fuera la cierra sin navegar.
+- **R11:** La paleta permite buscar en tiempo real sobre: documentos de Ground, hazes de Haze y cards de Summit, además de listar las sub-apps (`Haze`, `Ground`, `Summit`) y acciones rápidas (`Nuevo haze`, `Nuevo documento`, `Cambiar tema`, `Abrir Ajustes`).
+- **R12:** Seleccionar un resultado con `Enter` o click navega al recurso correspondiente (o ejecuta la acción) y cierra la paleta. Los resultados de la sub-app actual aparecen priorizados cuando no hay consulta o en empate.
+- **X8:** No hay atajos numéricos (`⌘1`/`⌘2`/`⌘3` ni `Alt+1/2/3`) para cambiar de sub-app.
+
+Tests:
+
+- **T9** (command-palette-search): en `/ground`, pulsar `Ctrl+K` / `Meta+K` abre la paleta; escribir el título de una card de Summit la muestra en resultados; pulsar `Enter` navega a `/summit/card/<id>` y cierra la paleta.
+- **T10** (command-palette-actions): abrir la paleta con `Ctrl+K`, seleccionar cambiar a `Haze` o `Abrir Ajustes` ejecuta la navegación o abre el modal correspondiente; `Esc` cierra la paleta sin efectos.
+
 ## Reglas de integración
 
 - **I1:** La redirección `/` → `/haze` se implementa en
@@ -139,5 +151,4 @@ Tests:
 
 ## Pendiente
 
-No hay requisitos pendientes: `R4` incluye `Summit` en el menú desde que
-`/summit` existe, y `T6` (`menu-summit`) está en verde.
+Implementar §4 (`R10`–`R12`, `X8`, `T9`–`T10`).
