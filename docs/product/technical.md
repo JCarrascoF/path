@@ -290,6 +290,14 @@ El flujo de migración debe permitir generar una exportación verificable y rest
 - **Estatus:** es una decisión de implementación vigente cubierta por los `T#` de la spec, no un requisito conceptual de que toda futura variante de export/import sea offline.
 - **Transporte:** manual (`scp`/`rsync`/USB) y sin cifrado del paquete (single-user, canal de transporte confiable). Esos detalles pertenecen a la variante, no al objetivo general.
 
+### 5.3 Portabilidad lógica de datos (JSON)
+
+Complementa §5.2 para exportar e importar **solo los datos de usuario** de las tres sub-apps de forma portable entre iteraciones y reinicios de BD, sin depender de Docker ni de `pg_dump`. La aceptación (`R#`/`X#`/`T#`) está en [`spec/data-portability.md`](spec/data-portability.md).
+
+- **Formato:** JSON único UTF-8 con envelope versionado (`schemaVersion: 1`, `exportedAt`, `appVersion`, `data`). Incluye todas las entidades de BD (`projects`, `documents`, `hazes`, `tags`, `hazeTags`, `documentTags`, `columns`, `cards`, `cardTags`, `comments`, `savedViews`) y excluye preferencias de `localStorage`.
+- **API:** `GET /api/export` devuelve el JSON descargable (`Content-Disposition: attachment`); `POST /api/import` valida el payload y ejecuta un **merge transaccional** (`prisma.$transaction`) que conserva IDs cuando no colisionan, reutiliza `Tag` y `Column` existentes por `name` case-insensitive, respeta la jerarquía `Document.parentId` en orden topológico y devuelve un resumen de entidades creadas/omitidas.
+- **UI + CLI:** la sección de datos en `SettingsModal` consume `GET /api/export` y `POST /api/import`; los scripts CLI (`scripts/export-data.sh`, `scripts/import-data.sh`, expuestos también como `npm run export-data` / `npm run import-data`) operan sobre la misma lógica/formato contra el servidor en ejecución o directamente vía Prisma/BD.
+
 ## 6. Convenciones de código transversales
 
 - **Idioma:** código, commits, PRs, logs y errores en inglés. Documentación de diseño (`docs/`) puede estar en español.
