@@ -15,7 +15,9 @@
     "deploy": "bash scripts/deploy.sh",
     "rollback": "bash scripts/rollback.sh",
     "backup": "bash scripts/backup.sh",
-    "sync-data": "bash scripts/sync-data.sh"
+    "sync-data": "bash scripts/sync-data.sh",
+    "export-data": "bash scripts/export-data.sh",
+    "import-data": "bash scripts/import-data.sh"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
