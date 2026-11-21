@@ -2,25 +2,23 @@
 
 import {
   MDXEditor,
+  codeBlockPlugin,
   headingsPlugin,
   jsxPlugin,
+  linkPlugin,
+  listsPlugin,
   markdownShortcutPlugin,
   quotePlugin,
-  searchOpen$,
   searchPlugin,
   toolbarPlugin,
   type MDXEditorMethods,
 } from "@mdxeditor/editor";
 import "@mdxeditor/editor/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Bold, Code, Italic, Link2, ListTodo, PlusSquare } from "lucide-react";
 import { usePrefersDark } from "@/lib/theme";
+import { useI18n } from "@/lib/i18n";
 import TaskNode from "@/components/TaskNode";
-import { Realm } from "@mdxeditor/gurx";
-
-/* Realm secundario solo para la celda searchOpen$ (Ctrl+K). MDXEditor monta
- * su propio realm interno; este solo publica/lee la celda que comparten
- * ambos realms por identidad de módulo (R12). */
-const searchRealm = new Realm();
 
 export type SaveStatus = "idle" | "dirty" | "saving" | "saved" | "error";
 
@@ -46,6 +44,8 @@ type Props = {
    * inserción; Ground lo usa para `<Task cardId="…">` (doc-tasks.md R10).
    */
   insertRequest?: { markdown: string; nonce: number } | null;
+  onCreateTask?: (selectedText: string) => void;
+  onInsertTask?: (selectedText: string) => void;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -69,26 +69,8 @@ const TASK_DESCRIPTORS = [
 ];
 
 /* -------------------------------------------------------------------------- */
-/* Hooks de shortcuts (dentro del Realm de MDXEditor)                         */
+/* Hooks de shortcuts                                                         */
 /* -------------------------------------------------------------------------- */
-
-/**
- * Ctrl+K abre/cierra el buscador de MDXEditor (R12). Operativo sobre el pane
- * WYSIWYG (montado en ambos modos).
- */
-function useToggleSearch() {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "k") return;
-      if (!(event.metaKey || event.ctrlKey)) return;
-      event.preventDefault();
-      const open = searchRealm.getValue(searchOpen$);
-      searchRealm.pub(searchOpen$, !open);
-    };
-    document.addEventListener("keydown", onKey, true);
-    return () => document.removeEventListener("keydown", onKey, true);
-  }, []);
-}
 
 /**
  * Ctrl+Enter fuerza guardado inmediato (R11). Activo mientras el editor está
@@ -116,8 +98,19 @@ export default function MarkdownEditor({
   mode,
   withTaskComponent = true,
   insertRequest = null,
+  onCreateTask,
+  onInsertTask,
 }: Props) {
+  const { t } = useI18n();
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<MDXEditorMethods | null>(null);
+  const [selectionMenu, setSelectionMenu] = useState<{
+    top: number;
+    left: number;
+    text: string;
+  } | null>(null);
+  const [linkPrompt, setLinkPrompt] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("");
   const contentRef = useRef(contentMdx);
   contentRef.current = contentMdx;
   const valueRef = useRef(contentMdx);
@@ -156,9 +149,41 @@ export default function MarkdownEditor({
   const saveRef = useRef(save);
   saveRef.current = save;
 
-  // Shortcuts tras la declaración de `save` (R11/R12).
-  useToggleSearch();
+  // Shortcuts tras la declaración de `save` (R11).
   useFlushShortcut(save);
+
+  // Menú flotante al seleccionar texto dentro del WYSIWYG (mdx-editor.md R10).
+  useEffect(() => {
+    const updateSelection = () => {
+      if (linkPrompt) return;
+      const sel = window.getSelection();
+      const wrap = wrapperRef.current;
+      if (!sel || sel.isCollapsed || !wrap) {
+        setSelectionMenu(null);
+        return;
+      }
+      const text = sel.toString().trim();
+      if (!text) {
+        setSelectionMenu(null);
+        return;
+      }
+      const anchor = sel.anchorNode;
+      if (!anchor || !wrap.contains(anchor)) {
+        setSelectionMenu(null);
+        return;
+      }
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      const wrapRect = wrap.getBoundingClientRect();
+      setSelectionMenu({
+        top: Math.max(4, rect.top - wrapRect.top - 44),
+        left: Math.max(8, Math.min(wrapRect.width - 240, rect.left - wrapRect.left)),
+        text,
+      });
+    };
+    document.addEventListener("selectionchange", updateSelection);
+    return () => document.removeEventListener("selectionchange", updateSelection);
+  }, [linkPrompt]);
 
   /** Punto único de entrada al valor (WYSIWYG onChange o pane raw). */
   const commit = useCallback(
@@ -218,6 +243,9 @@ export default function MarkdownEditor({
   const plugins = useMemo(
     () => [
       headingsPlugin(),
+      listsPlugin(),
+      codeBlockPlugin({ defaultCodeBlockLanguage: "txt" }),
+      linkPlugin(),
       markdownShortcutPlugin(),
       quotePlugin(),
       jsxPlugin({
@@ -225,7 +253,7 @@ export default function MarkdownEditor({
       }),
       searchPlugin(),
       toolbarPlugin({
-        // Barra vacía: la UI de Path no tiene toolbar propia (spec §1).
+        // Barra vacía: la UI de Path no tiene toolbar fija (spec §1).
         toolbarContents: () => <></>,
       }),
     ],
@@ -237,10 +265,113 @@ export default function MarkdownEditor({
 
   return (
     <div
-      className={`h-full flex ${
-        isSplit ? "flex-row divide-x divide-neutral-200 dark:divide-neutral-700" : "flex-col"
+      ref={wrapperRef}
+      className={`relative h-full flex ${
+        isSplit ? "flex-row divide-x divide-border-subtle" : "flex-col"
       }`}
     >
+      {selectionMenu && (
+        <div
+          role="toolbar"
+          aria-label="Formato y tareas"
+          style={{ top: selectionMenu.top, left: selectionMenu.left }}
+          className="absolute z-30 flex items-center gap-0.5 rounded-lg border border-default bg-surface p-1 shadow-lg"
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          <button
+            type="button"
+            title="Bold"
+            aria-label="Bold"
+            onClick={() => document.execCommand("bold")}
+            className="rounded p-1.5 text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+          >
+            <Bold className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            title="Italic"
+            aria-label="Italic"
+            onClick={() => document.execCommand("italic")}
+            className="rounded p-1.5 text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+          >
+            <Italic className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            title="Code"
+            aria-label="Code"
+            onClick={() => {
+              editorRef.current?.insertMarkdown(`\`${selectionMenu.text}\``);
+              setSelectionMenu(null);
+            }}
+            className="rounded p-1.5 text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+          >
+            <Code className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            title="Link"
+            aria-label="Link"
+            onClick={() => setLinkPrompt((v) => !v)}
+            className="rounded p-1.5 text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+          >
+            <Link2 className="h-3.5 w-3.5" />
+          </button>
+          {linkPrompt && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (linkUrl.trim()) {
+                  editorRef.current?.insertMarkdown(
+                    `[${selectionMenu.text}](${linkUrl.trim()})`
+                  );
+                }
+                setLinkUrl("");
+                setLinkPrompt(false);
+                setSelectionMenu(null);
+              }}
+              className="ml-1 flex items-center gap-1"
+            >
+              <input
+                autoFocus
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                placeholder="https://..."
+                className="w-36 rounded border border-default bg-surface-subtle px-1.5 py-0.5 text-xs text-ink-primary"
+              />
+            </form>
+          )}
+          {(onCreateTask || onInsertTask) && (
+            <span className="mx-1 h-4 w-px bg-border-subtle" aria-hidden="true" />
+          )}
+          {onCreateTask && (
+            <button
+              type="button"
+              onClick={() => {
+                onCreateTask(selectionMenu.text);
+                setSelectionMenu(null);
+              }}
+              className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+            >
+              <ListTodo className="h-3.5 w-3.5" />
+              <span>{t("ground.createTask")}</span>
+            </button>
+          )}
+          {onInsertTask && (
+            <button
+              type="button"
+              onClick={() => {
+                onInsertTask(selectionMenu.text);
+                setSelectionMenu(null);
+              }}
+              className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+            >
+              <PlusSquare className="h-3.5 w-3.5" />
+              <span>{t("ground.insertTask")}</span>
+            </button>
+          )}
+        </div>
+      )}
       {/* Pane WYSIWYG (siempre montado: WYSIWYG ocupa todo; Split ocupa la mitad) */}
       <div className={isSplit ? "h-full w-1/2 min-w-0" : "h-full w-full"}>
         <MDXEditor
@@ -258,13 +389,13 @@ export default function MarkdownEditor({
 
       {/* Pane raw (solo Split): texto MDX con guardado idéntico (R3) */}
       {isSplit && (
-        <div className="h-full w-1/2 min-w-0 bg-neutral-50 dark:bg-neutral-900">
+        <div className="h-full w-1/2 min-w-0 bg-surface-subtle">
           <textarea
             value={value}
             spellCheck={false}
             aria-label="MDX source"
             onChange={(e) => commit(e.target.value, "raw")}
-            className="h-full w-full resize-none bg-transparent p-4 font-mono text-sm text-neutral-800 outline-none dark:text-neutral-200"
+            className="h-full w-full resize-none bg-transparent p-4 font-mono text-sm text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
           />
         </div>
       )}

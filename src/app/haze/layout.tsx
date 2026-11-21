@@ -12,11 +12,12 @@ export default function HazeLayout({ children }: { children: ReactNode }) {
   return (
     <div
       data-testid="haze-layout-root"
-      className="relative h-screen overflow-hidden bg-neutral-50 dark:bg-neutral-950"
+      data-app="haze"
+      className="relative h-screen overflow-hidden bg-canvas"
     >
       <div
         data-testid="haze-overview-persistent"
-        className="absolute inset-x-0 bottom-0 top-14 flex flex-col overflow-hidden"
+        className="absolute inset-x-0 bottom-0 top-11 flex flex-col overflow-hidden"
       >
         <OverviewView />
       </div>

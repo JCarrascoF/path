@@ -66,6 +66,7 @@ export async function GET(req: Request) {
           columnId: true,
           sourceDocumentId: true,
           cardTags: { select: { tag: { select: { id: true, name: true, color: true } } } },
+          _count: { select: { comments: true } },
         },
       },
     },
@@ -77,7 +78,9 @@ export async function GET(req: Request) {
       cards: column.cards.map((card) => ({
         ...card,
         tags: card.cardTags.map((cardTag) => cardTag.tag),
+        commentsCount: card._count.comments,
         cardTags: undefined,
+        _count: undefined,
       })),
     })),
     ...(includeArchived

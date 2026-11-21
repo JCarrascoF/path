@@ -1,6 +1,7 @@
 "use client";
 
 import AppSwitcher from "@/components/AppSwitcher";
+import ThemeToggle from "@/components/ThemeToggle";
 import NewHazeButton from "../NewHazeButton";
 import { useHazesCount } from "./OverviewView";
 
@@ -12,11 +13,12 @@ import { useHazesCount } from "./OverviewView";
 export default function HazeOverview() {
   const hazesCount = useHazesCount();
   return (
-    <header className="relative z-10 flex h-14 items-center justify-between border-b border-neutral-200 bg-white px-4 dark:border-neutral-800 dark:bg-neutral-900">
+    <header className="relative z-10 flex h-11 items-center justify-between border-b border-subtle bg-topbar px-4">
       <AppSwitcher current={{ label: "Haze", path: "/haze" }} />
       <div className="flex items-center gap-3">
-        <span className="text-xs text-neutral-500">{hazesCount} hazes</span>
+        <span className="text-xs text-ink-muted">{hazesCount} hazes</span>
         <NewHazeButton />
+        <ThemeToggle />
       </div>
     </header>
   );

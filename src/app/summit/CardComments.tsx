@@ -3,6 +3,9 @@
 import { useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { api, type CardComment } from "@/lib/api";
+import { Button, FOCUS_RING } from "@/components/ui/Button";
+import { Textarea } from "@/components/ui/Input";
+import { AlertBanner } from "@/components/ui/EmptyState";
 
 function formatMoment(iso: string): string {
   return new Intl.DateTimeFormat("es-ES", {
@@ -85,29 +88,25 @@ export default function CardComments({
 
   return (
     <section className="space-y-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+      <h3 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
         Comentarios
       </h3>
 
-      {error && (
-        <p role="alert" className="text-xs text-red-600 dark:text-red-400">
-          {error}
-        </p>
-      )}
+      {error && <AlertBanner>{error}</AlertBanner>}
 
       <ul aria-label="Comentarios" className="space-y-2">
         {comments.length === 0 && (
-          <li className="text-xs text-gray-500 dark:text-gray-400">Sin comentarios.</li>
+          <li className="text-xs text-ink-muted">Sin comentarios.</li>
         )}
         {comments.map((comment) => (
           <li
             key={comment.id}
-            className="rounded border border-gray-200 dark:border-gray-800 px-2 py-1.5"
+            className="rounded-md border border-subtle px-2 py-1.5"
           >
             <div className="flex items-center gap-2">
               <time
                 dateTime={comment.createdAt}
-                className="text-[11px] text-gray-500 dark:text-gray-400"
+                className="text-[11px] text-ink-muted"
               >
                 {formatMoment(comment.createdAt)}
               </time>
@@ -117,14 +116,14 @@ export default function CardComments({
                     type="button"
                     disabled={isPending}
                     onClick={() => void saveEdit(comment.id)}
-                    className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                    className={`rounded text-xs text-link hover:underline ${FOCUS_RING}`}
                   >
                     Guardar
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditingId(null)}
-                    className="text-xs text-gray-500 dark:text-gray-400 hover:underline"
+                    className={`rounded text-xs text-ink-muted hover:underline ${FOCUS_RING}`}
                   >
                     Cancelar
                   </button>
@@ -137,14 +136,14 @@ export default function CardComments({
                       setEditingId(comment.id);
                       setEditDraft(comment.body);
                     }}
-                    className="text-xs text-gray-600 dark:text-gray-300 hover:underline"
+                    className={`rounded text-xs text-ink-secondary hover:underline ${FOCUS_RING}`}
                   >
                     Editar
                   </button>
                   <button
                     type="button"
                     onClick={() => setPendingDelete(comment)}
-                    className="text-xs text-red-600 dark:text-red-400 hover:underline"
+                    className={`rounded text-xs text-danger hover:underline ${FOCUS_RING}`}
                   >
                     Borrar
                   </button>
@@ -152,16 +151,16 @@ export default function CardComments({
               )}
             </div>
             {editingId === comment.id ? (
-              <textarea
+              <Textarea
                 value={editDraft}
                 aria-label="Editar comentario"
                 onChange={(e) => setEditDraft(e.target.value)}
                 rows={3}
-                className="mt-1 w-full text-sm rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-1 whitespace-pre-wrap"
+                className="mt-1 w-full whitespace-pre-wrap"
               />
             ) : (
               // Texto plano: sin Markdown ni MDX (R15).
-              <p className="mt-1 text-sm text-gray-900 dark:text-gray-100 whitespace-pre-wrap break-words">
+              <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink-primary">
                 {comment.body}
               </p>
             )}
@@ -170,22 +169,22 @@ export default function CardComments({
       </ul>
 
       <div className="space-y-1">
-        <textarea
+        <Textarea
           value={draft}
           aria-label="Nuevo comentario"
           placeholder="Escribe un comentario…"
           rows={2}
           onChange={(e) => setDraft(e.target.value)}
-          className="w-full text-sm rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-1"
+          className="w-full"
         />
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="xs"
           disabled={isPending || draft.trim().length === 0}
           onClick={() => void submit()}
-          className="text-xs px-2 py-1 border border-gray-300 dark:border-gray-700 rounded hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-40"
         >
           Comentar
-        </button>
+        </Button>
       </div>
 
       {pendingDelete && (

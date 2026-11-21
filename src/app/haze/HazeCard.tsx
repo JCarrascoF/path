@@ -1,43 +1,83 @@
 "use client";
 
+import { Maximize2, Trash2, X } from "lucide-react";
 import type { Haze } from "@/lib/api";
+import { useI18n, type Locale } from "@/lib/i18n";
+import { Button, FOCUS_RING } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+
+function formatRelativeDate(iso: string, locale: Locale): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const diffSec = Math.round(diffMs / 1000);
+  const rtf = new Intl.RelativeTimeFormat(locale === "en" ? "en" : "es", {
+    numeric: "auto",
+  });
+  if (Math.abs(diffSec) < 60) return rtf.format(-diffSec, "second");
+  const diffMin = Math.round(diffSec / 60);
+  if (Math.abs(diffMin) < 60) return rtf.format(-diffMin, "minute");
+  const diffHr = Math.round(diffMin / 60);
+  if (Math.abs(diffHr) < 24) return rtf.format(-diffHr, "hour");
+  const diffDay = Math.round(diffHr / 24);
+  if (Math.abs(diffDay) < 30) return rtf.format(-diffDay, "day");
+  return new Date(iso).toLocaleDateString(locale === "en" ? "en-US" : "es-ES");
+}
+
+function splitTitleAndBody(content: string): { title: string; body: string } {
+  const lines = content.split(/\r?\n/);
+  const firstIdx = lines.findIndex((l) => l.trim().length > 0);
+  if (firstIdx === -1) return { title: "", body: "" };
+  const title = lines[firstIdx].replace(/^#+\s*/, "").trim();
+  const body = lines
+    .slice(firstIdx + 1)
+    .join("\n")
+    .trim();
+  return { title, body };
+}
 
 /**
- * HazeCard — card de Overview (overview.md §1, R1–R2).
- * - min-height 200px, line-clamp del contenido.
- * - Checkbox: toggle de selección sin propagar el click.
- * - Click en la card (fuera del checkbox) → abrir Capture con el haze (R19, R29).
- * - Botón fullscreen (⛶/✕): alterna la card a pantalla completa (efímero, R19).
- * - Botón "Ground": ground individual de §4 (R14–R16).
+ * HazeCard — tarjeta individual del grid en Haze Overview (overview.md §1, R11).
  */
 type Props = {
   haze: Haze;
   selected: boolean;
+  fullscreen: boolean;
   onToggleSelect: (id: string) => void;
   onOpen: (id: string) => void;
   onGround: (id: string) => void;
-  fullscreen: boolean;
+  onDelete: (id: string) => void;
   onToggleFullscreen: (id: string) => void;
 };
 
 export default function HazeCard({
   haze,
   selected,
+  fullscreen,
   onToggleSelect,
   onOpen,
   onGround,
-  fullscreen,
+  onDelete,
   onToggleFullscreen,
 }: Props) {
+  const { locale, t } = useI18n();
+  const { title, body } = splitTitleAndBody(haze.contentMdx);
+
   return (
     <div
       data-haze-id={haze.id}
-      className={`flex min-h-[200px] cursor-pointer flex-col rounded-lg border bg-white p-3 transition dark:bg-neutral-900 ${
+      role="button"
+      tabIndex={0}
+      className={`group flex min-h-[200px] cursor-pointer flex-col rounded-xl border bg-surface p-3.5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${FOCUS_RING} ${
         selected
-          ? "border-neutral-900 dark:border-white"
-          : "border-neutral-200 hover:border-neutral-400 dark:border-neutral-800 dark:hover:border-neutral-600"
-      } ${fullscreen ? "border-neutral-900 ring-2 ring-neutral-900 dark:border-white dark:ring-white" : ""}`}
+          ? "border-accent ring-2 ring-accent/30"
+          : "border-subtle hover:border-default"
+      } ${fullscreen ? "border-accent ring-2 ring-accent" : ""}`}
       onClick={() => onOpen(haze.id)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen(haze.id);
+        }
+      }}
     >
       <div className="flex items-start gap-2">
         <input
@@ -45,15 +85,41 @@ export default function HazeCard({
           checked={selected}
           onChange={() => onToggleSelect(haze.id)}
           onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
           aria-label={`Seleccionar haze ${haze.id}`}
-          className="mt-1 h-4 w-4"
+          className={`mt-1 h-4 w-4 rounded accent-blue-600 ${FOCUS_RING}`}
         />
-        <p className="line-clamp-6 flex-1 whitespace-pre-wrap break-words text-sm text-neutral-800 dark:text-neutral-100">
-          {haze.contentMdx}
-        </p>
-        <div className="flex items-center gap-1">
-          <button
-            className="text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
+        <div className="min-w-0 flex-1">
+          {title ? (
+            <p className="truncate text-sm font-semibold text-ink-primary">
+              {title}
+            </p>
+          ) : (
+            <p className="text-sm italic text-ink-muted">{t("cmd.untitled")}</p>
+          )}
+          {body && (
+            <p className="mt-1 line-clamp-5 whitespace-pre-wrap break-words text-xs text-ink-secondary">
+              {body}
+            </p>
+          )}
+        </div>
+        <div className="flex items-center gap-1" onKeyDown={(e) => e.stopPropagation()}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t("haze.delete")}
+            title={t("haze.delete")}
+            className="opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(haze.id);
+            }}
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
             aria-label={fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
             aria-pressed={fullscreen}
             onClick={(e) => {
@@ -61,33 +127,39 @@ export default function HazeCard({
               onToggleFullscreen(haze.id);
             }}
           >
-            {fullscreen ? "✕" : "⛶"}
-          </button>
-          <button
-            className="rounded-md bg-neutral-900 px-2 py-0.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+            {fullscreen ? (
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </Button>
+          <Button
+            variant="primary"
+            size="xs"
             disabled={haze.contentMdx.trim().length === 0}
             onClick={(e) => {
               e.stopPropagation();
               onGround(haze.id);
             }}
           >
-            Ground
-          </button>
+            {t("haze.ground")}
+          </Button>
         </div>
       </div>
-      <div className="mt-auto flex items-center justify-between pt-3">
+      <div className="mt-auto flex items-center justify-between border-t border-subtle pt-2.5">
         <div className="flex flex-wrap gap-1">
-          {haze.tags.map((t) => (
-            <span
-              key={t.id}
-              className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
-            >
-              {t.name}
-            </span>
+          {haze.tags.map((tItem) => (
+            <Badge key={tItem.id} variant="accent">{tItem.name}</Badge>
           ))}
         </div>
-        <time className="text-[10px] text-neutral-400" dateTime={haze.createdAt}>
-          {new Date(haze.createdAt).toLocaleDateString()}
+        <time
+          className="text-[11px] text-ink-muted"
+          dateTime={haze.createdAt}
+          title={new Date(haze.createdAt).toLocaleString(
+            locale === "en" ? "en-US" : "es-ES"
+          )}
+        >
+          {formatRelativeDate(haze.createdAt, locale)}
         </time>
       </div>
     </div>

@@ -54,29 +54,24 @@ export async function PATCH(req: Request, { params }: Params) {
     descriptionMdx?: string;
     priority?: "low" | "medium" | "high" | null;
     dueDate?: Date | null;
-    sourceDocumentId?: string;
+    sourceDocumentId?: string | null;
   } = {};
 
   if (sourceDocumentId !== undefined) {
-    if (typeof sourceDocumentId !== "string") {
+    if (sourceDocumentId === null) {
+      data.sourceDocumentId = null;
+    } else if (typeof sourceDocumentId !== "string") {
       return Response.json(
-        { error: "sourceDocumentId must be a string" },
+        { error: "sourceDocumentId must be a string or null" },
         { status: 400 }
       );
+    } else {
+      const doc = await prisma.document.findUnique({ where: { id: sourceDocumentId } });
+      if (!doc) {
+        return Response.json({ error: "Source document not found" }, { status: 404 });
+      }
+      data.sourceDocumentId = sourceDocumentId;
     }
-    // El origen se fija una sola vez y no cambia (card-detail.md R10,
-    // functional.md §2.4).
-    if (card.sourceDocumentId) {
-      return Response.json(
-        { error: "Source document is already set and cannot be changed" },
-        { status: 409 }
-      );
-    }
-    const doc = await prisma.document.findUnique({ where: { id: sourceDocumentId } });
-    if (!doc) {
-      return Response.json({ error: "Source document not found" }, { status: 404 });
-    }
-    data.sourceDocumentId = sourceDocumentId;
   }
 
   if (title !== undefined) {

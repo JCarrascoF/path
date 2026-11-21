@@ -1,7 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Bookmark, ChevronDown, Tag as TagIcon, Trash2 } from "lucide-react";
 import { api, type SavedView, type SummitOrder, type Tag } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import { Button } from "@/components/ui/Button";
+import { Input, Select } from "@/components/ui/Input";
+import { Popover } from "@/components/ui/Popover";
 
 export type BoardCriteria = {
   text: string;
@@ -12,8 +18,7 @@ export type BoardCriteria = {
 
 /**
  * Barra de filtros, vistas guardadas y orden del tablero
- * (docs/summit/spec/filtering.md §1–§3). No guarda estado propio de criterios:
- * los recibe resueltos desde la URL y los cambios vuelven por `onChange`.
+ * (docs/summit/spec/filtering.md §1–§3, R16).
  */
 export default function FilterBar({
   criteria,
@@ -24,11 +29,18 @@ export default function FilterBar({
   onChange: (patch: Partial<BoardCriteria>) => void;
   onApplyView: (criteria: BoardCriteria) => void;
 }) {
+  const { t } = useI18n();
   const [tags, setTags] = useState<Tag[]>([]);
   const [views, setViews] = useState<SavedView[]>([]);
   const [viewName, setViewName] = useState("");
   const [selectedView, setSelectedView] = useState("");
   const [textDraft, setTextDraft] = useState(criteria.text);
+  const [confirmDeleteView, setConfirmDeleteView] = useState<SavedView | null>(null);
+  const [tagsOpen, setTagsOpen] = useState(false);
+  const [viewsOpen, setViewsOpen] = useState(false);
+
+  const tagsRef = useRef<HTMLDivElement>(null);
+  const viewsRef = useRef<HTMLDivElement>(null);
 
   const reload = useCallback(async () => {
     const [allTags, allViews] = await Promise.all([api.getTags(), api.getSavedViews()]);
@@ -44,12 +56,34 @@ export default function FilterBar({
     setTextDraft(criteria.text);
   }, [criteria.text]);
 
-  // El texto se aplica con retardo para no reescribir la URL en cada tecla.
   useEffect(() => {
     if (textDraft === criteria.text) return;
     const id = setTimeout(() => onChange({ text: textDraft }), 250);
     return () => clearTimeout(id);
   }, [textDraft, criteria.text, onChange]);
+
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (tagsOpen && tagsRef.current && !tagsRef.current.contains(e.target as Node)) {
+        setTagsOpen(false);
+      }
+      if (viewsOpen && viewsRef.current && !viewsRef.current.contains(e.target as Node)) {
+        setViewsOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setTagsOpen(false);
+        setViewsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [tagsOpen, viewsOpen]);
 
   const toggleTag = (tagId: string) => {
     const tagIds = criteria.tagIds.includes(tagId)
@@ -60,7 +94,7 @@ export default function FilterBar({
 
   const saveView = async () => {
     const name = viewName.trim();
-    if (!name) return; // R11: un nombre vacío no se guarda.
+    if (!name) return;
     await api.createSavedView(name, criteria);
     setViewName("");
     await reload();
@@ -68,96 +102,190 @@ export default function FilterBar({
 
   const deleteView = async (id: string) => {
     await api.deleteSavedView(id);
-    setSelectedView("");
+    if (selectedView === id) setSelectedView("");
     await reload();
   };
+
+  const selectedCount = criteria.tagIds.length;
 
   return (
     <div
       role="region"
       aria-label="Filtros del tablero"
-      className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-gray-200 dark:border-gray-800"
+      className="flex flex-wrap items-center gap-2 border-b border-subtle bg-surface px-4 py-2"
     >
-      <input
+      <Input
+        uiSize="xs"
         value={textDraft}
         aria-label="Filtrar por texto"
-        placeholder="Buscar en título y descripción"
+        placeholder={t("summit.searchPlaceholder")}
         onChange={(e) => setTextDraft(e.target.value)}
-        className="w-56 text-xs rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-1"
+        className="w-56"
       />
 
-      {tags.map((tag) => (
-        <button
-          key={tag.id}
-          type="button"
-          aria-label={`Filtrar por tag ${tag.name}`}
-          aria-pressed={criteria.tagIds.includes(tag.id)}
-          onClick={() => toggleTag(tag.id)}
-          className={`text-xs px-2 py-1 rounded border ${
-            criteria.tagIds.includes(tag.id)
-              ? "border-blue-500 text-blue-700 dark:text-blue-400"
-              : "border-gray-300 dark:border-gray-700 text-gray-600 dark:text-gray-300"
-          }`}
+      <div ref={tagsRef} className="relative">
+        <Button
+          variant={selectedCount > 0 ? "primary" : "secondary"}
+          size="xs"
+          aria-expanded={tagsOpen}
+          aria-haspopup="menu"
+          onClick={() => setTagsOpen((v) => !v)}
+          className="inline-flex items-center gap-1"
         >
-          {tag.name}
-        </button>
-      ))}
+          <TagIcon className="h-3 w-3" aria-hidden="true" />
+          <span>
+            {t("summit.tags")}
+            {selectedCount > 0 ? ` (${selectedCount})` : ""}
+          </span>
+          <ChevronDown className="h-3 w-3 opacity-70" aria-hidden="true" />
+        </Button>
 
-      <span className="flex items-center gap-1 ml-auto">
-        <select
+        {tagsOpen && (
+          <Popover
+            role="menu"
+            aria-label={t("summit.tags")}
+            className="absolute left-0 top-full z-40 mt-1.5 w-56 p-2"
+          >
+            {tags.length === 0 ? (
+              <p className="px-1 py-2 text-xs text-ink-muted">Sin tags</p>
+            ) : (
+              <div className="flex max-h-56 flex-col gap-1 overflow-y-auto">
+                {tags.map((tag) => {
+                  const active = criteria.tagIds.includes(tag.id);
+                  return (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      role="menuitemcheckbox"
+                      aria-checked={active}
+                      aria-label={`Filtrar por tag ${tag.name}`}
+                      onClick={() => toggleTag(tag.id)}
+                      className={`flex w-full items-center justify-between rounded-md px-2 py-1 text-left text-xs transition-colors ${
+                        active
+                          ? "bg-accent-soft font-semibold text-accent-ink"
+                          : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+                      }`}
+                    >
+                      <span className="truncate">{tag.name}</span>
+                      {active && <span>✓</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </Popover>
+        )}
+      </div>
+
+      <div className="ml-auto flex items-center gap-2">
+        <Select
+          uiSize="xs"
           aria-label="Orden de las cards"
           value={criteria.order}
           onChange={(e) => onChange({ order: e.target.value as SummitOrder })}
-          className="text-xs rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-1"
         >
-          <option value="manual">Manual</option>
-          <option value="dueDate">Fecha límite</option>
-          <option value="priority">Prioridad</option>
-        </select>
-        <select
-          aria-label="Vistas guardadas"
-          value={selectedView}
-          onChange={(e) => {
-            const view = views.find((v) => v.id === e.target.value);
-            setSelectedView(e.target.value);
-            if (view) onApplyView(view.criteria);
-          }}
-          className="text-xs rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-1"
-        >
-          <option value="">Vistas guardadas…</option>
-          {views.map((view) => (
-            <option key={view.id} value={view.id}>
-              {view.name}
-            </option>
-          ))}
-        </select>
-        <input
-          value={viewName}
-          aria-label="Nombre de la vista"
-          placeholder="Nombre"
-          onChange={(e) => setViewName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") void saveView();
-          }}
-          className="w-28 text-xs rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-1"
-        />
-        <button
-          type="button"
-          onClick={() => void saveView()}
-          className="text-xs px-2 py-1 rounded border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800"
-        >
-          Crear vista
-        </button>
-        {selectedView && (
-          <button
-            type="button"
-            onClick={() => void deleteView(selectedView)}
-            className="text-xs px-2 py-1 rounded border border-gray-300 dark:border-gray-700 text-red-600 dark:text-red-400"
+          <option value="manual">{t("summit.order.manual")}</option>
+          <option value="dueDate">{t("summit.order.dueDate")}</option>
+          <option value="priority">{t("summit.order.priority")}</option>
+        </Select>
+
+        <div ref={viewsRef} className="relative">
+          <Button
+            variant="secondary"
+            size="xs"
+            aria-expanded={viewsOpen}
+            aria-haspopup="menu"
+            onClick={() => setViewsOpen((v) => !v)}
+            className="inline-flex items-center gap-1"
           >
-            Borrar vista
-          </button>
-        )}
-      </span>
+            <Bookmark className="h-3 w-3" aria-hidden="true" />
+            <span>{t("summit.views")}</span>
+            <ChevronDown className="h-3 w-3 opacity-70" aria-hidden="true" />
+          </Button>
+
+          {viewsOpen && (
+            <Popover
+              role="menu"
+              aria-label={t("summit.savedViews")}
+              className="absolute right-0 top-full z-40 mt-1.5 w-64 space-y-2 p-2.5"
+            >
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                {t("summit.savedViews")}
+              </div>
+              {views.length === 0 ? (
+                <p className="text-xs text-ink-muted">{t("summit.noSavedViews")}</p>
+              ) : (
+                <ul className="max-h-44 space-y-1 overflow-y-auto">
+                  {views.map((view) => (
+                    <li
+                      key={view.id}
+                      className="flex items-center justify-between gap-1 rounded-md px-1.5 py-1 hover:bg-surface-hover"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedView(view.id);
+                          onApplyView(view.criteria);
+                          setViewsOpen(false);
+                        }}
+                        className={`flex-1 truncate text-left text-xs ${
+                          selectedView === view.id
+                            ? "font-semibold text-accent-ink"
+                            : "text-ink-primary"
+                        }`}
+                      >
+                        {view.name}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Borrar vista ${view.name}`}
+                        onClick={() => setConfirmDeleteView(view)}
+                        className="rounded p-0.5 text-ink-muted hover:text-danger"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex items-center gap-1 border-t border-subtle pt-2">
+                <Input
+                  uiSize="xs"
+                  value={viewName}
+                  aria-label="Nombre de la vista"
+                  placeholder={t("summit.viewNamePlaceholder")}
+                  onChange={(e) => setViewName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") void saveView();
+                  }}
+                  className="flex-1"
+                />
+                <Button
+                  variant="primary"
+                  size="xs"
+                  onClick={() => void saveView()}
+                >
+                  {t("summit.saveView")}
+                </Button>
+              </div>
+            </Popover>
+          )}
+        </div>
+      </div>
+
+      {confirmDeleteView && (
+        <ConfirmDialog
+          title="Borrar vista guardada"
+          body={`Se eliminará la vista "${confirmDeleteView.name}".`}
+          confirmLabel={t("summit.deleteView")}
+          onCancel={() => setConfirmDeleteView(null)}
+          onConfirm={() => {
+            const id = confirmDeleteView.id;
+            setConfirmDeleteView(null);
+            void deleteView(id);
+          }}
+        />
+      )}
     </div>
   );
 }

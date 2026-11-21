@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MoreHorizontal } from "lucide-react";
+import { Popover } from "@/components/ui/Popover";
+import { FOCUS_RING } from "@/components/ui/Button";
 
 type ColumnMenuProps = {
   name: string;
@@ -75,7 +78,7 @@ export default function ColumnMenu({
           if (e.key === "Enter") commitRename();
           if (e.key === "Escape") setRenaming(false);
         }}
-        className="w-full text-sm font-medium bg-transparent border-b border-gray-400 dark:border-gray-500 outline-none"
+        className={`w-full rounded border-b border-default bg-transparent text-sm font-medium text-ink-primary ${FOCUS_RING}`}
       />
     );
   }
@@ -88,20 +91,20 @@ export default function ColumnMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded px-1 leading-none"
+        className={`rounded-md p-1 text-ink-muted opacity-0 hover:bg-surface-hover hover:text-ink-primary group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100 ${FOCUS_RING}`}
       >
-        ⋯
+        <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
       </button>
       {open && (
-        <div
+        <Popover
           role="menu"
-          className="absolute right-0 top-6 z-20 w-48 py-1 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg"
+          className="absolute right-0 top-7 z-20 w-48 py-1"
         >
           <button
             type="button"
             role="menuitem"
             onClick={startRename}
-            className="block w-full text-left text-sm px-3 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-800"
+            className={`block w-full px-3 py-1.5 text-left text-sm text-ink-primary hover:bg-surface-hover ${FOCUS_RING}`}
           >
             Renombrar
           </button>
@@ -112,7 +115,7 @@ export default function ColumnMenu({
               setOpen(false);
               onToggleDone();
             }}
-            className="block w-full text-left text-sm px-3 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-800"
+            className={`block w-full px-3 py-1.5 text-left text-sm text-ink-primary hover:bg-surface-hover ${FOCUS_RING}`}
           >
             {isDone ? "Desmarcar como final" : "Marcar como final"}
           </button>
@@ -124,11 +127,11 @@ export default function ColumnMenu({
               setOpen(false);
               onDelete();
             }}
-            className="block w-full text-left text-sm px-3 py-1.5 text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-40 disabled:hover:bg-transparent"
+            className={`block w-full px-3 py-1.5 text-left text-sm text-danger hover:bg-surface-hover disabled:opacity-40 disabled:hover:bg-transparent ${FOCUS_RING}`}
           >
             Borrar columna
           </button>
-        </div>
+        </Popover>
       )}
     </div>
   );

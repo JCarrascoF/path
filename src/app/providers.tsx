@@ -3,10 +3,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { usePrefersDark } from "@/lib/theme";
+import { I18nProvider } from "@/lib/i18n";
+import CommandPalette from "@/components/CommandPalette";
+import SettingsModal from "@/components/SettingsModal";
 
 /**
- * Señal de tema como clase en <html> (spec theme-class §1, R1):
- * `html.dark` cuando el SO está en dark; se actualiza sin recarga.
+ * Señal de tema como clase en <html> (theme.md R1–R2, R10–R12):
+ * `html.dark` cuando el tema efectivo es oscuro; se actualiza sin recarga.
  */
 function ThemeSync() {
   const dark = usePrefersDark();
@@ -23,11 +26,25 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         defaultOptions: { queries: { staleTime: 5_000, refetchOnWindowFocus: true } },
       })
   );
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    const onOpen = () => setSettingsOpen(true);
+    window.addEventListener("path:open-settings", onOpen);
+    return () => window.removeEventListener("path:open-settings", onOpen);
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeSync />
-      {children}
+      <I18nProvider>
+        <ThemeSync />
+        {children}
+        <CommandPalette />
+        <SettingsModal
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+        />
+      </I18nProvider>
     </QueryClientProvider>
   );
 }
