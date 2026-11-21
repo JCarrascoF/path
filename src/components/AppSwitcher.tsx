@@ -2,6 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ChevronDown, Settings } from "lucide-react";
+import { Popover } from "./ui/Popover";
+import { FOCUS_RING } from "./ui/Button";
+import { useI18n } from "@/lib/i18n";
+import { openSettingsModal } from "./SettingsModal";
 
 /**
  * AppSwitcher — menú desplegable de navegación entre sub-apps.
@@ -21,6 +26,7 @@ const SUB_APPS: { label: string; path: string }[] = [
 
 export default function AppSwitcher({ current }: AppSwitcherProps) {
   const router = useRouter();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -45,19 +51,20 @@ export default function AppSwitcher({ current }: AppSwitcherProps) {
   return (
     <div ref={rootRef} className="relative">
       <button
-        className="text-sm font-semibold text-neutral-800 hover:text-neutral-900 dark:text-neutral-200 dark:hover:text-white"
-        aria-label="Cambiar de sub-app"
+        className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold text-ink-primary transition-colors hover:bg-surface-hover ${FOCUS_RING}`}
+        aria-label={t("app.switch")}
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((v) => !v)}
       >
-        {current.label}
+        <span>{current.label}</span>
+        <ChevronDown className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
       </button>
       {open && (
-        <div
+        <Popover
           role="menu"
-          aria-label="Sub-apps"
-          className="absolute left-0 top-full z-50 mt-1 w-32 rounded-md border border-neutral-200 bg-white py-1 shadow-md dark:border-neutral-700 dark:bg-neutral-900"
+          aria-label={t("app.subapps")}
+          className="absolute left-0 top-full z-50 mt-1.5 w-40 p-1"
           onKeyDown={(e) => {
             if (e.key === "Escape") setOpen(false); // R5: Esc cierra sin navegar
           }}
@@ -66,17 +73,29 @@ export default function AppSwitcher({ current }: AppSwitcherProps) {
             <button
               key={app.path}
               role="menuitem"
-              className={`block w-full px-3 py-1.5 text-left text-sm ${
+              className={`block w-full rounded-md px-2.5 py-1.5 text-left text-sm transition-colors ${FOCUS_RING} ${
                 app.path === current.path
-                  ? "font-semibold text-neutral-900 dark:text-white"
-                  : "text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                  ? "bg-accent-soft font-semibold text-accent-ink"
+                  : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
               }`}
               onClick={() => select(app)}
             >
               {app.label}
             </button>
           ))}
-        </div>
+          <div className="my-1 border-t border-subtle" role="separator" />
+          <button
+            role="menuitem"
+            className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
+            onClick={() => {
+              setOpen(false);
+              openSettingsModal();
+            }}
+          >
+            <Settings className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+            <span>{t("app.settings")}</span>
+          </button>
+        </Popover>
       )}
     </div>
   );

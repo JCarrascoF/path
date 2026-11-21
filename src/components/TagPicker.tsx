@@ -1,8 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Check, Dot, Tag as TagIcon, X } from "lucide-react";
 import { api, type Tag } from "@/lib/api";
 import Fuse from "fuse.js";
+import { FOCUS_RING } from "./ui/Button";
+import { Badge } from "./ui/Badge";
+import { Popover } from "./ui/Popover";
+import { AlertBanner } from "./ui/EmptyState";
 
 /**
  * TagPicker — botón "tags" + dropdown fuzzy.
@@ -34,11 +39,15 @@ export default function TagPicker({
   const [tags, setTags] = useState<Tag[]>([]);
   const [query, setQuery] = useState("");
   const [highlightIdx, setHighlightIdx] = useState(0);
+  const [error, setError] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    api.getTags().then(setTags).catch(console.error);
+    api.getTags().then(setTags).catch((err) => {
+      console.error(err);
+      setError("No se pudieron cargar los tags");
+    });
   }, []);
 
   // Foco automático al abrir.
@@ -142,37 +151,35 @@ export default function TagPicker({
   return (
     <div ref={wrapRef} className="relative flex items-center gap-2">
       <button
-        className="flex items-center gap-1 rounded px-2 py-1 text-xs text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+        className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-secondary hover:bg-surface-hover ${FOCUS_RING}`}
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         disabled={disabled}
       >
-        <span>🏷</span>
+        <TagIcon className="h-3.5 w-3.5" aria-hidden="true" />
         <span>tags</span>
       </button>
 
       {/* Pills (R9) */}
       <div className="flex flex-wrap items-center gap-1">
         {selected.map((t) => (
-          <span
-            key={t.id}
-            className="group flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
-          >
+          <Badge key={t.id} className="group">
             {t.name}
             <button
-              className="hidden text-neutral-400 hover:text-red-500 group-hover:block"
+              className={`hidden rounded text-ink-muted hover:text-danger group-hover:block focus-visible:block ${FOCUS_RING}`}
               onClick={() => removePill(t.id)}
               aria-label={`Quitar tag ${t.name}`}
             >
-              ×
+              <X className="h-3 w-3" aria-hidden="true" />
             </button>
-          </span>
+          </Badge>
         ))}
       </div>
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute bottom-full left-0 z-10 mb-1 w-56 overflow-hidden rounded-md border border-neutral-200 bg-white shadow-md dark:border-neutral-700 dark:bg-neutral-900">
+        <Popover className="absolute bottom-full left-0 z-10 mb-1 w-56 overflow-hidden">
+          {error && <AlertBanner className="px-3 pt-2">{error}</AlertBanner>}
           <input
             ref={inputRef}
             value={query}
@@ -182,37 +189,40 @@ export default function TagPicker({
             }}
             onKeyDown={onKeyDown}
             placeholder="Buscar o crear tag…"
-            className="w-full border-b border-neutral-200 bg-transparent px-3 py-2 text-sm outline-none dark:border-neutral-700 dark:text-neutral-100"
+            className="w-full border-b border-subtle bg-transparent px-3 py-2 text-sm text-ink-primary placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
           />
           <ul className="max-h-40 overflow-y-auto py-1 text-sm">
             {visible.length === 0 && (
-              <li className="px-3 py-2 text-neutral-400">Sin resultados</li>
+              <li className="px-3 py-2 text-ink-muted">Sin resultados</li>
             )}
             {visible.map((item, i) => {
               const isCreate = "__create" in item && item.__create;
               const name = isCreate ? `Create '${item.name}' tag` : (item as Tag).name;
               const exact = !isCreate && query.trim().toLowerCase() === (item as Tag).name.toLowerCase();
+              const isSelected = currentTagIds.has((item as Tag).id ?? "");
               return (
                 <li key={isCreate ? `create-${item.name}` : (item as Tag).id}>
                   <button
-                    className={`flex w-full items-center gap-2 px-3 py-1.5 text-left ${
-                      i === highlightIdx ? "bg-neutral-100 dark:bg-neutral-800" : ""
+                    className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-ink-primary ${FOCUS_RING} ${
+                      i === highlightIdx ? "bg-surface-hover" : ""
                     } ${exact ? "font-semibold" : ""}`}
                     onClick={() => {
                       if (isCreate) void createTag(item.name);
                       else toggleTag(item as Tag);
                     }}
                   >
-                    <span className={currentTagIds.has((item as Tag).id ?? "") ? "text-green-600" : ""}>
-                      {currentTagIds.has((item as Tag).id ?? "") ? "✓" : "•"}
-                    </span>
+                    {isSelected ? (
+                      <Check className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
+                    ) : (
+                      <Dot className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+                    )}
                     {name}
                   </button>
                 </li>
               );
             })}
           </ul>
-        </div>
+        </Popover>
       )}
     </div>
   );

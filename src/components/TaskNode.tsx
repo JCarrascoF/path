@@ -2,7 +2,9 @@
 
 import { useLexicalNodeRemove, type JsxEditorProps } from "@mdxeditor/editor";
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import { api, type SummitCardWithColumn } from "@/lib/api";
+import { FOCUS_RING } from "./ui/Button";
 
 const PRIORITY_LABELS = { low: "Baja", medium: "Media", high: "Alta" } as const;
 
@@ -44,7 +46,7 @@ export default function TaskNode({ mdastNode }: JsxEditorProps) {
     return (
       <span
         data-task-missing="true"
-        className="inline-flex items-center gap-2 rounded border border-dashed border-neutral-300 px-2 py-1 text-xs text-neutral-500 dark:border-neutral-700"
+        className="inline-flex items-center gap-2 rounded-md border border-dashed border-default px-2 py-1 text-xs text-ink-muted"
       >
         tarea eliminada
         <button
@@ -52,9 +54,9 @@ export default function TaskNode({ mdastNode }: JsxEditorProps) {
           contentEditable={false}
           onClick={removeNode}
           aria-label="Quitar bloque de tarea"
-          className="text-neutral-400 hover:text-red-600"
+          className={`rounded text-ink-muted hover:text-danger ${FOCUS_RING}`}
         >
-          ×
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </span>
     );
@@ -62,7 +64,7 @@ export default function TaskNode({ mdastNode }: JsxEditorProps) {
 
   if (!card) {
     return (
-      <span className="text-xs text-neutral-400" data-task-loading="true">
+      <span className="text-xs text-ink-muted" data-task-loading="true">
         cargando tarea…
       </span>
     );
@@ -71,20 +73,20 @@ export default function TaskNode({ mdastNode }: JsxEditorProps) {
   return (
     <span
       data-task-card={card.id}
-      className="inline-flex flex-wrap items-center gap-2 rounded border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs dark:border-neutral-800 dark:bg-neutral-900"
+      className="inline-flex flex-wrap items-center gap-2 rounded-md border border-subtle bg-surface-subtle px-2 py-1 text-xs"
     >
       <a
         href={`/summit/card/${card.id}`}
-        className="font-medium text-neutral-800 hover:underline dark:text-neutral-200"
+        className={`rounded font-medium text-ink-primary hover:underline ${FOCUS_RING}`}
       >
         {card.title || "Sin título"}
       </a>
-      <span className="text-neutral-500">{card.column.name}</span>
+      <span className="text-ink-muted">{card.column.name}</span>
       {card.priority && (
-        <span className="text-neutral-500">{PRIORITY_LABELS[card.priority]}</span>
+        <span className="text-ink-muted">{PRIORITY_LABELS[card.priority]}</span>
       )}
       {card.dueDate && (
-        <span className="text-neutral-500">
+        <span className="text-ink-muted">
           {new Date(card.dueDate).toISOString().slice(0, 10)}
         </span>
       )}
@@ -93,9 +95,9 @@ export default function TaskNode({ mdastNode }: JsxEditorProps) {
         contentEditable={false}
         onClick={removeNode}
         aria-label="Quitar bloque de tarea"
-        className="text-neutral-400 hover:text-red-600"
+        className={`rounded text-ink-muted hover:text-danger ${FOCUS_RING}`}
       >
-        ×
+        <X className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
     </span>
   );

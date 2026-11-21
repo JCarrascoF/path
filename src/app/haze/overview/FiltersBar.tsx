@@ -1,8 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Check, X } from "lucide-react";
 import { api } from "@/lib/api";
 import Fuse from "fuse.js";
+import { Button, FOCUS_RING } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Popover } from "@/components/ui/Popover";
+import { AlertBanner } from "@/components/ui/EmptyState";
 
 /**
  * FiltersBar — topbar sticky de Overview (overview.md §2, R3–R5).
@@ -32,10 +37,33 @@ export default function FiltersBar({ filters, onChange }: Props) {
   const [tags, setTags] = useState<{ id: string; name: string }[]>([]);
   const [tagQuery, setTagQuery] = useState("");
   const [tagOpen, setTagOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const tagWrapRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    api.getTags().then(setTags).catch(console.error);
+    api.getTags().then(setTags).catch((err) => {
+      console.error(err);
+      setError("No se pudieron cargar los tags");
+    });
   }, []);
+
+  useEffect(() => {
+    if (!tagOpen) return;
+    const onMouseDown = (e: MouseEvent) => {
+      if (tagWrapRef.current && !tagWrapRef.current.contains(e.target as Node)) {
+        setTagOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setTagOpen(false);
+    };
+    document.addEventListener("mousedown", onMouseDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [tagOpen]);
 
   const cycleTag = (id: string) => {
     if (filters.tagsSelected.includes(id)) {
@@ -55,31 +83,36 @@ export default function FiltersBar({ filters, onChange }: Props) {
     filters.tagsSelected.includes(id) ? "selected" : filters.tagsExcluded.includes(id) ? "excluded" : "none";
 
   return (
-    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-neutral-200 bg-white px-4 py-2 dark:border-neutral-800 dark:bg-neutral-900">
-      <input
+    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-subtle bg-surface px-4 py-2">
+      <Input
+        uiSize="xs"
         value={filters.q}
         onChange={(e) => onChange({ ...filters, q: e.target.value })}
         placeholder="Buscar…"
         aria-label="Filtro de texto"
-        className="w-48 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs outline-none dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100"
+        className="w-48"
       />
 
-      <div className="relative">
-        <button
-          className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100"
+      <div ref={tagWrapRef} className="relative">
+        <Button
+          variant="secondary"
+          size="xs"
           onClick={() => setTagOpen((v) => !v)}
           aria-label="Filtro de tags"
+          aria-expanded={tagOpen}
         >
           tags {filters.tagsSelected.length + filters.tagsExcluded.length > 0 && `(${filters.tagsSelected.length + filters.tagsExcluded.length})`}
-        </button>
+        </Button>
         {tagOpen && (
-          <div className="absolute left-0 top-full z-20 mt-1 w-48 rounded-md border border-neutral-300 bg-white p-2 shadow-lg dark:border-neutral-700 dark:bg-neutral-900">
-            <input
+          <Popover className="absolute left-0 top-full z-20 mt-1 w-48 p-2">
+            {error && <AlertBanner className="mb-1">{error}</AlertBanner>}
+            <Input
+              uiSize="xs"
               value={tagQuery}
               onChange={(e) => setTagQuery(e.target.value)}
               placeholder="Filtrar tags…"
               aria-label="Buscar tag"
-              className="mb-2 w-full rounded-md border border-neutral-300 px-2 py-1 text-xs outline-none dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100"
+              className="mb-2 w-full"
             />
             <ul className="max-h-48 overflow-y-auto">
               {tagResults.map((t) => {
@@ -87,23 +120,26 @@ export default function FiltersBar({ filters, onChange }: Props) {
                 return (
                   <li key={t.id}>
                     <button
-                      className={`w-full rounded px-2 py-1 text-left text-xs hover:bg-neutral-100 dark:hover:bg-neutral-800 ${
-                        state === "selected" ? "font-semibold text-neutral-900 dark:text-white" : state === "excluded" ? "text-neutral-400 line-through" : ""
+                      className={`flex w-full items-center justify-between rounded-md px-2 py-1 text-left text-xs text-ink-primary hover:bg-surface-hover ${FOCUS_RING} ${
+                        state === "selected" ? "font-semibold" : state === "excluded" ? "text-ink-muted line-through" : ""
                       }`}
                       onClick={() => cycleTag(t.id)}
                     >
-                      {t.name} {state === "selected" ? "✓" : state === "excluded" ? "✗" : ""}
+                      <span>{t.name}</span>
+                      {state === "selected" && <Check className="h-3 w-3 text-success" aria-hidden="true" />}
+                      {state === "excluded" && <X className="h-3 w-3 text-danger" aria-hidden="true" />}
                     </button>
                   </li>
                 );
               })}
             </ul>
-          </div>
+          </Popover>
         )}
       </div>
 
-      <button
-        className={`rounded-md border px-3 py-1.5 text-xs dark:text-neutral-100 ${filters.last24h ? "border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900" : "border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-800"}`}
+      <Button
+        variant={filters.last24h ? "primary" : "secondary"}
+        size="xs"
         onClick={() => {
           const next = !filters.last24h;
           onChange({ ...filters, last24h: next, last7d: next ? false : filters.last7d, dateFrom: next ? "" : filters.dateFrom, dateTo: next ? "" : filters.dateTo });
@@ -111,9 +147,10 @@ export default function FiltersBar({ filters, onChange }: Props) {
         aria-pressed={filters.last24h}
       >
         Last 24h
-      </button>
-      <button
-        className={`rounded-md border px-3 py-1.5 text-xs dark:text-neutral-100 ${filters.last7d ? "border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900" : "border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-800"}`}
+      </Button>
+      <Button
+        variant={filters.last7d ? "primary" : "secondary"}
+        size="xs"
         onClick={() => {
           const next = !filters.last7d;
           onChange({ ...filters, last7d: next, last24h: next ? false : filters.last24h, dateFrom: next ? "" : filters.dateFrom, dateTo: next ? "" : filters.dateTo });
@@ -121,22 +158,22 @@ export default function FiltersBar({ filters, onChange }: Props) {
         aria-pressed={filters.last7d}
       >
         Last 7 days
-      </button>
+      </Button>
 
-      <input
+      <Input
+        uiSize="xs"
         type="date"
         value={filters.dateFrom}
         onChange={(e) => onChange({ ...filters, dateFrom: e.target.value, last24h: false, last7d: false })}
         aria-label="Fecha desde"
-        className="rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-xs dark:border-neutral-700 dark:bg-neutral-800"
       />
-      <span className="text-xs text-neutral-400">→</span>
-      <input
+      <ArrowRight className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+      <Input
+        uiSize="xs"
         type="date"
         value={filters.dateTo}
         onChange={(e) => onChange({ ...filters, dateTo: e.target.value, last24h: false, last7d: false })}
         aria-label="Fecha hasta"
-        className="rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-xs dark:border-neutral-700 dark:bg-neutral-800"
       />
     </div>
   );

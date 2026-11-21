@@ -1,6 +1,7 @@
 "use client";
 
 import { useDraggable, useDroppable } from "@dnd-kit/core";
+import { FOCUS_RING } from "@/components/ui/Button";
 
 /**
  * Piezas arrastrables del tablero (board.md R4, R10–R12).
@@ -48,7 +49,7 @@ export function ColumnBodyDropZone({
     <div
       ref={setNodeRef}
       data-over={isOver ? "true" : undefined}
-      className={className}
+      className={`${className ?? ""} rounded-md transition-colors data-[over=true]:bg-surface-hover/70 data-[over=true]:ring-2 data-[over=true]:ring-inset data-[over=true]:ring-blue-500/40`}
     >
       {children}
     </div>
@@ -98,9 +99,17 @@ export function DraggableCard({
       }}
       {...drag.attributes}
       {...drag.listeners}
+      role="button"
+      tabIndex={0}
       onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen?.();
+        }
+      }}
       data-dragging={drag.isDragging ? "true" : undefined}
-      className={`${className ?? ""} ${drag.isDragging ? "opacity-40" : ""} touch-manipulation`}
+      className={`${className ?? ""} ${drag.isDragging ? "opacity-40" : ""} ${FOCUS_RING} touch-manipulation`}
     >
       {children}
     </div>

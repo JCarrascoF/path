@@ -2,10 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowUpRight, Maximize2, Minimize2, X } from "lucide-react";
 import MarkdownEditor, { type EditorSaveState } from "@/components/MarkdownEditor";
 import TagPicker from "@/components/TagPicker";
 import CardComments from "./CardComments";
 import { api, type CardComment, type SummitPriority, type SummitTag } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
+import { Button, FOCUS_RING } from "@/components/ui/Button";
+import { Input, Select } from "@/components/ui/Input";
+import { AlertBanner } from "@/components/ui/EmptyState";
 
 /** Indicador de guardado del editor (R6). */
 const SAVE_LABELS: Record<EditorSaveState["status"], string> = {
@@ -87,6 +92,9 @@ export default function CardPanel({
   const [tagList, setTagList] = useState<SummitTag[]>(card?.tags ?? []);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [sourceDoc, setSourceDoc] = useState(card?.sourceDocument ?? null);
+  const [editingSource, setEditingSource] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const { t } = useI18n();
 
   /**
    * Guardado de campos: el estado local no se descarta si falla (R12) y el error
@@ -134,27 +142,23 @@ export default function CardPanel({
 
   if (!card) {
     return (
-      <div className="fixed inset-0 bg-black/30 z-40 flex justify-end">
+      <div className="fixed inset-0 z-40 flex justify-end bg-black/30">
         <aside
           role="dialog"
           aria-modal="true"
           aria-label="Card no encontrada"
-          className="w-full max-w-md h-full bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-gray-800 p-5 space-y-3"
+          className="h-full w-full max-w-md space-y-3 border-l border-subtle bg-surface p-5 shadow-lg"
         >
-          <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">
+          <h2 className="text-base font-semibold text-ink-primary">
             Card no encontrada
           </h2>
-          <p className="text-sm text-gray-600 dark:text-gray-300">
+          <p className="text-sm text-ink-secondary">
             La card <code className="text-xs">{cardId}</code> no existe o fue
             eliminada.
           </p>
-          <button
-            type="button"
-            onClick={close}
-            className="text-sm px-3 py-1.5 border border-gray-300 dark:border-gray-700 rounded hover:bg-gray-100 dark:hover:bg-gray-800"
-          >
+          <Button variant="secondary" size="md" onClick={close}>
             Volver al tablero
-          </button>
+          </Button>
         </aside>
       </div>
     );
@@ -162,7 +166,7 @@ export default function CardPanel({
 
   return (
     <div
-      className="fixed inset-0 bg-black/30 z-40 flex justify-end"
+      className="fixed inset-0 z-40 flex justify-end bg-black/30"
       onClick={(e) => {
         if (e.target === e.currentTarget) close();
       }}
@@ -171,9 +175,11 @@ export default function CardPanel({
         role="dialog"
         aria-modal="true"
         aria-label="Detalle de la card"
-        className="w-full max-w-md h-full bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-gray-800 flex flex-col"
+        className={`flex h-full w-full flex-col border-l border-subtle bg-surface shadow-lg transition-[max-width] ${
+          expanded ? "max-w-3xl" : "max-w-lg"
+        }`}
       >
-        <header className="flex items-center gap-2 px-4 py-3 border-b border-gray-200 dark:border-gray-800">
+        <header className="flex items-center gap-2 border-b border-subtle px-4 py-3">
           <input
             value={title}
             aria-label="Título de la card"
@@ -183,33 +189,42 @@ export default function CardPanel({
             onKeyDown={(e) => {
               if (e.key === "Enter") (e.target as HTMLInputElement).blur();
             }}
-            className="flex-1 min-w-0 text-sm font-semibold bg-transparent text-gray-900 dark:text-gray-100 outline-none border-b border-transparent focus:border-gray-300 dark:focus:border-gray-700"
+            className={`min-w-0 flex-1 rounded border-b border-transparent bg-transparent text-sm font-semibold text-ink-primary placeholder:text-ink-muted focus:border-default ${FOCUS_RING}`}
           />
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setExpanded((v) => !v)}
+            aria-label={expanded ? t("summit.collapsePanel") : t("summit.expandPanel")}
+            title={expanded ? t("summit.collapsePanel") : t("summit.expandPanel")}
+          >
+            {expanded ? (
+              <Minimize2 className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Maximize2 className="h-4 w-4" aria-hidden="true" />
+            )}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={close}
             aria-label="Cerrar detalle"
-            className="text-sm px-2 py-1 rounded text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
           >
-            ✕
-          </button>
+            <X className="h-4 w-4" aria-hidden="true" />
+          </Button>
         </header>
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          <p className="text-xs text-gray-500 dark:text-gray-400">
+        <div className="flex-1 space-y-4 overflow-y-auto p-4">
+          <p className="text-xs text-ink-muted">
             {card.completedAt ? "Completada" : "Abierta"}
             {card.archived ? " · Archivada" : ""}
           </p>
 
-          {fieldError && (
-            <p role="alert" className="text-xs text-red-600 dark:text-red-400">
-              {fieldError}
-            </p>
-          )}
+          {fieldError && <AlertBanner>{fieldError}</AlertBanner>}
 
           <div className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-xs text-gray-600 dark:text-gray-300">
+            <label className="flex flex-col gap-1 text-xs text-ink-secondary">
               Fecha límite
-              <input
+              <Input
                 type="date"
                 value={dueDate}
                 aria-label="Fecha límite"
@@ -220,12 +235,11 @@ export default function CardPanel({
                     dueDate: next ? new Date(`${next}T00:00:00Z`).toISOString() : null,
                   });
                 }}
-                className="text-sm rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-1"
               />
             </label>
-            <label className="flex flex-col gap-1 text-xs text-gray-600 dark:text-gray-300">
+            <label className="flex flex-col gap-1 text-xs text-ink-secondary">
               Prioridad
-              <select
+              <Select
                 value={priority}
                 aria-label="Prioridad"
                 onChange={(e) => {
@@ -233,7 +247,6 @@ export default function CardPanel({
                   setPriority(next);
                   void saveFields({ priority: next === "" ? null : next });
                 }}
-                className="text-sm rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-1"
               >
                 <option value="">Sin prioridad</option>
                 {(Object.keys(PRIORITY_LABELS) as SummitPriority[]).map((value) => (
@@ -241,36 +254,68 @@ export default function CardPanel({
                     {PRIORITY_LABELS[value]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
 
           <div className="space-y-1">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-              Documento de origen
+            <h3 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+              {t("summit.sourceDoc")}
             </h3>
-            {sourceDoc ? (
-              // Enlace profundo al documento (navigation.md R7): misma pestaña.
-              <a
-                href={`/ground?doc=${sourceDoc.id}`}
-                className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
-              >
-                {sourceDoc.title} ↗
-              </a>
+            {sourceDoc && !editingSource ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={`/ground?doc=${sourceDoc.id}`}
+                  className={`inline-flex items-center gap-1 rounded text-sm text-link hover:underline ${FOCUS_RING}`}
+                >
+                  <span>{sourceDoc.title}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => setEditingSource(true)}
+                >
+                  {t("summit.changeSourceDoc")}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  className="text-danger hover:text-danger"
+                  onClick={async () => {
+                    setFieldError(null);
+                    try {
+                      await api.updateCard(card.id, { sourceDocumentId: null });
+                      notifyBoardChanged();
+                      setSourceDoc(null);
+                    } catch (error) {
+                      setFieldError(
+                        error instanceof Error
+                          ? error.message
+                          : "No se pudo desvincular el documento"
+                      );
+                    }
+                  }}
+                >
+                  {t("summit.unlinkSourceDoc")}
+                </Button>
+              </div>
             ) : (
-              <select
-                value=""
-                aria-label="Documento de origen"
+              <Select
+                value={sourceDoc?.id ?? ""}
+                aria-label={t("summit.sourceDoc")}
                 onChange={async (e) => {
-                  const documentId = e.target.value;
-                  if (!documentId) return;
+                  const documentId = e.target.value || null;
                   setFieldError(null);
                   try {
                     await api.updateCard(card.id, { sourceDocumentId: documentId });
                     notifyBoardChanged();
                     setSourceDoc(
-                      sourceOptions.find((doc) => doc.id === documentId) ?? null
+                      documentId
+                        ? sourceOptions.find((doc) => doc.id === documentId) ?? null
+                        : null
                     );
+                    setEditingSource(false);
                   } catch (error) {
                     setFieldError(
                       error instanceof Error
@@ -279,20 +324,20 @@ export default function CardPanel({
                     );
                   }
                 }}
-                className="text-sm rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-1 max-w-full"
+                className="max-w-full"
               >
-                <option value="">Sin documento de origen</option>
+                <option value="">{t("summit.noSourceDoc")}</option>
                 {sourceOptions.map((doc) => (
                   <option key={doc.id} value={doc.id}>
                     {doc.projectName} · {doc.title}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </div>
 
           <div className="space-y-1">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
               Tags
             </h3>
             <TagPicker
@@ -318,17 +363,17 @@ export default function CardPanel({
 
           <section className="space-y-1">
             <div className="flex items-center gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
                 Descripción
               </h3>
               <span
                 aria-live="polite"
-                className="text-xs text-gray-500 dark:text-gray-400"
+                className="text-xs text-ink-muted"
               >
                 {SAVE_LABELS[saveState.status]}
               </span>
             </div>
-            <div className="min-h-40 rounded border border-gray-200 dark:border-gray-800">
+            <div className="min-h-40 rounded-md border border-subtle">
               <MarkdownEditor
                 docId={card.id}
                 contentMdx={savedDescription}
