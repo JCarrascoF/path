@@ -64,6 +64,16 @@ Decisión de producto: **un único sistema visual y de interacción** compartido
 
 Modal global de Ajustes accesible desde el menú de `AppSwitcher` y desde `⌘K` / `Ctrl+K`. Centraliza las preferencias de usuario persistidas en `localStorage`: **idioma de interfaz** (`es` por defecto o `en`, manteniendo los nombres propios *Haze*, *Ground* y *Summit*) y **tema** (`system` / `light` / `dark`).
 
+### 2.7 Portabilidad de datos (export / import JSON)
+
+**Estado:** `done` — [`spec/data-portability.md`](spec/data-portability.md).
+
+Decisión de producto: **exportación e importación lógica y portable de todo el contenido de las tres sub-apps** (Haze, Ground, Summit y Tags compartidos) en un archivo JSON único versionado, independiente del contenedor Docker y de la versión exacta de Postgres.
+
+- **Canales:** disponible en la UI dentro del modal de Ajustes (`SettingsModal`) y por CLI con el mismo formato y semántica.
+- **Import en modo merge:** al importar sobre una base de datos que ya contiene datos, añade las entidades nuevas y resuelve colisiones de forma determinista sin borrar ni sobrescribir el contenido existente.
+- **Relación con §5 de `technical.md` (`app-migration.md`):** la migración de infraestructura (imagen Docker + `pg_dump`) sigue cubriendo el traslado completo de servidor offline; esta capacidad cubre la portabilidad de los datos de usuario entre iteraciones y reinicios.
+
 ## 3. Decisiones pendientes
 
 | # | Decisión | Estado |
