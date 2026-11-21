@@ -1,5 +1,5 @@
 ---
-status: done
+status: defined
 owner: TBD
 ---
 
@@ -52,8 +52,8 @@ Tests:
 
 ## §2 Cards
 
-- **R9:** Crear card requiere columna y crea la card al final de esa columna. El
-  título puede quedar vacío y editarse después.
+- **R9:** Pulsar `+ Card` al final de una columna abre un campo de texto *inline*: `Enter` crea la card al final de esa columna con ese título (si está vacío, puede quedar vacío y editarse después) y `Esc` cancela sin crear ninguna card.
+- **R18:** Cada card en el tablero muestra sus tags como pills compactas e indicadores discretos cuando tiene comentarios (`> 0`) o documento de origen vinculado.
 - **R10:** Arrastrar una card la mueve a otra columna o a otra posición. El
   resultado (columna y posición) persiste tras recargar.
 - **R11:** El arrastre mueve **una** card a la vez: con varias cards seleccionadas,
@@ -64,8 +64,7 @@ Tests:
   desarchivar desde ahí.
 - **R14:** El borrado definitivo solo está disponible sobre una card archivada y
   exige confirmación explícita.
-- **R15:** Con cards seleccionadas, la barra de acciones permite archivar o borrar
-  en bloque. El borrado en bloque solo aparece en la vista de archivadas.
+- **R15:** Cada card dispone de un menú contextual (`⋯`) con las acciones `Seleccionar` (que activa el modo selección mostrando el checkbox de esa card marcado y el del resto en blanco) y `Archivar`. Con cards seleccionadas, la barra de acciones permite archivar o deseleccionar todo. El borrado en bloque solo aparece en la vista de archivadas.
 - **R16:** La selección se puede deshacer (deseleccionar todo) y un filtro activo
   no selecciona cards ocultas.
 - **R17:** Un tablero sin cards en una columna muestra el estado vacío de esa
@@ -92,6 +91,7 @@ Tests:
   desaparecen del tablero.
 - **T13** (card-delete-archived): en archivadas, borrar definitivamente pide
   confirmación y la card ya no existe.
+- **T14** (card-inline-create-and-indicators): pulsar `+ Card` en `Backlog` abre el input inline; `Esc` cancela sin crear; `Enter` con texto crea la card; una card con tags, comentario y documento de origen muestra sus pills e indicadores en el tablero.
 
 ## §3 Límites
 

@@ -20,9 +20,9 @@ Las *convenciones de repo* (flujo de definición, registro de specs, etc.) sigue
 
 ### 2.1 Tema (light/dark)
 
-**Estado:** `defined` — pendiente de formalizar en spec.
+**Estado:** `defined` — [`docs/ground/spec/theme.md`](../ground/spec/theme.md).
 
-Decisión de producto: **una paleta light/dark compartida por toda la app** (Haze, Ground, Summit). El modo se decide por preferencia de sistema (y se puede sobreponer manualmente si la app lo permite). La decisión técnica del *mechanism* (clase en `<html>` + variables CSS + `usePrefersDark`) vive en [`technical.md §Tema`](technical.md#3-tema).
+Decisión de producto: **una paleta light/dark compartida por toda la app** (Haze, Ground, Summit). El usuario puede elegir entre **Sistema** (sigue `prefers-color-scheme`), **Claro** u **Oscuro** desde el botón rápido del header o desde el modal de Ajustes; la preferencia se persiste en `localStorage`. La decisión técnica del *mechanism* (clase en `<html>` + variables CSS + `usePrefersDark`) vive en [`technical.md §Tema`](technical.md#3-tema).
 
 ### 2.2 Navegación entre sub-apps
 
@@ -32,7 +32,7 @@ Cada sub-app se sirve en su path propio: `/haze`, `/ground`, `/summit`. **No hay
 
 **Enlace profundo a un documento de Ground:** llevar información de una sub-app a otra exige poder abrir el elemento concreto, no solo la sub-app. Ground acepta `?doc=<id>` en su URL, abre ese documento seleccionado (cambiando al proyecto al que pertenece) y mantiene la URL sincronizada con el documento abierto; un `id` ausente o inexistente deja Ground sin documento seleccionado, sin error. Summit acepta `/summit/card/<id>` y abre el tablero con esa card en su panel de detalle. Los dos enlaces abren en la misma pestaña y son los únicos enlaces profundos entre sub-apps del MVP: no hay parámetros para seleccionar hazes de Haze ni filtros de Summit.
 
-> **Nota:** la redirección `/` → `/haze` es una decisión de *default* del producto, no una limitación técnica. Si el usuario quiere cambiar la vista por defecto del root en el futuro, se decide como producto (no se hace "mover" ninguna sub-app).
+**Paleta global de comandos (`⌘K` / `Ctrl+K`):** disponible en las tres sub-apps como acceso rápido por teclado para buscar documentos de Ground, hazes de Haze y cards de Summit, cambiar de sub-app y lanzar acciones rápidas (nuevo haze, nuevo documento, cambiar tema, abrir Ajustes). No sustituye al desplegable del header como mecanismo UI principal. Ver [`docs/product/spec/navigation.md`](spec/navigation.md).
 
 > **Nota (dev):** en modo de desarrollo `next/navigation` renderiza la redirección del root como meta-refresh (HTTP 200); en build de producción produce un 307 a `/haze`. El destino es el mismo en ambos modos (T1 de `product/spec/navigation.md` admite ambos).
 
@@ -48,11 +48,27 @@ Los tags son **una entidad única compartida** por Haze, Ground y Summit: `Tag` 
 
 Decisión de producto: **`Tag.color` opcional** sobre una paleta predefinida (~8 colores), elegido al crear el tag. El color es una propiedad **del tag**, no de cada uso: si un tag se ve de una forma en Summit y de otra en Ground, es una inconsistencia temporal aceptada mientras P4 no se cierre.
 
+### 2.5 Sistema de diseño y coherencia UI/UX
+
+**Estado:** `done` — [`spec/design-system.md`](spec/design-system.md).
+
+Decisión de producto: **un único sistema visual y de interacción** compartido por Haze, Ground y Summit.
+
+- **Paleta monocroma neutra:** escala neutra pura única en light y dark, con acción primaria monocroma invertida; el color se reserva para enlaces, foco y estados semánticos (error, aviso, éxito, prioridades).
+- **Geometría e iconografía:** header superior unificado (`56px` / `h-14`) en las tres sub-apps, radios y elevaciones consistentes según el tipo de superficie, e iconografía SVG uniforme (`lucide-react`) sin glifos de texto ni emojis en controles.
+- **Interacción y accesibilidad:** foco visible por teclado (`focus-visible`), cierre uniforme con `Esc` y click fuera en popovers/diálogos, diálogos propios de la app (sin `window.prompt`), confirmación en acciones destructivas (incluido borrado de vistas guardadas en Summit) y feedback de error visible en las tres sub-apps.
+
+### 2.6 Ajustes e idioma (`ES` / `EN`)
+
+**Estado:** `defined` — [`spec/settings-i18n.md`](spec/settings-i18n.md).
+
+Modal global de Ajustes accesible desde el menú de `AppSwitcher` y desde `⌘K` / `Ctrl+K`. Centraliza las preferencias de usuario persistidas en `localStorage`: **idioma de interfaz** (`es` por defecto o `en`, manteniendo los nombres propios *Haze*, *Ground* y *Summit*) y **tema** (`system` / `light` / `dark`).
+
 ## 3. Decisiones pendientes
 
 | # | Decisión | Estado |
 |---|---|---|
-| P1 | El toggle manual de tema (sobreponer a `prefers-color-scheme`) | pendiente de definir |
+| P1 | El toggle manual de tema (sobreponer a `prefers-color-scheme`) | ya definido — ver §2.1 y `docs/ground/spec/theme.md` |
 | P2 | Mecanismo de navegación entre sub-apps (URL vs. UI) | ya definido — ver §2.2: cada sub-app en su path propio, root redirige a `/haze`, navegación UI por menú desplegable en el nombre de la app (único mecanismo UI) + URL directa |
 | P3 | Comportamiento de datos exportables (qué se incluye en un export) | ya definido — ver `technical.md §5` |
 | P4 | Render de `Tag.color` en Haze y Ground (hoy solo Summit lo pinta) | pendiente de definir |
