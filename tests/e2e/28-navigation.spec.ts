@@ -77,12 +77,12 @@ test.describe("Navigation — §3 deep links", () => {
 
     // R7: abre el documento y cambia al proyecto al que pertenece.
     await page.goto(`${BASE}/ground?doc=${docBeta.id}`);
-    await expect(page.getByRole("button", { name: "DocBeta", exact: true })).toBeVisible();
+    await expect(page.locator("aside button[title='DocBeta']")).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`doc=${docBeta.id}`));
 
     // R7: la URL se sincroniza con el documento que se abre después.
-    await page.locator("nav").getByRole("button", { name: "Alfa", exact: true }).click();
-    await page.getByRole("button", { name: "DocAlfa", exact: true }).click();
+    await page.locator("aside nav").getByRole("button", { name: "Alfa", exact: true }).click();
+    await page.locator("aside button[title='DocAlfa']").click();
     await expect(page).toHaveURL(new RegExp(`doc=${docAlpha.id}`));
 
     // R7: id inexistente → sin documento seleccionado y sin error.
@@ -112,5 +112,37 @@ test.describe("Navigation — §3 deep links", () => {
     // R7: el panel enlaza al documento real de Ground (misma pestaña).
     const link = page.getByRole("link", { name: /DocOrigen/ });
     await expect(link).toHaveAttribute("href", `/ground?doc=${doc.id}`);
+  });
+
+  test("T9: command-palette-search finds Summit card and navigates", async ({ page }) => {
+    const boardRes = await page.request.get(`${BASE}/api/summit/board`);
+    const board = (await boardRes.json()) as { columns: { id: string }[] };
+    const cardRes = await page.request.post(`${BASE}/api/cards`, {
+      data: { columnId: board.columns[0].id, title: "CmdPaletteCard" },
+    });
+    const card = (await cardRes.json()) as { id: string };
+
+    await page.goto(`${BASE}/ground`);
+    await page.keyboard.press("Control+k");
+    const input = page.getByPlaceholder(/Buscar documentos, hazes, cards/i);
+    await expect(input).toBeFocused();
+    await input.fill("CmdPaletteCard");
+
+    await page.getByRole("option", { name: /CmdPaletteCard/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/summit/card/${card.id}`));
+  });
+
+  test("T10: command-palette-actions switches sub-app and closes on Esc", async ({ page }) => {
+    await page.goto(`${BASE}/ground`);
+    await page.keyboard.press("Control+k");
+    const dialog = page.getByRole("dialog", { name: /Buscar documentos/i });
+    await expect(dialog).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
+    await page.keyboard.press("Control+k");
+    await page.getByRole("option", { name: "Haze" }).click();
+    await expect(page).toHaveURL(/\/haze$/);
   });
 });

@@ -191,8 +191,7 @@ test.describe("Tree", () => {
       await renameDocUi(page, "Nuevo documento", name);
     }
     const titles = await page
-      .locator("aside")
-      .getByRole("button")
+      .locator("aside button[title]")
       .filter({ hasText: /^(Uno|Dos|Tres)$/ })
       .evaluateAll((els: Element[]) =>
         els.map((el) => (el as HTMLElement).title)
@@ -401,8 +400,8 @@ test.describe("Doc DnD", () => {
     await docNameButton(page, "B").click();
     await dragTo(page, ROW(page, "A"), ROW(page, "C"));
     await expect.poll(() => order(page)).toEqual(["B", "C", "A"]);
-    // La selección sigue siendo B (R21): highlight azul en la fila de B.
-    await expect(ROW(page, "B")).toHaveClass(/bg-blue-100/);
+    // La selección sigue siendo B (R21).
+    await expect(ROW(page, "B")).toHaveClass(/bg-surface-hover/);
   });
 
   test("T18: drop in the same position fires no backend request", async ({ page }) => {
@@ -550,7 +549,7 @@ test.describe("Doc DnD", () => {
     await docNameButton(page, "A").click();
     await dragTo(page, ROW(page, "B"), ROW(page, "C"));
     // A sigue seleccionado (R31).
-    await expect(ROW(page, "A")).toHaveClass(/bg-blue-100/);
+    await expect(ROW(page, "A")).toHaveClass(/bg-surface-hover/);
   });
 });
 
