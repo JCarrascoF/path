@@ -333,4 +333,34 @@ test.describe("Ground doc tasks — §3 <Task> in the content", () => {
     };
     expect(card.columnId).toBe(columns[0].id);
   });
+
+  test("T12: list-collapsible-and-indicators", async ({ page, request }) => {
+    const project = await createProject(BASE, "DocTasksCollapsible");
+    const doc = await createDoc(BASE, project.id, "Doc sin tareas");
+    await page.goto(`${BASE}/ground?doc=${doc.id}`);
+
+    const toggle = page.getByRole("button", { name: /Tareas \(0\)/ });
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByText("Este documento todavía no tiene tareas.")).toBeVisible();
+
+    const boardRes = await request.get(`${BASE}/api/summit/board`);
+    const boardData = (await boardRes.json()) as { columns: { id: string }[] };
+    await request.post(`${BASE}/api/cards`, {
+      data: {
+        columnId: boardData.columns[0].id,
+        title: "Tarea con prioridad",
+        priority: "high",
+        sourceDocumentId: doc.id,
+      },
+    });
+
+    await page.reload();
+    const expandedToggle = page.getByRole("button", { name: /Tareas \(1\)/ });
+    await expect(expandedToggle).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByText("Tarea con prioridad")).toBeVisible();
+  });
 });

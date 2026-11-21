@@ -79,7 +79,7 @@ test.describe("Haze — §2 Tag picker", () => {
     await expect(page.locator("ul button", { hasText: "ground" })).toHaveCount(0);
     await expect(page.locator("ul button", { hasText: "summit" })).toHaveCount(0);
     // The "haze" item is preselected (highlighted at index 0).
-    await expect(page.locator("ul button", { hasText: "haze" }).first()).toHaveClass(/bg-neutral-100/);
+    await expect(page.locator("ul button", { hasText: "haze" }).first()).toHaveClass(/bg-surface-hover/);
   });
 
   test("T5: tag-picker-create — no results → Create 'foo' tag preselected → tag created", async ({ page }) => {
@@ -93,7 +93,7 @@ test.describe("Haze — §2 Tag picker", () => {
     const createItem = page.locator("ul button", { hasText: "Create 'foo' tag" });
     await expect(createItem).toBeVisible();
     // Preselected (only item in the list → highlight index 0).
-    await expect(createItem).toHaveClass(/bg-neutral-100/);
+    await expect(createItem).toHaveClass(/bg-surface-hover/);
 
     const tagResponse = page.waitForResponse(
       (response) =>
@@ -123,7 +123,7 @@ test.describe("Haze — §2 Tag picker", () => {
 
     // Hover shows the delete button; clicking it removes the pill.
     await pill.hover();
-    await pill.locator("button", { hasText: "×" }).click();
+    await pill.getByRole("button", { name: "Quitar tag haze" }).click();
     await expect(page.locator("footer span.group", { hasText: "haze" })).toHaveCount(0);
 
     // The tag itself still exists in the DB (R10).
@@ -296,11 +296,11 @@ test.describe("Haze — §5 Overview", () => {
     // usePrefersDark() sets .dark on <html>.
     await expect(page.locator("html")).toHaveClass(/dark/);
     // El fondo del canvas vive en el layout persistente de Haze.
-    await expect(page.locator(LAYOUT_ROOT)).toHaveClass(/dark:bg-neutral-950/);
+    await expect(page.locator(LAYOUT_ROOT)).toHaveClass(/bg-canvas/);
 
     await gotoHazeOverview(page);
     await expect(page.locator("html")).toHaveClass(/dark/);
-    await expect(page.locator(LAYOUT_ROOT)).toHaveClass(/dark:bg-neutral-950/);
+    await expect(page.locator(LAYOUT_ROOT)).toHaveClass(/bg-canvas/);
   });
 
   test("T13: routing — / redirects to /haze; Ground header icons link between views", async ({ page }) => {
@@ -482,10 +482,26 @@ test.describe("Haze — §5 Overview", () => {
 
     // Estilos dark aplicados (R29, T12).
     await expect(page.locator("html")).toHaveClass(/dark/);
-    await expect(page.locator(LAYOUT_ROOT)).toHaveClass(/dark:bg-neutral-950/);
+    await expect(page.locator(LAYOUT_ROOT)).toHaveClass(/bg-canvas/);
 
     // Overlay y card de haze visibles en dark mode.
     await expect(page.locator(OVERLAY)).toBeVisible();
     await expect(page.locator(".mdxeditor [contenteditable]")).toBeVisible();
+  });
+
+  test("T21: capture-esc-flushes-and-overview-link", async ({ page }) => {
+    await gotoHazeCapture(page);
+    const editor = page.locator(".mdxeditor [contenteditable]");
+    await editor.fill("Haze con flush en Esc");
+    await page.keyboard.press("Escape");
+
+    await expect(page).toHaveURL(/\/haze\/overview/);
+    await expect(page.getByText("Haze con flush en Esc")).toBeVisible();
+
+    await gotoHazeCapture(page);
+    const overviewBtn = page.getByRole("button", { name: /Overview \(\d+\)/ });
+    await expect(overviewBtn).toBeVisible();
+    await overviewBtn.click();
+    await expect(page).toHaveURL(/\/haze\/overview/);
   });
 });

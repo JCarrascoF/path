@@ -295,5 +295,21 @@ test.describe("Haze — §7 Cross-cutting", () => {
     await expect(editor).toBeFocused();
   });
 
+  test("T12: overview-card-title-relative-date-and-delete", async ({ page }) => {
+    await page.request.post("/api/hazes", {
+      data: { contentMdx: "Titulo destacado\nCuerpo secundario" },
+    });
+    await page.goto("/haze/overview");
+
+    const card = page.locator("[data-haze-id]").filter({ hasText: "Titulo destacado" }).first();
+    await expect(card).toBeVisible();
+    await expect(card.locator("time")).toHaveAttribute("title", /.+/);
+
+    await card.hover();
+    await card.getByRole("button", { name: "Borrar haze" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Borrar" }).click();
+    await expect(card).toBeHidden();
+  });
+
   // ── T11 ────────────────────────────────────────────────────────────
 });
