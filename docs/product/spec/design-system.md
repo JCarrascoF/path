@@ -49,7 +49,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 - **R11 (Feedback de estado, guardado, errores y DnD):**
   - Las operaciones asíncronas fallidas en Haze (`HazeCapture`, `OverviewView`, `BatchBar`, `ProjectPicker`, `TagPicker`) muestran un mensaje de error visible con `role="alert"`, alineado con Ground y Summit.
   - `HazeCapture` muestra un indicador discreto de guardado (`aria-live="polite"`) alineado con Ground y `CardPanel`.
-  - `EmptyState` y los estados de carga comparten tono y tipografía unificados (`text-sm text-neutral-500 dark:text-neutral-400`).
+  - `EmptyState` y los estados de carga comparten tono y tipografía unificados (`text-sm text-ink-muted`).
   - Las columnas de Summit (`Draggables.tsx`) muestran resaltado visual en el destino durante drag-and-drop (`data-[over=true]`).
 
 ---
