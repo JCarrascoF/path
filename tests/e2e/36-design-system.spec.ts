@@ -7,7 +7,7 @@ import { test, expect } from "../helpers/db-fixture";
 const BASE = "http://localhost:3000";
 
 test.describe("Design System — cross-app UI/UX coherence", () => {
-  test("T1: unified-headers — all sub-apps share h-14 (56px) header with AppSwitcher", async ({
+  test("T1: unified-headers — all sub-apps share h-11 (44px) header with AppSwitcher", async ({
     page,
   }) => {
     for (const path of ["/haze", "/haze/overview", "/ground", "/summit"]) {
