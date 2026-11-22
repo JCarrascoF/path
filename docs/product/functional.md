@@ -55,7 +55,7 @@ Decisión de producto: **`Tag.color` opcional** sobre una paleta predefinida (~8
 Decisión de producto: **un único sistema visual y de interacción** compartido por Haze, Ground y Summit.
 
 - **Paleta monocroma neutra:** escala neutra pura única en light y dark, con acción primaria monocroma invertida; el color se reserva para enlaces, foco y estados semánticos (error, aviso, éxito, prioridades).
-- **Geometría e iconografía:** header superior unificado (`56px` / `h-14`) en las tres sub-apps, radios y elevaciones consistentes según el tipo de superficie, e iconografía SVG uniforme (`lucide-react`) sin glifos de texto ni emojis en controles.
+- **Geometría e iconografía:** header superior unificado (`44px` / `h-11`) en las tres sub-apps, radios y elevaciones consistentes según el tipo de superficie, e iconografía SVG uniforme (`lucide-react`) sin glifos de texto ni emojis en controles.
 - **Interacción y accesibilidad:** foco visible por teclado (`focus-visible`), cierre uniforme con `Esc` y click fuera en popovers/diálogos, diálogos propios de la app (sin `window.prompt`), confirmación en acciones destructivas (incluido borrado de vistas guardadas en Summit) y feedback de error visible en las tres sub-apps.
 
 ### 2.6 Ajustes e idioma (`ES` / `EN`)

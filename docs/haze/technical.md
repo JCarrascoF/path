@@ -78,7 +78,7 @@ No hay relación en el schema entre `Haze` y `Document`: el ground crea un `Docu
 
 ### Notas
 
-- **Sin `DELETE /api/hazes/:id`:** el borrado de un haze solo ocurre vía ground (A3) o merge (A5). No hay delete manual en el MVP.
+- **`DELETE /api/hazes/:id`:** borrado individual desde `HazeCard` en Overview (ver [`spec/overview.md`](spec/overview.md) R11/T12); el borrado también ocurre vía ground (A3) o merge (A5).
 - **`tagIds` contra `Tag` (G4):** `POST /api/hazes` y `PATCH /api/hazes/:id` filtran `tagIds` contra la tabla `Tag` antes de crear las relaciones `HazeTag`; los ids inexistentes se ignoran silenciosamente (sin error). La UI solo envía ids existentes; el filtro protege el endpoint expuesto.
 - **Tags en el ground:** el endpoint `ground` y `ground-batch` no reciben `tagIds`: los tags del doc son los que ya tiene el haze (B6 E16).
 - **Título del doc al ground:** `"Untitled"` (A7 sub).
