@@ -49,7 +49,7 @@ test.describe("settings-i18n", () => {
     await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
     await page.getByRole("menuitem", { name: "Ajustes" }).click();
 
-    await page.getByLabel("Tema").selectOption("dark");
+    await page.getByLabel("Tema", { exact: true }).selectOption("dark");
     await expect(page.locator("html")).toHaveClass(/dark/);
     await expect(page.getByTestId("theme-toggle")).toHaveAttribute("data-theme-pref", "dark");
   });
