@@ -90,7 +90,7 @@ test.describe("Haze — §2 Tag picker", () => {
     await page.waitForTimeout(1500);
 
     await openTagPicker(page, "foo");
-    const createItem = page.locator("ul button", { hasText: "Create 'foo' tag" });
+    const createItem = page.locator("ul button", { hasText: "Crear tag 'foo'" });
     await expect(createItem).toBeVisible();
     // Preselected (only item in the list → highlight index 0).
     await expect(createItem).toHaveClass(/bg-surface-hover/);
@@ -213,7 +213,7 @@ test.describe("Haze — §4 Grounding", () => {
     await input.waitFor({ state: "visible", timeout: 5000 });
     await input.fill("Ground");
     await page.locator("[data-testid='project-picker-list'] button", { hasText: "Ground" }).first().click();
-    await page.locator("button", { hasText: "Confirm" }).last().click();
+    await page.locator("button", { hasText: "Confirmar" }).last().click();
 
     await page.waitForTimeout(800);
     // Haze removed from the DB.
@@ -238,8 +238,8 @@ test.describe("Haze — §4 Grounding", () => {
     const input = page.locator('input[aria-label="Buscar proyecto"]');
     await input.waitFor({ state: "visible", timeout: 5000 });
     await input.fill("New Proj");
-    await page.locator("[data-testid='project-picker-list'] button", { hasText: "Create 'New Proj' project" }).click();
-    await page.locator("button", { hasText: "Confirm" }).last().click();
+    await page.locator("[data-testid='project-picker-list'] button", { hasText: "Crear proyecto 'New Proj'" }).click();
+    await page.locator("button", { hasText: "Confirmar" }).last().click();
 
     await page.waitForTimeout(800);
     // The project exists.
@@ -273,7 +273,7 @@ test.describe("Haze — §4 Grounding", () => {
 
     // Select the existing project (not the Create option) and confirm.
     await list.locator("button", { hasText: "Ground" }).first().click();
-    await page.locator("button", { hasText: "Confirm" }).last().click();
+    await page.locator("button", { hasText: "Confirmar" }).last().click();
 
     await page.waitForTimeout(800);
     const projects = await getProjectsApi(BASE);

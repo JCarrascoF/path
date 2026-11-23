@@ -30,6 +30,11 @@ test.describe("settings-i18n", () => {
     await expect(page.getByRole("button", { name: "Switch sub-app" })).toBeVisible();
     await page.goto("/haze");
     await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add to Ground" })).toBeVisible();
+
+    await page.goto("/summit");
+    await expect(page.getByRole("region", { name: "Board filters" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "New column" })).toBeVisible();
   });
 
   test("T3: locale-persists-reload keeps selected language", async ({ page }) => {
@@ -49,8 +54,15 @@ test.describe("settings-i18n", () => {
     await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
     await page.getByRole("menuitem", { name: "Ajustes" }).click();
 
-    await page.getByLabel("Tema", { exact: true }).selectOption("dark");
+    const themeSelect = page.getByLabel("Tema", { exact: true });
+    await expect(themeSelect.locator("option", { hasText: "Sistema" })).toHaveCount(1);
+    await expect(themeSelect.locator("option", { hasText: "Claro" })).toHaveCount(1);
+    await expect(themeSelect.locator("option", { hasText: "Oscuro" })).toHaveCount(1);
+
+    await themeSelect.selectOption("dark");
     await expect(page.locator("html")).toHaveClass(/dark/);
-    await expect(page.getByTestId("theme-toggle")).toHaveAttribute("data-theme-pref", "dark");
+    const toggle = page.getByTestId("theme-toggle");
+    await expect(toggle).toHaveAttribute("data-theme-pref", "dark");
+    await expect(toggle).toHaveAttribute("aria-label", /Tema: Oscuro/);
   });
 });

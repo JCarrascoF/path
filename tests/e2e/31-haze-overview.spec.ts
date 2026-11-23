@@ -117,7 +117,7 @@ test.describe("Haze — Overview", () => {
     await expect(page.locator("text=2 seleccionado(s)")).toBeVisible();
 
     // Clear selection via the batch bar button.
-    await page.locator("button", { hasText: "clear selection" }).click();
+    await page.locator("button", { hasText: "Limpiar selección" }).click();
     await expect(page.locator("text=seleccionado(s)")).toHaveCount(0);
   });
 
@@ -175,7 +175,7 @@ test.describe("Haze — Overview", () => {
     await input.waitFor({ state: "visible", timeout: 5000 });
     await input.fill("Ground");
     await page.locator("[data-testid='project-picker-list'] button", { hasText: "Ground" }).first().click();
-    await page.locator("button", { hasText: "Confirm" }).last().click();
+    await page.locator("button", { hasText: "Confirmar" }).last().click();
 
     await page.waitForTimeout(800);
     // The grounded haze (haze2) is removed; the other haze (haze1) remains.
@@ -304,6 +304,11 @@ test.describe("Haze — §7 Cross-cutting", () => {
     const card = page.locator("[data-haze-id]").filter({ hasText: "Titulo destacado" }).first();
     await expect(card).toBeVisible();
     await expect(card.locator("time")).toHaveAttribute("title", /.+/);
+
+    await card.hover();
+    await card.getByRole("button", { name: "Borrar haze" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
+    await expect(card).toBeVisible();
 
     await card.hover();
     await card.getByRole("button", { name: "Borrar haze" }).click();

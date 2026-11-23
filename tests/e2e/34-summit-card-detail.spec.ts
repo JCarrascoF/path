@@ -197,7 +197,7 @@ test.describe("Card detail — §2 campos", () => {
 
     // Crear un tag nuevo desde el selector (R9: nunca silencioso).
     await panel.getByPlaceholder("Buscar o crear tag…").fill("nuevo-tag");
-    await panel.getByRole("button", { name: /Create 'nuevo-tag' tag/ }).click();
+    await panel.getByRole("button", { name: /Crear tag 'nuevo-tag'/ }).click();
     await page.waitForTimeout(700);
 
     let res = await page.request.get(`${BASE}/api/summit/board`);

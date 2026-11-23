@@ -180,7 +180,12 @@ test.describe("Ground doc tasks — §2 create from the document", () => {
     await page.waitForTimeout(800);
     await selectAllInEditor(page);
 
-    await page.getByRole("button", { name: "Crear tarea" }).click();
+    const floatingToolbar = page.getByRole("toolbar", { name: "Formato y tareas" });
+    await expect(floatingToolbar).toBeVisible();
+    await expect(floatingToolbar.getByRole("button", { name: "Crear tarea" })).toBeVisible();
+    await expect(floatingToolbar.getByRole("button", { name: "Insertar tarea" })).toBeVisible();
+
+    await floatingToolbar.getByRole("button", { name: "Crear tarea" }).click();
 
     await expect(taskList(page).getByRole("listitem")).toHaveCount(1);
     const res = await request.get(`${BASE}/api/docs/${doc.id}/tasks`);
