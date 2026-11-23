@@ -87,10 +87,10 @@ async function seedAllSubapps() {
   });
   const savedView = await apiJson<{ id: string }>("/api/saved-views", {
     method: "POST",
-    body: JSON.stringify({ name: "High Priority", criteria: { priorities: ["high"] } }),
+    body: JSON.stringify({ name: "Urgent tag", criteria: { tagIds: [urgentTag.id] } }),
   });
 
-  return { project, parentDoc, childDoc, haze, firstCol, card, comment, savedView };
+  return { project, parentDoc, childDoc, haze, firstCol, card, comment, savedView, tags: { urgent: urgentTag } };
 }
 
 /**
@@ -175,7 +175,12 @@ test.describe("data-portability", () => {
     const restoredView = reExported.data.savedViews.find(
       (v: { id: string }) => v.id === seeded.savedView.id
     );
-    expect(restoredView?.criteria).toEqual({ priorities: ["high"] });
+    expect(restoredView?.criteria).toEqual({
+      tagIds: [seeded.tags.urgent.id],
+      text: "",
+      order: "manual",
+      includeArchived: false,
+    });
   });
 
   test("T3: import-merge-collisions deduplicates tags/columns and preserves existing entities", async ({
@@ -193,6 +198,19 @@ test.describe("data-portability", () => {
       method: "POST",
       body: JSON.stringify({ name: "idea" }),
     });
+
+    // Explicit name-match collision for Column: "Hecho" is NOT part of the
+    // board seed, so any surviving same-name column can only come from the
+    // colliding one (a match by exported id is impossible).
+    const exportedHechoCol = exported.data.columns.find(
+      (c: { name: string }) => c.name === "Hecho"
+    );
+    expect(exportedHechoCol).toBeDefined();
+    const collidingCol = await apiJson<{ id: string; name: string }>("/api/columns", {
+      method: "POST",
+      body: JSON.stringify({ name: "Hecho" }),
+    });
+    expect(collidingCol.id).not.toBe(exportedHechoCol.id);
     const existingHaze = await apiJson<{ id: string }>("/api/hazes", {
       method: "POST",
       body: JSON.stringify({ contentMdx: "Existing haze", tagIds: [lowerIdeaTag.id] }),
@@ -218,6 +236,24 @@ test.describe("data-portability", () => {
       (t: { name: string }) => t.name.toLowerCase() === "idea"
     );
     expect(ideaTags).toHaveLength(1);
+    expect(ideaTags[0].id).toBe(lowerIdeaTag.id);
+
+    // The exported column must NOT have been created as a new duplicate:
+    // the payload's column id is gone (merged into an existing one by name).
+    const payloadHechoId = exportedHechoCol.id;
+    const afterCols = after.data.columns.filter(
+      (c: { id: string; name: string }) => c.name === collidingCol.name
+    );
+    // At most: seed "Hecho" + colliding "Hecho" = 2 (both pre-existing, untouched).
+    // The payload's own "Hecho" (payloadHechoId) must NOT appear.
+    expect(afterCols.some((c: { id: string }) => c.id === payloadHechoId)).toBe(false);
+    expect(afterCols.length).toBeLessThanOrEqual(2);
+    // The card's columnId must resolve to an existing (non-payload) column.
+    const restoredCard = after.data.cards.find(
+      (c: { id: string }) => c.id === seeded.card.id
+    );
+    expect(restoredCard).toBeDefined();
+    expect(restoredCard!.columnId).not.toBe(payloadHechoId);
     expect(after.data.hazes.some((h: { id: string }) => h.id === seeded.haze.id)).toBe(true);
     expect(after.data.hazes.some((h: { id: string }) => h.id === existingHaze.id)).toBe(true);
   });

@@ -1,8 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import { Download, Upload, X } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
@@ -28,8 +26,6 @@ export default function SettingsModal({
 }) {
   const { locale, setLocale, t } = useI18n();
   const [themePref, setThemePref] = useThemePreference();
-  const queryClient = useQueryClient();
-  const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [exporting, setExporting] = useState(false);
@@ -102,9 +98,9 @@ export default function SettingsModal({
           .replace("{skipped}", String(skipped)),
       });
 
-      await queryClient.invalidateQueries();
+      // La app no usa React Query para sus datos: la vista activa (p. ej. /
+      // ground) escucha "path:data-imported" para recargar su estado.
       window.dispatchEvent(new Event("path:data-imported"));
-      router.refresh();
     } catch (err) {
       setStatusMsg({
         type: "error",
