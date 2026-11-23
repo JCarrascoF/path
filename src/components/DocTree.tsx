@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useState, useRef } from "react";
+import { ChevronDown, ChevronRight, Dot, Plus, X } from "lucide-react";
+import { FOCUS_RING } from "./ui/Button";
+import { useI18n } from "@/lib/i18n";
 import {
   DndContext,
   DragOverlay,
@@ -285,7 +288,7 @@ export default function DocTree({
 
         <DragOverlay>
           {draggingNode ? (
-            <div className="px-2 py-1 text-sm bg-white dark:bg-gray-800 border border-blue-300 dark:border-blue-700 rounded shadow-lg">
+            <div className="rounded-md border border-blue-400 bg-surface px-2 py-1 text-sm text-ink-primary shadow-lg dark:border-blue-600">
               {draggingNode.doc.title}
             </div>
           ) : null}
@@ -304,7 +307,8 @@ type ProjectDropProps = {
 
 function RootDropZone() {
   const { setNodeRef } = useDraggable({ id: "root-dropzone" });
-  return <div ref={setNodeRef} className="h-2" aria-label="Soltar en raíz" />;
+  const { t } = useI18n();
+  return <div ref={setNodeRef} className="h-2" aria-label={t("ground.dropRoot")} />;
 }
 
 function ProjectDrop({ projectId, name, isOver }: ProjectDropProps) {
@@ -314,13 +318,13 @@ function ProjectDrop({ projectId, name, isOver }: ProjectDropProps) {
   return (
     <div
       ref={setNodeRef}
-      className={`mt-1 px-3 py-2 text-sm rounded border-2 transition-colors ${
+      className={`mt-1 cursor-pointer rounded-md border-2 px-3 py-2 text-sm transition-colors ${
         isOver || isDroppableOver
-          ? "border-blue-400 dark:border-blue-500 bg-blue-50 dark:bg-blue-900/20"
+          ? "border-blue-400 bg-blue-50 dark:border-blue-500 dark:bg-blue-900/20"
           : "border-transparent"
-      } cursor-pointer`}
+      }`}
     >
-      <span className="text-gray-500 dark:text-gray-400 truncate">{name}</span>
+      <span className="truncate text-ink-muted">{name}</span>
     </div>
   );
 }
@@ -365,6 +369,7 @@ function SortableDocNode({
   renderChildren,
 }: SortableDocNodeProps) {
   const hasChildren = node.children.length > 0;
+  const { t } = useI18n();
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: node.doc.id });
   const { setNodeRef: setDroppableRef } = useDroppable({ id: node.doc.id });
@@ -372,9 +377,9 @@ function SortableDocNode({
   return (
     <div style={{ paddingLeft: `${depth * 14 + 6}px` }}>
       {isDropTarget && (
-        <div className="flex items-center gap-1 mb-0.5">
-          <div className="h-0.5 flex-1 bg-blue-400 dark:bg-blue-500 rounded" />
-          <span className="text-[10px] text-blue-500 dark:text-blue-400 shrink-0">
+        <div className="mb-0.5 flex items-center gap-1">
+          <div className="h-0.5 flex-1 rounded bg-blue-400 dark:bg-blue-500" />
+          <span className="shrink-0 text-[11px] text-link">
             {dropMode === "child" ? `como hijo de ${node.doc.title}` : `después de ${node.doc.title}`}
           </span>
         </div>
@@ -388,25 +393,33 @@ function SortableDocNode({
           opacity: isInvalid ? 0.4 : isDragging ? 0.3 : 1,
           cursor: isInvalid ? "not-allowed" : undefined,
         }}
-        className={`group flex items-center gap-1 pr-1 rounded text-sm transition-colors ${
+        className={`group flex items-center gap-1 rounded-md pr-1 text-sm transition-colors ${
           isSelected
-            ? "bg-blue-100 dark:bg-blue-900/40 text-blue-900 dark:text-blue-200"
-            : "text-gray-700 dark:text-gray-300 hover:bg-gray-200/60 dark:hover:bg-gray-800/60"
-        } ${isDropTarget ? "ring-2 ring-blue-400 dark:ring-blue-500" : ""}`}
+            ? "bg-surface-hover font-medium text-ink-primary"
+            : "text-ink-secondary hover:bg-surface-hover"
+        } ${isDropTarget ? "ring-2 ring-blue-500" : ""}`}
       >
         <button
           onClick={(e) => {
             e.stopPropagation();
             if (hasChildren) onToggle();
           }}
-          className={`w-5 h-5 flex items-center justify-center text-xs shrink-0 ${
+          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded ${FOCUS_RING} ${
             hasChildren
-              ? "text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200"
-              : "text-gray-300 dark:text-gray-600"
+              ? "text-ink-muted hover:text-ink-primary"
+              : "text-ink-muted opacity-40"
           }`}
-          aria-label={hasChildren ? (isOpen ? "Colapsar" : "Expandir") : ""}
+          aria-label={hasChildren ? (isOpen ? t("ground.collapse") : t("ground.expand")) : ""}
         >
-          {hasChildren ? (isOpen ? "−" : "+") : "·"}
+          {hasChildren ? (
+            isOpen ? (
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            )
+          ) : (
+            <Dot className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
         </button>
 
         {isEditing ? (
@@ -422,7 +435,7 @@ function SortableDocNode({
               if (e.key === "Enter") (e.target as HTMLInputElement).blur();
               if (e.key === "Escape") onEndEdit(node.doc.title);
             }}
-            className="flex-1 min-w-0 px-1 text-sm border border-blue-300 dark:border-blue-700 rounded focus:outline-none bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100"
+            className={`min-w-0 flex-1 rounded border border-default bg-surface px-1 text-sm text-ink-primary ${FOCUS_RING}`}
           />
         ) : (
           <button
@@ -434,7 +447,7 @@ function SortableDocNode({
               e.stopPropagation();
               onStartEdit();
             }}
-            className="flex-1 min-w-0 truncate text-left"
+            className={`min-w-0 flex-1 truncate rounded text-left ${FOCUS_RING}`}
             title={node.doc.title}
           >
             {node.doc.title}
@@ -442,28 +455,30 @@ function SortableDocNode({
         )}
 
         <div
-          className={`flex items-center gap-0.5 shrink-0 ${
-            isSelected || isEditing ? "" : "opacity-0 group-hover:opacity-100"
+          className={`flex shrink-0 items-center gap-0.5 ${
+            isSelected || isEditing
+              ? ""
+              : "opacity-0 group-hover:opacity-100 focus-within:opacity-100 max-md:opacity-100"
           }`}
         >
           <RowButton
-            title="Crear sub-doc"
+            title={t("ground.newSubdoc")}
             onClick={(e) => {
               e.stopPropagation();
               onCreateChild();
             }}
           >
-            +
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           </RowButton>
           <RowButton
-            title="Eliminar"
+            title={t("ground.delete")}
             danger
             onClick={(e) => {
               e.stopPropagation();
               onDelete();
             }}
           >
-            ✕
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
           </RowButton>
         </div>
       </div>
@@ -487,10 +502,10 @@ function RowButton({
     <button
       onClick={onClick}
       title={title}
-      className={`w-6 h-6 flex items-center justify-center rounded text-xs border transition-colors ${
+      className={`flex h-6 w-6 items-center justify-center rounded-md border border-default text-xs text-ink-muted transition-colors ${FOCUS_RING} ${
         danger
-          ? "border-gray-300 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:bg-red-100 dark:hover:bg-red-900/30 hover:text-red-700 dark:hover:text-red-400 hover:border-red-300 dark:hover:border-red-800"
-          : "border-gray-300 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:bg-white dark:bg-gray-800 hover:text-gray-800 dark:hover:text-gray-200"
+          ? "hover:border-red-300 hover:bg-red-100 hover:text-danger dark:hover:border-red-800 dark:hover:bg-red-900/30"
+          : "hover:bg-surface hover:text-ink-primary"
       }`}
     >
       {children}

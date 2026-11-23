@@ -52,6 +52,7 @@ export type SummitCard = {
   columnId: string;
   sourceDocumentId: string | null;
   tags: SummitTag[];
+  commentsCount?: number;
 };
 
 /** Card con su columna: es lo que pinta el bloque `<Task>` de un documento. */
@@ -169,6 +170,8 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
     }),
+  deleteHaze: (id: string) =>
+    request<{ ok: boolean }>(`/api/hazes/${id}`, { method: "DELETE" }),
   mergeHazes: (hazeIds: string[]) =>
     request<Haze>("/api/hazes/merge", post({ hazeIds })),
   groundHaze: (id: string, target: { projectId?: string; projectName?: string }) =>
@@ -216,7 +219,7 @@ export const api = {
       priority?: SummitPriority | null;
       dueDate?: string | null;
       tagIds?: string[];
-      sourceDocumentId?: string;
+      sourceDocumentId?: string | null;
     }
   ) => request<SummitCard>(`/api/cards/${id}`, patch(data)),
   archiveCards: (ids: string[]) =>

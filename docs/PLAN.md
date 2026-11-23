@@ -29,9 +29,18 @@ pero todavía no tiene spec.
 
 | Spec | Próximo paso |
 |---|---|
+| [`product/spec/navigation.md`](product/spec/navigation.md) | Paleta global `⌘K` / `Ctrl+K` (R10–R12, X8, T9–T10) |
+| [`product/spec/settings-i18n.md`](product/spec/settings-i18n.md) | Modal de Ajustes e idioma `ES`/`EN` en toda la UI (R1–R8, T1–T4) |
+| [`ground/spec/theme.md`](ground/spec/theme.md) | Selector rápido de tema `system`/`light`/`dark` en header y Ajustes (R10–R12, T8–T9) |
+| [`haze/spec/capture.md`](haze/spec/capture.md) | `Esc` con flush y enlace `Overview (N)` en header (R26, R32, T21) |
+| [`haze/spec/overview.md`](haze/spec/overview.md) | Título destacado, fechas relativas y borrado en hover en `HazeCard` (R11, T12) |
 | [`ground/spec/project-tree.md`](ground/spec/project-tree.md) | Rename de proyecto (R6/T5) y cobertura de error-states (R10/T8) |
 | [`ground/spec/editor-persistence.md`](ground/spec/editor-persistence.md) | Buscador Ctrl+K (R5/T3) |
-| [`ground/spec/mdx-editor.md`](ground/spec/mdx-editor.md) | Cobertura de sanitize (R5/T6) |
+| [`ground/spec/mdx-editor.md`](ground/spec/mdx-editor.md) | Ancho lectura + título integrado, menú flotante, listas/checklists/código (R9–R11, T9–T10) y sanitize (R5/T6) |
+| [`ground/spec/doc-tasks.md`](ground/spec/doc-tasks.md) | Panel colapsable con contador e indicadores de tarea (R4, R13–R14, T5, T12) |
+| [`summit/spec/board.md`](summit/spec/board.md) | Creación inline de cards, tags e indicadores en tablero (R9, R18, T14) |
+| [`summit/spec/filtering.md`](summit/spec/filtering.md) | Popovers de `Tags (N)` y `Vistas` en `FilterBar` (R16, T9) |
+| [`summit/spec/card-detail.md`](summit/spec/card-detail.md) | Panel más ancho/expandible y edición/desvinculación de documento origen (R1, R10, T10, T13) |
 
 ## Pendiente de especificar
 

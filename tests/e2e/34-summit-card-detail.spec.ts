@@ -188,7 +188,7 @@ test.describe("Card detail — §2 campos", () => {
     // Todo el selector se limita al panel: el tablero de fondo también muestra
     // los tags del filtro, con nombres accesibles que contienen el del tag.
     const panel = page.getByRole("dialog", { name: "Detalle de la card" });
-    const tagsButton = panel.getByRole("button", { name: "🏷 tags" });
+    const tagsButton = panel.getByRole("button", { name: "tags", exact: true });
     await tagsButton.click();
     await panel.getByPlaceholder("Buscar o crear tag…").fill("casa");
     await panel.getByRole("button", { name: /casa/ }).first().click();
@@ -197,7 +197,7 @@ test.describe("Card detail — §2 campos", () => {
 
     // Crear un tag nuevo desde el selector (R9: nunca silencioso).
     await panel.getByPlaceholder("Buscar o crear tag…").fill("nuevo-tag");
-    await panel.getByRole("button", { name: /Create 'nuevo-tag' tag/ }).click();
+    await panel.getByRole("button", { name: /Crear tag 'nuevo-tag'/ }).click();
     await page.waitForTimeout(700);
 
     let res = await page.request.get(`${BASE}/api/summit/board`);
@@ -288,5 +288,24 @@ test.describe("Card detail — §3 comentarios", () => {
     expect(res.status()).toBe(400);
     const list = await page.request.get(`${BASE}/api/cards/${card.id}/comments`);
     expect(await list.json()).toEqual([]);
+  });
+
+  test("T13: detail-panel-expand toggles wider panel", async ({ page }) => {
+    const boardRes = await page.request.get(`${BASE}/api/summit/board`);
+    const board = (await boardRes.json()) as { columns: { id: string }[] };
+    const cardRes = await page.request.post(`${BASE}/api/cards`, {
+      data: { columnId: board.columns[0].id, title: "Expandible" },
+    });
+    const card = (await cardRes.json()) as { id: string };
+
+    await page.goto(`${BASE}/summit/card/${card.id}`);
+    const dialog = page.getByRole("dialog", { name: "Detalle de la card" });
+    await expect(dialog).toHaveClass(/max-w-lg/);
+
+    await page.getByRole("button", { name: "Expandir panel" }).click();
+    await expect(dialog).toHaveClass(/max-w-3xl/);
+
+    await page.getByRole("button", { name: "Contraer panel" }).click();
+    await expect(dialog).toHaveClass(/max-w-lg/);
   });
 });

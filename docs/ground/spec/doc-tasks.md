@@ -1,5 +1,5 @@
 ---
-status: done
+status: defined
 owner: TBD
 ---
 
@@ -31,10 +31,10 @@ El componente `<Task>` como plugin del editor vive en
 - **R3:** Las cards que además aparecen citadas en el contenido mediante
   `<Task cardId="…">` llevan una marca discreta ("en el texto"). No se excluyen
   de la lista: el índice es completo y el solapamiento se explica, no se oculta.
-- **R4:** Cada item muestra el título y el estado (columna) y enlaza a la card en
-  Summit (`/summit/card/:id`).
-- **R5:** Un documento sin tareas muestra un estado vacío explícito, distinto de
-  "la lista aún no ha cargado".
+- **R4:** Cada item muestra el título, el estado (columna) e indicadores de prioridad, fecha límite y completada (consistentes con Summit), y enlaza a la card en Summit (`/summit/card/:id`).
+- **R5:** Un documento sin tareas muestra un estado vacío explícito al expandir el panel, distinto de "la lista aún no ha cargado".
+- **R13:** El panel de `DocTasks` es colapsable desde su cabecera, que muestra el contador (`Tareas (N)`). Si `N === 0`, el panel arranca colapsado por defecto; si `N > 0`, arranca expandido.
+- **R14:** Las acciones de crear e insertar tarea están disponibles tanto en la cabecera de `DocTasks` como en el menú flotante al seleccionar texto en el editor (`mdx-editor.md` R10).
 
 - **X1:** No hay filtros, orden configurable ni paginación en la lista derivada.
 - **X2:** No se puede editar la card desde el documento (ni título, ni estado, ni
@@ -51,7 +51,8 @@ Tests:
 - **T3** (list-en-el-texto): una card citada con `<Task>` en el contenido sigue en
   la lista y lleva la marca "en el texto".
 - **T4** (list-item-link): click en un item navega a `/summit/card/:id`.
-- **T5** (list-vacia): un documento sin tareas muestra el estado vacío.
+- **T5** (list-vacia): un documento sin tareas muestra el panel colapsado como `Tareas (0)` y, al expandirlo, muestra el estado vacío.
+- **T12** (list-collapsible-and-indicators): un documento con una card con prioridad alta y fecha límite muestra el contador `Tareas (1)` y sus indicadores en la fila; pulsar la cabecera colapsa y re-expande la lista.
 
 ## §2 Crear tarea desde el documento
 

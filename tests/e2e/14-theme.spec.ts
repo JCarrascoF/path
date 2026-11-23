@@ -142,9 +142,11 @@ test.describe("Theme (claro/oscuro)", () => {
     await context.close();
     const { browser: b2, page: page2 } = await openAppDark();
     // Crear proyecto+doc en dark para abrir el editor
-    await page2.evaluate((n: string) => { (window as any).prompt = () => n; }, "P1");
-    await page2.getByRole("button", { name: "+ Proyecto" }).click();
-    await page2.getByRole("button", { name: "+ Nuevo documento" }).first().click();
+    await page2.getByRole("button", { name: "Proyecto", exact: true }).click();
+    const dialog2 = page2.getByRole("dialog", { name: "Nuevo proyecto" });
+    await dialog2.getByLabel("Nombre del proyecto").fill("P1");
+    await dialog2.getByRole("button", { name: "Crear" }).click();
+    await page2.getByRole("button", { name: "Nuevo documento" }).first().click();
     await expect(page2.getByRole("textbox", { name: "editable markdown" }).first()).toBeVisible();
     // MDXEditor slate-12 dark (--baseTextContrast vía .dark en el contenedor)
     const darkColor = await page2.evaluate(() => {
@@ -183,5 +185,33 @@ test.describe("Theme (claro/oscuro)", () => {
       return false;
     });
     expect(patched).toBe(false);
+  });
+
+  test("T8: theme-header-cycle cycles system -> light -> dark", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/ground");
+    const toggle = page.getByTestId("theme-toggle");
+    await expect(toggle).toHaveAttribute("data-theme-pref", "system");
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("data-theme-pref", "light");
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("data-theme-pref", "dark");
+    await expect(page.locator("html")).toHaveClass(/dark/);
+  });
+
+  test("T9: theme-persists-reload keeps manual dark over light system", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/ground");
+    const toggle = page.getByTestId("theme-toggle");
+    await toggle.click(); // light
+    await toggle.click(); // dark
+    await expect(page.locator("html")).toHaveClass(/dark/);
+
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(page.getByTestId("theme-toggle")).toHaveAttribute("data-theme-pref", "dark");
   });
 });
