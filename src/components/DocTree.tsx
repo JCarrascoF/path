@@ -3,6 +3,7 @@
 import React, { useState, useRef } from "react";
 import { ChevronDown, ChevronRight, Dot, Plus, X } from "lucide-react";
 import { FOCUS_RING } from "./ui/Button";
+import { useI18n } from "@/lib/i18n";
 import {
   DndContext,
   DragOverlay,
@@ -306,7 +307,8 @@ type ProjectDropProps = {
 
 function RootDropZone() {
   const { setNodeRef } = useDraggable({ id: "root-dropzone" });
-  return <div ref={setNodeRef} className="h-2" aria-label="Soltar en raíz" />;
+  const { t } = useI18n();
+  return <div ref={setNodeRef} className="h-2" aria-label={t("ground.dropRoot")} />;
 }
 
 function ProjectDrop({ projectId, name, isOver }: ProjectDropProps) {
@@ -367,6 +369,7 @@ function SortableDocNode({
   renderChildren,
 }: SortableDocNodeProps) {
   const hasChildren = node.children.length > 0;
+  const { t } = useI18n();
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: node.doc.id });
   const { setNodeRef: setDroppableRef } = useDroppable({ id: node.doc.id });
@@ -406,7 +409,7 @@ function SortableDocNode({
               ? "text-ink-muted hover:text-ink-primary"
               : "text-ink-muted opacity-40"
           }`}
-          aria-label={hasChildren ? (isOpen ? "Colapsar" : "Expandir") : ""}
+          aria-label={hasChildren ? (isOpen ? t("ground.collapse") : t("ground.expand")) : ""}
         >
           {hasChildren ? (
             isOpen ? (
@@ -459,7 +462,7 @@ function SortableDocNode({
           }`}
         >
           <RowButton
-            title="Crear sub-doc"
+            title={t("ground.newSubdoc")}
             onClick={(e) => {
               e.stopPropagation();
               onCreateChild();
@@ -468,7 +471,7 @@ function SortableDocNode({
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           </RowButton>
           <RowButton
-            title="Eliminar"
+            title={t("ground.delete")}
             danger
             onClick={(e) => {
               e.stopPropagation();

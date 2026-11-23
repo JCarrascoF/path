@@ -6,6 +6,7 @@ import { api, type CardComment } from "@/lib/api";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Input";
 import { AlertBanner } from "@/components/ui/EmptyState";
+import { useI18n } from "@/lib/i18n";
 
 function formatMoment(iso: string): string {
   return new Intl.DateTimeFormat("es-ES", {
@@ -34,6 +35,7 @@ export default function CardComments({
   const [pendingDelete, setPendingDelete] = useState<CardComment | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
+  const { t } = useI18n();
 
   const sortByDate = (list: CardComment[]) =>
     [...list].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -50,7 +52,7 @@ export default function CardComments({
       // persona ya escribió el siguiente comentario, no se le borra.
       setDraft((current) => (current === submitted ? "" : current));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar el comentario");
+      setError(e instanceof Error ? e.message : t("summit.errorCommentSave"));
     } finally {
       setIsPending(false);
     }
@@ -67,7 +69,7 @@ export default function CardComments({
       );
       setEditingId(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo editar el comentario");
+      setError(e instanceof Error ? e.message : t("summit.errorCommentEdit"));
     } finally {
       setIsPending(false);
     }
@@ -80,7 +82,7 @@ export default function CardComments({
       await api.deleteComment(id);
       setComments((current) => current.filter((c) => c.id !== id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo borrar el comentario");
+      setError(e instanceof Error ? e.message : t("summit.errorCommentDelete"));
     } finally {
       setIsPending(false);
     }
@@ -89,14 +91,14 @@ export default function CardComments({
   return (
     <section className="space-y-2">
       <h3 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-        Comentarios
+        {t("summit.commentsLabel")}
       </h3>
 
       {error && <AlertBanner>{error}</AlertBanner>}
 
-      <ul aria-label="Comentarios" className="space-y-2">
+      <ul aria-label={t("summit.commentsLabel")} className="space-y-2">
         {comments.length === 0 && (
-          <li className="text-xs text-ink-muted">Sin comentarios.</li>
+          <li className="text-xs text-ink-muted">{t("summit.commentsEmpty")}</li>
         )}
         {comments.map((comment) => (
           <li
@@ -118,14 +120,14 @@ export default function CardComments({
                     onClick={() => void saveEdit(comment.id)}
                     className={`rounded text-xs text-link hover:underline ${FOCUS_RING}`}
                   >
-                    Guardar
+                    {t("summit.commentSave")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditingId(null)}
                     className={`rounded text-xs text-ink-muted hover:underline ${FOCUS_RING}`}
                   >
-                    Cancelar
+                    {t("common.cancel")}
                   </button>
                 </div>
               ) : (
@@ -138,14 +140,14 @@ export default function CardComments({
                     }}
                     className={`rounded text-xs text-ink-secondary hover:underline ${FOCUS_RING}`}
                   >
-                    Editar
+                    {t("summit.commentEditBtn")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setPendingDelete(comment)}
                     className={`rounded text-xs text-danger hover:underline ${FOCUS_RING}`}
                   >
-                    Borrar
+                    {t("summit.commentDeleteBtn")}
                   </button>
                 </div>
               )}
@@ -153,7 +155,7 @@ export default function CardComments({
             {editingId === comment.id ? (
               <Textarea
                 value={editDraft}
-                aria-label="Editar comentario"
+                aria-label={t("summit.commentEdit")}
                 onChange={(e) => setEditDraft(e.target.value)}
                 rows={3}
                 className="mt-1 w-full whitespace-pre-wrap"
@@ -171,8 +173,8 @@ export default function CardComments({
       <div className="space-y-1">
         <Textarea
           value={draft}
-          aria-label="Nuevo comentario"
-          placeholder="Escribe un comentario…"
+          aria-label={t("summit.commentNew")}
+          placeholder={t("summit.commentPlaceholder")}
           rows={2}
           onChange={(e) => setDraft(e.target.value)}
           className="w-full"
@@ -183,21 +185,21 @@ export default function CardComments({
           disabled={isPending || draft.trim().length === 0}
           onClick={() => void submit()}
         >
-          Comentar
+          {t("summit.commentSubmit")}
         </Button>
       </div>
 
       {pendingDelete && (
         <ConfirmDialog
-          title="Borrar comentario"
-          confirmLabel="Borrar"
+          title={t("summit.commentDeleteTitle")}
+          confirmLabel={t("summit.commentDeleteBtn")}
           isPending={isPending}
           onCancel={() => setPendingDelete(null)}
           onConfirm={() => {
             void remove(pendingDelete.id);
             setPendingDelete(null);
           }}
-          body="Se eliminará este comentario. Los demás no se modifican."
+          body={t("summit.commentDeleteBody")}
         />
       )}
     </section>

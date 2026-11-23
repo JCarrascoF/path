@@ -87,11 +87,11 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
         setSaveState("saved");
       }
     } catch (e) {
-      console.error(e);
+      console.error("[HazeCapture]", e);
       setSaveState("error");
-      setError("No se pudo guardar el haze");
+      setError(t("haze.errorSave"));
     }
-  }, []);
+  }, [t]);
 
   const saveNowRef = useRef(saveNow);
   saveNowRef.current = saveNow;
@@ -208,8 +208,8 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
                   if (!haze) return;
                   setError(null);
                   api.updateHaze(haze.id, { tagIds }).then(setHaze).catch((err) => {
-                    console.error(err);
-                    setError("No se pudieron actualizar los tags");
+                    console.error("[HazeCapture]", err);
+                    setError(t("haze.errorTags"));
                   });
                 }}
                 open={tagsOpen}
@@ -249,8 +249,8 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
               await api.groundHaze(haze.id, target);
               afterGround();
             } catch (e) {
-              console.error(e);
-              setError("No se pudo enviar el haze a Ground");
+              console.error("[HazeCapture]", e);
+              setError(t("haze.errorGroundOne"));
             }
           }}
         />

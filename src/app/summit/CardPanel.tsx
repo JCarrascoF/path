@@ -12,21 +12,6 @@ import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Input";
 import { AlertBanner } from "@/components/ui/EmptyState";
 
-/** Indicador de guardado del editor (R6). */
-const SAVE_LABELS: Record<EditorSaveState["status"], string> = {
-  idle: "",
-  dirty: "sin guardar",
-  saving: "guardando…",
-  saved: "guardado",
-  error: "error al guardar",
-};
-
-const PRIORITY_LABELS: Record<SummitPriority, string> = {
-  low: "Baja",
-  medium: "Media",
-  high: "Alta",
-};
-
 /** ISO → `YYYY-MM-DD` para `<input type="date">`. */
 function toDateInput(iso: string | null): string {
   return iso ? iso.slice(0, 10) : "";
@@ -112,10 +97,10 @@ export default function CardPanel({
         await api.updateCard(card.id, data);
         notifyBoardChanged();
       } catch (e) {
-        setFieldError(e instanceof Error ? e.message : "No se pudo guardar");
+        setFieldError(e instanceof Error ? e.message : t("common.errorSave"));
       }
     },
-    [card]
+    [card, t]
   );
 
   // Con rutas interceptoras un slot paralelo conserva su último contenido en
@@ -146,23 +131,36 @@ export default function CardPanel({
         <aside
           role="dialog"
           aria-modal="true"
-          aria-label="Card no encontrada"
+          aria-label={t("summit.cardNotFound")}
           className="h-full w-full max-w-md space-y-3 border-l border-subtle bg-surface p-5 shadow-lg"
         >
           <h2 className="text-base font-semibold text-ink-primary">
-            Card no encontrada
+            {t("summit.cardNotFound")}
           </h2>
           <p className="text-sm text-ink-secondary">
-            La card <code className="text-xs">{cardId}</code> no existe o fue
-            eliminada.
+            {t("summit.cardNotFoundBody").replace("{id}", cardId)}
           </p>
           <Button variant="secondary" size="md" onClick={close}>
-            Volver al tablero
+            {t("summit.backToBoard")}
           </Button>
         </aside>
       </div>
     );
   }
+
+  const saveLabels: Record<EditorSaveState["status"], string> = {
+    idle: "",
+    dirty: t("common.dirty"),
+    saving: t("summit.saving"),
+    saved: t("summit.saved"),
+    error: t("summit.saveError"),
+  };
+
+  const priorityOptions: { value: SummitPriority; label: string }[] = [
+    { value: "low", label: t("summit.priority.low") },
+    { value: "medium", label: t("summit.priority.medium") },
+    { value: "high", label: t("summit.priority.high") },
+  ];
 
   return (
     <div
@@ -174,7 +172,7 @@ export default function CardPanel({
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label="Detalle de la card"
+        aria-label={t("summit.cardDetail")}
         className={`flex h-full w-full flex-col border-l border-subtle bg-surface shadow-lg transition-[max-width] ${
           expanded ? "max-w-3xl" : "max-w-lg"
         }`}
@@ -182,8 +180,8 @@ export default function CardPanel({
         <header className="flex items-center gap-2 border-b border-subtle px-4 py-3">
           <input
             value={title}
-            aria-label="Título de la card"
-            placeholder="Sin título"
+            aria-label={t("summit.cardTitle")}
+            placeholder={t("summit.cardUntitled")}
             onChange={(e) => setTitle(e.target.value)}
             onBlur={() => void saveFields({ title })}
             onKeyDown={(e) => {
@@ -208,26 +206,26 @@ export default function CardPanel({
             variant="ghost"
             size="icon"
             onClick={close}
-            aria-label="Cerrar detalle"
+            aria-label={t("summit.closeDetail")}
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </Button>
         </header>
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
           <p className="text-xs text-ink-muted">
-            {card.completedAt ? "Completada" : "Abierta"}
-            {card.archived ? " · Archivada" : ""}
+            {card.completedAt ? t("summit.statusDone") : t("summit.statusOpen")}
+            {card.archived ? t("summit.statusArchivedSuffix") : ""}
           </p>
 
           {fieldError && <AlertBanner>{fieldError}</AlertBanner>}
 
           <div className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 text-xs text-ink-secondary">
-              Fecha límite
+              {t("summit.dueDate")}
               <Input
                 type="date"
                 value={dueDate}
-                aria-label="Fecha límite"
+                aria-label={t("summit.dueDate")}
                 onChange={(e) => {
                   const next = e.target.value;
                   setDueDate(next);
@@ -238,20 +236,20 @@ export default function CardPanel({
               />
             </label>
             <label className="flex flex-col gap-1 text-xs text-ink-secondary">
-              Prioridad
+              {t("summit.priority")}
               <Select
                 value={priority}
-                aria-label="Prioridad"
+                aria-label={t("summit.priority")}
                 onChange={(e) => {
                   const next = e.target.value as SummitPriority | "";
                   setPriority(next);
                   void saveFields({ priority: next === "" ? null : next });
                 }}
               >
-                <option value="">Sin prioridad</option>
-                {(Object.keys(PRIORITY_LABELS) as SummitPriority[]).map((value) => (
-                  <option key={value} value={value}>
-                    {PRIORITY_LABELS[value]}
+                <option value="">{t("summit.noPriority")}</option>
+                {priorityOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
                   </option>
                 ))}
               </Select>
@@ -292,7 +290,7 @@ export default function CardPanel({
                       setFieldError(
                         error instanceof Error
                           ? error.message
-                          : "No se pudo desvincular el documento"
+                          : t("summit.errorUnlinkDoc")
                       );
                     }
                   }}
@@ -320,7 +318,7 @@ export default function CardPanel({
                     setFieldError(
                       error instanceof Error
                         ? error.message
-                        : "No se pudo fijar el documento de origen"
+                        : t("summit.errorLinkDoc")
                     );
                   }
                 }}
@@ -354,7 +352,7 @@ export default function CardPanel({
                   notifyBoardChanged();
                 } catch (e) {
                   setFieldError(
-                    e instanceof Error ? e.message : "No se pudieron guardar los tags"
+                    e instanceof Error ? e.message : t("summit.errorTags")
                   );
                 }
               }}
@@ -364,13 +362,13 @@ export default function CardPanel({
           <section className="space-y-1">
             <div className="flex items-center gap-2">
               <h3 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-                Descripción
+                {t("summit.description")}
               </h3>
               <span
                 aria-live="polite"
                 className="text-xs text-ink-muted"
               >
-                {SAVE_LABELS[saveState.status]}
+                {saveLabels[saveState.status]}
               </span>
             </div>
             <div className="min-h-40 rounded-md border border-subtle">

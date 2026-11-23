@@ -59,12 +59,12 @@ export default function DocTasks({
         setExpanded(list.length > 0);
       })
       .catch((e) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : "No se pudo cargar");
+        if (!cancelled) setError(e instanceof Error ? e.message : t("ground.errorLoadTasks"));
       });
     return () => {
       cancelled = true;
     };
-  }, [docId, refreshKey]);
+  }, [docId, refreshKey, t]);
 
   const countLabel = tasks !== null ? ` (${tasks.length})` : "";
 

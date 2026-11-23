@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { Popover } from "@/components/ui/Popover";
 import { FOCUS_RING } from "@/components/ui/Button";
+import { useI18n } from "@/lib/i18n";
 
 type ColumnMenuProps = {
   name: string;
@@ -32,6 +33,7 @@ export default function ColumnMenu({
   const [draft, setDraft] = useState(name);
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     if (!open) return;
@@ -71,7 +73,7 @@ export default function ColumnMenu({
         ref={inputRef}
         value={draft}
         maxLength={50}
-        aria-label="Nombre de la columna"
+        aria-label={t("summit.columnName")}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commitRename}
         onKeyDown={(e) => {
@@ -87,7 +89,7 @@ export default function ColumnMenu({
     <div ref={rootRef} className="relative">
       <button
         type="button"
-        aria-label={`Acciones de la columna ${name}`}
+        aria-label={t("summit.columnActions").replace("{name}", name)}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
@@ -106,7 +108,7 @@ export default function ColumnMenu({
             onClick={startRename}
             className={`block w-full px-3 py-1.5 text-left text-sm text-ink-primary hover:bg-surface-hover ${FOCUS_RING}`}
           >
-            Renombrar
+            {t("summit.columnRename")}
           </button>
           <button
             type="button"
@@ -117,7 +119,7 @@ export default function ColumnMenu({
             }}
             className={`block w-full px-3 py-1.5 text-left text-sm text-ink-primary hover:bg-surface-hover ${FOCUS_RING}`}
           >
-            {isDone ? "Desmarcar como final" : "Marcar como final"}
+            {isDone ? t("summit.columnUnmarkDone") : t("summit.columnMarkDone")}
           </button>
           <button
             type="button"
@@ -129,7 +131,7 @@ export default function ColumnMenu({
             }}
             className={`block w-full px-3 py-1.5 text-left text-sm text-danger hover:bg-surface-hover disabled:opacity-40 disabled:hover:bg-transparent ${FOCUS_RING}`}
           >
-            Borrar columna
+            {t("summit.columnDelete")}
           </button>
         </Popover>
       )}

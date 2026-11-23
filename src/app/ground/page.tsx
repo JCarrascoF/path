@@ -22,6 +22,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { SearchParams, useSearchParam } from "@/components/SearchParams";
 import AppSwitcher from "@/components/AppSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
+import { useI18n } from "@/lib/i18n";
 import DocTree from "@/components/DocTree";
 import DocTasks from "./DocTasks";
 import { citedCardIds } from "@/lib/docTasks";
@@ -52,13 +53,13 @@ function readStoredMode(): EditorMode {
 /* -------------------------------------------------------------------------- */
 
 /** Sube por `parentId` (key por `id`) y devuelve los títulos de la ruta. */
-function docPathTitles(docs: Document[], docId: string | null): string[] {
+function docPathTitles(docs: Document[], docId: string | null, untitled: string): string[] {
   if (!docId) return [];
   const byId = new Map(docs.map((d) => [d.id, d]));
   const titles: string[] = [];
   let cur: Document | undefined = byId.get(docId);
   while (cur) {
-    titles.unshift(cur.title || "(sin título)");
+    titles.unshift(cur.title || untitled);
     cur = cur.parentId ? byId.get(cur.parentId) : undefined;
   }
   return titles;
@@ -70,6 +71,7 @@ function docPathTitles(docs: Document[], docId: string | null): string[] {
  */
 function Ground({ openDocId }: { openDocId: string | null }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [docs, setDocs] = useState<Document[]>([]);
@@ -256,12 +258,12 @@ function Ground({ openDocId }: { openDocId: string | null }) {
 
   const doDeleteDoc = (id: string, title: string, descendants: number) => {
     setConfirm({
-      title: "Borrar documento",
+      title: t("ground.deleteDocTitle"),
       body:
         descendants > 0
-          ? `Se eliminará "${title}" y sus ${descendants} descendiente(s).`
-          : `Se eliminará "${title}".`,
-      confirmLabel: "Borrar",
+          ? t("ground.deleteDocBodyDesc").replace("{title}", title).replace("{count}", String(descendants))
+          : t("ground.deleteDocBody").replace("{title}", title),
+      confirmLabel: t("haze.confirm"),
       onConfirm: () =>
         refreshAfter(async () => {
           await api.deleteDoc(id);
@@ -290,9 +292,9 @@ function Ground({ openDocId }: { openDocId: string | null }) {
 
   const doDeleteProject = (id: string, name: string) => {
     setConfirm({
-      title: "Borrar proyecto",
-      body: `Se eliminará "${name}" y todos sus documentos.`,
-      confirmLabel: "Borrar",
+      title: t("ground.deleteProjectTitle"),
+      body: t("ground.deleteProjectBody").replace("{name}", name),
+      confirmLabel: t("haze.confirm"),
       onConfirm: () =>
         refreshAfter(async () => {
           await api.deleteProject(id);
@@ -312,10 +314,10 @@ function Ground({ openDocId }: { openDocId: string | null }) {
 
   const statusLabel: Record<EditorSaveState["status"], string> = {
     idle: "",
-    dirty: "sin guardar",
-    saving: "guardando…",
-    saved: "guardado",
-    error: "error",
+    dirty: t("common.dirty"),
+    saving: t("common.saving"),
+    saved: t("common.saved"),
+    error: t("common.error"),
   };
 
   return (
@@ -331,7 +333,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="xs" onClick={doCreateProject}>
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Proyecto</span>
+                <span>{t("ground.projectBtn")}</span>
               </Button>
             </div>
           </div>
@@ -357,7 +359,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                   <button
                     onClick={() => doDeleteProject(p.id, p.name)}
                     className={`rounded p-0.5 text-ink-muted opacity-0 hover:text-danger group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100 ${FOCUS_RING}`}
-                    aria-label={`Borrar proyecto ${p.name}`}
+                    aria-label={t("ground.deleteProject").replace("{name}", p.name)}
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -374,7 +376,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                   className={`mt-1 flex w-full items-center gap-1 rounded-md px-3 py-1 text-left text-xs text-ink-muted hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Nuevo documento</span>
+                  <span>{t("ground.newDoc")}</span>
                 </button>
               )}
             </div>
@@ -392,7 +394,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                 }
                 onDelete={(docId, descendants) => {
                   const d = docs.find((x) => x.id === docId);
-                  doDeleteDoc(docId, d?.title || "(sin título)", descendants);
+                  doDeleteDoc(docId, d?.title || t("ground.untitled"), descendants);
                 }}
                 onRename={(docId, title) =>
                   refreshAfter(async () => {
@@ -423,7 +425,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               variant="ghost"
               size="icon"
               onClick={() => setSidebarOpen((v) => !v)}
-              aria-label={sidebarOpen ? "Ocultar barra lateral" : "Mostrar barra lateral"}
+              aria-label={sidebarOpen ? t("ground.hideSidebar") : t("ground.showSidebar")}
               aria-pressed={sidebarOpen}
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
@@ -432,11 +434,11 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               <nav aria-label="breadcrumb" className="flex items-center gap-1 text-sm">
                 {(() => {
                   const active = projects.find((p) => p.id === activeProjectId);
-                  const path = docPathTitles(docs, selectedDocId);
+                  const path = docPathTitles(docs, selectedDocId, t("ground.untitled"));
                   return (
                     <>
                       <span className="font-medium text-ink-primary">
-                        {active?.name ?? "(sin proyecto)"}
+                        {active?.name ?? t("ground.noProject")}
                       </span>
                       {path.map((t, i) => (
                         <span key={`${t}-${i}`} className="flex items-center gap-1">
@@ -469,7 +471,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               onClick={() =>
                 setEditorMode((m) => (m === "wysiwyg" ? "split" : "wysiwyg"))
               }
-              aria-label="Cambiar modo de editor"
+              aria-label={t("ground.editorMode")}
             >
               <span
                 className={`rounded px-1.5 py-0.5 ${
@@ -509,7 +511,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                     <input
                       key={selectedDoc.id}
                       defaultValue={selectedDoc.title}
-                      placeholder="Título"
+                      placeholder={t("ground.titlePlaceholder")}
                       className={`mb-2 w-full rounded bg-transparent px-2 py-1 text-2xl font-semibold text-ink-primary placeholder:text-ink-muted ${FOCUS_RING}`}
                       onBlur={(e) => {
                         const t = e.target.value;
@@ -560,7 +562,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
             </div>
           ) : (
             <div className="flex flex-1 items-center justify-center p-8">
-              <EmptyState>Selecciona un documento o crea uno.</EmptyState>
+              <EmptyState>{t("ground.emptyDoc")}</EmptyState>
             </div>
           )}
         </div>
@@ -569,10 +571,10 @@ function Ground({ openDocId }: { openDocId: string | null }) {
       {createProjectOpen && (
         <Dialog
           onClose={() => setCreateProjectOpen(false)}
-          ariaLabel="Nuevo proyecto"
+          ariaLabel={t("ground.newProject")}
         >
           <h2 className="mb-3 text-base font-semibold text-ink-primary">
-            Nuevo proyecto
+            {t("ground.newProject")}
           </h2>
           <form
             onSubmit={(e) => {
@@ -584,8 +586,8 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               autoFocus
               value={newProjectName}
               onChange={(e) => setNewProjectName(e.target.value)}
-              placeholder="Nombre del proyecto"
-              aria-label="Nombre del proyecto"
+              placeholder={t("ground.projectName")}
+              aria-label={t("ground.projectName")}
               className="mb-4 w-full"
             />
             <div className="flex justify-end gap-2">
@@ -594,7 +596,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                 size="md"
                 onClick={() => setCreateProjectOpen(false)}
               >
-                Cancelar
+                {t("common.cancel")}
               </Button>
               <Button
                 type="submit"
@@ -602,7 +604,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                 size="md"
                 disabled={!newProjectName.trim()}
               >
-                Crear
+                {t("common.create")}
               </Button>
             </div>
           </form>
@@ -611,9 +613,9 @@ function Ground({ openDocId }: { openDocId: string | null }) {
 
       {removedTasks.length > 0 && (
         <ConfirmDialog
-          title="Has quitado una tarea del texto"
-          confirmLabel="Archivar también"
-          body="La card sigue existiendo en Summit. Puedes quitarla solo del texto o archivar también la tarea (reversible desde la papelera de Summit)."
+          title={t("ground.removedTaskTitle")}
+          confirmLabel={t("ground.removedTaskConfirm")}
+          body={t("ground.removedTaskBody")}
           onCancel={() => setRemovedTasks([])}
           onConfirm={() => {
             const ids = removedTasks;
