@@ -178,6 +178,12 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     });
   }, []);
 
+  useEffect(() => {
+    const onImported = () => void load();
+    window.addEventListener("path:data-imported", onImported);
+    return () => window.removeEventListener("path:data-imported", onImported);
+  }, [load]);
+
   const selectedIdRef = useRef(selectedDocId);
   selectedIdRef.current = selectedDocId;
 

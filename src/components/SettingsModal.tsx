@@ -1,14 +1,20 @@
 "use client";
 
-import { X } from "lucide-react";
+import { useRef, useState } from "react";
+import { Download, Upload, X } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Input";
 import { useI18n, type Locale } from "@/lib/i18n";
 import { useThemePreference, type ThemePreference } from "@/lib/theme";
+import type { ImportSummary } from "@/lib/data-portability";
 
 export function openSettingsModal() {
   window.dispatchEvent(new Event("path:open-settings"));
+}
+
+function sumCounts(counts: Record<string, number>): number {
+  return Object.values(counts).reduce((acc, n) => acc + n, 0);
 }
 
 export default function SettingsModal({
@@ -20,8 +26,91 @@ export default function SettingsModal({
 }) {
   const { locale, setLocale, t } = useI18n();
   const [themePref, setThemePref] = useThemePreference();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<{ type: "ok" | "error"; text: string } | null>(
+    null
+  );
 
   if (!open) return null;
+
+  async function handleExport() {
+    setExporting(true);
+    setStatusMsg(null);
+    try {
+      const res = await fetch("/api/export", { cache: "no-store" });
+      if (!res.ok) throw new Error(t("settings.data.exportError"));
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const datePart = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `path-export-${datePart}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setStatusMsg({
+        type: "error",
+        text: err instanceof Error ? err.message : t("settings.data.exportError"),
+      });
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function handleImportFile(file: File | undefined) {
+    if (!file) return;
+    setImporting(true);
+    setStatusMsg(null);
+    try {
+      const text = await file.text();
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        throw new Error(t("settings.data.importError"));
+      }
+
+      const res = await fetch("/api/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed),
+      });
+      const body = (await res.json().catch(() => null)) as {
+        error?: string;
+        summary?: ImportSummary;
+      } | null;
+
+      if (!res.ok || !body?.summary) {
+        throw new Error(body?.error ?? t("settings.data.importError"));
+      }
+
+      const created = sumCounts(body.summary.created);
+      const skipped = sumCounts(body.summary.skipped);
+      setStatusMsg({
+        type: "ok",
+        text: t("settings.data.importSuccess")
+          .replace("{created}", String(created))
+          .replace("{skipped}", String(skipped)),
+      });
+
+      // La app no usa React Query para sus datos: la vista activa (p. ej. /
+      // ground) escucha "path:data-imported" para recargar su estado.
+      window.dispatchEvent(new Event("path:data-imported"));
+    } catch (err) {
+      setStatusMsg({
+        type: "error",
+        text: err instanceof Error ? err.message : t("settings.data.importError"),
+      });
+    } finally {
+      setImporting(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
 
   return (
     <Dialog onClose={onClose} ariaLabel={t("settings.title")}>
@@ -66,6 +155,57 @@ export default function SettingsModal({
             <option value="dark">{t("settings.theme.dark")}</option>
           </Select>
         </label>
+
+        <div className="border-t border-subtle pt-4">
+          <div className="mb-1 text-sm font-medium text-ink-primary">
+            {t("settings.data.title")}
+          </div>
+          <p className="mb-3 text-xs text-ink-muted">
+            {t("settings.data.description")}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleExport}
+              disabled={exporting || importing}
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {exporting ? t("settings.data.exporting") : t("settings.data.export")}
+              </span>
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={exporting || importing}
+            >
+              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {importing ? t("settings.data.importing") : t("settings.data.import")}
+              </span>
+            </Button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              data-testid="settings-import-input"
+              onChange={(e) => handleImportFile(e.target.files?.[0])}
+            />
+          </div>
+          {statusMsg && (
+            <p
+              role="status"
+              className={`mt-2 text-xs ${
+                statusMsg.type === "error" ? "text-danger" : "text-ink-secondary"
+              }`}
+            >
+              {statusMsg.text}
+            </p>
+          )}
+        </div>
       </div>
 
       <div className="mt-6 flex justify-end">
