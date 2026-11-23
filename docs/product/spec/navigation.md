@@ -36,7 +36,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
   Haze: siempre "Haze", nunca "Haze Overview" ni "Haze Capture").
 - **R4:** El menú de R3 lista `{Haze, Ground, Summit}`. Cada item lleva a la
   sub-app elegida (Haze → `/haze`, Ground → `/ground`, Summit → `/summit`).
-  Ninguna sub-app futura se lista antes de implementarse (§Pendiente).
+  Ninguna sub-app futura se lista antes de implementarse.
 - **R5:** El menú se cierra sin navegar al hacer click fuera, en el item de
   la sub-app **actual** (si aplica) o con `Esc`.
 
@@ -77,8 +77,9 @@ Tests:
 - **X4:** No hay i18n de rutas (las rutas son en inglés por convención de
   repo).
 - **X5:** No hay icono/cruzado de sub-app separado del menú de R3 (p. ej. un
-  botón "◐ Ir a Haze" en Ground o "Ir a Ground" en Haze). El menú de R3 es el
-  único mecanismo UI de navegación entre sub-apps.
+  botón "◐ Ir a Haze" en Ground o "Ir a Ground" en Haze). El menú de R3 y la
+  paleta global de §4 (R10–R12) son los únicos mecanismos UI de navegación
+  entre sub-apps, además de la URL directa (X1).
 
 ## §3 Out of scope
 
@@ -86,7 +87,7 @@ Tests:
 - **X7:** No hay sub-apps adicionales fuera de {Haze, Ground, Summit}. Una
   sub-app solo se lista en R4 cuando existe en el árbol.
 
-## §3 Enlaces profundos entre sub-apps
+## §4 Enlaces profundos entre sub-apps
 
 > Esta sección sustituye al no-requisito de deep-linking de la versión anterior:
 > llevar información de una sub-app a otra exige abrir el elemento concreto, no
@@ -117,7 +118,7 @@ Tests:
 - **T8** (deeplink-summit-card): abrir `/summit/card/<id>` → el tablero está
   montado y el panel de esa card abierto.
 
-## §4 Paleta global (`⌘K` / `Ctrl+K`)
+## §5 Paleta global (`⌘K` / `Ctrl+K`)
 
 - **R10:** Pulsar `⌘K` (macOS) o `Ctrl+K` (Windows/Linux) en cualquier sub-app (`/haze`, `/haze/overview`, `/ground`, `/summit`) abre una paleta modal centrada con foco inmediato en el campo de búsqueda. `Esc` o click fuera la cierra sin navegar.
 - **R11:** La paleta permite buscar en tiempo real sobre: documentos de Ground, hazes de Haze y cards de Summit, además de listar las sub-apps (`Haze`, `Ground`, `Summit`) y acciones rápidas (`Nuevo haze`, `Nuevo documento`, `Cambiar tema`, `Abrir Ajustes`).
@@ -135,20 +136,12 @@ Tests:
   `src/app/page.tsx` (línea única: `redirect("/haze")`). Ver
   [`capture.md` §Reglas de integración I1](../../haze/spec/capture.md).
 - **I2:** El menú de app-switcher es un componente compartido
-  (p. ej. `src/components/AppSwitcher.tsx`) que recibe la sub-app actual y
-  se renderiza en el header de `/ground` (`src/app/ground/page.tsx`,
-  reemplazando el `h1 "Ground"`) y en `/haze` (`src/app/haze/page.tsx`) y
-  `/haze/overview` (`src/app/haze/overview/page.tsx`, reemplazando el botón
-  "Haze Overview" que hoy switcha a `/haze`).
-- **I3:** El icono "◐" + botón `aria-label="Ir a Haze"` actual en
-  `src/app/ground/page.tsx:189` se **elimina** (reemplazado por el menú de
-  R3). Los tests T4/T5 de la revisión previa (icono ir-a-haze / ir-a-ground)
-  se sustituyen por los T4/T5 de esta spec (menú).
-- **I4:** Los tests de esta spec viven en `tests/e2e/28-navigation.spec.ts`
-  (T1–T8, 1:1 con la spec). No hay helpers nuevos: se reutilizan
-  `gotoApp` (de `tests/helpers/project.ts`, que ahora apunta a `/ground`)
+  (`src/components/AppSwitcher.tsx`) que recibe la sub-app actual y se
+  renderiza en el header de `/ground` (`src/app/ground/page.tsx`), en los
+  headers de `/haze` y `/haze/overview` (`src/app/haze/HazeCapture.tsx`,
+  `src/app/haze/overview/page.tsx`) y en el header de Summit
+  (`src/app/summit/Board.tsx`).
+- **I3:** Los tests de esta spec viven en `tests/e2e/28-navigation.spec.ts`
+  (T1–T10, 1:1 con la spec). No hay helpers nuevos: se reutilizan
+  `gotoApp` (de `tests/helpers/project.ts`, que apunta a `/ground`)
   y `page.goto("/haze")` directamente.
-
-## Pendiente
-
-Implementar §4 (`R10`–`R12`, `X8`, `T9`–`T10`).

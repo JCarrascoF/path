@@ -105,7 +105,7 @@ Tests:
 
 ## §6 Overlay de captura y botón "Nuevo haze"
 
-- **R22:** En `/haze` (haze nuevo) **y** en `/haze?haze=<id>` (haze existente) la vista Capture se muestra **encima** de la vista Overview real (mismo componente, con sus filtros/scroll/selection en `sessionStorage`). La superficie de Overview queda detrás de un cristal: un overlay que (a) la grisea (`bg-black/30`) y (b) **bloquea `pointer-events` en toda la superficie de Overview** (filtros, cards, batch bar, scroll). Quedan fuera del bloque el chrome del header (`AppSwitcher`, `+`, `FullscreenButton`), la card de haze y el `ProjectPicker`: el foco y la usabilidad pertenecen al haze de captura y a ese chrome.
+- **R22:** En `/haze` (haze nuevo) **y** en `/haze?haze=<id>` (haze existente) la vista Capture se muestra **encima** de la vista Overview real (mismo componente, con sus filtros/scroll/selection en `sessionStorage`). La superficie de Overview queda detrás de un cristal: un overlay que (a) la oscurece y desenfoca (`bg-black/45 backdrop-blur-sm` en claro, `bg-black/55` en oscuro) y (b) **bloquea `pointer-events` en toda la superficie de Overview** (filtros, cards, batch bar, scroll). Quedan fuera del bloque el chrome del header (`AppSwitcher`, `+`, `FullscreenButton`), la card de haze y el `ProjectPicker`: el foco y la usabilidad pertenecen al haze de captura y a ese chrome.
 - **R23:** El overlay se aplica **siempre** en Capture, sin diferencia entre haze nuevo y existente, y también en fullscreen (queda debajo de la card, invisible pero activo).
 - **R24:** El header es **operable** durante Capture: `AppSwitcher` (menú) y `FullscreenButton`. El `+` queda `disabled` (R25).
 - **R25:** El botón `+` (`aria-label="Nuevo haze"`) se muestra siempre en el header, a la derecha del `AppSwitcher`, como botón independiente. En Capture está `disabled` + `aria-disabled="true"`; en Overview es interactuable y hace `router.push("/haze")`.
@@ -113,7 +113,7 @@ Tests:
 - **R32:** El header de Capture muestra un enlace/botón `"Overview (N)"` con el contador actual de hazes; al pulsarlo hace flush si hay cambios sin guardar y navega a `/haze/overview`.
 - **R27:** El overlay no descarta el estado de Overview: al volver, los filtros y el scroll son los que había al entrar (se conservan en `sessionStorage`, ver `overview.md` R7).
 - **R28:** `+` es el componente `src/app/haze/NewHazeButton.tsx`, con prop `disabled?: boolean`; no modifica el `AppSwitcher` (`navigation.md` R3 intacto).
-- **R29:** El overlay no afecta al tema: `bg-black/30` en claro y oscuro.
+- **R29:** El overlay no afecta al tema: `bg-black/45 backdrop-blur-sm` en claro y `bg-black/55` en oscuro.
 - **R30:** El overlay no bloquea el `AppSwitcher`: desde Capture se puede cambiar de sub-app.
 - **R31:** El `FullscreenButton` es operable durante Capture; el override de `pointer-events` no alcanza a la card ni al chrome.
 
@@ -138,5 +138,5 @@ Tests:
 - **I2:** Componentes de Haze en `src/app/haze/`: Capture (`page.tsx`, `HazeEditor.tsx`, `TagPicker.tsx`, `ProjectPicker.tsx`, `FullscreenButton.tsx`, `NewHazeButton.tsx`) y Overview (`overview/`). Sin paquete compartido: Haze reutiliza los mecanismos de Ground.
 - **I3:** Endpoints propios (`/api/hazes/*`, `/api/tags/*`); sin cambios en los de Ground.
 - **I4:** `OverviewView` se monta una sola vez en `src/app/haze/layout.tsx` (superficie persistente compartida por `/haze` y `/haze/overview`), así que no se remonta al navegar; su estado vive además en `sessionStorage`.
-- **I5:** El overlay vive en el `<main>` de `src/app/haze/page.tsx` con `pointer-events: auto` y `bg-black/30`; el chrome del header y la card van por encima por `z-index`.
+- **I5:** El overlay vive en el `<main>` de `src/app/haze/HazeCapture.tsx` con `pointer-events: auto` y `bg-black/45 backdrop-blur-sm` (claro) / `bg-black/55` (oscuro); el chrome del header y la card van por encima por `z-index`.
 - **I6:** Los helpers E2E viven en `tests/helpers/haze.ts` (hazes/tags/proyectos) y `tests/helpers/project.ts` (proyectos de Ground).
