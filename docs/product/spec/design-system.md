@@ -58,7 +58,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 - **X1:** No se rediseñan flujos de negocio ni layouts estructurales (p. ej. columnas de Summit, sidebar de Ground, grid de Haze Overview).
 - **X2:** No se sobrescriben los tokens internos de `@mdxeditor/editor` (ver [`docs/ground/spec/theme.md`](../../ground/spec/theme.md) X5).
-- **X3:** No se añade selector/toggle manual de tema (ver `docs/ground/spec/theme.md` X1–X4).
+- **X3:** No se redefine la paleta de tema: la selección manual (`system`/`light`/`dark`) y la persistencia son responsabilidad de [`docs/ground/spec/theme.md`](../../ground/spec/theme.md) R10–R12, fuera del alcance de esta spec.
 - **X4:** No se implementa el render de `Tag.color` en Haze y Ground (pendiente P4 en [`docs/product/functional.md`](../functional.md)).
 - **X5:** No se añade alternativa por teclado al drag-and-drop de Summit (pendiente P5 en `docs/product/functional.md`).
 
