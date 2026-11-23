@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * NewHazeButton — botón "+" independiente del AppSwitcher (capture.md §6
@@ -17,6 +18,7 @@ type NewHazeButtonProps = {
 
 export default function NewHazeButton({ disabled = false }: NewHazeButtonProps) {
   const router = useRouter();
+  const { t } = useI18n();
 
   const handleClick = () => {
     if (disabled) return;
@@ -27,7 +29,7 @@ export default function NewHazeButton({ disabled = false }: NewHazeButtonProps) 
     <Button
       variant="secondary"
       size="icon"
-      aria-label="Nuevo haze"
+      aria-label={t("haze.new")}
       aria-disabled={disabled}
       disabled={disabled}
       onClick={handleClick}

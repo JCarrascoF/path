@@ -120,7 +120,7 @@ export default function HazeCard({
           <Button
             variant="ghost"
             size="icon"
-            aria-label={fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+            aria-label={fullscreen ? t("haze.exitFullscreen") : t("haze.fullscreen")}
             aria-pressed={fullscreen}
             onClick={(e) => {
               e.stopPropagation();

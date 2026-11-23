@@ -6,6 +6,7 @@ import ProjectPicker from "../ProjectPicker";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { AlertBanner } from "@/components/ui/EmptyState";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * BatchBar — barra bajo la topbar al seleccionar hazes (overview.md §3, R8–R9).
@@ -25,6 +26,7 @@ export default function BatchBar({ selectedHazes, orTags, onClearSelection, onOp
   const [merging, setMerging] = useState(false);
   const [grounding, setGrounding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { t } = useI18n();
 
   const hazeIds = selectedHazes.map((h) => h.id);
   const canMerge = selectedHazes.length >= 2;
@@ -58,7 +60,7 @@ export default function BatchBar({ selectedHazes, orTags, onClearSelection, onOp
       onClearSelection();
     } catch (e) {
       console.error(e);
-      setError("No se pudieron enviar los hazes a Ground");
+      setError(t("haze.errorGround"));
     } finally {
       setGrounding(false);
     }
@@ -69,7 +71,7 @@ export default function BatchBar({ selectedHazes, orTags, onClearSelection, onOp
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="text-xs font-medium text-ink-secondary">
-            {selectedHazes.length} seleccionado(s)
+            {selectedHazes.length} {t("haze.selected")}
           </span>
           <div className="flex flex-wrap items-center gap-1">
             {orTags.slice(0, 5).map((id) => (
@@ -80,13 +82,13 @@ export default function BatchBar({ selectedHazes, orTags, onClearSelection, onOp
               className={`rounded-full border border-default px-2 py-0.5 text-[11px] text-ink-secondary hover:bg-surface-hover ${FOCUS_RING}`}
               onClick={onOpenTagPicker}
             >
-              tags
+              {t("haze.tags")}
             </button>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="link" size="xs" onClick={onClearSelection}>
-            clear selection
+            {t("haze.clearSelection")}
           </Button>
           <Button
             variant="secondary"
@@ -94,7 +96,7 @@ export default function BatchBar({ selectedHazes, orTags, onClearSelection, onOp
             onClick={() => void doMerge()}
             disabled={!canMerge || merging}
           >
-            {merging ? "Merging…" : "Merge"}
+            {merging ? t("haze.merging") : t("haze.merge")}
           </Button>
           <Button
             data-app="ground"
@@ -103,7 +105,7 @@ export default function BatchBar({ selectedHazes, orTags, onClearSelection, onOp
             onClick={() => setProjectOpen(true)}
             disabled={selectedHazes.length === 0 || grounding}
           >
-            {grounding ? "Grounding…" : "Ground"}
+            {grounding ? t("haze.grounding") : t("haze.ground")}
           </Button>
         </div>
       </div>
