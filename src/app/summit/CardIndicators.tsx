@@ -2,11 +2,12 @@
 
 import { FileText, MessageSquare } from "lucide-react";
 import type { SummitCard } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
-const PRIORITY_STYLES: Record<string, { color: string; label: string }> = {
-  low: { color: "bg-emerald-500", label: "Prioridad baja" },
-  medium: { color: "bg-amber-500", label: "Prioridad media" },
-  high: { color: "bg-red-500", label: "Prioridad alta" },
+const PRIORITY_COLORS: Record<string, string> = {
+  low: "bg-emerald-500",
+  medium: "bg-amber-500",
+  high: "bg-red-500",
 };
 
 /** `true` si la fecha límite es anterior a hoy (comparación por día). */
@@ -36,7 +37,17 @@ function formatDue(iso: string): string {
  * prioridad y fecha límite, marcada como vencida si ya pasó.
  */
 export default function CardIndicators({ card }: { card: SummitCard }) {
-  const priority = card.priority ? PRIORITY_STYLES[card.priority] : null;
+  const { t } = useI18n();
+  const priorityColor = card.priority ? PRIORITY_COLORS[card.priority] : null;
+  const priorityLabel =
+    card.priority === "low"
+      ? t("summit.priority.low")
+      : card.priority === "medium"
+        ? t("summit.priority.medium")
+        : card.priority === "high"
+          ? t("summit.priority.high")
+          : null;
+  const priority = priorityColor && priorityLabel ? { color: priorityColor, label: priorityLabel } : null;
   const hasComments = (card.commentsCount ?? 0) > 0;
   const hasSourceDoc = Boolean(card.sourceDocumentId);
   if (!priority && !card.dueDate && !hasComments && !hasSourceDoc) return null;
@@ -46,14 +57,14 @@ export default function CardIndicators({ card }: { card: SummitCard }) {
   return (
     <span className="flex items-center gap-1.5 shrink-0">
       {hasSourceDoc && (
-        <span title="Documento de origen vinculado" aria-label="Documento de origen">
+        <span title={t("summit.sourceDocLinked")} aria-label={t("summit.sourceDoc")}>
           <FileText className="h-3 w-3 text-ink-muted" aria-hidden="true" />
         </span>
       )}
       {hasComments && (
         <span
-          title={`${card.commentsCount} comentario(s)`}
-          aria-label={`${card.commentsCount} comentario(s)`}
+          title={t("summit.commentsCount").replace("{count}", String(card.commentsCount))}
+          aria-label={t("summit.commentsCount").replace("{count}", String(card.commentsCount))}
           className="inline-flex items-center gap-0.5 text-[11px] text-ink-muted"
         >
           <MessageSquare className="h-3 w-3" aria-hidden="true" />

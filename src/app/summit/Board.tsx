@@ -109,9 +109,9 @@ export default function Board({
       setBoard(await api.getBoard({ includeArchived: showArchived, order: sortOrder }));
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo cargar el tablero");
+      setError(e instanceof Error ? e.message : t("summit.errorLoadBoard"));
     }
-  }, [showArchived, sortOrder]);
+  }, [showArchived, sortOrder, t]);
 
   useEffect(() => {
     void load();
@@ -417,10 +417,10 @@ export default function Board({
                     </h2>
                     {column.isDone && (
                       <span
-                        title="Columna final"
+                        title={t("summit.doneColumn")}
                         className="text-[11px] uppercase tracking-wide text-success"
                       >
-                        final
+                        {t("summit.doneColumn")}
                       </span>
                     )}
                   </ColumnDragHandle>
@@ -510,10 +510,10 @@ export default function Board({
                       className="flex items-start gap-2 rounded-md border border-dashed border-subtle bg-surface-subtle/60 px-2 py-1.5 text-sm text-ink-muted opacity-60"
                     >
                       <span
-                        title="Archivada"
+                        title={t("summit.archivedBadge")}
                         className="text-[11px] uppercase tracking-wide text-ink-muted"
                       >
-                        archivada
+                        {t("summit.archivedBadge")}
                       </span>
                       <button
                         type="button"
@@ -627,7 +627,7 @@ export default function Board({
                   ref={addInputRef}
                   value={newName}
                   maxLength={50}
-                  aria-label="Nombre de la nueva columna"
+                  aria-label={t("summit.newColumnName")}
                   onChange={(e) => setNewName(e.target.value)}
                   onBlur={() => void submitColumn()}
                   onKeyDown={(e) => {
@@ -638,13 +638,13 @@ export default function Board({
                     }
                   }}
                   className="w-full"
-                  placeholder="Nombre de la columna"
+                  placeholder={t("summit.columnName")}
                 />
               ) : (
                 <button
                   type="button"
                   onClick={() => setAdding(true)}
-                  aria-label="Nueva columna"
+                  aria-label={t("summit.newColumn")}
                   className={`flex w-full items-center justify-center rounded-lg border border-dashed border-default px-3 py-2 text-sm text-ink-muted hover:text-ink-primary ${FOCUS_RING}`}
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
@@ -658,11 +658,11 @@ export default function Board({
       {selection.length > 0 && (
         <div
           role="region"
-          aria-label="Acciones de la selección"
+          aria-label={t("summit.actionsSelection")}
           className="flex items-center gap-3 border-t border-subtle bg-surface px-4 py-2"
         >
           <span className="text-xs text-ink-secondary">
-            {selection.length} seleccionada(s)
+            {t("summit.selectedCount").replace("{count}", String(selection.length))}
           </span>
           <Button
             variant="secondary"
@@ -670,22 +670,22 @@ export default function Board({
             disabled={isPending}
             onClick={() => void archiveSelected()}
           >
-            Archivar
+            {t("summit.archive")}
           </Button>
           <Button
             variant="link"
             size="xs"
             onClick={() => setSelection([])}
           >
-            Deseleccionar todo
+            {t("summit.deselectAll")}
           </Button>
         </div>
       )}
 
       {deleting && (
         <ConfirmDialog
-          title={`Borrar columna «${deleting.name}»`}
-          confirmLabel="Borrar"
+          title={t("summit.deleteColumnTitle").replace("{name}", deleting.name)}
+          confirmLabel={t("haze.confirm")}
           isPending={isPending}
           onCancel={() => {
             setDeleting(null);
@@ -696,16 +696,15 @@ export default function Board({
             deleting.cards.length > 0 ? (
               <div className="space-y-2">
                 <p>
-                  La columna tiene {deleting.cards.length} card(s). Elige a qué columna se
-                  mueven.
+                  {t("summit.deleteColumnMoveBody").replace("{count}", String(deleting.cards.length))}
                 </p>
                 <Select
                   value={moveTo}
-                  aria-label="Columna destino"
+                  aria-label={t("summit.destColumn")}
                   onChange={(e) => setMoveTo(e.target.value)}
                   className="w-full"
                 >
-                  <option value="">Selecciona una columna…</option>
+                  <option value="">{t("summit.selectColumn")}</option>
                   {destinationOptions.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -714,7 +713,7 @@ export default function Board({
                 </Select>
               </div>
             ) : (
-              "Esta columna está vacía. Se borrará de forma definitiva."
+              t("summit.deleteColumnEmptyBody")
             )
           }
         />
@@ -722,8 +721,11 @@ export default function Board({
 
       {pendingArchivedDelete && (
         <ConfirmDialog
-          title={`Borrar card «${pendingArchivedDelete.title || "sin título"}»`}
-          confirmLabel="Borrar"
+          title={t("summit.deleteCardTitle").replace(
+            "{title}",
+            pendingArchivedDelete.title || t("summit.cardUntitled")
+          )}
+          confirmLabel={t("haze.confirm")}
           isPending={isPending}
           onCancel={() => setPendingArchivedDelete(null)}
           onConfirm={() => {
@@ -731,7 +733,7 @@ export default function Board({
             setPendingArchivedDelete(null);
             void run(() => api.deleteCards([card.id]));
           }}
-          body="El borrado es definitivo y no se puede deshacer."
+          body={t("summit.deleteCardBody")}
         />
       )}
     </div>

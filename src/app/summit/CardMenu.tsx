@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { Popover } from "@/components/ui/Popover";
 import { FOCUS_RING } from "@/components/ui/Button";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * Menú contextual de una card en el tablero Summit (`⋯`).
@@ -27,6 +28,7 @@ export default function CardMenu({
   const [pos, setPos] = useState<{ top: number; right: number }>({ top: 0, right: 0 });
   const rootRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     if (!open) return;
@@ -73,7 +75,7 @@ export default function CardMenu({
       <button
         ref={btnRef}
         type="button"
-        aria-label={`Acciones de la card ${title || "sin título"}`}
+        aria-label={t("summit.cardActions").replace("{title}", title || t("summit.cardUntitled"))}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={toggle}
@@ -96,7 +98,7 @@ export default function CardMenu({
             }}
             className={`block w-full px-3 py-1.5 text-left text-xs text-ink-primary hover:bg-surface-hover ${FOCUS_RING}`}
           >
-            {selected ? "Deseleccionar" : "Seleccionar"}
+            {selected ? t("summit.cardDeselect") : t("summit.cardSelect")}
           </button>
           <button
             type="button"
@@ -108,7 +110,7 @@ export default function CardMenu({
             }}
             className={`block w-full px-3 py-1.5 text-left text-xs text-ink-primary hover:bg-surface-hover disabled:opacity-40 ${FOCUS_RING}`}
           >
-            Archivar
+            {t("summit.archive")}
           </button>
         </Popover>
       )}

@@ -8,6 +8,7 @@ import { FOCUS_RING } from "./ui/Button";
 import { Badge } from "./ui/Badge";
 import { Popover } from "./ui/Popover";
 import { AlertBanner } from "./ui/EmptyState";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * TagPicker — botón "tags" + dropdown fuzzy.
@@ -36,6 +37,7 @@ export default function TagPicker({
   setOpen,
   disabled = false,
 }: Props) {
+  const { t } = useI18n();
   const [tags, setTags] = useState<Tag[]>([]);
   const [query, setQuery] = useState("");
   const [highlightIdx, setHighlightIdx] = useState(0);
@@ -45,10 +47,10 @@ export default function TagPicker({
 
   useEffect(() => {
     api.getTags().then(setTags).catch((err) => {
-      console.error(err);
-      setError("No se pudieron cargar los tags");
+      console.error("[TagPicker]", err);
+      setError(t("tag.errorLoad"));
     });
-  }, []);
+  }, [t]);
 
   // Foco automático al abrir.
   useEffect(() => {
@@ -157,18 +159,18 @@ export default function TagPicker({
         disabled={disabled}
       >
         <TagIcon className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>tags</span>
+        <span>{t("tag.button")}</span>
       </button>
 
       {/* Pills (R9) */}
       <div className="flex flex-wrap items-center gap-1">
-        {selected.map((t) => (
-          <Badge key={t.id} className="group">
-            {t.name}
+        {selected.map((tag) => (
+          <Badge key={tag.id} className="group">
+            {tag.name}
             <button
               className={`hidden rounded text-ink-muted hover:text-danger group-hover:block focus-visible:block ${FOCUS_RING}`}
-              onClick={() => removePill(t.id)}
-              aria-label={`Quitar tag ${t.name}`}
+              onClick={() => removePill(tag.id)}
+              aria-label={t("tag.remove").replace("{name}", tag.name)}
             >
               <X className="h-3 w-3" aria-hidden="true" />
             </button>
@@ -188,16 +190,16 @@ export default function TagPicker({
               setHighlightIdx(0);
             }}
             onKeyDown={onKeyDown}
-            placeholder="Buscar o crear tag…"
+            placeholder={t("tag.searchPlaceholder")}
             className="w-full border-b border-subtle bg-transparent px-3 py-2 text-sm text-ink-primary placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
           />
           <ul className="max-h-40 overflow-y-auto py-1 text-sm">
             {visible.length === 0 && (
-              <li className="px-3 py-2 text-ink-muted">Sin resultados</li>
+              <li className="px-3 py-2 text-ink-muted">{t("common.noResults")}</li>
             )}
             {visible.map((item, i) => {
               const isCreate = "__create" in item && item.__create;
-              const name = isCreate ? `Create '${item.name}' tag` : (item as Tag).name;
+              const name = isCreate ? t("tag.create").replace("{name}", item.name) : (item as Tag).name;
               const exact = !isCreate && query.trim().toLowerCase() === (item as Tag).name.toLowerCase();
               const isSelected = currentTagIds.has((item as Tag).id ?? "");
               return (

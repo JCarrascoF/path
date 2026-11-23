@@ -74,6 +74,7 @@ export function useHazesCount() {
 
 export function OverviewView() {
   const router = useRouter();
+  const { t } = useI18n();
   const [hazes, setHazes] = useState<Haze[]>([]);
   const [filters, setFilters] = useState<OverviewFilters>(readFilters);
   const [selected, setSelected] = useState<string[]>(readSelection);
@@ -107,10 +108,10 @@ export function OverviewView() {
       emitHazesCount(list.length);
       setError(null);
     } catch (e) {
-      console.error(e);
-      setError("No se pudieron cargar los hazes");
+      console.error("[OverviewView]", e);
+      setError(t("haze.errorLoad"));
     }
-  }, [filters]);
+  }, [filters, t]);
 
   useEffect(() => {
     load().catch(console.error);
@@ -129,7 +130,6 @@ export function OverviewView() {
   const [groundTarget, setGroundTarget] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { t } = useI18n();
 
   const selectedHazes = useMemo(
     () => selected.map((id) => hazes.find((h) => h.id === id)).filter(Boolean) as Haze[],
@@ -154,7 +154,7 @@ export function OverviewView() {
           orTags={orTags}
           onClearSelection={() => setSelected([])}
           onOpenTagPicker={() => {
-            const btn = document.querySelector('button[aria-label="Filtro de tags"]');
+            const btn = document.querySelector('button[data-filter-tags="true"]');
             if (btn instanceof HTMLButtonElement) btn.click();
           }}
         />
@@ -199,8 +199,8 @@ export function OverviewView() {
               setSelected((prev) => prev.filter((x) => x !== id));
               await load();
             } catch (e) {
-              console.error(e);
-              setError("No se pudo enviar el haze a Ground");
+              console.error("[OverviewView]", e);
+              setError(t("haze.errorGroundOne"));
             }
           }}
         />
@@ -224,8 +224,8 @@ export function OverviewView() {
                 return load();
               })
               .catch((e) => {
-                console.error(e);
-                setError("No se pudo borrar el haze");
+                console.error("[OverviewView]", e);
+                setError(t("haze.errorDelete"));
               });
           }}
         />

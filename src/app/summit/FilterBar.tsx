@@ -111,13 +111,13 @@ export default function FilterBar({
   return (
     <div
       role="region"
-      aria-label="Filtros del tablero"
+      aria-label={t("summit.boardFilters")}
       className="flex flex-wrap items-center gap-2 border-b border-subtle bg-surface px-4 py-2"
     >
       <Input
         uiSize="xs"
         value={textDraft}
-        aria-label="Filtrar por texto"
+        aria-label={t("summit.filterText")}
         placeholder={t("summit.searchPlaceholder")}
         onChange={(e) => setTextDraft(e.target.value)}
         className="w-56"
@@ -180,7 +180,7 @@ export default function FilterBar({
       <div className="ml-auto flex items-center gap-2">
         <Select
           uiSize="xs"
-          aria-label="Orden de las cards"
+          aria-label={t("summit.cardOrder")}
           value={criteria.order}
           onChange={(e) => onChange({ order: e.target.value as SummitOrder })}
         >
@@ -252,7 +252,7 @@ export default function FilterBar({
                 <Input
                   uiSize="xs"
                   value={viewName}
-                  aria-label="Nombre de la vista"
+                  aria-label={t("summit.viewName")}
                   placeholder={t("summit.viewNamePlaceholder")}
                   onChange={(e) => setViewName(e.target.value)}
                   onKeyDown={(e) => {
@@ -275,8 +275,8 @@ export default function FilterBar({
 
       {confirmDeleteView && (
         <ConfirmDialog
-          title="Borrar vista guardada"
-          body={`Se eliminará la vista "${confirmDeleteView.name}".`}
+          title={t("summit.deleteViewTitle")}
+          body={t("summit.deleteViewBody")}
           confirmLabel={t("summit.deleteView")}
           onCancel={() => setConfirmDeleteView(null)}
           onConfirm={() => {

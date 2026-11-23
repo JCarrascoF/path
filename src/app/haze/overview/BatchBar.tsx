@@ -44,8 +44,8 @@ export default function BatchBar({ selectedHazes, orTags, onClearSelection, onOp
       await api.mergeHazes(hazeIds);
       onClearSelection();
     } catch (e) {
-      console.error(e);
-      setError("No se pudieron combinar los hazes");
+      console.error("[BatchBar]", e);
+      setError(t("haze.errorMerge"));
     } finally {
       setMerging(false);
     }
@@ -114,7 +114,7 @@ export default function BatchBar({ selectedHazes, orTags, onClearSelection, onOp
 
       {projectOpen && (
         <ProjectPicker
-          title="Ground en proyecto…"
+          title={t("project.groundTitle")}
           onClose={() => setProjectOpen(false)}
           onConfirm={(target) => void doGround(target)}
         />

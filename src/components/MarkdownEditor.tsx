@@ -273,7 +273,7 @@ export default function MarkdownEditor({
       {selectionMenu && (
         <div
           role="toolbar"
-          aria-label="Formato y tareas"
+          aria-label={t("ground.toolbarLabel")}
           style={{ top: selectionMenu.top, left: selectionMenu.left }}
           className="absolute z-30 flex items-center gap-0.5 rounded-lg border border-default bg-surface p-1 shadow-lg"
           onMouseDown={(e) => e.preventDefault()}

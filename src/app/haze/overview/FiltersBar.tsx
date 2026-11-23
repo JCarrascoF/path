@@ -99,6 +99,7 @@ export default function FiltersBar({ filters, onChange }: Props) {
         <Button
           variant="secondary"
           size="xs"
+          data-filter-tags="true"
           onClick={() => setTagOpen((v) => !v)}
           aria-label={t("haze.filterTags")}
           aria-expanded={tagOpen}
