@@ -296,7 +296,7 @@ Complementa §5.2 para exportar e importar **solo los datos de usuario** de las 
 
 - **Formato:** JSON único UTF-8 con envelope versionado (`schemaVersion: 1`, `exportedAt`, `appVersion`, `data`). Incluye todas las entidades de BD (`projects`, `documents`, `hazes`, `tags`, `hazeTags`, `documentTags`, `columns`, `cards`, `cardTags`, `comments`, `savedViews`) y excluye preferencias de `localStorage`.
 - **API:** `GET /api/export` devuelve el JSON descargable (`Content-Disposition: attachment`); `POST /api/import` valida el payload y ejecuta un **merge transaccional** (`prisma.$transaction`) que conserva IDs cuando no colisionan, reutiliza `Tag` y `Column` existentes por `name` case-insensitive, respeta la jerarquía `Document.parentId` en orden topológico y devuelve un resumen de entidades creadas/omitidas.
-- **UI + CLI:** la sección de datos en `SettingsModal` consume `GET /api/export` y `POST /api/import`; los scripts CLI (`scripts/export-data.sh`, `scripts/import-data.sh`, expuestos también como `npm run export-data` / `npm run import-data`) operan sobre la misma lógica/formato contra el servidor en ejecución o directamente vía Prisma/BD.
+- **UI + CLI:** la sección de datos en `SettingsModal` consume `GET /api/export` y `POST /api/import`; los scripts CLI (`scripts/export-data.sh`, `scripts/import-data.sh`, expuestos también como `npm run export-data` / `npm run import-data`) operan sobre la misma lógica/formato contra la API del servidor en ejecución (`GET /api/export`, `POST /api/import`).
 
 ## 6. Convenciones de código transversales
 

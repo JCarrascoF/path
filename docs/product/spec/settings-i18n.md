@@ -31,7 +31,11 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 
 - **R8:** El modal de Ajustes expone el selector de tema (`Sistema` / `Claro` / `Oscuro` o `System` / `Light` / `Dark`), sincronizado bidireccionalmente con el botón rápido de tema del header y con `localStorage["path.theme"]` (ver [`docs/ground/spec/theme.md`](../../ground/spec/theme.md) R10–R12).
 
-## §4 Out of scope
+## §4 Sección de Datos
+
+- **R9:** El modal de Ajustes incluye una sección de **Datos** / **Data** (exportar/importar el JSON portable de todas las sub-apps) cuyo contrato completo vive en [`spec/data-portability.md`](data-portability.md) R8–R9 / T5; esta spec cubre únicamente el acceso al modal (R1–R3) y los selectores de idioma y tema (R4–R8).
+
+## §5 Out of scope
 
 - **X1:** No hay ruta dedicada `/settings`.
 - **X2:** No hay i18n de URLs (las rutas `/haze`, `/ground`, `/summit` permanecen invariables).
