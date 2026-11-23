@@ -8,6 +8,7 @@ import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Popover } from "@/components/ui/Popover";
 import { AlertBanner } from "@/components/ui/EmptyState";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * FiltersBar — topbar sticky de Overview (overview.md §2, R3–R5).
@@ -39,13 +40,14 @@ export default function FiltersBar({ filters, onChange }: Props) {
   const [tagOpen, setTagOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const tagWrapRef = useRef<HTMLDivElement | null>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     api.getTags().then(setTags).catch((err) => {
       console.error(err);
-      setError("No se pudieron cargar los tags");
+      setError(t("haze.errorLoadTags"));
     });
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (!tagOpen) return;
@@ -88,8 +90,8 @@ export default function FiltersBar({ filters, onChange }: Props) {
         uiSize="xs"
         value={filters.q}
         onChange={(e) => onChange({ ...filters, q: e.target.value })}
-        placeholder="Buscar…"
-        aria-label="Filtro de texto"
+        placeholder={t("haze.filterText")}
+        aria-label={t("haze.filterText")}
         className="w-48"
       />
 
@@ -98,10 +100,10 @@ export default function FiltersBar({ filters, onChange }: Props) {
           variant="secondary"
           size="xs"
           onClick={() => setTagOpen((v) => !v)}
-          aria-label="Filtro de tags"
+          aria-label={t("haze.filterTags")}
           aria-expanded={tagOpen}
         >
-          tags {filters.tagsSelected.length + filters.tagsExcluded.length > 0 && `(${filters.tagsSelected.length + filters.tagsExcluded.length})`}
+          {t("haze.tagsCount").replace("(N)", String(filters.tagsSelected.length + filters.tagsExcluded.length))}
         </Button>
         {tagOpen && (
           <Popover className="absolute left-0 top-full z-20 mt-1 w-48 p-2">
@@ -110,8 +112,8 @@ export default function FiltersBar({ filters, onChange }: Props) {
               uiSize="xs"
               value={tagQuery}
               onChange={(e) => setTagQuery(e.target.value)}
-              placeholder="Filtrar tags…"
-              aria-label="Buscar tag"
+              placeholder={t("haze.filterTagSearch")}
+              aria-label={t("haze.filterTagSearch")}
               className="mb-2 w-full"
             />
             <ul className="max-h-48 overflow-y-auto">
@@ -146,7 +148,7 @@ export default function FiltersBar({ filters, onChange }: Props) {
         }}
         aria-pressed={filters.last24h}
       >
-        Last 24h
+        {t("haze.last24h")}
       </Button>
       <Button
         variant={filters.last7d ? "primary" : "secondary"}
@@ -157,7 +159,7 @@ export default function FiltersBar({ filters, onChange }: Props) {
         }}
         aria-pressed={filters.last7d}
       >
-        Last 7 days
+        {t("haze.last7d")}
       </Button>
 
       <Input
@@ -165,7 +167,7 @@ export default function FiltersBar({ filters, onChange }: Props) {
         type="date"
         value={filters.dateFrom}
         onChange={(e) => onChange({ ...filters, dateFrom: e.target.value, last24h: false, last7d: false })}
-        aria-label="Fecha desde"
+        aria-label={t("haze.filterDateFrom")}
       />
       <ArrowRight className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
       <Input
@@ -173,7 +175,7 @@ export default function FiltersBar({ filters, onChange }: Props) {
         type="date"
         value={filters.dateTo}
         onChange={(e) => onChange({ ...filters, dateTo: e.target.value, last24h: false, last7d: false })}
-        aria-label="Fecha hasta"
+        aria-label={t("haze.filterDateTo")}
       />
     </div>
   );
