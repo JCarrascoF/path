@@ -7,6 +7,9 @@ import FiltersBar, { type OverviewFilters } from "./FiltersBar";
 import HazeCard from "../HazeCard";
 import BatchBar from "./BatchBar";
 import ProjectPicker from "../ProjectPicker";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import { useI18n } from "@/lib/i18n";
+import { AlertBanner, EmptyState } from "@/components/ui/EmptyState";
 
 /**
  * Haze Overview — cuerpo de la vista (grid + filtros + batch), sin header.
@@ -71,6 +74,7 @@ export function useHazesCount() {
 
 export function OverviewView() {
   const router = useRouter();
+  const { t } = useI18n();
   const [hazes, setHazes] = useState<Haze[]>([]);
   const [filters, setFilters] = useState<OverviewFilters>(readFilters);
   const [selected, setSelected] = useState<string[]>(readSelection);
@@ -98,10 +102,16 @@ export function OverviewView() {
     if (dateFrom) params.dateFrom = dateFrom;
     if (dateTo) params.dateTo = dateTo;
 
-    const list = await api.getHazes(params);
-    setHazes(list);
-    emitHazesCount(list.length);
-  }, [filters]);
+    try {
+      const list = await api.getHazes(params);
+      setHazes(list);
+      emitHazesCount(list.length);
+      setError(null);
+    } catch (e) {
+      console.error("[OverviewView]", e);
+      setError(t("haze.errorLoad"));
+    }
+  }, [filters, t]);
 
   useEffect(() => {
     load().catch(console.error);
@@ -118,6 +128,8 @@ export function OverviewView() {
   // H8: fullscreen efímero por card (R19) y ground individual (R19, §3.6).
   const [fullscreenCardId, setFullscreenCardId] = useState<string | null>(null);
   const [groundTarget, setGroundTarget] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const selectedHazes = useMemo(
     () => selected.map((id) => hazes.find((h) => h.id === id)).filter(Boolean) as Haze[],
@@ -142,7 +154,7 @@ export function OverviewView() {
           orTags={orTags}
           onClearSelection={() => setSelected([])}
           onOpenTagPicker={() => {
-            const btn = document.querySelector('button[aria-label="Filtro de tags"]');
+            const btn = document.querySelector('button[data-filter-tags="true"]');
             if (btn instanceof HTMLButtonElement) btn.click();
           }}
         />
@@ -150,6 +162,7 @@ export function OverviewView() {
 
       {/* Grid (R18) */}
       <section className="flex-1 overflow-y-auto p-4">
+        {error && <AlertBanner className="mb-3">{error}</AlertBanner>}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {hazes.map((h) => (
             <HazeCard
@@ -159,13 +172,14 @@ export function OverviewView() {
               onToggleSelect={toggleSelect}
               onOpen={openCard}
               onGround={(id) => setGroundTarget(id)}
+              onDelete={(id) => setDeleteTarget(id)}
               fullscreen={fullscreenCardId === h.id}
               onToggleFullscreen={(id) => setFullscreenCardId((prev) => (prev === id ? null : id))}
             />
           ))}
           {hazes.length === 0 && (
-            <div className="col-span-full flex items-center justify-center py-12 text-neutral-500">
-              Sin hazes (o filtros sin resultados).
+            <div className="col-span-full flex items-center justify-center py-12">
+              <EmptyState>{t("haze.empty")}</EmptyState>
             </div>
           )}
         </div>
@@ -178,14 +192,41 @@ export function OverviewView() {
           onConfirm={async (target) => {
             const id = groundTarget;
             setGroundTarget(null);
+            setError(null);
             try {
               await api.groundHaze(id, target);
               if (fullscreenCardId === id) setFullscreenCardId(null);
               setSelected((prev) => prev.filter((x) => x !== id));
               await load();
             } catch (e) {
-              console.error(e);
+              console.error("[OverviewView]", e);
+              setError(t("haze.errorGroundOne"));
             }
+          }}
+        />
+      )}
+
+      {deleteTarget && (
+        <ConfirmDialog
+          title={t("haze.deleteConfirmTitle")}
+          body={t("haze.deleteConfirmBody")}
+          confirmLabel={t("haze.confirm")}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={() => {
+            const id = deleteTarget;
+            setDeleteTarget(null);
+            setError(null);
+            api
+              .deleteHaze(id)
+              .then(() => {
+                if (fullscreenCardId === id) setFullscreenCardId(null);
+                setSelected((prev) => prev.filter((x) => x !== id));
+                return load();
+              })
+              .catch((e) => {
+                console.error("[OverviewView]", e);
+                setError(t("haze.errorDelete"));
+              });
           }}
         />
       )}

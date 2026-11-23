@@ -31,14 +31,11 @@ test.describe("Create project", () => {
 
   test("T2: empty name does not create a project", async ({ page }) => {
     await gotoApp(page);
-    // The app uses window.prompt; returning an empty string (trimmed) skips
-    // creation. The observable effect: no project row appears in the sidebar.
-    await page.evaluate(() => {
-      (window as any).prompt = () => "";
-    });
     await newProjectButton(page).click();
-    await newProjectButton(page).waitFor({ state: "visible" });
-    await expect(page.locator("aside button.font-medium")).toHaveCount(0);
+    const dialog = page.getByRole("dialog", { name: "Nuevo proyecto" });
+    await expect(dialog.getByRole("button", { name: "Crear" })).toBeDisabled();
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+    await expect(page.locator("aside nav button.font-medium")).toHaveCount(0);
   });
 });
 

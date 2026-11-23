@@ -1,0 +1,291 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  FileText,
+  Kanban,
+  Lightbulb,
+  Plus,
+  Search,
+  Settings,
+  SunMoon,
+} from "lucide-react";
+import { api } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
+import { cycleThemePreference } from "@/lib/theme";
+import { openSettingsModal } from "./SettingsModal";
+import { FOCUS_RING } from "./ui/Button";
+
+type PaletteItem = {
+  id: string;
+  group: "actions" | "subapps" | "docs" | "hazes" | "cards";
+  label: string;
+  subtitle?: string;
+  onSelect: () => void;
+};
+
+/**
+ * Paleta global de comandos y búsqueda (`⌘K` / `Ctrl+K`, navigation.md §4).
+ */
+export default function CommandPalette() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [docs, setDocs] = useState<{ id: string; title: string; projectName: string }[]>([]);
+  const [hazes, setHazes] = useState<{ id: string; title: string }[]>([]);
+  const [cards, setCards] = useState<{ id: string; title: string; columnName: string }[]>([]);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOpen((v) => !v);
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, []);
+
+  useEffect(() => {
+    if (!open) {
+      setQuery("");
+      setActiveIndex(0);
+      return;
+    }
+    requestAnimationFrame(() => inputRef.current?.focus());
+
+    let cancelled = false;
+    Promise.all([
+      api.getProjects().then(async (projects) => {
+        const detailed = await Promise.all(projects.map((p) => api.getProject(p.id)));
+        return detailed.flatMap((p) =>
+          p.docs.map((d) => ({
+            id: d.id,
+            title: d.title || t("cmd.untitled"),
+            projectName: p.name,
+          }))
+        );
+      }),
+      api.getHazes().then((list) =>
+        list.map((h) => ({
+          id: h.id,
+          title:
+            h.contentMdx
+              .split(/\r?\n/)
+              .find((l) => l.trim().length > 0)
+              ?.replace(/^#+\s*/, "")
+              .slice(0, 80) || t("cmd.untitled"),
+        }))
+      ),
+      api.getBoard().then((board) =>
+        board.columns.flatMap((col) =>
+          col.cards.map((c) => ({
+            id: c.id,
+            title: c.title || t("cmd.untitled"),
+            columnName: col.name,
+          }))
+        )
+      ),
+    ])
+      .then(([d, h, c]) => {
+        if (cancelled) return;
+        setDocs(d);
+        setHazes(h);
+        setCards(c);
+      })
+      .catch(() => {
+        /* noop */
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, t]);
+
+  const items = useMemo<PaletteItem[]>(() => {
+    const q = query.trim().toLowerCase();
+    const closeAnd = (fn: () => void) => () => {
+      setOpen(false);
+      fn();
+    };
+
+    const all: PaletteItem[] = [
+      {
+        id: "subapp-haze",
+        group: "subapps",
+        label: "Haze",
+        onSelect: closeAnd(() => router.push("/haze")),
+      },
+      {
+        id: "subapp-ground",
+        group: "subapps",
+        label: "Ground",
+        onSelect: closeAnd(() => router.push("/ground")),
+      },
+      {
+        id: "subapp-summit",
+        group: "subapps",
+        label: "Summit",
+        onSelect: closeAnd(() => router.push("/summit")),
+      },
+      {
+        id: "action-new-haze",
+        group: "actions",
+        label: t("cmd.action.newHaze"),
+        onSelect: closeAnd(() => router.push("/haze")),
+      },
+      {
+        id: "action-theme",
+        group: "actions",
+        label: t("cmd.action.theme"),
+        onSelect: closeAnd(() => cycleThemePreference()),
+      },
+      {
+        id: "action-settings",
+        group: "actions",
+        label: t("cmd.action.settings"),
+        onSelect: closeAnd(() => openSettingsModal()),
+      },
+      ...docs.map((d) => ({
+        id: `doc-${d.id}`,
+        group: "docs" as const,
+        label: d.title,
+        subtitle: d.projectName,
+        onSelect: closeAnd(() => router.push(`/ground?doc=${d.id}`)),
+      })),
+      ...hazes.map((h) => ({
+        id: `haze-${h.id}`,
+        group: "hazes" as const,
+        label: h.title,
+        onSelect: closeAnd(() => router.push(`/haze?haze=${h.id}`)),
+      })),
+      ...cards.map((c) => ({
+        id: `card-${c.id}`,
+        group: "cards" as const,
+        label: c.title,
+        subtitle: c.columnName,
+        onSelect: closeAnd(() => router.push(`/summit/card/${c.id}`)),
+      })),
+    ];
+
+    const filtered = q
+      ? all.filter(
+          (item) =>
+            item.label.toLowerCase().includes(q) ||
+            (item.subtitle?.toLowerCase().includes(q) ?? false)
+        )
+      : all;
+
+    // Priorizar elementos de la sub-app actual (R12).
+    const currentGroup = pathname.startsWith("/ground")
+      ? "docs"
+      : pathname.startsWith("/summit")
+        ? "cards"
+        : "hazes";
+
+    return [...filtered]
+      .sort((a, b) => {
+        if (a.group === currentGroup && b.group !== currentGroup) return -1;
+        if (b.group === currentGroup && a.group !== currentGroup) return 1;
+        return 0;
+      })
+      .slice(0, 20);
+  }, [query, docs, hazes, cards, pathname, router, t]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query]);
+
+  if (!open) return null;
+
+  const iconFor = (item: PaletteItem) => {
+    if (item.group === "docs") return <FileText className="h-4 w-4 text-ink-muted" />;
+    if (item.group === "hazes") return <Lightbulb className="h-4 w-4 text-ink-muted" />;
+    if (item.group === "cards") return <Kanban className="h-4 w-4 text-ink-muted" />;
+    if (item.id === "action-settings") return <Settings className="h-4 w-4 text-ink-muted" />;
+    if (item.id === "action-theme") return <SunMoon className="h-4 w-4 text-ink-muted" />;
+    if (item.group === "actions") return <Plus className="h-4 w-4 text-ink-muted" />;
+    return <Search className="h-4 w-4 text-ink-muted" />;
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 pt-[15vh] p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setOpen(false);
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("cmd.placeholder")}
+        className="w-full max-w-lg overflow-hidden rounded-xl border border-default bg-surface shadow-xl"
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            setOpen(false);
+          } else if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setActiveIndex((i) => (items.length ? (i + 1) % items.length : 0));
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setActiveIndex((i) =>
+              items.length ? (i - 1 + items.length) % items.length : 0
+            );
+          } else if (e.key === "Enter" && items[activeIndex]) {
+            e.preventDefault();
+            items[activeIndex].onSelect();
+          }
+        }}
+      >
+        <div className="flex items-center gap-2 border-b border-subtle px-3 py-2.5">
+          <Search className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("cmd.placeholder")}
+            aria-label={t("cmd.placeholder")}
+            className="w-full bg-transparent text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none"
+          />
+        </div>
+
+        <ul role="listbox" className="max-h-80 overflow-y-auto p-1.5">
+          {items.length === 0 ? (
+            <li className="px-3 py-6 text-center text-sm text-ink-muted">
+              {t("cmd.empty")}
+            </li>
+          ) : (
+            items.map((item, idx) => (
+              <li key={item.id} role="option" aria-selected={idx === activeIndex}>
+                <button
+                  type="button"
+                  onClick={item.onSelect}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors ${FOCUS_RING} ${
+                    idx === activeIndex
+                      ? "bg-accent-soft text-accent-ink"
+                      : "text-ink-primary hover:bg-surface-hover"
+                  }`}
+                >
+                  {iconFor(item)}
+                  <span className="flex-1 truncate font-medium">{item.label}</span>
+                  {item.subtitle && (
+                    <span className="shrink-0 text-xs text-ink-muted">
+                      {item.subtitle}
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+      </div>
+    </div>
+  );
+}

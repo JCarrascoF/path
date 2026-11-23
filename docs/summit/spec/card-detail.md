@@ -1,5 +1,5 @@
 ---
-status: done
+status: defined
 owner: TBD
 ---
 
@@ -17,7 +17,7 @@ owner: TBD
 ## §1 Panel y ruta
 
 - **R1:** El detalle se sirve en `/summit/card/:id` y se renderiza como panel sobre
-  el tablero, que permanece montado detrás.
+  el tablero, que permanece montado detrás. El panel tiene un ancho base cómodo (`max-w-lg`) y un botón para expandir/contraer su ancho sobre el tablero.
 - **R2:** Abrir una card escribe la URL; cerrar el panel vuelve a `/summit`
   conservando filtros, orden y scroll del tablero.
 - **R3:** Un acceso directo a `/summit/card/:id` carga el tablero con el panel
@@ -51,8 +51,7 @@ Tests:
 - **R9:** Los tags se gestionan con el selector de tags de la app: búsqueda sobre
   los existentes, entrada explícita "crear tag" y eliminación desde el chip.
   Nunca se crea un tag de forma silenciosa.
-- **R10:** Si la card no tiene documento de origen, el panel permite elegirlo; una
-  vez fijado se muestra como enlace a Ground y **no** es editable.
+- **R10:** El panel permite asignar, cambiar o desvincular (`Sin documento de origen`) el documento de origen en cualquier momento; cuando tiene uno asignado, muestra además el enlace directo a Ground (`/ground?doc=<id>`).
 - **R11:** En el tablero, la card muestra los indicadores de prioridad (punto de
   color) y de fecha límite; una fecha pasada se muestra como vencida.
 - **R12:** Los errores de guardado se muestran en el panel y no descartan lo
@@ -72,8 +71,8 @@ Tests:
 - **T8** (detail-due-overdue): fecha en el pasado → la card se muestra vencida.
 - **T9** (detail-tags): añadir un tag existente y crear uno nuevo desde el
   selector; quitar un tag desde el chip → persiste tras recargar.
-- **T10** (detail-source-doc): elegir documento de origen en una card sin origen →
-  queda fijado, enlaza a Ground y ya no es editable.
+- **T10** (detail-source-doc): elegir documento de origen → enlaza a Ground; cambiarlo a otro documento y luego desvincularlo (`Sin documento de origen`) persiste tras recargar.
+- **T13** (detail-panel-expand): pulsar el botón de expandir amplía el ancho del panel; volver a pulsarlo lo restaura.
 
 ## §3 Comentarios
 

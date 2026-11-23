@@ -153,6 +153,7 @@ test.describe("Summit filtering — §2 saved views", () => {
     await page.getByLabel("Vistas guardadas").selectOption({ label: "Temporal" });
 
     await page.getByRole("button", { name: "Borrar vista" }).click();
+    await page.getByRole("dialog", { name: "Borrar vista guardada" }).getByRole("button", { name: "Borrar" }).click();
     await expect(page.getByLabel("Vistas guardadas")).not.toContainText("Temporal");
 
     await page.reload();
@@ -223,5 +224,29 @@ test.describe("Summit filtering — §3 explicit order", () => {
     await expect
       .poll(() => visibleTitles(page))
       .toEqual(["primera", "segunda", "tercera", "cuarta"]);
+  });
+
+  test("T9: filter-popovers for tags and saved views", async ({ page }) => {
+    const tagRes = await page.request.post("/api/tags", { data: { name: "urgent" } });
+    const tag = (await tagRes.json()) as { id: string };
+    const boardRes = await page.request.get("/api/summit/board");
+    const board = (await boardRes.json()) as { columns: { id: string }[] };
+    await page.request.post("/api/cards", {
+      data: { columnId: board.columns[0].id, title: "ConTag", tagIds: [tag.id] },
+    });
+    await page.request.post("/api/cards", {
+      data: { columnId: board.columns[0].id, title: "SinTag" },
+    });
+
+    await page.goto("/summit");
+    await page.getByRole("button", { name: /^Tags/ }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Filtrar por tag urgent" }).click();
+    await expect(page.getByText("ConTag")).toBeVisible();
+    await expect(page.getByText("SinTag")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Vistas" }).click();
+    await page.getByPlaceholder("Nombre de la vista").fill("Urgentes");
+    await page.getByRole("button", { name: "Guardar vista" }).click();
+    await expect(page.getByRole("button", { name: "Urgentes" })).toBeVisible();
   });
 });

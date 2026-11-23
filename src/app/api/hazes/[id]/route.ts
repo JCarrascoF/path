@@ -77,3 +77,14 @@ export async function GET(
   if (!h) return Response.json({ error: "Not found" }, { status: 404 });
   return Response.json(toRow(h));
 }
+
+export async function DELETE(
+  _req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+  const existing = await prisma.haze.findUnique({ where: { id } });
+  if (!existing) return Response.json({ error: "Not found" }, { status: 404 });
+  await prisma.haze.delete({ where: { id } });
+  return Response.json({ ok: true });
+}

@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
+import { Menu, Plus, X } from "lucide-react";
 import {
   api,
   buildDocTree,
@@ -14,8 +15,14 @@ import {
   type Project,
 } from "@/lib/api";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { Button, FOCUS_RING } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
+import { Input } from "@/components/ui/Input";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { SearchParams, useSearchParam } from "@/components/SearchParams";
 import AppSwitcher from "@/components/AppSwitcher";
+import ThemeToggle from "@/components/ThemeToggle";
+import { useI18n } from "@/lib/i18n";
 import DocTree from "@/components/DocTree";
 import DocTasks from "./DocTasks";
 import { citedCardIds } from "@/lib/docTasks";
@@ -46,13 +53,13 @@ function readStoredMode(): EditorMode {
 /* -------------------------------------------------------------------------- */
 
 /** Sube por `parentId` (key por `id`) y devuelve los títulos de la ruta. */
-function docPathTitles(docs: Document[], docId: string | null): string[] {
+function docPathTitles(docs: Document[], docId: string | null, untitled: string): string[] {
   if (!docId) return [];
   const byId = new Map(docs.map((d) => [d.id, d]));
   const titles: string[] = [];
   let cur: Document | undefined = byId.get(docId);
   while (cur) {
-    titles.unshift(cur.title || "(sin título)");
+    titles.unshift(cur.title || untitled);
     cur = cur.parentId ? byId.get(cur.parentId) : undefined;
   }
   return titles;
@@ -64,6 +71,7 @@ function docPathTitles(docs: Document[], docId: string | null): string[] {
  */
 function Ground({ openDocId }: { openDocId: string | null }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [docs, setDocs] = useState<Document[]>([]);
@@ -250,12 +258,12 @@ function Ground({ openDocId }: { openDocId: string | null }) {
 
   const doDeleteDoc = (id: string, title: string, descendants: number) => {
     setConfirm({
-      title: "Borrar documento",
+      title: t("ground.deleteDocTitle"),
       body:
         descendants > 0
-          ? `Se eliminará "${title}" y sus ${descendants} descendiente(s).`
-          : `Se eliminará "${title}".`,
-      confirmLabel: "Borrar",
+          ? t("ground.deleteDocBodyDesc").replace("{title}", title).replace("{count}", String(descendants))
+          : t("ground.deleteDocBody").replace("{title}", title),
+      confirmLabel: t("haze.confirm"),
       onConfirm: () =>
         refreshAfter(async () => {
           await api.deleteDoc(id);
@@ -264,20 +272,29 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     });
   };
 
+  const [createProjectOpen, setCreateProjectOpen] = useState(false);
+  const [newProjectName, setNewProjectName] = useState("");
+
   const doCreateProject = () => {
-    const name = window.prompt("Nombre del proyecto");
-    if (!name?.trim()) return;
+    setNewProjectName("");
+    setCreateProjectOpen(true);
+  };
+
+  const submitCreateProject = () => {
+    const trimmed = newProjectName.trim();
+    if (!trimmed) return;
+    setCreateProjectOpen(false);
     refreshAfter(async () => {
-      const p = await api.createProject(name.trim());
+      const p = await api.createProject(trimmed);
       setActiveProjectId(p.id);
     });
   };
 
   const doDeleteProject = (id: string, name: string) => {
     setConfirm({
-      title: "Borrar proyecto",
-      body: `Se eliminará "${name}" y todos sus documentos.`,
-      confirmLabel: "Borrar",
+      title: t("ground.deleteProjectTitle"),
+      body: t("ground.deleteProjectBody").replace("{name}", name),
+      confirmLabel: t("haze.confirm"),
       onConfirm: () =>
         refreshAfter(async () => {
           await api.deleteProject(id);
@@ -297,29 +314,27 @@ function Ground({ openDocId }: { openDocId: string | null }) {
 
   const statusLabel: Record<EditorSaveState["status"], string> = {
     idle: "",
-    dirty: "sin guardar",
-    saving: "guardando…",
-    saved: "guardado",
-    error: "error",
+    dirty: t("common.dirty"),
+    saving: t("common.saving"),
+    saved: t("common.saved"),
+    error: t("common.error"),
   };
 
   return (
-    <main className="flex h-screen overflow-hidden">
+    <main data-app="ground" className="flex h-screen overflow-hidden bg-canvas">
       <aside
-        className={`shrink-0 border-r border-neutral-200 bg-white transition-all dark:border-neutral-800 dark:bg-neutral-950 ${
-          sidebarOpen ? "w-64" : "w-0 border-r-0 overflow-hidden"
+        className={`shrink-0 border-r border-subtle bg-surface transition-all ${
+          sidebarOpen ? "w-64" : "w-0 overflow-hidden border-r-0"
         }`}
       >
         <div className="flex h-full flex-col">
-          <div className="flex items-center justify-between px-4 py-3">
+          <div className="flex h-11 items-center justify-between border-b border-subtle bg-topbar px-4">
             <AppSwitcher current={{ label: "Ground", path: "/ground" }} />
             <div className="flex items-center gap-2">
-              <button
-              onClick={doCreateProject}
-              className="text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
-            >
-              + Proyecto
-            </button>
+              <Button variant="ghost" size="xs" onClick={doCreateProject}>
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t("ground.projectBtn")}</span>
+              </Button>
             </div>
           </div>
 
@@ -328,25 +343,25 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               {projects.map((p) => (
                 <div
                   key={p.id}
-                  className={`group flex items-center justify-between rounded px-3 py-1.5 ${
+                  className={`group flex items-center justify-between rounded-md px-3 py-1.5 transition-colors ${
                     p.id === activeProjectId
-                      ? "bg-neutral-100 dark:bg-neutral-800"
-                      : "hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                      ? "bg-accent-soft text-accent-ink"
+                      : "text-ink-primary hover:bg-surface-hover"
                   }`}
                 >
                   <button
                     onClick={() => setActiveProjectId(p.id)}
                     aria-current={p.id === activeProjectId ? "true" : undefined}
-                    className="flex-1 truncate text-left text-sm font-medium text-neutral-800 dark:text-neutral-200"
+                    className={`flex-1 truncate rounded text-left text-sm font-medium ${FOCUS_RING}`}
                   >
                     {p.name}
                   </button>
                   <button
                     onClick={() => doDeleteProject(p.id, p.name)}
-                    className="text-xs text-neutral-400 opacity-0 hover:text-red-600 group-hover:opacity-100 dark:hover:text-red-400"
-                    aria-label={`Borrar proyecto ${p.name}`}
+                    className={`rounded p-0.5 text-ink-muted opacity-0 hover:text-danger group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100 ${FOCUS_RING}`}
+                    aria-label={t("ground.deleteProject").replace("{name}", p.name)}
                   >
-                    ×
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </div>
               ))}
@@ -358,9 +373,10 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                       setSelectedDocId(doc.id);
                     })
                   }
-                  className="mt-1 w-full rounded px-3 py-1 text-left text-xs text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+                  className={`mt-1 flex w-full items-center gap-1 rounded-md px-3 py-1 text-left text-xs text-ink-muted hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
                 >
-                  + Nuevo documento
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t("ground.newDoc")}</span>
                 </button>
               )}
             </div>
@@ -378,7 +394,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                 }
                 onDelete={(docId, descendants) => {
                   const d = docs.find((x) => x.id === docId);
-                  doDeleteDoc(docId, d?.title || "(sin título)", descendants);
+                  doDeleteDoc(docId, d?.title || t("ground.untitled"), descendants);
                 }}
                 onRename={(docId, title) =>
                   refreshAfter(async () => {
@@ -403,30 +419,31 @@ function Ground({ openDocId }: { openDocId: string | null }) {
       </aside>
 
       <section className="flex flex-1 flex-col overflow-hidden">
-        <header className="flex items-center justify-between border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
+        <header className="flex h-11 items-center justify-between border-b border-subtle bg-topbar px-4">
           <div className="flex items-center gap-3">
-            <button
-              className="text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={() => setSidebarOpen((v) => !v)}
-              aria-label={sidebarOpen ? "Ocultar barra lateral" : "Mostrar barra lateral"}
+              aria-label={sidebarOpen ? t("ground.hideSidebar") : t("ground.showSidebar")}
               aria-pressed={sidebarOpen}
             >
-              ≡
-            </button>
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            </Button>
             {selectedDoc && (
               <nav aria-label="breadcrumb" className="flex items-center gap-1 text-sm">
                 {(() => {
                   const active = projects.find((p) => p.id === activeProjectId);
-                  const path = docPathTitles(docs, selectedDocId);
+                  const path = docPathTitles(docs, selectedDocId, t("ground.untitled"));
                   return (
                     <>
-                      <span className="font-medium text-neutral-800 dark:text-neutral-200">
-                        {active?.name ?? "(sin proyecto)"}
+                      <span className="font-medium text-ink-primary">
+                        {active?.name ?? t("ground.noProject")}
                       </span>
                       {path.map((t, i) => (
                         <span key={`${t}-${i}`} className="flex items-center gap-1">
-                          <span className="text-gray-400 dark:text-gray-500">/</span>
-                          <span className="text-neutral-700 dark:text-neutral-300">{t}</span>
+                          <span className="text-ink-muted">/</span>
+                          <span className="text-ink-secondary">{t}</span>
                         </span>
                       ))}
                     </>
@@ -440,27 +457,27 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               <span
                 className={`text-xs ${
                   saveState.status === "error"
-                    ? "text-red-500"
+                    ? "text-danger"
                     : saveState.status === "saving"
-                      ? "text-amber-500"
-                      : "text-neutral-500"
+                      ? "text-warning"
+                      : "text-ink-muted"
                 }`}
               >
                 {statusLabel[saveState.status]}
               </span>
             )}
             <button
-              className="flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-2 py-1 text-xs text-neutral-700 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+              className={`flex items-center gap-1 rounded-md border border-default bg-surface px-1.5 py-1 text-xs text-ink-secondary hover:bg-surface-hover ${FOCUS_RING}`}
               onClick={() =>
                 setEditorMode((m) => (m === "wysiwyg" ? "split" : "wysiwyg"))
               }
-              aria-label="Cambiar modo de editor"
+              aria-label={t("ground.editorMode")}
             >
               <span
                 className={`rounded px-1.5 py-0.5 ${
                   editorMode === "wysiwyg"
-                    ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
-                    : "text-neutral-500"
+                    ? "bg-surface-inverse text-text-inverse"
+                    : "text-ink-muted"
                 }`}
               >
                 WYSIWYG
@@ -468,52 +485,67 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               <span
                 className={`rounded px-1.5 py-0.5 ${
                   editorMode === "split"
-                    ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
-                    : "text-neutral-500"
+                    ? "bg-surface-inverse text-text-inverse"
+                    : "text-ink-muted"
                 }`}
               >
                 Split
               </span>
             </button>
+            <ThemeToggle />
           </div>
         </header>
 
         <div className="flex flex-1 flex-col overflow-hidden">
           {selectedDoc ? (
             <div className="flex-1 overflow-hidden p-4">
-              <div className="flex h-full flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950">
-                <div className="border-b border-neutral-200 px-4 py-2 dark:border-neutral-800">
-                  <input
-                    key={selectedDoc.id}
-                    defaultValue={selectedDoc.title}
-                    placeholder="Título"
-                    className="w-full bg-transparent text-lg font-medium text-neutral-900 placeholder:text-neutral-400 focus:outline-none dark:text-white"
-                    onBlur={(e) => {
-                      const t = e.target.value;
-                      if (t && t !== selectedDoc.title) {
-                        api
-                          .updateDoc(selectedDoc.id, { title: t })
-                          .then(load)
-                          .catch(console.error);
-                      }
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter")
-                        (e.target as HTMLInputElement).blur();
-                    }}
-                  />
-                </div>
-                <div className="flex-1 overflow-y-auto px-4 py-3">
-                  <MarkdownEditor
-                    docId={selectedDoc.id}
-                    contentMdx={selectedDoc.contentMdx}
-                    mode={editorMode}
-                    onSaveStateChange={onEditorSaveStateChange}
-                    insertRequest={insertRequest}
-                    onSave={(contentMdx) =>
-                      saveDocContent(selectedDoc.id, selectedDoc.contentMdx, contentMdx)
+              <div className="flex h-full flex-col overflow-hidden rounded-xl border border-subtle bg-surface shadow-sm">
+                <div className="flex-1 overflow-y-auto px-4 py-4">
+                  <div
+                    className={
+                      editorMode === "wysiwyg"
+                        ? "mx-auto flex h-full w-full max-w-3xl flex-col"
+                        : "flex h-full w-full flex-col"
                     }
-                  />
+                  >
+                    <input
+                      key={selectedDoc.id}
+                      defaultValue={selectedDoc.title}
+                      placeholder={t("ground.titlePlaceholder")}
+                      className={`mb-2 w-full rounded bg-transparent px-2 py-1 text-2xl font-semibold text-ink-primary placeholder:text-ink-muted ${FOCUS_RING}`}
+                      onBlur={(e) => {
+                        const t = e.target.value;
+                        if (t && t !== selectedDoc.title) {
+                          api
+                            .updateDoc(selectedDoc.id, { title: t })
+                            .then(load)
+                            .catch(console.error);
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter")
+                          (e.target as HTMLInputElement).blur();
+                      }}
+                    />
+                    <div className="min-h-0 flex-1">
+                      <MarkdownEditor
+                        docId={selectedDoc.id}
+                        contentMdx={selectedDoc.contentMdx}
+                        mode={editorMode}
+                        onSaveStateChange={onEditorSaveStateChange}
+                        insertRequest={insertRequest}
+                        onCreateTask={(selectedText) =>
+                          void createTask(selectedDoc.id, selectedText)
+                        }
+                        onInsertTask={(selectedText) =>
+                          void insertTask(selectedDoc.id, selectedText)
+                        }
+                        onSave={(contentMdx) =>
+                          saveDocContent(selectedDoc.id, selectedDoc.contentMdx, contentMdx)
+                        }
+                      />
+                    </div>
+                  </div>
                 </div>
                 <DocTasks
                   docId={selectedDoc.id}
@@ -530,19 +562,60 @@ function Ground({ openDocId }: { openDocId: string | null }) {
             </div>
           ) : (
             <div className="flex flex-1 items-center justify-center p-8">
-              <p className="text-neutral-500">
-                Selecciona un documento o crea uno.
-              </p>
+              <EmptyState>{t("ground.emptyDoc")}</EmptyState>
             </div>
           )}
         </div>
       </section>
 
+      {createProjectOpen && (
+        <Dialog
+          onClose={() => setCreateProjectOpen(false)}
+          ariaLabel={t("ground.newProject")}
+        >
+          <h2 className="mb-3 text-base font-semibold text-ink-primary">
+            {t("ground.newProject")}
+          </h2>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitCreateProject();
+            }}
+          >
+            <Input
+              autoFocus
+              value={newProjectName}
+              onChange={(e) => setNewProjectName(e.target.value)}
+              placeholder={t("ground.projectName")}
+              aria-label={t("ground.projectName")}
+              className="mb-4 w-full"
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => setCreateProjectOpen(false)}
+              >
+                {t("common.cancel")}
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                disabled={!newProjectName.trim()}
+              >
+                {t("common.create")}
+              </Button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+
       {removedTasks.length > 0 && (
         <ConfirmDialog
-          title="Has quitado una tarea del texto"
-          confirmLabel="Archivar también"
-          body="La card sigue existiendo en Summit. Puedes quitarla solo del texto o archivar también la tarea (reversible desde la papelera de Summit)."
+          title={t("ground.removedTaskTitle")}
+          confirmLabel={t("ground.removedTaskConfirm")}
+          body={t("ground.removedTaskBody")}
           onCancel={() => setRemovedTasks([])}
           onConfirm={() => {
             const ids = removedTasks;

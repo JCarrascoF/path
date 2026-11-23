@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DndContext,
+  DragOverlay,
   MouseSensor,
   TouchSensor,
   closestCenter,
@@ -10,15 +11,24 @@ import {
   useSensors,
   type CollisionDetection,
   type DragEndEvent,
+  type DragStartEvent,
 } from "@dnd-kit/core";
 import { useRouter } from "next/navigation";
+import { Plus } from "lucide-react";
 import AppSwitcher from "@/components/AppSwitcher";
+import ThemeToggle from "@/components/ThemeToggle";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import FilterBar from "./FilterBar";
+import { Badge } from "@/components/ui/Badge";
+import { Button, FOCUS_RING } from "@/components/ui/Button";
+import { useI18n } from "@/lib/i18n";
+import { Input, Select } from "@/components/ui/Input";
+import { AlertBanner, EmptyState } from "@/components/ui/EmptyState";
 import { api, type SummitBoard, type SummitCard, type SummitColumn } from "@/lib/api";
 import type { SetBoardParams } from "./SummitBoardRoute";
 
 import CardIndicators from "./CardIndicators";
+import CardMenu from "./CardMenu";
 import ColumnMenu from "./ColumnMenu";
 import {
   CARD_DRAG,
@@ -83,8 +93,13 @@ export default function Board({
   const [moveTo, setMoveTo] = useState("");
   const [isPending, setIsPending] = useState(false);
   const [selection, setSelection] = useState<string[]>([]);
+  const [activeDragId, setActiveDragId] = useState<string | null>(null);
+  const [addingCardColId, setAddingCardColId] = useState<string | null>(null);
+  const [newCardTitle, setNewCardTitle] = useState("");
+  const addCardInputRef = useRef<HTMLInputElement>(null);
   const addInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
+  const { t } = useI18n();
 
   const showArchived = archived === "1";
   const sortOrder = isSummitOrder(order) ? order : "manual";
@@ -94,9 +109,9 @@ export default function Board({
       setBoard(await api.getBoard({ includeArchived: showArchived, order: sortOrder }));
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo cargar el tablero");
+      setError(e instanceof Error ? e.message : t("summit.errorLoadBoard"));
     }
-  }, [showArchived, sortOrder]);
+  }, [showArchived, sortOrder, t]);
 
   useEffect(() => {
     void load();
@@ -113,6 +128,19 @@ export default function Board({
   useEffect(() => {
     if (adding) addInputRef.current?.focus();
   }, [adding]);
+
+  useEffect(() => {
+    if (addingCardColId) addCardInputRef.current?.focus();
+  }, [addingCardColId]);
+
+  const submitInlineCard = async (columnId: string) => {
+    const title = newCardTitle.trim();
+    setAddingCardColId(null);
+    setNewCardTitle("");
+    await run(() =>
+      api.createCard({ columnId, ...(title ? { title } : {}) })
+    );
+  };
 
   const run = async (action: () => Promise<unknown>) => {
     setIsPending(true);
@@ -289,32 +317,32 @@ export default function Board({
   };
 
   return (
-    <div className="flex flex-col h-screen">
-      <header className="flex items-center justify-between px-4 py-2 border-b border-gray-200 dark:border-gray-800">
+    <div data-app="summit" className="flex h-screen flex-col bg-canvas">
+      <header className="flex h-11 items-center justify-between border-b border-subtle bg-topbar px-4">
         <div className="flex items-center gap-3">
           <AppSwitcher current={{ label: "Summit", path: "/summit" }} />
-          <h1 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Summit</h1>
-          <button
-            type="button"
+          <Button
+            variant={showArchived ? "primary" : "secondary"}
+            size="xs"
             aria-pressed={showArchived}
             onClick={() => {
               setSelection([]);
               setParams({ archived: showArchived ? null : "1" });
             }}
-            className="text-xs px-2 py-1 rounded border border-gray-300 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
           >
             {showArchived ? "Ocultar archivadas" : "Ver archivadas"}
-          </button>
+          </Button>
         </div>
-        {error && (
-          <p role="alert" className="text-xs text-red-600 dark:text-red-400">
-            {error}
-          </p>
-        )}
+        <div className="flex items-center gap-2">
+          {error && <AlertBanner>{error}</AlertBanner>}
+          <ThemeToggle />
+        </div>
       </header>
 
       {!board && !error && (
-        <p className="p-4 text-sm text-gray-500 dark:text-gray-400">Cargando tablero…</p>
+        <div className="p-4">
+          <EmptyState>Cargando tablero…</EmptyState>
+        </div>
       )}
 
       {board && (
@@ -350,48 +378,53 @@ export default function Board({
           {filtersActive && visibleCount === 0 && totalCount > 0 && (
             <div
               data-testid="summit-filters-empty"
-              className="mb-3 flex items-center gap-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-3 py-2"
+              className="mb-3 flex items-center gap-3 rounded-lg border border-subtle bg-surface px-3 py-2"
             >
-              <p className="text-sm text-gray-600 dark:text-gray-300">
+              <p className="text-sm text-ink-secondary">
                 Ninguna card coincide con los filtros.
               </p>
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="xs"
                 onClick={() => setParams({ text: null, tags: null })}
-                className="text-xs px-2 py-1 rounded border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800"
               >
                 Limpiar filtros
-              </button>
+              </Button>
             </div>
           )}
-          <div className="flex items-start gap-3 h-full">
+          <div className="flex h-full items-start gap-3">
             <DndContext
               sensors={sensors}
               collisionDetection={collisionDetection}
-              onDragEnd={handleDragEnd}
+              onDragStart={(e: DragStartEvent) => setActiveDragId(String(e.active.id))}
+              onDragCancel={() => setActiveDragId(null)}
+              onDragEnd={(e) => {
+                setActiveDragId(null);
+                void handleDragEnd(e);
+              }}
             >
               {visibleColumns.map((column) => (
               <ColumnDropZone
                 key={column.id}
                 columnId={column.id}
                 label={column.name}
-                className="group flex flex-col w-72 shrink-0 max-h-full rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800"
+                className="group flex max-h-full w-72 shrink-0 flex-col overflow-hidden rounded-xl border border-subtle bg-surface shadow-sm"
               >
-                <div className="flex items-center gap-2 px-3 py-2 border-b border-gray-200 dark:border-gray-800">
+                <div className="flex items-center gap-2 border-b border-subtle bg-surface-subtle/50 px-3 py-2.5">
                   <ColumnDragHandle columnId={column.id}>
-                    <h2 className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+                    <h2 className="truncate text-sm font-medium text-ink-primary">
                       {column.name}
                     </h2>
                     {column.isDone && (
                       <span
-                        title="Columna final"
-                        className="text-[10px] uppercase tracking-wide text-green-700 dark:text-green-400"
+                        title={t("summit.doneColumn")}
+                        className="text-[11px] uppercase tracking-wide text-success"
                       >
-                        final
+                        {t("summit.doneColumn")}
                       </span>
                     )}
                   </ColumnDragHandle>
-                  <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">
+                  <span className="ml-auto text-xs text-ink-muted">
                     {filtersActive ? `${column.cards.length}/${column.total}` : column.cards.length}
                   </span>
                   <ColumnMenu
@@ -412,11 +445,11 @@ export default function Board({
 
                 <ColumnBodyDropZone
                   columnId={column.id}
-                  className="flex-1 overflow-y-auto p-2 space-y-2"
+                  className="flex-1 space-y-2 overflow-y-auto p-2"
                 >
                   {column.cards.length === 0 &&
                   archivedCardsForColumn(column.id).length === 0 ? (
-                    <p className="text-xs text-gray-400 dark:text-gray-500 px-1 py-2">
+                    <p className="px-1 py-2 text-xs text-ink-muted">
                       Sin cards
                     </p>
                   ) : (
@@ -427,23 +460,46 @@ export default function Board({
                         onOpen={() =>
                           router.push(`/summit/card/${card.id}`, { scroll: false })
                         }
-                        className="flex items-start gap-2 rounded-md border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/60 px-2 py-1.5 text-sm text-gray-900 dark:text-gray-100 cursor-grab"
+                        className="group/card flex cursor-grab items-start gap-2 rounded-lg border border-subtle bg-surface-subtle px-2.5 py-2 text-sm text-ink-primary shadow-sm transition-all hover:-translate-y-[1px] hover:bg-surface-hover hover:shadow"
                       >
-                        <input
-                          type="checkbox"
-                          aria-label={`Seleccionar card ${card.title || "sin título"}`}
-                          checked={selection.includes(card.id)}
-                          onPointerDown={(e) => e.stopPropagation()}
-                          onClick={(e) => e.stopPropagation()}
-                          onChange={() => toggleSelection(card.id)}
-                          className="mt-0.5 accent-blue-600"
-                        />
-                        <span className="flex-1 truncate">
-                          {card.title || (
-                            <span className="text-gray-400 dark:text-gray-500">Sin título</span>
+                        {selection.length > 0 && (
+                          <input
+                            type="checkbox"
+                            aria-label={`Seleccionar card ${card.title || "sin título"}`}
+                            checked={selection.includes(card.id)}
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            onChange={() => toggleSelection(card.id)}
+                            className={`mt-0.5 rounded accent-blue-600 ${FOCUS_RING}`}
+                          />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="flex-1 truncate">
+                              {card.title || (
+                                <span className="text-ink-muted">Sin título</span>
+                              )}
+                            </span>
+                            <CardIndicators card={card} />
+                          </div>
+                          {card.tags.length > 0 && (
+                            <div className="mt-1.5 flex flex-wrap gap-1">
+                              {card.tags.map((tag) => (
+                                <Badge key={tag.id} variant="accent">
+                                  {tag.name}
+                                </Badge>
+                              ))}
+                            </div>
                           )}
-                        </span>
-                        <CardIndicators card={card} />
+                        </div>
+                        <CardMenu
+                          title={card.title}
+                          selected={selection.includes(card.id)}
+                          disabled={isPending}
+                          onToggleSelect={() => toggleSelection(card.id)}
+                          onArchive={() => void run(() => api.archiveCards([card.id]))}
+                        />
                       </DraggableCard>
                     ))
                   )}
@@ -451,23 +507,23 @@ export default function Board({
                     <div
                       key={card.id}
                       data-archived="true"
-                      className="flex items-start gap-2 rounded-md border border-dashed border-gray-200 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-800/30 px-2 py-1.5 text-sm text-gray-400 dark:text-gray-500 opacity-60"
+                      className="flex items-start gap-2 rounded-md border border-dashed border-subtle bg-surface-subtle/60 px-2 py-1.5 text-sm text-ink-muted opacity-60"
                     >
                       <span
-                        title="Archivada"
-                        className="text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400"
+                        title={t("summit.archivedBadge")}
+                        className="text-[11px] uppercase tracking-wide text-ink-muted"
                       >
-                        archivada
+                        {t("summit.archivedBadge")}
                       </span>
                       <button
                         type="button"
                         onClick={() =>
                           router.push(`/summit/card/${card.id}`, { scroll: false })
                         }
-                        className="flex-1 truncate text-left"
+                        className={`flex-1 truncate rounded text-left ${FOCUS_RING}`}
                       >
                         {card.title ||
-                          <span className="text-gray-400 dark:text-gray-500">Sin título</span>}
+                          <span className="text-ink-muted">Sin título</span>}
                       </button>
                       {/* board.md R13–R15, X7: solo desarchivar y borrar. */}
                       <button
@@ -475,7 +531,7 @@ export default function Board({
                         disabled={isPending}
                         onClick={() => void run(() => api.unarchiveCard(card.id))}
                         aria-label={`Desarchivar card ${card.title || "sin título"}`}
-                        className="text-[10px] uppercase tracking-wide hover:text-gray-900 dark:hover:text-gray-100"
+                        className={`rounded text-[11px] uppercase tracking-wide hover:text-ink-primary ${FOCUS_RING}`}
                       >
                         Desarchivar
                       </button>
@@ -484,34 +540,94 @@ export default function Board({
                         disabled={isPending}
                         onClick={() => setPendingArchivedDelete(card)}
                         aria-label={`Borrar card ${card.title || "sin título"}`}
-                        className="text-[10px] uppercase tracking-wide text-red-600 dark:text-red-400"
+                        className={`rounded text-[11px] uppercase tracking-wide text-danger ${FOCUS_RING}`}
                       >
                         Borrar
                       </button>
                     </div>
                   ))}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void run(() => api.createCard({ columnId: column.id }))
-                    }
-                    aria-label={`Nueva card en ${column.name}`}
-                    className="w-full text-left text-xs text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 px-1 py-1"
-                  >
-                    + Card
-                  </button>
+                  {addingCardColId === column.id ? (
+                    <Input
+                      ref={addCardInputRef}
+                      uiSize="xs"
+                      value={newCardTitle}
+                      placeholder={t("summit.newCardPlaceholder")}
+                      aria-label={t("summit.newCardPlaceholder")}
+                      onChange={(e) => setNewCardTitle(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          void submitInlineCard(column.id);
+                        } else if (e.key === "Escape") {
+                          e.preventDefault();
+                          setAddingCardColId(null);
+                          setNewCardTitle("");
+                        }
+                      }}
+                      onBlur={() => {
+                        if (newCardTitle.trim()) {
+                          void submitInlineCard(column.id);
+                        } else {
+                          setAddingCardColId(null);
+                        }
+                      }}
+                      className="w-full"
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewCardTitle("");
+                        setAddingCardColId(column.id);
+                      }}
+                      aria-label={`Nueva card en ${column.name}`}
+                      className={`flex w-full items-center gap-1 rounded-md px-1 py-1 text-left text-xs text-ink-muted hover:text-ink-primary ${FOCUS_RING}`}
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t("summit.addCard")}</span>
+                    </button>
+                  )}
                 </ColumnBodyDropZone>
               </ColumnDropZone>
               ))}
+              <DragOverlay dropAnimation={{ duration: 150, easing: "ease" }}>
+                {(() => {
+                  if (!activeDragId) return null;
+                  if (activeDragId.startsWith(CARD_DRAG)) {
+                    const id = activeDragId.slice(CARD_DRAG.length);
+                    const card = columns.flatMap((c) => c.cards).find((c) => c.id === id);
+                    if (!card) return null;
+                    return (
+                      <div className="flex w-64 rotate-1 scale-[1.02] cursor-grabbing items-start gap-2 rounded-md border border-default bg-surface px-2.5 py-2 text-sm text-ink-primary shadow-lg">
+                        <span className="flex-1 truncate">
+                          {card.title || <span className="text-ink-muted">Sin título</span>}
+                        </span>
+                        <CardIndicators card={card} />
+                      </div>
+                    );
+                  }
+                  if (activeDragId.startsWith(COL_DRAG)) {
+                    const id = activeDragId.slice(COL_DRAG.length);
+                    const col = columns.find((c) => c.id === id);
+                    if (!col) return null;
+                    return (
+                      <div className="w-72 rounded-lg border border-default bg-surface px-3 py-2 text-sm font-medium text-ink-primary shadow-lg">
+                        {col.name}
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
+              </DragOverlay>
             </DndContext>
 
             <div className="w-72 shrink-0">
               {adding ? (
-                <input
+                <Input
                   ref={addInputRef}
                   value={newName}
                   maxLength={50}
-                  aria-label="Nombre de la nueva columna"
+                  aria-label={t("summit.newColumnName")}
                   onChange={(e) => setNewName(e.target.value)}
                   onBlur={() => void submitColumn()}
                   onKeyDown={(e) => {
@@ -521,17 +637,17 @@ export default function Board({
                       setNewName("");
                     }
                   }}
-                  className="w-full text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 outline-none"
-                  placeholder="Nombre de la columna"
+                  className="w-full"
+                  placeholder={t("summit.columnName")}
                 />
               ) : (
                 <button
                   type="button"
                   onClick={() => setAdding(true)}
-                  aria-label="Nueva columna"
-                  className="w-full text-sm rounded-lg border border-dashed border-gray-300 dark:border-gray-700 px-3 py-2 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
+                  aria-label={t("summit.newColumn")}
+                  className={`flex w-full items-center justify-center rounded-lg border border-dashed border-default px-3 py-2 text-sm text-ink-muted hover:text-ink-primary ${FOCUS_RING}`}
                 >
-                  +
+                  <Plus className="h-4 w-4" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -542,34 +658,34 @@ export default function Board({
       {selection.length > 0 && (
         <div
           role="region"
-          aria-label="Acciones de la selección"
-          className="flex items-center gap-3 px-4 py-2 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900"
+          aria-label={t("summit.actionsSelection")}
+          className="flex items-center gap-3 border-t border-subtle bg-surface px-4 py-2"
         >
-          <span className="text-xs text-gray-600 dark:text-gray-300">
-            {selection.length} seleccionada(s)
+          <span className="text-xs text-ink-secondary">
+            {t("summit.selectedCount").replace("{count}", String(selection.length))}
           </span>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="xs"
             disabled={isPending}
             onClick={() => void archiveSelected()}
-            className="text-xs px-2 py-1 border border-gray-300 dark:border-gray-700 rounded hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-40"
           >
-            Archivar
-          </button>
-          <button
-            type="button"
+            {t("summit.archive")}
+          </Button>
+          <Button
+            variant="link"
+            size="xs"
             onClick={() => setSelection([])}
-            className="text-xs px-2 py-1 text-gray-600 dark:text-gray-300 hover:underline"
           >
-            Deseleccionar todo
-          </button>
+            {t("summit.deselectAll")}
+          </Button>
         </div>
       )}
 
       {deleting && (
         <ConfirmDialog
-          title={`Borrar columna «${deleting.name}»`}
-          confirmLabel="Borrar"
+          title={t("summit.deleteColumnTitle").replace("{name}", deleting.name)}
+          confirmLabel={t("haze.confirm")}
           isPending={isPending}
           onCancel={() => {
             setDeleting(null);
@@ -580,25 +696,24 @@ export default function Board({
             deleting.cards.length > 0 ? (
               <div className="space-y-2">
                 <p>
-                  La columna tiene {deleting.cards.length} card(s). Elige a qué columna se
-                  mueven.
+                  {t("summit.deleteColumnMoveBody").replace("{count}", String(deleting.cards.length))}
                 </p>
-                <select
+                <Select
                   value={moveTo}
-                  aria-label="Columna destino"
+                  aria-label={t("summit.destColumn")}
                   onChange={(e) => setMoveTo(e.target.value)}
-                  className="w-full text-sm rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-1.5"
+                  className="w-full"
                 >
-                  <option value="">Selecciona una columna…</option>
+                  <option value="">{t("summit.selectColumn")}</option>
                   {destinationOptions.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             ) : (
-              "Esta columna está vacía. Se borrará de forma definitiva."
+              t("summit.deleteColumnEmptyBody")
             )
           }
         />
@@ -606,8 +721,11 @@ export default function Board({
 
       {pendingArchivedDelete && (
         <ConfirmDialog
-          title={`Borrar card «${pendingArchivedDelete.title || "sin título"}»`}
-          confirmLabel="Borrar"
+          title={t("summit.deleteCardTitle").replace(
+            "{title}",
+            pendingArchivedDelete.title || t("summit.cardUntitled")
+          )}
+          confirmLabel={t("haze.confirm")}
           isPending={isPending}
           onCancel={() => setPendingArchivedDelete(null)}
           onConfirm={() => {
@@ -615,7 +733,7 @@ export default function Board({
             setPendingArchivedDelete(null);
             void run(() => api.deleteCards([card.id]));
           }}
-          body="El borrado es definitivo y no se puede deshacer."
+          body={t("summit.deleteCardBody")}
         />
       )}
     </div>

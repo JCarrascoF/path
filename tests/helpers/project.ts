@@ -36,22 +36,19 @@ export async function gotoApp(page: Page): Promise<void> {
   await page.waitForTimeout(500);
 }
 
-/** Clicks the "+ Proyecto" button in the sidebar header. */
+/** Clicks the "Proyecto" button in the sidebar header. */
 export function newProjectButton(page: Page): Locator {
-  return page.getByRole("button", { name: "+ Proyecto" });
+  return page.getByRole("button", { name: "Proyecto", exact: true });
 }
 
 /**
- * Creates a project through the UI. The app uses `window.prompt()` for the
- * name; the helper accepts the prompt and types the name.
+ * Creates a project through the UI using the app's new-project dialog.
  */
 export async function createProjectUi(page: Page, name: string): Promise<void> {
-  // The app uses window.prompt for the project name; intercept before the click.
-  await page.evaluate((n: string) => {
-    (window as any).prompt = () => n;
-  }, name);
   await newProjectButton(page).click();
-  await newProjectButton(page).waitFor({ state: "visible" });
+  const dialog = page.getByRole("dialog", { name: "Nuevo proyecto" });
+  await dialog.getByLabel("Nombre del proyecto").fill(name);
+  await dialog.getByRole("button", { name: "Crear" }).click();
   await projectRow(page, name).waitFor({ state: "visible" });
 }
 
@@ -62,7 +59,7 @@ export async function createProjectUi(page: Page, name: string): Promise<void> {
  */
 export function projectRow(page: Page, name: string): Locator {
   return page
-    .locator("aside button.font-medium")
+    .locator("aside nav button.font-medium")
     .filter({ hasText: name })
     .first()
     .locator("xpath=ancestor::div[contains(@class,'group')]");
@@ -98,9 +95,9 @@ export async function expectRowVisible(page: Page, name: string): Promise<void> 
   await projectRow(page, name).waitFor({ state: "visible" });
 }
 
-/** The "+ Nuevo documento" button rendered under the active project. */
+/** The "Nuevo documento" button rendered under the active project. */
 export function newDocButton(page: Page): Locator {
-  return page.getByRole("button", { name: "+ Nuevo documento" });
+  return page.getByRole("button", { name: "Nuevo documento" });
 }
 
 /**

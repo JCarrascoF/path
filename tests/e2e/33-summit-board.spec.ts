@@ -121,7 +121,7 @@ test.describe("Summit board — §1 columns", () => {
 
     // Close by clicking outside (mouse, so the trigger does not keep
     // `:focus-visible`), then check the trigger hides again (R3).
-    await page.locator("h1", { hasText: "Summit" }).click();
+    await page.locator("header").click({ position: { x: 250, y: 10 } });
     await expect(page.getByRole("menu")).toHaveCount(0);
     await expect(trigger).toHaveCSS("opacity", "0");
   });
@@ -273,8 +273,8 @@ test.describe("Summit board — §2 cards", () => {
     await createCard(page, hecho.id, "archivable");
     await reloadBoard(page);
 
-    await column(page, "Hecho").getByLabel("Seleccionar card archivable").check();
-    await page.getByRole("button", { name: "Archivar", exact: true }).click();
+    await column(page, "Hecho").getByRole("button", { name: "Acciones de la card archivable" }).click();
+    await page.getByRole("menuitem", { name: "Archivar" }).click();
     await expect(column(page, "Hecho").getByText("archivable")).toHaveCount(0);
 
     // R13 + filtering.md R7: reaparece en la vista de archivadas, en su columna.
@@ -295,7 +295,10 @@ test.describe("Summit board — §2 cards", () => {
     for (const title of ["uno", "dos", "tres"]) await createCard(page, backlog.id, title);
     await reloadBoard(page);
 
-    for (const title of ["uno", "dos", "tres"]) {
+    await expect(column(page, "Backlog").locator("input[type=checkbox]")).toHaveCount(0);
+    await column(page, "Backlog").getByRole("button", { name: "Acciones de la card uno" }).click();
+    await page.getByRole("menuitem", { name: "Seleccionar" }).click();
+    for (const title of ["dos", "tres"]) {
       await column(page, "Backlog").getByLabel(`Seleccionar card ${title}`).check();
     }
     await expect(page.getByRole("region", { name: "Acciones de la selección" })).toContainText(
@@ -332,5 +335,20 @@ test.describe("Summit board — §2 cards", () => {
     await expect(row).toHaveCount(0);
     const after = await getBoard(page);
     expect(after.archived?.some((c) => c.id === card.id)).toBe(false);
+  });
+
+  test("T14: card-inline-create-and-indicators", async ({ page }) => {
+    await page.goto("/summit");
+    await page.getByRole("button", { name: "Nueva card en Backlog" }).click();
+    const input = page.getByPlaceholder("Título de la card…");
+    await expect(input).toBeFocused();
+    await input.fill("Cancelada");
+    await page.keyboard.press("Escape");
+    await expect(page.getByText("Cancelada")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Nueva card en Backlog" }).click();
+    await page.getByPlaceholder("Título de la card…").fill("Card inline");
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("Card inline")).toBeVisible();
   });
 });

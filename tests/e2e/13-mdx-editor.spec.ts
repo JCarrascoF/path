@@ -165,4 +165,35 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await page.keyboard.press("Control+Enter");
     await expect(saveIndicator(page, "Guardado")).toBeVisible();
   });
+
+  test("T9: editor-reading-width-and-floating-menu", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "ReadingWidthProj");
+    await page.getByRole("button", { name: "Nuevo documento" }).click();
+
+    const editor = page.locator(".mdxeditor [contenteditable]");
+    await editor.click();
+    await editor.fill("Texto para seleccionar");
+    await editor.selectText();
+
+    const toolbar = page.getByRole("toolbar", { name: "Formato y tareas" });
+    await expect(toolbar).toBeVisible();
+    await expect(toolbar.getByRole("button", { name: "Crear tarea" })).toBeVisible();
+  });
+
+  test("T10: editor-lists-checklists-code", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "ListsCodeProj");
+    await page.getByRole("button", { name: "Nuevo documento" }).click();
+
+    const editor = page.locator(".mdxeditor [contenteditable]");
+    await editor.click();
+    await page.keyboard.type("- item lista");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("- [ ] tarea checklist");
+    await page.keyboard.press("Control+Enter");
+
+    await expect(editor.locator("ul")).toBeVisible();
+  });
 });
