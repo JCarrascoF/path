@@ -135,6 +135,7 @@ test.describe("Navigation — §3 deep links", () => {
     await page.keyboard.press("Control+k");
     const dialog = page.getByRole("dialog", { name: /Buscar documentos/i });
     await expect(dialog).toBeVisible();
+    await expect(dialog.getByPlaceholder(/Buscar documentos, hazes, cards/i)).toBeFocused();
 
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
