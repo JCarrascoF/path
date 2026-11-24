@@ -9,7 +9,7 @@
 import { execFileSync } from "node:child_process";
 import { Client } from "pg";
 
-const DEFAULT_DATABASE_URL =
+export const DEFAULT_DATABASE_URL =
   "postgresql://ground:ground@localhost:5432/ground?schema=public";
 
 const TRUNCATE_SQL = `TRUNCATE "documents" RESTART IDENTITY CASCADE; TRUNCATE "projects" RESTART IDENTITY CASCADE; TRUNCATE "hazes" RESTART IDENTITY CASCADE; TRUNCATE "tags" RESTART IDENTITY CASCADE; TRUNCATE "haze_tags" CASCADE; TRUNCATE "columns" RESTART IDENTITY CASCADE; TRUNCATE "saved_views" CASCADE;`;
