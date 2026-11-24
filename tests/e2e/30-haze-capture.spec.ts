@@ -385,7 +385,7 @@ test.describe("Haze — §5 Overview", () => {
     await expect(editor).toBeVisible();
     await expect(editor).toBeFocused();
 
-    // (b) overlay visible, bg-black/30, pointer-events: auto (R30, I6).
+    // (b) overlay visible, bg-black/45, pointer-events: auto (R30, I6).
     const overlay = page.locator(OVERLAY);
     await expect(overlay).toBeVisible();
     await expect(overlay).toHaveClass(/bg-black\/45/);
@@ -464,7 +464,7 @@ test.describe("Haze — §5 Overview", () => {
     const last24h = page.getByRole("button", { name: "Últimas 24 h" });
     await expect(last24h).toBeVisible();
     const btnBox = await last24h.boundingBox();
-    expect(btnBox, "el botón Last 24h debe ser visible bajo el overlay").not.toBeNull();
+    expect(btnBox, "el botón Últimas 24 h debe ser visible bajo el overlay").not.toBeNull();
     await page.mouse.click(btnBox!.x + btnBox!.width / 2, btnBox!.y + btnBox!.height / 2);
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     expect(page.url()).toBe(urlBefore);

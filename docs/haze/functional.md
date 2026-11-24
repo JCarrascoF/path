@@ -118,7 +118,7 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 
 ### 3.7. Overlay sobre toda la app + botón "Nuevo haze"
 
-- Al abrir la app en `/haze` (haze nuevo) **o** en `/haze?haze=<id>` (haze existente), la vista Capture se muestra **encima** de la vista Overview real, con un overlay `bg-black/30` que grisea **toda la app** (header de Haze + canvas) y la hace inoperable. El overlay cubre `<main>` completo; la card de haze (editor + footer) queda por encima, interactuable.
+- Al abrir la app en `/haze` (haze nuevo) **o** en `/haze?haze=<id>` (haze existente), la vista Capture se muestra **encima** de la vista Overview real, con un overlay `bg-black/45` que grisea **toda la app** (header de Haze + canvas) y la hace inoperable. El overlay cubre `<main>` completo; la card de haze (editor + footer) queda por encima, interactuable.
 - El botón " + " (nuevo haze) se muestra **siempre** en el header de Haze, a la derecha del `AppSwitcher`, como botón **independiente** (no dentro del `AppSwitcher`). El `AppSwitcher` no se modifica (`product/spec/navigation.md R3` intacto).
 - El botón " + " tiene dos estados según la vista:
   - **Capture** (haze nuevo o existente): visible pero **no interactuable** (`disabled` + `aria-disabled`). El overlay lo bloquea geométricamente y semánticamente. No hay lógica de flush: desde Capture no se puede pulsar. Para crear un haze nuevo hay que salir a Overview (`Esc`) y pulsar "+" ahí.
