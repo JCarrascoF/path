@@ -7,8 +7,7 @@
  */
 import { execSync } from "node:child_process";
 
-const DEFAULT_DATABASE_URL =
-  "postgresql://ground:ground@localhost:5432/ground?schema=public";
+import { DEFAULT_DATABASE_URL } from "./helpers/db";
 
 export default async function globalSetup(): Promise<void> {
   process.env.DATABASE_URL ??= DEFAULT_DATABASE_URL;
