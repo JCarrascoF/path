@@ -8,16 +8,16 @@
 #   1. Verificar que la BD del entorno indicado está corriendo
 #   2. docker build (si la imagen no existe localmente) con tag local
 #   3. docker save → app-<version>.tar
-#   4. pg_dump -Fc → ground.dump
+#   4. pg_dump -Fc → path.dump
 #   5. manifest.json (version, date, sha256_dump, image_id, compose_file)
-#   6. Tarball único data/exports/ground-<version>.tar.gz
+#   6. Tarball único data/exports/path-<version>.tar.gz
 #
 # Output:
-#   data/exports/ground-<version>/
+#   data/exports/path-<version>/
 #     app-<version>.tar
-#     ground.dump
+#     path.dump
 #     manifest.json
-#   data/exports/ground-<version>.tar.gz   ← único artefacto para transporte
+#   data/exports/path-<version>.tar.gz   ← único artefacto para transporte
 #
 # Uso:
 #   scripts/export-app.sh                  # versión de package.json, env=prod
