@@ -8,16 +8,16 @@
 #   1. Verificar que la BD del entorno indicado está corriendo
 #   2. docker build (si la imagen no existe localmente) con tag local
 #   3. docker save → app-<version>.tar
-#   4. pg_dump -Fc → ground.dump
+#   4. pg_dump -Fc → path.dump
 #   5. manifest.json (version, date, sha256_dump, image_id, compose_file)
-#   6. Tarball único data/exports/ground-<version>.tar.gz
+#   6. Tarball único data/exports/path-<version>.tar.gz
 #
 # Output:
-#   data/exports/ground-<version>/
+#   data/exports/path-<version>/
 #     app-<version>.tar
-#     ground.dump
+#     path.dump
 #     manifest.json
-#   data/exports/ground-<version>.tar.gz   ← único artefacto para transporte
+#   data/exports/path-<version>.tar.gz   ← único artefacto para transporte
 #
 # Uso:
 #   scripts/export-app.sh                  # versión de package.json, env=prod
@@ -89,22 +89,22 @@ else
 fi
 
 # --- 3. docker save → app-<version>.tar ---
-EXPORT_DIR="data/exports/ground-${VERSION}"
+EXPORT_DIR="data/exports/path-${VERSION}"
 mkdir -p "$EXPORT_DIR"
 # Idempotente (R4): borrar artefactos previos de la misma versión
-rm -f "${EXPORT_DIR}/app-${VERSION}.tar" "${EXPORT_DIR}/ground.dump" "${EXPORT_DIR}/manifest.json" \
-      "data/exports/ground-${VERSION}.tar.gz"
+rm -f "${EXPORT_DIR}/app-${VERSION}.tar" "${EXPORT_DIR}/path.dump" "${EXPORT_DIR}/manifest.json" \
+      "data/exports/path-${VERSION}.tar.gz"
 
 echo "→ docker save → ${EXPORT_DIR}/app-${VERSION}.tar"
 docker save -o "${EXPORT_DIR}/app-${VERSION}.tar" "$IMAGE"
 
-# --- 4. pg_dump -Fc → ground.dump ---
-echo "→ pg_dump -Fc → ${EXPORT_DIR}/ground.dump"
+# --- 4. pg_dump -Fc → path.dump ---
+echo "→ pg_dump -Fc → ${EXPORT_DIR}/path.dump"
 docker compose -f "$COMPOSE_FILE" exec -T db \
-  pg_dump -U ground -Fc ground > "${EXPORT_DIR}/ground.dump"
+  pg_dump -U path -Fc path > "${EXPORT_DIR}/path.dump"
 
 # --- 5. manifest.json ---
-SHA256_DUMP=$(sha256sum "${EXPORT_DIR}/ground.dump" | awk '{print $1}')
+SHA256_DUMP=$(sha256sum "${EXPORT_DIR}/path.dump" | awk '{print $1}')
 IMAGE_ID=$(docker image inspect "$IMAGE" --format '{{.Id}}')
 DATE_ISO=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
@@ -121,9 +121,9 @@ echo "→ manifest.json: ${EXPORT_DIR}/manifest.json"
 cat "${EXPORT_DIR}/manifest.json"
 
 # --- 6. Tarball único ---
-TARBALL="data/exports/ground-${VERSION}.tar.gz"
+TARBALL="data/exports/path-${VERSION}.tar.gz"
 echo "→ tarball → ${TARBALL}"
-tar -czf "$TARBALL" -C data/exports "ground-${VERSION}"
+tar -czf "$TARBALL" -C data/exports "path-${VERSION}"
 
 SIZE=$(du -h "$TARBALL" | cut -f1)
 SHA256_TARBALL=$(sha256sum "$TARBALL" | awk '{print $1}')

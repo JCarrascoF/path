@@ -17,8 +17,8 @@ if [[ "$SRC" == "$DST" ]]; then
 fi
 
 echo "→ syncing ${SRC} → ${DST} (overwrites ${DST})"
-docker compose -f "docker-compose.${SRC}.yml" exec -T db pg_dump -U ground ground \
+docker compose -f "docker-compose.${SRC}.yml" exec -T db pg_dump -U path path \
   | docker compose -f "docker-compose.${DST}.yml" exec -T db \
-    psql -U ground -v ON_ERROR_STOP=1 ground
+    psql -U path -v ON_ERROR_STOP=1 path
 
 echo "→ done"

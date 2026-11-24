@@ -8,16 +8,16 @@
 # Datos en volumen `pgdata-dev` (se renombra en el file para no colisionar con prod).
 # Puerto app: 3000 · Puerto db: 5432 · Adminer: 8080.
 
-name: ground-dev
+name: path-dev
 
 services:
   dev-app:
     image: node:22-alpine
     working_dir: /app
-    container_name: ground-dev-app
+    container_name: path-dev-app
     env_file: .env.docker
     environment:
-      DATABASE_URL: postgresql://ground:ground@db:5432/ground?schema=public
+      DATABASE_URL: postgresql://path:path@db:5432/path?schema=public
     ports:
       - "3000:3000"
     volumes:
@@ -38,35 +38,32 @@ services:
       db:
         condition: service_healthy
     command: sh -c "npx prisma migrate deploy && npx next dev -H 0.0.0.0 -p 3000"
-    restart: unless-stopped
 
   db:
     image: postgres:16-alpine
-    container_name: ground-dev-db
+    container_name: path-dev-db
     environment:
-      POSTGRES_USER: ground
-      POSTGRES_PASSWORD: ground
-      POSTGRES_DB: ground
+      POSTGRES_USER: path
+      POSTGRES_PASSWORD: path
+      POSTGRES_DB: path
     ports:
       - "5432:5432"
     volumes:
       - pgdata-dev:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ground"]
+      test: ["CMD-SHELL", "pg_isready -U path"]
       interval: 1s
       timeout: 3s
       retries: 10
-    restart: unless-stopped
 
   adminer:
     image: adminer:latest
-    container_name: ground-dev-adminer
+    container_name: path-dev-adminer
     ports:
       - "8080:8080"
     depends_on:
       db:
         condition: service_healthy
-    restart: unless-stopped
 
 volumes:
   pgdata-dev:

@@ -60,7 +60,7 @@ Path corre sobre **tres stacks Docker independientes** con bases de datos y puer
 |---|---|---|---|
 | Compose file | `docker-compose.dev.yml` | `docker-compose.test.yml` | `docker-compose.prod.yml` |
 | App | `node:22-alpine` + bind-mounts, hot reload | `ghcr.io/<user>/path:vX.Y.Z` (imagen congelada) | `ghcr.io/<user>/path:vX.Y.Z` (imagen congelada) |
-| BD | `ground-dev-db` (vol. `pgdata-dev`) | `ground-test-db` (vol. `pgdata-test`) | `ground-prod-db` (vol. `pgdata-prod`) |
+| BD | `path-dev-db` (vol. `pgdata-dev`) | `path-test-db` (vol. `pgdata-test`) | `path-prod-db` (vol. `pgdata-prod`) |
 | Puertos | app `:3000`, db `:5432`, adminer `:8080` | app `:3002`, db `:5434` | app `:3001`, db `:5433` |
 | Adminer | ✅ | ❌ | ❌ |
 | Datos | Se resetea por `npx playwright test` | Persisten; se borran solo con `down -v` | Persisten; se borran solo con `down -v` |
@@ -75,7 +75,7 @@ docker compose -f docker-compose.dev.yml up -d
 | URL | Qué es |
 |---|---|
 | http://localhost:3000 | App dev (hot reload) |
-| http://localhost:8080 | Adminer (user/pw `ground`/`ground`, BD `ground`) |
+| http://localhost:8080 | Adminer (user/pw `path`/`path`, BD `path`) |
 | `localhost:5432` | Postgres dev |
 
 ### Desarrollo
@@ -230,17 +230,17 @@ curl -sf http://localhost:3001/   # prod
 ### Backup
 
 ```bash
-npm run backup -- prod    # data/ground-prod-YYYY-MM-DD_HHMM.sql.gz
-npm run backup -- dev     # data/ground-dev-YYYY-MM-DD_HHMM.sql.gz
+npm run backup -- prod    # data/path-prod-YYYY-MM-DD_HHMM.sql.gz
+npm run backup -- dev     # data/path-dev-YYYY-MM-DD_HHMM.sql.gz
 ```
 
 ### Restore
 
 ```bash
 # Reemplaza la BD prod con el backup indicado
-gunzip -c data/ground-prod-2026-10-27_1900.sql.gz \
+gunzip -c data/path-prod-2026-10-27_1900.sql.gz \
   | docker compose -f docker-compose.prod.yml exec -T db \
-    psql -U ground -v ON_ERROR_STOP=1 ground
+    psql -U path -v ON_ERROR_STOP=1 path
 ```
 
 **Antes de hacer restore**, haz otro backup de la BD actual: `npm run backup -- prod`.
@@ -258,12 +258,12 @@ Empaqueta imagen + BD para transporte offline (`scp`, `rsync` o USB):
 
 ```bash
 # Origen (BD debe estar corriendo)
-scripts/export-app.sh              # → data/exports/ground-<version>.tar.gz
+scripts/export-app.sh              # → data/exports/path-<version>.tar.gz
 
 # Destino
-scripts/import-app.sh data/exports/ground-<version>.tar.gz --env=test
-scripts/import-app.sh data/exports/ground-<version>.tar.gz --env=prod
-scripts/import-app.sh data/exports/ground-<version>.tar.gz --env=prod --force  # con datos existentes
+scripts/import-app.sh data/exports/path-<version>.tar.gz --env=test
+scripts/import-app.sh data/exports/path-<version>.tar.gz --env=prod
+scripts/import-app.sh data/exports/path-<version>.tar.gz --env=prod --force  # con datos existentes
 ```
 
 Ver `docs/product/technical.md` §5 y `docs/product/spec/app-migration.md`.
@@ -273,7 +273,7 @@ Ver `docs/product/technical.md` §5 y `docs/product/spec/app-migration.md`.
 ```bash
 # Solo la BD (re-aplica migraciones al relevar)
 docker compose -f docker-compose.dev.yml exec db \
-  sh -c 'PGPASSWORD=ground psql -U ground -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"'
+  sh -c 'PGPASSWORD=path psql -U path -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"'
 
 # Borrar el volumen completo — IRREVERSIBLE
 npm run backup -- prod                # siempre antes

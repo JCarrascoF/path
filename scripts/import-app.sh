@@ -13,9 +13,9 @@
 #   6. docker compose up -d app + health-check curl (máx. 60s)
 #
 # Uso:
-#   scripts/import-app.sh data/exports/ground-0.2.0.tar.gz --env=test
-#   scripts/import-app.sh data/exports/ground-0.2.0 --env=test
-#   scripts/import-app.sh data/exports/ground-0.2.0.tar.gz --env=test --force
+#   scripts/import-app.sh data/exports/path-0.2.0.tar.gz --env=test
+#   scripts/import-app.sh data/exports/path-0.2.0 --env=test
+#   scripts/import-app.sh data/exports/path-0.2.0.tar.gz --env=test --force
 set -euo pipefail
 
 PACKAGE=""
@@ -59,8 +59,8 @@ echo "→ import: paquete ${PACKAGE}, entorno ${ENV}"
 if [[ "$PACKAGE" == *.tar.gz ]]; then
   echo "→ extrayendo tarball → ${WORKDIR}"
   tar -xzf "$PACKAGE" -C "$WORKDIR"
-  # El tarball contiene ground-<version>/
-  DIR=$(find "$WORKDIR" -maxdepth 1 -type d -name 'ground-*' | head -1)
+  # El tarball contiene path-<version>/
+  DIR=$(find "$WORKDIR" -maxdepth 1 -type d -name 'path-*' | head -1)
 elif [[ -d "$PACKAGE" ]]; then
   DIR="$PACKAGE"
 else
@@ -78,11 +78,11 @@ echo "→ verificando manifest.json"
 MANIFEST="${DIR}/manifest.json"
 VERSION=$(jq -r '.version' "$MANIFEST")
 EXPECTED_SHA=$(jq -r '.sha256_dump' "$MANIFEST")
-DUMP="${DIR}/ground.dump"
+DUMP="${DIR}/path.dump"
 IMAGE_TAR="${DIR}/app-${VERSION}.tar"
 
 if [[ ! -f "$DUMP" ]]; then
-  echo "ERROR: ground.dump no encontrado en ${DIR}"
+  echo "ERROR: path.dump no encontrado en ${DIR}"
   exit 1
 fi
 if [[ ! -f "$IMAGE_TAR" ]]; then
@@ -154,7 +154,7 @@ echo "→ db corriendo (socket listo)"
 # --- 4. Verificar si la BD tiene datos (antes de restaurar) ---
 DB_HAS_DATA=false
 ROW_COUNT=$(docker compose -f "$COMPOSE_FILE" exec -T db \
-  psql -U ground -t -c "SELECT count(*) FROM projects" 2>/dev/null | tr -d '[:space:]' || echo "")
+  psql -U path -t -c "SELECT count(*) FROM projects" 2>/dev/null | tr -d '[:space:]' || echo "")
 if [[ -n "$ROW_COUNT" && "$ROW_COUNT" != "0" ]]; then
   DB_HAS_DATA=true
   if [[ "$FORCE" != "true" ]]; then
@@ -177,12 +177,12 @@ fi
 # borre la BD primero») y lo que hace re-ejecutable el import (R7).
 echo "→ vaciando schema public"
 docker compose -f "$COMPOSE_FILE" exec -T db \
-  psql -U ground -d ground -c "DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;" >/dev/null
+  psql -U path -d path -c "DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;" >/dev/null
 
-# --- 6. pg_restore -c --if-exists ---
-echo "→ pg_restore -c --if-exists"
+# --- 6. pg_restore -c --if-exists --no-owner ---
+echo "→ pg_restore -c --if-exists --no-owner"
 docker compose -f "$COMPOSE_FILE" exec -T db \
-  pg_restore -U ground -d ground -h /var/run/postgresql -c --if-exists < "$DUMP"
+  pg_restore -U path -d path -h /var/run/postgresql -c --if-exists --no-owner < "$DUMP"
 
 # --- 7. docker compose up -d app + health-check curl ---
 echo "→ docker compose up -d app"

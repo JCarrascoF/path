@@ -115,7 +115,7 @@ Mismo commit que el tag de app vX.Y.Z[-pre] → imagen ya publicada por ese tag
 
 - **Input:** `version` opcional (`v0.2.0`). Default: lee `IMAGE_TAG` del `.env` del entorno; si no existe, última tag publicada (`git ls-remote --tags origin 'v*' --sort=-v:refname | head -1`).
 - **Acciones:**
-  1. **Backup automático:** `docker compose exec -T db pg_dump -U ground ground | gzip > data/backup-<env>-<timestamp>.sql.gz` (si el container `db` está corriendo; si no, warning).
+  1. **Backup automático:** `docker compose exec -T db pg_dump -U path path | gzip > data/backup-<env>-<timestamp>.sql.gz` (si el container `db` está corriendo; si no, warning).
   2. `docker compose -f docker-compose.<env>.yml pull app` (pull de `ghcr.io/...:${version}`).
   3. `docker compose up -d --force-recreate app`.
   4. El container ejecuta `prisma migrate deploy` en su entrypoint (idempotente).
@@ -129,7 +129,7 @@ Mismo commit que el tag de app vX.Y.Z[-pre] → imagen ya publicada por ese tag
 
 #### 4.2.4 `scripts/backup.sh [env]`
 
-- `docker compose -f docker-compose.<env>.yml exec -T db pg_dump -U ground ground | gzip > data/backup-<env>-<timestamp>.sql.gz`.
+- `docker compose -f docker-compose.<env>.yml exec -T db pg_dump -U path path | gzip > data/backup-<env>-<timestamp>.sql.gz`.
 - Se referencia desde `deploy.sh`.
 
 ### 4.3 Compose por entorno

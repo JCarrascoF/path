@@ -11,7 +11,7 @@ import { join } from "node:path";
  * stack local — se marcan `fixme` cuando docker no está disponible (igual
  * que en `25-release-pipeline.spec.ts`).
  *
- * Nota: `data/` está en `.gitignore` — el paquete `ground-<v>/` es runtime,
+ * Nota: `data/` está en `.gitignore` — el paquete `path-<v>/` es runtime,
  * no artefacto del repo. T2–T3 se ejecutan contra un export real si existe.
  */
 
@@ -59,7 +59,7 @@ test.describe("app-migration", () => {
     expect(exportSrc).toMatch(/pg_dump.*-Fc/);
     expect(exportSrc).toMatch(/manifest\.json/);
     // export: sha256 del dump + tarball final
-    expect(exportSrc).toMatch(/sha256sum.*ground\.dump/);
+    expect(exportSrc).toMatch(/sha256sum.*path\.dump/);
     expect(exportSrc).toMatch(/tar\.gz/);
 
     // import: manifest.json, docker load, pg_restore, migrate deploy, curl
@@ -73,26 +73,26 @@ test.describe("app-migration", () => {
   test.describe("docker-dependent (fixme si docker no disponible)", () => {
     const dockerTest = DOCKER_AVAILABLE ? test : test.fixme;
 
-    dockerTest("T2: export-app.sh produce ground-<v>/ con app tar, dump, manifest + tarball", () => {
+    dockerTest("T2: export-app.sh produce path-<v>/ con app tar, dump, manifest + tarball", () => {
       // Requiere docker + stack prod local corriendo
       RUN("bash scripts/export-app.sh --env=prod 2>/dev/null");
       const version = JSON.parse(readFile("package.json")).version;
-      const exportDir = join(process.cwd(), "data", "exports", `ground-${version}`);
+      const exportDir = join(process.cwd(), "data", "exports", `path-${version}`);
 
       expect(existsSync(join(exportDir, `app-${version}.tar`))).toBe(true);
-      expect(existsSync(join(exportDir, "ground.dump"))).toBe(true);
+      expect(existsSync(join(exportDir, "path.dump"))).toBe(true);
       expect(existsSync(join(exportDir, "manifest.json"))).toBe(true);
-      expect(existsSync(join(process.cwd(), "data", "exports", `ground-${version}.tar.gz`))).toBe(true);
+      expect(existsSync(join(process.cwd(), "data", "exports", `path-${version}.tar.gz`))).toBe(true);
 
       const manifest = JSON.parse(readFileSync(join(exportDir, "manifest.json"), "utf-8"));
-      const sha = execSync(`shasum -a 256 "${exportDir}/ground.dump" | awk '{print $1}'`, { encoding: "utf-8" }).trim();
+      const sha = execSync(`shasum -a 256 "${exportDir}/path.dump" | awk '{print $1}'`, { encoding: "utf-8" }).trim();
       expect(manifest.sha256_dump).toBe(sha);
     });
 
     dockerTest("T3: manifest.json contiene version, date, sha256_dump, image_id, compose_file; SHA coincide", () => {
       const version = JSON.parse(readFile("package.json")).version;
       const manifest = JSON.parse(readFileSync(
-        join(process.cwd(), "data", "exports", `ground-${version}`, "manifest.json"),
+        join(process.cwd(), "data", "exports", `path-${version}`, "manifest.json"),
         "utf-8"
       ));
 
@@ -102,7 +102,7 @@ test.describe("app-migration", () => {
       expect(manifest.image_id).toMatch(/^sha256:[a-f0-9]{64}$/);
       expect(manifest.compose_file).toMatch(/docker-compose\.\w+\.yml$/);
 
-      const sha = RUN(`shasum -a 256 data/exports/ground-${version}/ground.dump | awk '{print $1}'`);
+      const sha = RUN(`shasum -a 256 data/exports/path-${version}/path.dump | awk '{print $1}'`);
       expect(manifest.sha256_dump).toBe(sha);
     });
 
@@ -112,12 +112,12 @@ test.describe("app-migration", () => {
       const version = JSON.parse(readFile("package.json")).version;
 
       // Resetear BD test a vacía (TRUNCATE + DELETE)
-      RUN(`docker compose -f docker-compose.test.yml exec -T db psql -U ground -c "TRUNCATE documents, projects CASCADE" 2>/dev/null || true`);
+      RUN(`docker compose -f docker-compose.test.yml exec -T db psql -U path -c "TRUNCATE documents, projects CASCADE" 2>/dev/null || true`);
 
-      RUN(`bash scripts/import-app.sh data/exports/ground-${version}.tar.gz --env=test --force`);
+      RUN(`bash scripts/import-app.sh data/exports/path-${version}.tar.gz --env=test --force`);
 
       const count = RUN(
-        `docker compose -f docker-compose.test.yml exec -T db psql -U ground -t -c "SELECT count(*) FROM projects"`
+        `docker compose -f docker-compose.test.yml exec -T db psql -U path -t -c "SELECT count(*) FROM projects"`
       ).trim();
       expect(Number(count)).toBeGreaterThan(0);
     });
@@ -126,7 +126,7 @@ test.describe("app-migration", () => {
       // Requiere docker + stack test local
       const { writeFileSync } = require("node:fs");
       const version = JSON.parse(readFile("package.json")).version;
-      const pkgDir = join(process.cwd(), "data", "exports", `ground-${version}`);
+      const pkgDir = join(process.cwd(), "data", "exports", `path-${version}`);
       const manifestPath = join(pkgDir, "manifest.json");
 
       const manifestBefore = readFileSync(manifestPath, "utf-8");
@@ -147,7 +147,7 @@ test.describe("app-migration", () => {
     dockerTest("T6: import-app.sh sobre BD con datos aborta sin --force; con --force restaura y avisa", () => {
       // Requiere docker + stack test local con BD con datos
       const version = JSON.parse(readFile("package.json")).version;
-      const pkgPath = `data/exports/ground-${version}.tar.gz`;
+      const pkgPath = `data/exports/path-${version}.tar.gz`;
 
       // Sin --force: debe abortar (BD test ya tiene datos del export prod)
       const result = RUN_C(`bash scripts/import-app.sh ${pkgPath} --env=test`);

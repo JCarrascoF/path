@@ -9,7 +9,7 @@
 #   npm run bump-version -- --patch         # patch app (0.1.0 -> 0.1.1)
 #   npm run bump-version -- --major         # major app (0.1.0 -> 1.0.0)
 #   npm run bump-version -- --app=haze --minor --pre=beta  # haze 0.1.0-beta.1
-#   npm run bump-version -- --app=ground --patch           # ground 0.1.1
+#   npm run bump-version -- --app=haze --patch                # haze 0.1.1
 #   npm run bump-version -- --dry-run       # actualiza version + tag, NO hace push
 set -euo pipefail
 
