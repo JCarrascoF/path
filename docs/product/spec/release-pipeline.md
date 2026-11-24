@@ -98,8 +98,9 @@ Cada `T#` es un test en `tests/e2e/25-release-pipeline.spec.ts`.
 Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
 
 - **T1:** `bump-version.sh` (dry-run con `--dry-run` flag, o inspección del
-  script) produce: `package.json.version` incrementado, commit con mensaje
-  correcto, tag git creado. Verificar con `git tag -l 'v*'`.
+  script) produce: `package.json.version` incrementado y tag git creado,
+  **sin commit** (en dry-run no se commitan los ficheros bumpados).
+  Verificar con `git tag -l 'v*'` y que HEAD no cambie.
 - **T1a:** `bump-version.sh --app=<sub>` (inspección del script) produce:
   `src/app/<sub>/version.json` actualizado, commit con mensaje
   `chore(release): <sub> v<version>`, tag git `<sub>/vX.Y.Z` creado.
@@ -125,9 +126,9 @@ Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
 
 ## §8 Notas
 
-- **Dry-run de `bump-version.sh`:** para T1 sin hacer push, el test puede
-  hacer `npm version minor --no-git-tag-version` + `git tag -d` para limpiar.
-  Alternativa: `--dry-run` flag en el script.
+- **Dry-run de `bump-version.sh`:** en modo `--dry-run` el script actualiza
+  la versión y crea el tag, pero **no hace commit ni push**; el test de T1
+  restaura los ficheros después.
 - **Verificación de CI (T3, T4):** los tests inspeccionan el YAML del workflow
   (string matching), no lo ejecutan. La ejecución de CI se verifica manualmente
   en GitHub tras el primer push.

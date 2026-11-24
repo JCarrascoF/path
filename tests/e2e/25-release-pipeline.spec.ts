@@ -23,17 +23,18 @@ const readFile = (p: string) => readFileSync(join(process.cwd(), p), "utf-8");
 test.describe.configure({ mode: "serial" });
 
 test.describe("release-pipeline", () => {
-  test("T1: bump-version.sh (dry-run) produce package.json incrementado + tag", () => {
+  test("T1: bump-version.sh (dry-run) produce package.json incrementado + tag, sin commit", () => {
     const cleanBefore = RUN("git status --porcelain");
     expect(cleanBefore).toBe("");
 
+    const headBefore = RUN("git rev-parse HEAD");
     const before = JSON.parse(readFile("package.json")).version;
     const expectedPatch = `${before.split(".")
       .slice(0, 2)
       .join(".")}.${parseInt(before.split(".")[2], 10) + 1}`;
     const tag = `v${expectedPatch}`;
 
-    // dry-run: actualiza package.json, hace commit + tag, NO hace push
+    // dry-run: actualiza package.json y crea el tag, NO hace commit ni push
     execSync("bash scripts/bump-version.sh --patch --dry-run", {
       stdio: "pipe",
     });
@@ -43,6 +44,9 @@ test.describe("release-pipeline", () => {
 
     const tags = RUN(`git tag -l 'v*'`).split("\n").filter(Boolean);
     expect(tags).toContain(tag);
+
+    // No debe haber hecho commit: HEAD sin cambios
+    expect(RUN("git rev-parse HEAD")).toBe(headBefore);
 
     // No debe haber hecho push: el tag no está en ningún remote
     const remoteRefs = RUN("git ls-remote origin 2>/dev/null || true");
