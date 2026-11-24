@@ -38,6 +38,7 @@ const DOCKER_AVAILABLE = (() => {
   }
 })();
 
+// serial: los tests mutan el git index / working tree, no pueden correr en paralelo
 test.describe.configure({ mode: "serial" });
 
 test.describe("app-migration", () => {
