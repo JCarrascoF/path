@@ -125,7 +125,7 @@ Tests:
 
 Tests:
 
-- **T16** (capture-overlay-always-on): en `/haze` el editor está focalizado; el overlay (`data-testid="haze-capture-overlay"`) es visible, con `bg-black/30` y `pointer-events: auto`; el `+` está `disabled` + `aria-disabled="true"`.
+- **T16** (capture-overlay-always-on): en `/haze` el editor está focalizado; el overlay (`data-testid="haze-capture-overlay"`) es visible, con `bg-black/45` y `pointer-events: auto`; el `+` está `disabled` + `aria-disabled="true"`.
 - **T17** (capture-overlay-on-existing-haze): en `/haze?haze=<id>` el overlay está presente y el `+` sigue `disabled`.
 - **T18** (overlay-blocks-overview): el click sobre una `HazeCard` bajo el overlay no cambia URL, ni selección (`sessionStorage`), ni `GET /api/hazes`; el click en el `FiltersBar` no cambia filtros; `Esc` → `/haze/overview`; el `scrollTop` de Overview se conserva.
 - **T19** (plus-button-independent-of-app-switcher): el `AppSwitcher` tiene como texto exactamente "Haze"; el `+` es un `<button>` hermano, no hijo.
