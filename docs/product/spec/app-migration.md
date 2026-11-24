@@ -48,11 +48,11 @@ entorno de pruebas).
 ## §2 Export (máquina origen, local)
 
 - **R1:** `scripts/export-app.sh [version]` produce un paquete de
-  migración autocontenido en `data/exports/ground-<version>/`:
+  migración autocontenido en `data/exports/path-<version>/`:
   - `app-<version>.tar` — imagen de la app (`docker save` de la imagen
     local buildtaggeada como `ghcr.io/<user>/path:<version>`; el
     build local usa `Dockerfile` existente, sin push a registry).
-  - `ground.dump` — `pg_dump -Fc` de la BD del entorno indicado
+  - `path.dump` — `pg_dump -Fc` de la BD del entorno indicado
     (`--env=prod|dev`, default `prod`).
   - `manifest.json` — versión, fecha, hash SHA-256 del dump, `docker
     inspect` (hash de la imagen), y el `compose` file usado.
@@ -60,7 +60,7 @@ entorno de pruebas).
   detiene contenedores. Si la BD no está corriendo, el export falla con
   mensaje claro.
 - **R3:** Tras el export, el directorio se empaqueta en
-  `data/exports/ground-<version>.tar.gz` (único artefacto para
+  `data/exports/path-<version>.tar.gz` (único artefacto para
   transporte, p.ej. `scp`) y se imprime su tamaño y su SHA-256.
 - **R4:** Re-ejecutar el export con la misma versión sobrescribe el
   paquete anterior (idempotente). No se conservan paquetes viejos de la
@@ -122,12 +122,12 @@ en la suite existente).
   `pg_dump -Fc`, `manifest.json` / `docker load`, `pg_restore`,
   `prisma migrate deploy`, health-check `curl`).
 - **T2:** Ejecutar `export-app.sh` contra el stack prod local produce
-  `data/exports/ground-<v>/` con `app-<v>.tar`, `ground.dump`,
+  `data/exports/path-<v>/` con `app-<v>.tar`, `path.dump`,
   `manifest.json` (SHA-256 presente y consistente con el dump) y
-  `ground-<v>.tar.gz`. (Requiere docker + stack prod corriendo; `fixme`
+  `path-<v>.tar.gz`. (Requiere docker + stack prod corriendo; `fixme`
   si no.)
 - **T3:** El `manifest.json` contiene: `version`, `date`, `sha256_dump`,
-  `image_id` y `compose_file`. El SHA-256 recalculado de `ground.dump`
+  `image_id` y `compose_file`. El SHA-256 recalculado de `path.dump`
   coincide.
 - **T4:** `import-app.sh` sobre un stack destino (stack test local, BD
   vacía) restaura el contenido: tras el import, una query

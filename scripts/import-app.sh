@@ -13,9 +13,9 @@
 #   6. docker compose up -d app + health-check curl (máx. 60s)
 #
 # Uso:
-#   scripts/import-app.sh data/exports/ground-0.2.0.tar.gz --env=test
-#   scripts/import-app.sh data/exports/ground-0.2.0 --env=test
-#   scripts/import-app.sh data/exports/ground-0.2.0.tar.gz --env=test --force
+#   scripts/import-app.sh data/exports/path-0.2.0.tar.gz --env=test
+#   scripts/import-app.sh data/exports/path-0.2.0 --env=test
+#   scripts/import-app.sh data/exports/path-0.2.0.tar.gz --env=test --force
 set -euo pipefail
 
 PACKAGE=""
