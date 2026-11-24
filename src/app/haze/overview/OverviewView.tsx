@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { api, type Haze } from "@/lib/api";
 import FiltersBar, { type OverviewFilters } from "./FiltersBar";
 import HazeCard from "../HazeCard";
@@ -74,6 +74,7 @@ export function useHazesCount() {
 
 export function OverviewView() {
   const router = useRouter();
+  const pathname = usePathname();
   const { t } = useI18n();
   const [hazes, setHazes] = useState<Haze[]>([]);
   const [filters, setFilters] = useState<OverviewFilters>(readFilters);
@@ -115,7 +116,7 @@ export function OverviewView() {
 
   useEffect(() => {
     load().catch(console.error);
-  }, [load]);
+  }, [load, pathname]);
 
   const toggleSelect = (id: string) => {
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
