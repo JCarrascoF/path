@@ -2,9 +2,7 @@
  * Navigation — E2E tests (spec: docs/product/spec/navigation.md T1–T8, 1:1).
  */
 import { test, expect } from "../helpers/db-fixture";
-import { createProject, createDoc } from "../helpers/api";
-
-const BASE = "http://localhost:3000";
+import { createProject, createDoc, getBaseUrl } from "../helpers/api";
 
 /** Opens the app-switcher menu and returns its container. */
 async function openAppMenu(page: import("@playwright/test").Page) {
@@ -16,25 +14,25 @@ test.describe("Navigation — §1 first-level routing", () => {
   test("T1: root-redirect — / redirects to /haze", async ({ page }) => {
     // In dev, next/navigation renders a meta-refresh (200); the redirect target
     // must be /haze in any mode.
-    const res = await page.request.get(`${BASE}/`);
+    const res = await page.request.get(`${getBaseUrl()}/`);
     if (res.status() === 307) {
       expect(res.headers().location).toBe("/haze");
     } else {
       const body = await res.text();
       expect(body).toContain("/haze");
     }
-    await page.goto(`${BASE}/`);
+    await page.goto(`${getBaseUrl()}/`);
     await expect(page).toHaveURL(/\/haze$/);
   });
 
   test("T2: ground-route — /ground serves Ground header", async ({ page }) => {
-    const res = await page.goto(`${BASE}/ground`);
+    const res = await page.goto(`${getBaseUrl()}/ground`);
     expect(res?.status()).toBe(200);
     await expect(page.getByRole("button", { name: "Cambiar de sub-app" }).first()).toHaveText("Ground");
   });
 
   test("T3: haze-route — /haze serves Haze header and focused editor", async ({ page }) => {
-    const res = await page.goto(`${BASE}/haze`);
+    const res = await page.goto(`${getBaseUrl()}/haze`);
     expect(res?.status()).toBe(200);
     await expect(page.getByRole("button", { name: "Cambiar de sub-app" })).toHaveText("Haze");
     const editor = page.locator(".mdxeditor [contenteditable]");
@@ -42,7 +40,7 @@ test.describe("Navigation — §1 first-level routing", () => {
   });
 
   test("T4: menu-haze→ground", async ({ page }) => {
-    await page.goto(`${BASE}/haze`);
+    await page.goto(`${getBaseUrl()}/haze`);
     const menu = await openAppMenu(page);
     await expect(menu.getByRole("menuitem", { name: "Haze" })).toBeVisible();
     await expect(menu.getByRole("menuitem", { name: "Ground" })).toBeVisible();
@@ -51,7 +49,7 @@ test.describe("Navigation — §1 first-level routing", () => {
   });
 
   test("T5: menu-ground→haze", async ({ page }) => {
-    await page.goto(`${BASE}/ground`);
+    await page.goto(`${getBaseUrl()}/ground`);
     const menu = await openAppMenu(page);
     await expect(menu.getByRole("menuitem", { name: "Haze" })).toBeVisible();
     await expect(menu.getByRole("menuitem", { name: "Ground" })).toBeVisible();
@@ -60,7 +58,7 @@ test.describe("Navigation — §1 first-level routing", () => {
   });
 
   test("T6: menu-summit", async ({ page }) => {
-    await page.goto(`${BASE}/haze`);
+    await page.goto(`${getBaseUrl()}/haze`);
     const menu = await openAppMenu(page);
     await menu.getByRole("menuitem", { name: "Summit" }).click();
     await expect(page).toHaveURL(/\/summit$/);
@@ -70,13 +68,13 @@ test.describe("Navigation — §1 first-level routing", () => {
 
 test.describe("Navigation — §3 deep links", () => {
   test("T7: deeplink-ground-doc", async ({ page }) => {
-    const alpha = await createProject(BASE, "Alfa");
-    const beta = await createProject(BASE, "Beta");
-    const docAlpha = await createDoc(BASE, alpha.id, "DocAlfa");
-    const docBeta = await createDoc(BASE, beta.id, "DocBeta");
+    const alpha = await createProject(getBaseUrl(), "Alfa");
+    const beta = await createProject(getBaseUrl(), "Beta");
+    const docAlpha = await createDoc(getBaseUrl(), alpha.id, "DocAlfa");
+    const docBeta = await createDoc(getBaseUrl(), beta.id, "DocBeta");
 
     // R7: abre el documento y cambia al proyecto al que pertenece.
-    await page.goto(`${BASE}/ground?doc=${docBeta.id}`);
+    await page.goto(`${getBaseUrl()}/ground?doc=${docBeta.id}`);
     await expect(page.locator("aside button[title='DocBeta']")).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`doc=${docBeta.id}`));
 
@@ -86,26 +84,26 @@ test.describe("Navigation — §3 deep links", () => {
     await expect(page).toHaveURL(new RegExp(`doc=${docAlpha.id}`));
 
     // R7: id inexistente → sin documento seleccionado y sin error.
-    await page.goto(`${BASE}/ground?doc=inexistente`);
+    await page.goto(`${getBaseUrl()}/ground?doc=inexistente`);
     await expect(page.getByText("Selecciona un documento")).toBeVisible();
     // Sin error visible en la app (el overlay de Next en dev vive fuera de main).
     await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
   });
 
   test("T8: deeplink-summit-card", async ({ page }) => {
-    const project = await createProject(BASE, "Origen");
-    const doc = await createDoc(BASE, project.id, "DocOrigen");
-    const boardRes = await page.request.get(`${BASE}/api/summit/board`);
+    const project = await createProject(getBaseUrl(), "Origen");
+    const doc = await createDoc(getBaseUrl(), project.id, "DocOrigen");
+    const boardRes = await page.request.get(`${getBaseUrl()}/api/summit/board`);
     const board = (await boardRes.json()) as {
       columns: { id: string; cards: { id: string }[] }[];
     };
-    const cardRes = await page.request.post(`${BASE}/api/cards`, {
+    const cardRes = await page.request.post(`${getBaseUrl()}/api/cards`, {
       data: { columnId: board.columns[0].id, title: "CardEnlace", sourceDocumentId: doc.id },
     });
     const card = (await cardRes.json()) as { id: string };
 
     // R8: tablero montado + panel abierto, igual que al hacer click en la card.
-    await page.goto(`${BASE}/summit/card/${card.id}`);
+    await page.goto(`${getBaseUrl()}/summit/card/${card.id}`);
     await expect(page.getByRole("dialog", { name: "Detalle de la card" })).toBeVisible();
     await expect(page.getByTestId("summit-canvas")).toBeVisible();
 
@@ -115,14 +113,14 @@ test.describe("Navigation — §3 deep links", () => {
   });
 
   test("T9: command-palette-search finds Summit card and navigates", async ({ page }) => {
-    const boardRes = await page.request.get(`${BASE}/api/summit/board`);
+    const boardRes = await page.request.get(`${getBaseUrl()}/api/summit/board`);
     const board = (await boardRes.json()) as { columns: { id: string }[] };
-    const cardRes = await page.request.post(`${BASE}/api/cards`, {
+    const cardRes = await page.request.post(`${getBaseUrl()}/api/cards`, {
       data: { columnId: board.columns[0].id, title: "CmdPaletteCard" },
     });
     const card = (await cardRes.json()) as { id: string };
 
-    await page.goto(`${BASE}/ground`);
+    await page.goto(`${getBaseUrl()}/ground`);
     await page.keyboard.press("Control+k");
     const input = page.getByPlaceholder(/Buscar documentos, hazes, cards/i);
     await expect(input).toBeFocused();
@@ -133,16 +131,17 @@ test.describe("Navigation — §3 deep links", () => {
   });
 
   test("T10: command-palette-actions switches sub-app and closes on Esc", async ({ page }) => {
-    await page.goto(`${BASE}/ground`);
+    await page.goto(`${getBaseUrl()}/ground`);
     await page.keyboard.press("Control+k");
     const dialog = page.getByRole("dialog", { name: /Buscar documentos/i });
     await expect(dialog).toBeVisible();
+    await expect(dialog.getByPlaceholder(/Buscar documentos, hazes, cards/i)).toBeFocused();
 
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
 
     await page.keyboard.press("Control+k");
-    await page.getByRole("option", { name: "Haze" }).click();
+    await page.getByRole("option", { name: "Haze", exact: true }).click();
     await expect(page).toHaveURL(/\/haze$/);
   });
 });
