@@ -10,6 +10,7 @@
 /coverage
 /playwright-report/
 /test-results/
+.subagents/
 
 # next.js
 /.next/
