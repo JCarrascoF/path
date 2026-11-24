@@ -59,8 +59,8 @@ echo "→ import: paquete ${PACKAGE}, entorno ${ENV}"
 if [[ "$PACKAGE" == *.tar.gz ]]; then
   echo "→ extrayendo tarball → ${WORKDIR}"
   tar -xzf "$PACKAGE" -C "$WORKDIR"
-  # El tarball contiene path-<version>/ (o ground-<version>/ en bundles previos)
-  DIR=$(find "$WORKDIR" -maxdepth 1 -type d \( -name 'path-*' -o -name 'ground-*' \) | head -1)
+  # El tarball contiene path-<version>/
+  DIR=$(find "$WORKDIR" -maxdepth 1 -type d -name 'path-*' | head -1)
 elif [[ -d "$PACKAGE" ]]; then
   DIR="$PACKAGE"
 else
@@ -79,9 +79,6 @@ MANIFEST="${DIR}/manifest.json"
 VERSION=$(jq -r '.version' "$MANIFEST")
 EXPECTED_SHA=$(jq -r '.sha256_dump' "$MANIFEST")
 DUMP="${DIR}/path.dump"
-if [[ ! -f "$DUMP" && -f "${DIR}/ground.dump" ]]; then
-  DUMP="${DIR}/ground.dump"
-fi
 IMAGE_TAR="${DIR}/app-${VERSION}.tar"
 
 if [[ ! -f "$DUMP" ]]; then
@@ -182,10 +179,10 @@ echo "→ vaciando schema public"
 docker compose -f "$COMPOSE_FILE" exec -T db \
   psql -U path -d path -c "DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;" >/dev/null
 
-# --- 6. pg_restore -c --if-exists ---
-echo "→ pg_restore -c --if-exists"
+# --- 6. pg_restore -c --if-exists --no-owner ---
+echo "→ pg_restore -c --if-exists --no-owner"
 docker compose -f "$COMPOSE_FILE" exec -T db \
-  pg_restore -U path -d path -h /var/run/postgresql -c --if-exists < "$DUMP"
+  pg_restore -U path -d path -h /var/run/postgresql -c --if-exists --no-owner < "$DUMP"
 
 # --- 7. docker compose up -d app + health-check curl ---
 echo "→ docker compose up -d app"
