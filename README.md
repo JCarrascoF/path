@@ -91,15 +91,17 @@ docker compose -f docker-compose.dev.yml up -d    # si está apagado
 npx playwright test
 ```
 
-La suite compila y sirve un build de producción en `:3000` (no `next dev`: las
-compilaciones bajo demanda reseteaban conexiones a mitad de test). El puerto debe
-estar libre, así que detén antes el contenedor de desarrollo:
+La suite corre en paralelo: cada worker de Playwright obtiene su propia base de datos (`ground_test_<workerIndex>`) y su propio servidor `next start` en el puerto `3100 + workerIndex`, tras un único `next build` compartido en `globalSetup`. La BD dev no se toca — no hace falta apagar el contenedor de desarrollo.
 
-```bash
-docker compose -f docker-compose.dev.yml stop dev-app
-```
+Variables de entorno opcionales:
 
-⚠️ **Los tests resetean la BD dev** (`prisma migrate reset --force` en `tests/global-setup.ts`). Si tienes datos de trabajo en dev, haz `npm run backup -- dev` antes.
+| Variable | Descripción |
+|----------|-------------|
+| `PW_WORKERS` | Número de workers de Playwright (por defecto `4`). |
+| `PW_SKIP_BUILD` | `1` para saltar el `next build` al iterar localmente con tests (requiere que `.next/` ya exista). |
+| `PW_BASE_DATABASE_URL` | URL base del Postgres para las BDs de worker (por defecto `localhost:5432`, como `DATABASE_URL`). |
+
+⚠️ El único requisito es que la BD del stack dev esté levantada (`docker compose -f docker-compose.dev.yml up -d db`); los tests crean y migran sus propias BDs aisladas.
 
 ---
 

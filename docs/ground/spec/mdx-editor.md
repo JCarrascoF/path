@@ -18,7 +18,7 @@ owner: TBD
 - **R2:** Existe un **toggle a modo Split** (MDX crudo + render lado a lado) en la cabecera del editor (icono + `aria-pressed`). La preferencia se persiste en `localStorage["ground.editorMode"]` y se aplica a todos los docs.
 - **R3:** El contenido MDX persiste en `Document.contentMdx` (campo canónico). MD plano es MDX válido; los docs existentes (escritos como MD) se renderizan sin migración de contenido.
 - **R4:** El render WYSIWYG respeta `prefers-color-scheme` reutilizando las variables CSS `.md-preview` / `--md-*` existentes (ver `theme.md` §4).
-- **R5:** El render está sanitizado: solo HTML de los GFM básicos y de los componentes declarados; nada de HTML arbitrario ni `<script>` inyectado desde el contenido. **Estado: pendiente de cobertura E2E** — el requisito está implementado (render vía MDXEditor), pero no hay test que lo verifique; su test permanece `test.fixme`.
+- **R5:** El render está sanitizado: solo HTML de los GFM básicos y de los componentes declarados; nada de HTML arbitrario ni `<script>` inyectado desde el contenido (cobertura E2E: `T6`).
 - **R9:** En modo WYSIWYG, el documento (título integrado sin borde divisorio + editor) se presenta en una columna centrada de lectura cómoda (`max-w-3xl`); en modo `Split`, el contenedor ocupa el ancho completo para los dos paneles.
 - **R10:** Al seleccionar texto dentro del editor WYSIWYG se muestra un menú flotante contextual con formato básico (negrita, cursiva, código, enlace) y las acciones de tarea (`Crear tarea`, `Insertar tarea`).
 - **R11:** El editor WYSIWYG soporta listas con viñetas, listas numeradas, checklists (`- [ ]`) y bloques de código (vía plugins y shortcuts Markdown).
@@ -35,7 +35,7 @@ Tests:
 - **T3** (editor-headings): los headings del contenido renderizado usan la tipografía de heading del editor.
 - **T4** (editor-toolbar-hidden): la toolbar vacía del editor no es visible.
 - **T5** (editor-split): toggle a Split → aparece el pane MDX crudo + el render; toggle de nuevo → WYSIWYG; la preferencia persiste tras reload (`localStorage["ground.editorMode"]`).
-- **T6** (editor-sanitize, `test.fixme`): el render no contiene `<script>` inyectado desde el contenido.
+- **T6** (editor-sanitize): el render no contiene `<script>` inyectado desde el contenido.
 - **T9** (editor-reading-width-and-floating-menu): en WYSIWYG el contenido está centrado (`max-w-3xl`) con título integrado sin borde; seleccionar texto muestra el menú flotante con formato básico y acciones de tarea; al pasar a `Split` ocupa el ancho completo.
 - **T10** (editor-lists-checklists-code): escribir `- item`, `- [ ] todo` y ```` ```js ```` en el WYSIWYG renderiza lista, checklist interactiva y bloque de código, y persiste en `contentMdx`.
 
@@ -63,8 +63,6 @@ de documento: ver [`editor-persistence.md`](editor-persistence.md) (R1–R6, T1�
 
 Mientras quede una entrada aquí, la spec no puede marcarse `done`.
 
-- **R5 / T6** (sanitize): comportamiento implementado vía MDXEditor, sin
-  cobertura E2E; `T6` es `test.fixme`.
 - **R6 / R7 / X5** (`<Task>` con `cardId`): contrato actualizado, no implementado.
   El código sigue registrando el descriptor `<Task title>` (`src/components/MarkdownEditor.tsx`)
   y `tests/e2e/13-mdx-editor.spec.ts` T7/T8 aún afirman el render puro. Se
