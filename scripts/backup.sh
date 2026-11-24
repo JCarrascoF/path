@@ -9,13 +9,13 @@ set -euo pipefail
 
 ENV="${1:-prod}"
 TS=$(date +%Y-%m-%d_%H%M)
-OUT="data/ground-${ENV}-${TS}.sql.gz"
+OUT="data/path-${ENV}-${TS}.sql.gz"
 
 mkdir -p data
 
 echo "→ backing up ${ENV} → ${OUT}"
 docker compose -f "docker-compose.${ENV}.yml" exec -T db \
-  pg_dump -U ground ground | gzip > "${OUT}"
+  pg_dump -U path path | gzip > "${OUT}"
 
 SIZE=$(du -h "${OUT}" | cut -f1)
 echo "→ done (${SIZE})"
