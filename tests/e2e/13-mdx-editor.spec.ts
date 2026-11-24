@@ -136,12 +136,10 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await modeToggle(page).click();
     await rawPane(page).waitFor({ state: "visible" });
     await rawPane(page).fill('<Task title="Mi tarea" />');
-    // Esperar setMarkdown
-    await page.waitForTimeout(300);
+    await expect(rawPane(page)).toHaveValue('<Task title="Mi tarea" />');
 
     // Volver a WYSIWYG
     await modeToggle(page).click();
-    await page.waitForTimeout(500);
 
     // El componente Task se renderiza como un bloque (no como MDX crudo)
     await expect(editorPane(page)).not.toContainText("<Task");
@@ -159,7 +157,7 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
 
     // Escribir Task en el pane raw
     await rawPane(page).fill('<Task title="Mi tarea" />');
-    await page.waitForTimeout(500);
+    await expect(rawPane(page)).toHaveValue('<Task title="Mi tarea" />');
 
     // Guardar (Ctrl+Enter)
     await page.keyboard.press("Control+Enter");

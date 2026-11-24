@@ -7,6 +7,7 @@
  */
 import { test, expect, Page } from "../helpers/db-fixture";
 import { chromium } from "@playwright/test";
+import { getBaseUrl } from "../helpers/api";
 import {
   gotoApp,
   createProjectUi,
@@ -19,9 +20,12 @@ import {
 // listener del JS en runtime — limitación de CDP en Playwright).
 async function openAppDark() {
   const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({ colorScheme: "dark" });
+  const context = await browser.newContext({
+    colorScheme: "dark",
+    baseURL: getBaseUrl(),
+  });
   const page = await context.newPage();
-  await page.goto("http://localhost:3000/ground");
+  await page.goto("/ground");
   await page.waitForSelector("main");
   return { browser, context, page };
 }

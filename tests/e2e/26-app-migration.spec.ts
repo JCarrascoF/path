@@ -31,11 +31,14 @@ const readFile = (p: string) => readFileSync(join(process.cwd(), p), "utf-8");
 const DOCKER_AVAILABLE = (() => {
   try {
     RUN("docker info >/dev/null 2>&1");
-    return true;
+    const prodDb = RUN("docker compose -f docker-compose.prod.yml ps -q db 2>/dev/null");
+    return prodDb.length > 0;
   } catch {
     return false;
   }
 })();
+
+test.describe.configure({ mode: "serial" });
 
 test.describe("app-migration", () => {
   test("T1: export-app.sh e import-app.sh existen, son executables, y contienen las operaciones clave", () => {

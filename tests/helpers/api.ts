@@ -29,8 +29,13 @@ export type ApiResponse = {
   fetch: typeof fetch;
 };
 
-/** Build an API client bound to a base URL (default: the Playwright baseURL). */
-export function createApiClient(base = "http://localhost:3000"): ApiResponse {
+/** Returns the active worker base URL (falls back to localhost:3000 outside Playwright). */
+export function getBaseUrl(): string {
+  return process.env.BASE_URL ?? "http://localhost:3000";
+}
+
+/** Build an API client bound to a base URL (default: the worker baseURL). */
+export function createApiClient(base = getBaseUrl()): ApiResponse {
   return { base, fetch };
 }
 

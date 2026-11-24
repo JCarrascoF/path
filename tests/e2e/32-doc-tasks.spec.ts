@@ -5,14 +5,12 @@
  */
 import { test, expect, type Page } from "../helpers/db-fixture";
 import type { APIRequestContext } from "@playwright/test";
-import { createProject, createDoc } from "../helpers/api";
-
-const BASE = "http://localhost:3000";
+import { createProject, createDoc, getBaseUrl } from "../helpers/api";
 
 type ApiColumn = { id: string; name: string; isDone: boolean };
 
 async function board(request: APIRequestContext) {
-  const res = await request.get(`${BASE}/api/summit/board`);
+  const res = await request.get(`/api/summit/board`);
   return (await res.json()) as { columns: ApiColumn[] };
 }
 
@@ -21,21 +19,21 @@ async function createCard(
   request: APIRequestContext,
   data: { columnId: string; title?: string; sourceDocumentId: string }
 ): Promise<string> {
-  const res = await request.post(`${BASE}/api/cards`, { data });
+  const res = await request.post(`/api/cards`, { data });
   const card = (await res.json()) as { id: string };
   return card.id;
 }
 
 /** Documento con proyecto propio, listo para abrirse por enlace profundo. */
 async function setupDoc(request: APIRequestContext, title = "Doc") {
-  const project = await createProject(BASE, "P");
-  const doc = await createDoc(BASE, project.id, title);
+  const project = await createProject(getBaseUrl(), "P");
+  const doc = await createDoc(getBaseUrl(), project.id, title);
   return { project, doc };
 }
 
 async function openDoc(page: Page, docId: string) {
-  await page.goto(`${BASE}/ground?doc=${docId}`);
-  await expect(page.getByLabel("Tareas del documento")).toBeVisible();
+  await page.goto(`/ground?doc=${docId}`);
+  await expect(page.getByRole("region", { name: "Tareas" })).toBeVisible();
 }
 
 const taskList = (page: Page) => page.getByRole("list", { name: "Tareas" });
@@ -89,7 +87,7 @@ test.describe("Ground doc tasks — §1 derived list", () => {
       title: "archivada",
       sourceDocumentId: doc.id,
     });
-    await request.post(`${BASE}/api/cards/${archived}/archive`);
+    await request.post(`/api/cards/${archived}/archive`);
 
     await openDoc(page, doc.id);
     const items = taskList(page).getByRole("listitem");
@@ -113,7 +111,7 @@ test.describe("Ground doc tasks — §1 derived list", () => {
       title: "citada",
       sourceDocumentId: doc.id,
     });
-    await request.put(`${BASE}/api/docs/${doc.id}`, {
+    await request.put(`/api/docs/${doc.id}`, {
       data: { contentMdx: `Antes\n\n<Task cardId="${cited}" />\n\nDespués\n` },
     });
 
@@ -146,7 +144,8 @@ test.describe("Ground doc tasks — §1 derived list", () => {
   }) => {
     const { doc } = await setupDoc(request);
     await openDoc(page, doc.id);
-    const panel = page.getByLabel("Tareas del documento");
+    const panel = page.getByRole("region", { name: "Tareas" });
+    await panel.getByRole("button", { name: /^Tareas/ }).click();
     await expect(panel).toContainText("Este documento todavía no tiene tareas.");
     await expect(taskList(page)).toHaveCount(0);
   });
@@ -177,7 +176,7 @@ test.describe("Ground doc tasks — §2 create from the document", () => {
     const editor = page.getByRole("textbox", { name: "editable markdown" }).first();
     await editor.click();
     await page.keyboard.type("comprar pan");
-    await page.waitForTimeout(800);
+    await expect(editor).toContainText("comprar pan");
     await selectAllInEditor(page);
 
     const floatingToolbar = page.getByRole("toolbar", { name: "Formato y tareas" });
@@ -188,7 +187,7 @@ test.describe("Ground doc tasks — §2 create from the document", () => {
     await floatingToolbar.getByRole("button", { name: "Crear tarea" }).click();
 
     await expect(taskList(page).getByRole("listitem")).toHaveCount(1);
-    const res = await request.get(`${BASE}/api/docs/${doc.id}/tasks`);
+    const res = await request.get(`/api/docs/${doc.id}/tasks`);
     const tasks = (await res.json()) as { title: string; column: { id: string } }[];
     expect(tasks).toHaveLength(1);
     expect(tasks[0].title).toBe("comprar pan");
@@ -208,7 +207,7 @@ test.describe("Ground doc tasks — §2 create from the document", () => {
     await expect(item).toHaveCount(1);
     await expect(item).toContainText("Sin título");
 
-    const res = await request.get(`${BASE}/api/docs/${doc.id}/tasks`);
+    const res = await request.get(`/api/docs/${doc.id}/tasks`);
     const tasks = (await res.json()) as { title: string; archived: boolean }[];
     expect(tasks[0].title).toBe("");
     expect(tasks[0].archived).toBe(false);
@@ -219,7 +218,7 @@ const taskBlock = (page: Page) => page.locator("[data-task-card]");
 
 /** Guarda contenido MDX con un `<Task>` citando la card. */
 async function citeTask(request: APIRequestContext, docId: string, cardId: string) {
-  await request.put(`${BASE}/api/docs/${docId}`, {
+  await request.put(`/api/docs/${docId}`, {
     data: { contentMdx: `Antes\n\n<Task cardId="${cardId}" />\n` },
   });
 }
@@ -243,7 +242,7 @@ test.describe("Ground doc tasks — §3 <Task> in the content", () => {
     await expect(block).toContainText(columns[0].name);
 
     // Cambiar de columna en Summit y recargar el documento.
-    await request.patch(`${BASE}/api/cards/${cardId}/move`, {
+    await request.patch(`/api/cards/${cardId}/move`, {
       data: { columnId: columns[1].id, position: 0 },
     });
     await page.reload();
@@ -264,7 +263,7 @@ test.describe("Ground doc tasks — §3 <Task> in the content", () => {
 
     type InsertedTask = { id: string; column: { id: string } };
     const readTasks = async (): Promise<InsertedTask[]> =>
-      (await (await request.get(`${BASE}/api/docs/${doc.id}/tasks`)).json()) as InsertedTask[];
+      (await (await request.get(`/api/docs/${doc.id}/tasks`)).json()) as InsertedTask[];
     // La card se crea al pulsar: se espera a que el POST se refleje.
     await expect.poll(async () => (await readTasks()).length).toBe(1);
     const tasks = await readTasks();
@@ -273,7 +272,7 @@ test.describe("Ground doc tasks — §3 <Task> in the content", () => {
     await expect(taskBlock(page)).toHaveCount(1);
     await expect
       .poll(async () => {
-        const saved = (await (await request.get(`${BASE}/api/docs/${doc.id}`)).json()) as {
+        const saved = (await (await request.get(`/api/docs/${doc.id}`)).json()) as {
           contentMdx: string;
         };
         return saved.contentMdx;
@@ -295,8 +294,8 @@ test.describe("Ground doc tasks — §3 <Task> in the content", () => {
     await citeTask(request, doc.id, cardId);
 
     // Borrado definitivo: primero archivar, luego borrar.
-    await request.post(`${BASE}/api/cards/${cardId}/archive`);
-    await request.delete(`${BASE}/api/cards/${cardId}`);
+    await request.post(`/api/cards/${cardId}/archive`);
+    await request.delete(`/api/cards/${cardId}`);
 
     await openDoc(page, doc.id);
     await expect(page.locator("[data-task-missing]")).toContainText("tarea eliminada");
@@ -333,16 +332,16 @@ test.describe("Ground doc tasks — §3 <Task> in the content", () => {
     await dialog.getByRole("button", { name: "Cancelar" }).click();
     await expect(dialog).toHaveCount(0);
 
-    const card = (await (await request.get(`${BASE}/api/cards/${cardId}`)).json()) as {
+    const card = (await (await request.get(`/api/cards/${cardId}`)).json()) as {
       columnId: string;
     };
     expect(card.columnId).toBe(columns[0].id);
   });
 
   test("T12: list-collapsible-and-indicators", async ({ page, request }) => {
-    const project = await createProject(BASE, "DocTasksCollapsible");
-    const doc = await createDoc(BASE, project.id, "Doc sin tareas");
-    await page.goto(`${BASE}/ground?doc=${doc.id}`);
+    const project = await createProject(getBaseUrl(), "DocTasksCollapsible");
+    const doc = await createDoc(getBaseUrl(), project.id, "Doc sin tareas");
+    await page.goto(`/ground?doc=${doc.id}`);
 
     const toggle = page.getByRole("button", { name: /Tareas \(0\)/ });
     await expect(toggle).toBeVisible();
@@ -352,9 +351,9 @@ test.describe("Ground doc tasks — §3 <Task> in the content", () => {
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByText("Este documento todavía no tiene tareas.")).toBeVisible();
 
-    const boardRes = await request.get(`${BASE}/api/summit/board`);
+    const boardRes = await request.get(`/api/summit/board`);
     const boardData = (await boardRes.json()) as { columns: { id: string }[] };
-    await request.post(`${BASE}/api/cards`, {
+    await request.post(`/api/cards`, {
       data: {
         columnId: boardData.columns[0].id,
         title: "Tarea con prioridad",

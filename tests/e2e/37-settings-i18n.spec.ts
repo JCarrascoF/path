@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../helpers/db-fixture";
 
 /**
  * E2E — Path Settings & i18n (docs/product/spec/settings-i18n.md)
