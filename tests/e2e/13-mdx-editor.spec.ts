@@ -6,6 +6,7 @@
  * flush) está en 12-editor-persistence.spec.ts; el tema en 14-theme.spec.ts.
  */
 import { test, expect } from "../helpers/db-fixture";
+import { createProject, createDoc, getBaseUrl } from "../helpers/api";
 import {
   gotoApp,
   createProjectUi,
@@ -122,9 +123,21 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     expect(mode).toBe("wysiwyg");
   });
 
-  test.fixme("T6: el render no inyecta <script> desde el contenido (R5)", async () => {
-    // Render sanitizado: el requisito está implementado (render vía MDXEditor),
-    // pero no hay test que lo verifique.
+  test("T6: el render no inyecta <script> desde el contenido (R5)", async ({ page }) => {
+    const project = await createProject(getBaseUrl(), "P1");
+    const doc = await createDoc(getBaseUrl(), project.id, "XSS");
+    await page.request.put(`/api/docs/${doc.id}`, {
+      data: { contentMdx: 'Texto seguro\n\n<script>window.__xssInjected = true</script>\n' },
+    });
+
+    await page.goto(`/ground?doc=${doc.id}`);
+    await expect(editorPane(page)).toBeVisible();
+    await expect(editorPane(page)).toContainText("Texto seguro");
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __xssInjected?: boolean }).__xssInjected
+      )
+    ).toBeUndefined();
   });
 
   test("T7: contenido MDX con Task se renderiza (R6)", async ({ page }) => {
@@ -136,12 +149,10 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await modeToggle(page).click();
     await rawPane(page).waitFor({ state: "visible" });
     await rawPane(page).fill('<Task title="Mi tarea" />');
-    // Esperar setMarkdown
-    await page.waitForTimeout(300);
+    await expect(rawPane(page)).toHaveValue('<Task title="Mi tarea" />');
 
     // Volver a WYSIWYG
     await modeToggle(page).click();
-    await page.waitForTimeout(500);
 
     // El componente Task se renderiza como un bloque (no como MDX crudo)
     await expect(editorPane(page)).not.toContainText("<Task");
@@ -159,7 +170,7 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
 
     // Escribir Task en el pane raw
     await rawPane(page).fill('<Task title="Mi tarea" />');
-    await page.waitForTimeout(500);
+    await expect(rawPane(page)).toHaveValue('<Task title="Mi tarea" />');
 
     // Guardar (Ctrl+Enter)
     await page.keyboard.press("Control+Enter");

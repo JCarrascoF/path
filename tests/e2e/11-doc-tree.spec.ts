@@ -25,7 +25,7 @@ import {
   confirmDialogCancel,
 } from "../helpers/project";
 import { collectConsole, warningsMatching } from "../helpers/console";
-import { createProject, createDoc } from "../helpers/api";
+import { createProject, createDoc, getBaseUrl } from "../helpers/api";
 
 /* ---------------------------------------------------------------- helpers */
 
@@ -217,7 +217,7 @@ test.describe("Persistence", () => {
   });
 
   test("T6: persisted project no longer exists → clean state", async ({ page }) => {
-    const base = "http://localhost:3000";
+    const base = getBaseUrl();
     const project = await createProject(base, "P1");
     const doc = await createDoc(base, project.id, "Mi doc");
 
@@ -237,7 +237,7 @@ test.describe("Persistence", () => {
 
   test("T7: project selected but no doc → placeholder", async ({ page }) => {
     await gotoApp(page);
-    const base = "http://localhost:3000";
+    const base = getBaseUrl();
     const res = await fetch(`${base}/api/projects`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -465,7 +465,6 @@ test.describe("Doc DnD", () => {
     await page.mouse.move(a.x + a.width / 2 + 6, a.y + a.height / 2, { steps: 2 });
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
     // Durante el drag, B está invalidado.
-    await page.waitForTimeout(100);
     await expect(ROW(page, "B")).toHaveCSS("opacity", "0.4");
     await page.mouse.up();
     // Sin movimiento: B sigue siendo hijo de A.

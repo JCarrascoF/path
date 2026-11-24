@@ -6,8 +6,6 @@
  */
 import { test, expect, type Page } from "../helpers/db-fixture";
 
-const APP = "http://localhost:3000";
-
 type ApiCard = {
   id: string;
   title: string;
@@ -18,12 +16,12 @@ type ApiColumn = { id: string; name: string; isDone: boolean; cards: ApiCard[] }
 type ApiBoard = { columns: ApiColumn[]; archived?: ApiCard[] };
 
 async function getBoard(page: Page): Promise<ApiBoard> {
-  const res = await page.request.get(`${APP}/api/summit/board?includeArchived=1`);
+  const res = await page.request.get(`/api/summit/board?includeArchived=1`);
   return res.json();
 }
 
 async function createCard(page: Page, columnId: string, title: string) {
-  const res = await page.request.post(`${APP}/api/cards`, {
+  const res = await page.request.post(`/api/cards`, {
     data: { columnId, title },
   });
   return res.json();
@@ -38,7 +36,7 @@ function columnMenuButton(page: Page, name: string) {
 }
 
 async function openBoard(page: Page): Promise<void> {
-  await page.goto(`${APP}/summit`);
+  await page.goto(`/summit`);
   await expect(page.getByTestId("summit-canvas")).toBeVisible();
   await expect(column(page, "Backlog")).toBeVisible();
 }
@@ -62,8 +60,20 @@ async function dragInto(
   from: ReturnType<Page["locator"]>,
   to: ReturnType<Page["locator"]>
 ) {
-  await drag(page, await center(from), await center(to));
-  await page.waitForTimeout(900);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const movePromise = page
+      .waitForResponse(
+        (r) =>
+          (r.url().includes("/api/cards/") || r.url().includes("/api/columns/")) &&
+          r.request().method() === "PATCH" &&
+          r.ok(),
+        { timeout: 3000 }
+      )
+      .catch(() => null);
+    await drag(page, await center(from), await center(to));
+    if (await movePromise) return;
+  }
+  throw new Error("dragInto: expected PATCH move response after 3 attempts");
 }
 
 async function reloadBoard(page: Page): Promise<void> {
@@ -134,10 +144,10 @@ test.describe("Summit board — §1 columns", () => {
       page.$$eval("section[aria-label]", (nodes) =>
         nodes.map((n) => n.getAttribute("aria-label"))
       );
-    expect(await order()).toEqual(["Hecho", "Backlog", "En curso"]);
+    await expect.poll(order).toEqual(["Hecho", "Backlog", "En curso"]);
 
     await reloadBoard(page);
-    expect(await order()).toEqual(["Hecho", "Backlog", "En curso"]);
+    await expect.poll(order).toEqual(["Hecho", "Backlog", "En curso"]);
   });
 
   test("T5: column-delete-move — deleting a column with cards asks for a destination", async ({
@@ -187,14 +197,20 @@ test.describe("Summit board — §2 cards", () => {
     await createCard(page, backlog.id, "primera");
     await reloadBoard(page);
 
+    const createRes = page.waitForResponse(
+      (r) => r.url().endsWith("/api/cards") && r.request().method() === "POST" && r.ok()
+    );
     await column(page, "Backlog")
       .getByRole("button", { name: "Nueva card en Backlog" })
       .click();
+    await page.keyboard.type("segunda");
+    await page.keyboard.press("Enter");
+    await createRes;
     await expect(column(page, "Backlog").locator("[data-dragging]")).toHaveCount(0);
 
     await reloadBoard(page);
     const cards = (await getBoard(page)).columns.find((c) => c.name === "Backlog")!.cards;
-    expect(cards.map((c) => c.title)).toEqual(["primera", ""]);
+    expect(cards.map((c) => c.title)).toEqual(["primera", "segunda"]);
   });
 
   test("T8: card-move — dragging a card to another column persists", async ({ page }) => {
@@ -273,12 +289,14 @@ test.describe("Summit board — §2 cards", () => {
     await createCard(page, hecho.id, "archivable");
     await reloadBoard(page);
 
-    await column(page, "Hecho").getByRole("button", { name: "Acciones de la card archivable" }).click();
-    await page.getByRole("menuitem", { name: "Archivar" }).click();
+    await column(page, "Hecho")
+      .getByRole("button", { name: "Acciones de la card archivable", exact: true })
+      .click();
+    await page.getByRole("menuitem", { name: "Archivar" }).dispatchEvent("click");
     await expect(column(page, "Hecho").getByText("archivable")).toHaveCount(0);
 
     // R13 + filtering.md R7: reaparece en la vista de archivadas, en su columna.
-    await page.goto(`${APP}/summit?archived=1`);
+    await page.goto(`/summit?archived=1`);
     await expect(
       column(page, "Hecho").locator('[data-archived="true"]', { hasText: "archivable" })
     ).toBeVisible();
@@ -296,8 +314,10 @@ test.describe("Summit board — §2 cards", () => {
     await reloadBoard(page);
 
     await expect(column(page, "Backlog").locator("input[type=checkbox]")).toHaveCount(0);
-    await column(page, "Backlog").getByRole("button", { name: "Acciones de la card uno" }).click();
-    await page.getByRole("menuitem", { name: "Seleccionar" }).click();
+    await column(page, "Backlog")
+      .getByRole("button", { name: "Acciones de la card uno", exact: true })
+      .click();
+    await page.getByRole("menuitem", { name: "Seleccionar" }).dispatchEvent("click");
     for (const title of ["dos", "tres"]) {
       await column(page, "Backlog").getByLabel(`Seleccionar card ${title}`).check();
     }
@@ -319,10 +339,10 @@ test.describe("Summit board — §2 cards", () => {
     const board = await getBoard(page);
     const backlog = board.columns.find((c) => c.name === "Backlog")!;
     const card = await createCard(page, backlog.id, "borrable");
-    await page.request.post(`${APP}/api/cards/${card.id}/archive`);
+    await page.request.post(`/api/cards/${card.id}/archive`);
     await reloadBoard(page);
 
-    await page.goto(`${APP}/summit?archived=1`);
+    await page.goto(`/summit?archived=1`);
     const row = column(page, "Backlog").locator('[data-archived="true"]', {
       hasText: "borrable",
     });

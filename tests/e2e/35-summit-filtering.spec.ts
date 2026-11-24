@@ -5,14 +5,12 @@
  */
 import { test, expect, type Page } from "../helpers/db-fixture";
 
-const APP = "http://localhost:3000";
-
 type ApiTag = { id: string; name: string };
 type ApiCard = { id: string; title: string; priority: string | null; columnId: string };
 type ApiColumn = { id: string; name: string; cards: ApiCard[] };
 
 async function getColumns(page: Page): Promise<ApiColumn[]> {
-  const res = await page.request.get(`${APP}/api/summit/board`);
+  const res = await page.request.get(`/api/summit/board`);
   const board = (await res.json()) as { columns: ApiColumn[] };
   return board.columns;
 }
@@ -23,19 +21,19 @@ async function createCard(
   title: string,
   data: Record<string, unknown> = {}
 ) {
-  const res = await page.request.post(`${APP}/api/cards`, {
+  const res = await page.request.post(`/api/cards`, {
     data: { columnId, title, ...data },
   });
   return (await res.json()) as ApiCard;
 }
 
 async function createTag(page: Page, name: string): Promise<ApiTag> {
-  const res = await page.request.post(`${APP}/api/tags`, { data: { name } });
+  const res = await page.request.post(`/api/tags`, { data: { name } });
   return (await res.json()) as ApiTag;
 }
 
 async function patchCard(page: Page, id: string, data: Record<string, unknown>) {
-  await page.request.patch(`${APP}/api/cards/${id}`, { data });
+  await page.request.patch(`/api/cards/${id}`, { data });
 }
 
 function column(page: Page, name: string) {
@@ -48,7 +46,7 @@ async function visibleTitles(page: Page): Promise<string[]> {
 }
 
 async function openBoard(page: Page, query = ""): Promise<void> {
-  await page.goto(`${APP}/summit${query}`);
+  await page.goto(`/summit${query}`);
   await expect(page.getByTestId("summit-canvas")).toBeVisible();
 }
 
@@ -130,13 +128,15 @@ test.describe("Summit filtering — §2 saved views", () => {
     }
 
     await openBoard(page, "?text=a&order=priority");
-    await page.getByLabel("Nombre de la vista").fill("Prioritarias");
-    await page.getByRole("button", { name: "Crear vista" }).click();
-    await expect(page.getByLabel("Vistas guardadas")).toContainText("Prioritarias");
+    await page.getByRole("button", { name: "Vistas" }).click();
+    await page.getByPlaceholder("Nombre de la vista").fill("Prioritarias");
+    await page.getByRole("button", { name: "Guardar vista" }).click();
+    await expect(page.getByRole("button", { name: "Prioritarias", exact: true })).toBeVisible();
 
-    await page.goto(`${APP}/summit`);
+    await page.goto(`/summit`);
     await expect(page.getByTestId("summit-canvas")).toBeVisible();
-    await page.getByLabel("Vistas guardadas").selectOption({ label: "Prioritarias" });
+    await page.getByRole("button", { name: "Vistas" }).click();
+    await page.getByRole("button", { name: "Prioritarias", exact: true }).click();
 
     await expect(page).toHaveURL(/text=a/);
     await expect(page).toHaveURL(/order=priority/);
@@ -148,17 +148,19 @@ test.describe("Summit filtering — §2 saved views", () => {
     page,
   }) => {
     await openBoard(page);
-    await page.getByLabel("Nombre de la vista").fill("Temporal");
-    await page.getByRole("button", { name: "Crear vista" }).click();
-    await page.getByLabel("Vistas guardadas").selectOption({ label: "Temporal" });
+    await page.getByRole("button", { name: "Vistas" }).click();
+    await page.getByPlaceholder("Nombre de la vista").fill("Temporal");
+    await page.getByRole("button", { name: "Guardar vista" }).click();
+    await expect(page.getByRole("button", { name: "Temporal", exact: true })).toBeVisible();
 
-    await page.getByRole("button", { name: "Borrar vista" }).click();
+    await page.getByRole("button", { name: "Borrar vista Temporal" }).click();
     await page.getByRole("dialog", { name: "Borrar vista guardada" }).getByRole("button", { name: "Borrar" }).click();
-    await expect(page.getByLabel("Vistas guardadas")).not.toContainText("Temporal");
+    await expect(page.getByRole("button", { name: "Temporal", exact: true })).toHaveCount(0);
 
     await page.reload();
     await expect(page.getByTestId("summit-canvas")).toBeVisible();
-    await expect(page.getByLabel("Vistas guardadas")).not.toContainText("Temporal");
+    await page.getByRole("button", { name: "Vistas" }).click();
+    await expect(page.getByRole("button", { name: "Temporal", exact: true })).toHaveCount(0);
   });
 });
 
@@ -189,7 +191,6 @@ test.describe("Summit filtering — §3 explicit order", () => {
     await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
     await page.mouse.up();
 
-    await page.waitForTimeout(600);
     await expect.poll(() => visibleTitles(page)).toEqual(["alta", "media", "baja"]);
   });
 
@@ -247,6 +248,6 @@ test.describe("Summit filtering — §3 explicit order", () => {
     await page.getByRole("button", { name: "Vistas" }).click();
     await page.getByPlaceholder("Nombre de la vista").fill("Urgentes");
     await page.getByRole("button", { name: "Guardar vista" }).click();
-    await expect(page.getByRole("button", { name: "Urgentes" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Urgentes", exact: true })).toBeVisible();
   });
 });

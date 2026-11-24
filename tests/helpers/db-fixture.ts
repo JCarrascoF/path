@@ -1,11 +1,95 @@
 import { test as base, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { resetDatabase } from "./db";
+import { spawn, type ChildProcess } from "node:child_process";
+import path from "node:path";
+import { ensureWorkerDatabase, resetDatabase } from "./db";
 
-export const test = base.extend<{ _resetDatabase: void }>({
+type WorkerServer = {
+  baseURL: string;
+  port: number;
+  databaseUrl: string;
+};
+
+async function waitForServer(url: string, child: ChildProcess, timeoutMs = 30_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) {
+      throw new Error(`next start exited early with code ${child.exitCode}`);
+    }
+    try {
+      const res = await fetch(`${url}/api/projects`);
+      if (res.ok) return;
+    } catch {
+      // Server not listening yet
+    }
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  throw new Error(`Timed out waiting for worker server at ${url}`);
+}
+
+export const test = base.extend<
+  { _resetDatabase: void },
+  { _workerServer: WorkerServer }
+>({
+  _workerServer: [
+    async ({}, use, workerInfo) => {
+      const databaseUrl = await ensureWorkerDatabase(workerInfo.workerIndex);
+      // Set DATABASE_URL in this worker process so tests, helpers, and spawned
+      // child processes (e.g. CLI scripts, pg Pool) all target the worker DB.
+      process.env.DATABASE_URL = databaseUrl;
+
+      const port = 3100 + workerInfo.workerIndex;
+      const baseURL = `http://localhost:${port}`;
+      process.env.BASE_URL = baseURL;
+      const nextBin = path.join(process.cwd(), "node_modules", ".bin", "next");
+
+      const child = spawn(nextBin, ["start", "-p", String(port)], {
+        env: {
+          ...process.env,
+          DATABASE_URL: databaseUrl,
+          PORT: String(port),
+        },
+        stdio: "pipe",
+      });
+
+      let stderr = "";
+      child.stderr?.on("data", (chunk) => {
+        stderr += chunk.toString();
+      });
+
+      try {
+        await waitForServer(baseURL, child);
+      } catch (err) {
+        child.kill("SIGKILL");
+        throw new Error(`${(err as Error).message}\n${stderr}`);
+      }
+
+      try {
+        await use({ baseURL, port, databaseUrl });
+      } finally {
+        child.kill("SIGTERM");
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(() => {
+            child.kill("SIGKILL");
+            resolve();
+          }, 3000);
+          child.once("exit", () => {
+            clearTimeout(timer);
+            resolve();
+          });
+        });
+      }
+    },
+    { scope: "worker", auto: true },
+  ],
+
+  baseURL: async ({ _workerServer }, use) => {
+    await use(_workerServer.baseURL);
+  },
+
   _resetDatabase: [
-    async ({}, use) => {
-      await resetDatabase();
+    async ({ _workerServer }, use) => {
+      await resetDatabase(_workerServer.databaseUrl);
       await use();
     },
     { auto: true },

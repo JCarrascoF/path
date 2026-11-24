@@ -19,6 +19,9 @@ const RUN = (cmd: string) =>
 
 const readFile = (p: string) => readFileSync(join(process.cwd(), p), "utf-8");
 
+// serial: los tests mutan el git index / working tree, no pueden correr en paralelo
+test.describe.configure({ mode: "serial" });
+
 test.describe("release-pipeline", () => {
   test("T1: bump-version.sh (dry-run) produce package.json incrementado + tag", () => {
     const cleanBefore = RUN("git status --porcelain");
