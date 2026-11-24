@@ -13,14 +13,14 @@
 # Puerto app: 3002 · Puerto db: 5434 · Sin Adminer (no exponemos DB de test por defecto;
 # el puerto db sí queda accesible localmente para debugging).
 
-name: ground-test
+name: path-test
 
 services:
   app:
     image: ghcr.io/${GITHUB_USER:-j}/path:${IMAGE_TAG:-latest}
-    container_name: ground-test-app
+    container_name: path-test-app
     environment:
-      DATABASE_URL: postgresql://ground:ground@db:5432/ground?schema=public
+      DATABASE_URL: postgresql://path:path@db:5432/path?schema=public
       GROUND_VERSION: ${GROUND_VERSION:-0.1.0}
       HAZE_VERSION: ${HAZE_VERSION:-0.1.0}
     ports:
@@ -28,25 +28,23 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    restart: unless-stopped
 
   db:
     image: postgres:16-alpine
-    container_name: ground-test-db
+    container_name: path-test-db
     environment:
-      POSTGRES_USER: ground
-      POSTGRES_PASSWORD: ground
-      POSTGRES_DB: ground
+      POSTGRES_USER: path
+      POSTGRES_PASSWORD: path
+      POSTGRES_DB: path
     ports:
       - "5434:5432"
     volumes:
       - pgdata-test:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ground"]
+      test: ["CMD-SHELL", "pg_isready -U path"]
       interval: 5s
       timeout: 3s
       retries: 10
-    restart: unless-stopped
 
 volumes:
   pgdata-test:

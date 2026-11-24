@@ -76,7 +76,7 @@ if docker compose -f "$COMPOSE_FILE" ps -q db 2>/dev/null | grep -q .; then
   BACKUP="data/backup-${ENV}-${TS}.sql.gz"
   mkdir -p data
   echo "→ backup → ${BACKUP}"
-  docker compose -f "$COMPOSE_FILE" exec -T db pg_dump -U ground ground | gzip > "$BACKUP"
+  docker compose -f "$COMPOSE_FILE" exec -T db pg_dump -U path path | gzip > "$BACKUP"
 else
   echo "⚠ container db no está corriendo: sin backup (el despliegue sigue si no hay datos)"
 fi
