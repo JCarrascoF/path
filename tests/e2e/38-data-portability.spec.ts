@@ -1,14 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../helpers/db-fixture";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { getBaseUrl } from "../helpers/api";
 import { resetDatabase } from "../helpers/db";
 
-const BASE = "http://localhost:3000";
-
 async function apiJson<T>(urlPath: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${urlPath}`, {
+  const res = await fetch(`${getBaseUrl()}${urlPath}`, {
     headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
     ...init,
   });
@@ -338,12 +337,13 @@ test.describe("data-portability", () => {
     const tmpFile = path.join(os.tmpdir(), `path-cli-test-${Date.now()}.json`);
 
     try {
-      execFileSync("bash", [exportScript, tmpFile, `--url=${BASE}`], { encoding: "utf8" });
+      const base = getBaseUrl();
+      execFileSync("bash", [exportScript, tmpFile, `--url=${base}`], { encoding: "utf8" });
       expect(fs.existsSync(tmpFile)).toBe(true);
 
       await resetDatabase();
 
-      const out = execFileSync("bash", [importScript, tmpFile, `--url=${BASE}`], {
+      const out = execFileSync("bash", [importScript, tmpFile, `--url=${base}`], {
         encoding: "utf8",
       });
       expect(out).toContain("Import complete");

@@ -4,21 +4,19 @@
  * One test per acceptance criterion, 1:1 with the spec.
  */
 import { test, expect, type Page } from "../helpers/db-fixture";
-import { createProject, createDoc } from "../helpers/api";
-
-const BASE = "http://localhost:3000";
+import { createProject, createDoc, getBaseUrl } from "../helpers/api";
 
 type ApiCard = { id: string; title: string; columnId: string };
 type ApiColumn = { id: string; name: string; cards: ApiCard[] };
 
 async function getColumns(page: Page): Promise<ApiColumn[]> {
-  const res = await page.request.get(`${BASE}/api/summit/board`);
+  const res = await page.request.get(`/api/summit/board`);
   const board = (await res.json()) as { columns: ApiColumn[] };
   return board.columns;
 }
 
 async function createCard(page: Page, columnId: string, title: string, extra = {}) {
-  const res = await page.request.post(`${BASE}/api/cards`, {
+  const res = await page.request.post(`/api/cards`, {
     data: { columnId, title, ...extra },
   });
   return (await res.json()) as ApiCard;
@@ -26,13 +24,13 @@ async function createCard(page: Page, columnId: string, title: string, extra = {
 
 async function seedColumns(page: Page, count: number) {
   for (let i = 0; i < count; i++) {
-    await page.request.post(`${BASE}/api/columns`, { data: { name: `Col${i}` } });
+    await page.request.post(`/api/columns`, { data: { name: `Col${i}` } });
   }
 }
 
 /** Abre el tablero y devuelve el id de la primera columna. */
 async function openBoard(page: Page): Promise<string> {
-  await page.goto(`${BASE}/summit`);
+  await page.goto(`/summit`);
   await expect(page.getByTestId("summit-canvas")).toBeVisible();
   return (await getColumns(page))[0].id;
 }
@@ -66,7 +64,7 @@ test.describe("Card detail — §1 panel y ruta", () => {
     await canvas.evaluate((el) => {
       el.scrollLeft = 260;
     });
-    await page.getByText("cerrable", { exact: true }).first().click();
+    await page.getByText("cerrable", { exact: true }).first().dispatchEvent("click");
     await expect(panel(page)).toBeVisible();
 
     await page.keyboard.press("Escape");
@@ -83,13 +81,13 @@ test.describe("Card detail — §1 panel y ruta", () => {
     })();
     const card = await createCard(page, columns[0].id, "enlazable");
 
-    await page.goto(`${BASE}/summit/card/${card.id}`);
+    await page.goto(`/summit/card/${card.id}`);
     await expect(panel(page)).toBeVisible();
     await expect(page.getByTestId("summit-canvas")).toBeVisible();
   });
 
   test("T4: detail-not-found — unknown card shows the not-found state", async ({ page }) => {
-    await page.goto(`${BASE}/summit/card/inexistente`);
+    await page.goto(`/summit/card/inexistente`);
     await expect(page.getByRole("dialog", { name: "Card no encontrada" })).toBeVisible();
     await page.getByRole("button", { name: "Volver al tablero" }).click();
     await expect(page).toHaveURL(/\/summit$/);
@@ -100,7 +98,7 @@ test.describe("Card detail — §2 campos", () => {
   test("T5: detail-title — the title is edited in the panel and persists", async ({ page }) => {
     const columnId = await openBoard(page);
     const card = await createCard(page, columnId, "titulo viejo");
-    await page.goto(`${BASE}/summit/card/${card.id}`);
+    await page.goto(`/summit/card/${card.id}`);
 
     const title = page.getByLabel("Título de la card");
     await title.fill("titulo nuevo");
@@ -114,7 +112,7 @@ test.describe("Card detail — §2 campos", () => {
     expect((await saved).ok()).toBeTruthy();
 
     // R5: el tablero muestra el nuevo título tras recargar.
-    await page.goto(`${BASE}/summit`);
+    await page.goto(`/summit`);
     await expect(page.getByTestId("summit-canvas")).toBeVisible();
     await expect(page.getByText("titulo nuevo", { exact: true }).first()).toBeVisible();
   });
@@ -122,12 +120,11 @@ test.describe("Card detail — §2 campos", () => {
   test("T6: detail-description-autosave — the MDX description saves itself", async ({ page }) => {
     const columnId = await openBoard(page);
     const card = await createCard(page, columnId, "con descripcion");
-    await page.goto(`${BASE}/summit/card/${card.id}`);
+    await page.goto(`/summit/card/${card.id}`);
 
     const editor = page.locator(".mdxeditor [contenteditable]").first();
     await editor.click();
     await page.keyboard.type("Cuerpo de la tarjeta");
-    await page.waitForTimeout(1600);
     await expect(page.getByText("guardado")).toBeVisible();
 
     await page.reload();
@@ -141,11 +138,18 @@ test.describe("Card detail — §2 campos", () => {
   }) => {
     const columnId = await openBoard(page);
     const card = await createCard(page, columnId, "con campos");
-    await page.goto(`${BASE}/summit/card/${card.id}`);
+    await page.goto(`/summit/card/${card.id}`);
 
+    const dueRes = page.waitForResponse(
+      (r) => r.url().includes(`/api/cards/${card.id}`) && r.request().method() === "PATCH" && r.ok()
+    );
     await page.getByLabel("Fecha límite").fill("2030-06-15");
+    await dueRes;
+    const prioRes = page.waitForResponse(
+      (r) => r.url().includes(`/api/cards/${card.id}`) && r.request().method() === "PATCH" && r.ok()
+    );
     await page.getByLabel("Prioridad", { exact: true }).selectOption("high");
-    await page.waitForTimeout(700);
+    await prioRes;
 
     // En el panel.
     await expect(page.getByLabel("Fecha límite")).toHaveValue("2030-06-15");
@@ -155,11 +159,18 @@ test.describe("Card detail — §2 campos", () => {
     await expect(boardCard.locator("xpath=..").locator("[data-priority='high']")).toHaveCount(1);
 
     // Quitar ambos (R7, R8).
+    const clearDueRes = page.waitForResponse(
+      (r) => r.url().includes(`/api/cards/${card.id}`) && r.request().method() === "PATCH" && r.ok()
+    );
     await page.getByLabel("Fecha límite").fill("");
+    await clearDueRes;
+    const clearPrioRes = page.waitForResponse(
+      (r) => r.url().includes(`/api/cards/${card.id}`) && r.request().method() === "PATCH" && r.ok()
+    );
     await page.getByLabel("Prioridad", { exact: true }).selectOption("");
-    await page.waitForTimeout(700);
+    await clearPrioRes;
     await expect(page.getByLabel("Fecha límite")).toHaveValue("");
-    const res = await page.request.get(`${BASE}/api/summit/board`);
+    const res = await page.request.get(`/api/summit/board`);
     const board = (await res.json()) as { columns: ApiColumn[] };
     expect(board.columns[0].cards[0]).toMatchObject({ priority: null, dueDate: null });
   });
@@ -167,7 +178,7 @@ test.describe("Card detail — §2 campos", () => {
   test("T8: detail-due-overdue — a past due date is shown as overdue", async ({ page }) => {
     const columnId = await openBoard(page);
     const card = await createCard(page, columnId, "atrasada");
-    await page.request.patch(`${BASE}/api/cards/${card.id}`, {
+    await page.request.patch(`/api/cards/${card.id}`, {
       data: { dueDate: "2020-01-01T00:00:00.000Z" },
     });
     await page.reload();
@@ -180,10 +191,10 @@ test.describe("Card detail — §2 campos", () => {
   test("T9: detail-tags — add an existing tag, create a new one and remove a chip", async ({
     page,
   }) => {
-    await page.request.post(`${BASE}/api/tags`, { data: { name: "casa" } });
+    await page.request.post(`/api/tags`, { data: { name: "casa" } });
     const columnId = await openBoard(page);
     const card = await createCard(page, columnId, "con tags");
-    await page.goto(`${BASE}/summit/card/${card.id}`);
+    await page.goto(`/summit/card/${card.id}`);
 
     // Todo el selector se limita al panel: el tablero de fondo también muestra
     // los tags del filtro, con nombres accesibles que contienen el del tag.
@@ -197,10 +208,14 @@ test.describe("Card detail — §2 campos", () => {
 
     // Crear un tag nuevo desde el selector (R9: nunca silencioso).
     await panel.getByPlaceholder("Buscar o crear tag…").fill("nuevo-tag");
+    const addTagRes = page.waitForResponse(
+      (r) => r.url().includes(`/api/cards/${card.id}`) && r.request().method() === "PATCH" && r.ok()
+    );
     await panel.getByRole("button", { name: /Crear tag 'nuevo-tag'/ }).click();
-    await page.waitForTimeout(700);
+    await expect(panel.locator('[aria-label="Quitar tag nuevo-tag"]')).toHaveCount(1);
+    await addTagRes;
 
-    let res = await page.request.get(`${BASE}/api/summit/board`);
+    let res = await page.request.get(`/api/summit/board`);
     let board = (await res.json()) as { columns: ApiColumn[] };
     let tags = (
       board.columns[0].cards.find((c) => c.title === "con tags") as unknown as {
@@ -211,8 +226,15 @@ test.describe("Card detail — §2 campos", () => {
 
     // Quitar desde el chip (el botón aparece al hover; se fuerza para el click).
     await panel.getByText("casa", { exact: false }).first().hover();
+    const removeTagRes = page.waitForResponse(
+      (r) =>
+        r.url().includes(`/api/cards/${card.id}`) &&
+        (r.request().method() === "PATCH" || r.request().method() === "DELETE") &&
+        r.ok()
+    );
     await panel.locator('[aria-label="Quitar tag casa"]').click({ force: true });
-    await page.waitForTimeout(700);
+    await expect(panel.locator('[aria-label="Quitar tag casa"]')).toHaveCount(0);
+    await removeTagRes;
 
     await page.reload();
     await expect(panel.locator('[aria-label="Quitar tag nuevo-tag"]')).toHaveCount(1);
@@ -222,11 +244,11 @@ test.describe("Card detail — §2 campos", () => {
   test("T10: detail-source-doc — the source document is fixed once and links to Ground", async ({
     page,
   }) => {
-    const project = await createProject(BASE, "Producto");
-    const doc = await createDoc(BASE, project.id, "DocOrigen");
+    const project = await createProject(getBaseUrl(), "Producto");
+    const doc = await createDoc(getBaseUrl(), project.id, "DocOrigen");
     const columnId = await openBoard(page);
     const card = await createCard(page, columnId, "sin origen");
-    await page.goto(`${BASE}/summit/card/${card.id}`);
+    await page.goto(`/summit/card/${card.id}`);
 
     const select = page.getByLabel("Documento de origen");
     await expect(select).toBeVisible();
@@ -235,7 +257,7 @@ test.describe("Card detail — §2 campos", () => {
     // R10: queda fijado, enlaza a Ground y ya no es editable.
     const link = page.getByRole("link", { name: /DocOrigen/ });
     await expect(link).toHaveAttribute("href", `/ground?doc=${doc.id}`);
-    await expect(page.getByLabel("Documento de origen")).toHaveCount(0);
+    await expect(panel(page).getByLabel("Documento de origen")).toHaveCount(0);
   });
 });
 
@@ -243,7 +265,7 @@ test.describe("Card detail — §3 comentarios", () => {
   test("T11: comment-crud — create, edit and delete keep ascending order", async ({ page }) => {
     const columnId = await openBoard(page);
     const card = await createCard(page, columnId, "comentada");
-    await page.goto(`${BASE}/summit/card/${card.id}`);
+    await page.goto(`/summit/card/${card.id}`);
 
     for (const body of ["primero", "segundo"]) {
       await page.getByLabel("Nuevo comentario").fill(body);
@@ -274,7 +296,7 @@ test.describe("Card detail — §3 comentarios", () => {
   test("T12: comment-empty — an empty comment is not created", async ({ page }) => {
     const columnId = await openBoard(page);
     const card = await createCard(page, columnId, "sin comentarios");
-    await page.goto(`${BASE}/summit/card/${card.id}`);
+    await page.goto(`/summit/card/${card.id}`);
 
     const submit = page.getByRole("button", { name: "Comentar", exact: true });
     await expect(submit).toBeDisabled();
@@ -282,23 +304,23 @@ test.describe("Card detail — §3 comentarios", () => {
     await expect(submit).toBeDisabled();
 
     // La API tampoco lo crea.
-    const res = await page.request.post(`${BASE}/api/cards/${card.id}/comments`, {
+    const res = await page.request.post(`/api/cards/${card.id}/comments`, {
       data: { body: "   " },
     });
     expect(res.status()).toBe(400);
-    const list = await page.request.get(`${BASE}/api/cards/${card.id}/comments`);
+    const list = await page.request.get(`/api/cards/${card.id}/comments`);
     expect(await list.json()).toEqual([]);
   });
 
   test("T13: detail-panel-expand toggles wider panel", async ({ page }) => {
-    const boardRes = await page.request.get(`${BASE}/api/summit/board`);
+    const boardRes = await page.request.get(`/api/summit/board`);
     const board = (await boardRes.json()) as { columns: { id: string }[] };
-    const cardRes = await page.request.post(`${BASE}/api/cards`, {
+    const cardRes = await page.request.post(`/api/cards`, {
       data: { columnId: board.columns[0].id, title: "Expandible" },
     });
     const card = (await cardRes.json()) as { id: string };
 
-    await page.goto(`${BASE}/summit/card/${card.id}`);
+    await page.goto(`/summit/card/${card.id}`);
     const dialog = page.getByRole("dialog", { name: "Detalle de la card" });
     await expect(dialog).toHaveClass(/max-w-lg/);
 

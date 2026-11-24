@@ -30,10 +30,7 @@ export async function gotoApp(page: Page): Promise<void> {
       /* ignore */
     }
   });
-  // Let in-flight refetches (leftover invalidate refetches, mount fetches)
-  // settle so the app converges on the real server state before the test
-  // makes assertions.
-  await page.waitForTimeout(500);
+  await newProjectButton(page).waitFor({ state: "visible" });
 }
 
 /** Clicks the "Proyecto" button in the sidebar header. */
@@ -72,8 +69,14 @@ export async function selectProject(page: Page, name: string): Promise<void> {
   // hasta que el botón se marca como proyecto activo (`aria-current`).
   for (let attempt = 0; attempt < 3; attempt++) {
     await button.click();
-    if ((await button.getAttribute("aria-current")) === "true") return;
-    await page.waitForTimeout(200);
+    try {
+      await button
+        .and(page.locator("[aria-current='true']"))
+        .waitFor({ state: "visible", timeout: 1000 });
+      return;
+    } catch {
+      // Retry if dnd-kit swallowed the click
+    }
   }
 }
 

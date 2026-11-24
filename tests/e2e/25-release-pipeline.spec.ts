@@ -19,6 +19,8 @@ const RUN = (cmd: string) =>
 
 const readFile = (p: string) => readFileSync(join(process.cwd(), p), "utf-8");
 
+test.describe.configure({ mode: "serial" });
+
 test.describe("release-pipeline", () => {
   test("T1: bump-version.sh (dry-run) produce package.json incrementado + tag", () => {
     const cleanBefore = RUN("git status --porcelain");

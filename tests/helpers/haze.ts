@@ -1,7 +1,7 @@
 /**
  * Haze helpers for E2E tests.
  */
-import type { Page, Locator } from "@playwright/test";
+import { expect, type Page, type Locator } from "@playwright/test";
 
 export type Haze = {
   id: string;
@@ -13,12 +13,12 @@ export type Haze = {
 
 export type HazeTag = { id: string; name: string };
 
-export async function gotoHazeCapture(page: Page, baseURL = "http://localhost:3000") {
-  await page.goto(`${baseURL}/haze`);
+export async function gotoHazeCapture(page: Page) {
+  await page.goto("/haze");
 }
 
-export async function gotoHazeOverview(page: Page, baseURL = "http://localhost:3000") {
-  await page.goto(`${baseURL}/haze/overview`);
+export async function gotoHazeOverview(page: Page) {
+  await page.goto("/haze/overview");
 }
 
 /** Type text into the Haze editor (WYSIWYG contenteditable). */
@@ -26,8 +26,7 @@ export async function typeInHazeEditor(page: Page, text: string) {
   const editor = page.getByRole("textbox", { name: "editable markdown" }).first();
   await editor.waitFor({ state: "visible", timeout: 10000 });
   await editor.click();
-  // Wait for focus
-  await page.waitForTimeout(100);
+  await expect(editor).toBeFocused();
   await editor.pressSequentially(text, { delay: 10 });
 }
 
@@ -161,7 +160,7 @@ export async function groundBatchHazesApi(
 /** Toggle the tag in the Overview filters bar tri-state picker. */
 export async function toggleOverviewTag(page: Page, tagName: string) {
   const tagButton = page.locator('button[aria-label="Filtro de tags"]');
-  const input = page.locator('input[aria-label="Buscar tag"]');
+  const input = page.locator('input[aria-label="Filtrar tags…"]');
   try {
     // Open the dropdown if it is not already open.
     let isOpen = await input.isVisible().catch(() => false);
@@ -169,15 +168,12 @@ export async function toggleOverviewTag(page: Page, tagName: string) {
       await tagButton.click();
       await input.waitFor({ state: "visible", timeout: 5000 });
     }
-    // Clear the input and type the tag name character by character.
-    await input.click({ clickCount: 3 });
-    await page.waitForTimeout(100);
+    // Clear the input and type the tag name.
     await input.fill(tagName);
-    await page.waitForTimeout(300);
     const btn = page.locator('ul button', { hasText: tagName }).first();
+    await btn.waitFor({ state: "visible", timeout: 5000 });
     await btn.scrollIntoViewIfNeeded();
     await btn.click({ force: true, timeout: 5000 });
-    await page.waitForTimeout(300);
   } finally {
     // Close the picker explicitly.
     if (await input.isVisible().catch(() => false)) {
@@ -194,5 +190,5 @@ export function tagsButton(page: Page): Locator {
 
 /** Open the ProjectPicker in the Capture view. */
 export function groundProjectButton(page: Page): Locator {
-  return page.locator("footer button", { hasText: "Add to Ground project" }).first();
+  return page.locator("footer button", { hasText: "Enviar a Ground" }).first();
 }

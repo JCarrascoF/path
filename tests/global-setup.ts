@@ -1,23 +1,26 @@
 /**
- * Playwright global setup: ensures a clean database state for the test run.
+ * Playwright global setup: runs a single `next build` before workers start
+ * (unless `PW_SKIP_BUILD=1` is set for fast local test iteration).
  *
- * Strategy:
- *  - Read DATABASE_URL from .env (the Postgres managed by docker-compose).
- *  - Run `prisma migrate reset --force --skip-seed` to apply migrations
- *    and leave the database empty. This gives every test run a known,
- *    empty starting state, which is what the spec assumes.
- *
- * This runs in the main process before any worker, so the DB is reset
- * exactly once per `npx playwright test` invocation.
+ * Per-worker database provisioning (`ground_test_<workerIndex>`) and
+ * `next start` server lifecycle are handled by `tests/helpers/db-fixture.ts`.
  */
-import { spawn } from "node:child_process";
-import { resolve } from "node:path";
-import { resetDatabase } from "./helpers/db";
+import { execSync } from "node:child_process";
 
-// DATABASE_URL del stack docker (dev: Postgres en localhost:5432).
-process.env.DATABASE_URL ??=
+const DEFAULT_DATABASE_URL =
   "postgresql://ground:ground@localhost:5432/ground?schema=public";
 
 export default async function globalSetup(): Promise<void> {
-  await resetDatabase();
+  process.env.DATABASE_URL ??= DEFAULT_DATABASE_URL;
+
+  const skipBuild =
+    process.env.PW_SKIP_BUILD === "1" || process.env.PW_SKIP_BUILD === "true";
+
+  if (skipBuild) {
+    console.log("[globalSetup] PW_SKIP_BUILD is set — skipping `next build`");
+    return;
+  }
+
+  console.log("[globalSetup] building Next.js production bundle...");
+  execSync("npm run build", { stdio: "inherit" });
 }

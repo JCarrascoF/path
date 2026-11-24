@@ -3,6 +3,7 @@
  * Spec: docs/haze/spec/overview.md — T1–T11, 1:1.
  */
 import { test, expect } from "../helpers/db-fixture";
+import { getBaseUrl } from "../helpers/api";
 import {
   gotoHazeOverview,
   createHazeApi,
@@ -15,8 +16,6 @@ import {
   groundBatchHazesApi,
   toggleOverviewTag,
 } from "../helpers/haze";
-
-const BASE = "http://localhost:3000";
 
 const PLUS_BUTTON = 'button[aria-label="Nuevo haze"]';
 
@@ -31,7 +30,7 @@ test.describe("Haze — Overview", () => {
   test("T1: overview-grid — 5 hazes render; first card is the newest by createdAt", async ({ page }) => {
     const ids: string[] = [];
     for (let i = 1; i <= 5; i++) {
-      const h = await createHazeApi(BASE, `haze ${i}`);
+      const h = await createHazeApi(getBaseUrl(), `haze ${i}`);
       ids.push(h.id);
       // 15ms apart so createdAt ordering is stable.
       await new Promise((r) => setTimeout(r, 15));
@@ -46,8 +45,8 @@ test.describe("Haze — Overview", () => {
   });
 
   test("T2: overview-filter-text — 'hola' filter shows only the matching haze", async ({ page }) => {
-    await createHazeApi(BASE, "hola mundo");
-    await createHazeApi(BASE, "foo bar");
+    await createHazeApi(getBaseUrl(), "hola mundo");
+    await createHazeApi(getBaseUrl(), "foo bar");
 
     await gotoHazeOverview(page);
     await page.locator('input[aria-label="Filtro de texto"]').fill("hola");
@@ -56,12 +55,12 @@ test.describe("Haze — Overview", () => {
   });
 
   test("T3: overview-filter-tags-tri-state — selected AND, excluded NOT-any", async ({ page }) => {
-    const a = await createTagApi(BASE, "a");
-    const b = await createTagApi(BASE, "b");
-    const c = await createTagApi(BASE, "c");
-    const d = await createTagApi(BASE, "d");
-    await createHazeApi(BASE, "haze ab", [a.id, b.id]);
-    await createHazeApi(BASE, "haze ac", [a.id, c.id]);
+    const a = await createTagApi(getBaseUrl(), "a");
+    const b = await createTagApi(getBaseUrl(), "b");
+    const c = await createTagApi(getBaseUrl(), "c");
+    const d = await createTagApi(getBaseUrl(), "d");
+    await createHazeApi(getBaseUrl(), "haze ab", [a.id, b.id]);
+    await createHazeApi(getBaseUrl(), "haze ac", [a.id, c.id]);
 
     await gotoHazeOverview(page);
     // Start clean (sessionStorage persisted from previous tests must be flushed).
@@ -97,9 +96,9 @@ test.describe("Haze — Overview", () => {
   });
 
   test("T4: overview-selection-persist — selection survives filter change; 'clear selection' resets", async ({ page }) => {
-    await createHazeApi(BASE, "selectable one");
-    await createHazeApi(BASE, "selectable two");
-    await createHazeApi(BASE, "unrelated haze");
+    await createHazeApi(getBaseUrl(), "selectable one");
+    await createHazeApi(getBaseUrl(), "selectable two");
+    await createHazeApi(getBaseUrl(), "unrelated haze");
 
     await gotoHazeOverview(page);
     await page.evaluate(() => {
@@ -122,11 +121,11 @@ test.describe("Haze — Overview", () => {
   });
 
   test("T5: overview-filter-date-last7d — 'Last 7 days' shows only hazes within 7 days", async ({ page }) => {
-    const fresh = await createHazeApi(BASE, "fresh haze");
+    const fresh = await createHazeApi(getBaseUrl(), "fresh haze");
     // Backdate one haze by 8 days so it falls outside the 7-day window.
     const { Pool } = require("pg");
     const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-    const oldHaze = await createHazeApi(BASE, "old haze");
+    const oldHaze = await createHazeApi(getBaseUrl(), "old haze");
     await pool.query(
       'UPDATE "hazes" SET "createdAt" = NOW() - INTERVAL \'8 days\' WHERE id = $1',
       [oldHaze.id]
@@ -145,15 +144,15 @@ test.describe("Haze — Overview", () => {
     await expect(page.locator("div[data-haze-id]", { hasText: "old haze" })).toBeVisible();
 
     // Activate "Last 7 days" → only the fresh haze remains.
-    await page.locator("button", { hasText: "Last 7 days" }).click();
+    await page.locator("button", { hasText: "Últimos 7 días" }).click();
     await expect(page.locator("div[data-haze-id]", { hasText: "fresh haze" })).toBeVisible();
     await expect(page.locator("div[data-haze-id]", { hasText: "old haze" })).toHaveCount(0);
   });
 
   test("T6: card-fullscreen-and-ground — fullscreen ring + individual Ground from card", async ({ page }) => {
-    const project = await createProjectApi(BASE, "Ground");
-    const haze1 = await createHazeApi(BASE, "card one");
-    const haze2 = await createHazeApi(BASE, "card two");
+    const project = await createProjectApi(getBaseUrl(), "Ground");
+    const haze1 = await createHazeApi(getBaseUrl(), "card one");
+    const haze2 = await createHazeApi(getBaseUrl(), "card two");
 
     await gotoHazeOverview(page);
     await page.evaluate(() => {
@@ -175,15 +174,17 @@ test.describe("Haze — Overview", () => {
     await input.waitFor({ state: "visible", timeout: 5000 });
     await input.fill("Ground");
     await page.locator("[data-testid='project-picker-list'] button", { hasText: "Ground" }).first().click();
+    const groundRes = page.waitForResponse(
+      (r) => r.url().includes("/ground") && r.request().method() === "POST" && r.ok()
+    );
     await page.locator("button", { hasText: "Confirmar" }).last().click();
-
-    await page.waitForTimeout(800);
+    await groundRes;
     // The grounded haze (haze2) is removed; the other haze (haze1) remains.
-    const hazes = await getHazesApi(BASE);
+    const hazes = await getHazesApi(getBaseUrl());
     expect(hazes).toHaveLength(1);
     expect(hazes[0].contentMdx).toBe("card one");
     // 1 doc created in the project with the grounded content.
-    const docs = await getDocsByProjectId(BASE, project.id);
+    const docs = await getDocsByProjectId(getBaseUrl(), project.id);
     expect(docs).toHaveLength(1);
     expect(docs[0].contentMdx).toBe("card two");
     // Fullscreen reset (UI remains in Overview).
@@ -191,10 +192,10 @@ test.describe("Haze — Overview", () => {
   });
 
   test("T7: batchbar-tags-button — 'tags' button opens the Overview tag picker", async ({ page }) => {
-    const a = await createTagApi(BASE, "a");
-    const b = await createTagApi(BASE, "b");
-    await createHazeApi(BASE, "batch tag one", [a.id]);
-    await createHazeApi(BASE, "batch tag two", [b.id]);
+    const a = await createTagApi(getBaseUrl(), "a");
+    const b = await createTagApi(getBaseUrl(), "b");
+    await createHazeApi(getBaseUrl(), "batch tag one", [a.id]);
+    await createHazeApi(getBaseUrl(), "batch tag two", [b.id]);
 
     await gotoHazeOverview(page);
     await page.evaluate(() => {
@@ -210,7 +211,7 @@ test.describe("Haze — Overview", () => {
 
     // Click "tags" → the Overview tag picker opens.
     await page.locator("button", { hasText: "tags" }).first().click();
-    await expect(page.locator('input[aria-label="Buscar tag"]')).toBeVisible();
+    await expect(page.locator('input[aria-label="Filtrar tags…"]')).toBeVisible();
 
     // Select a tag → the filter applies to Overview.
     await toggleOverviewTag(page, "a");
@@ -222,25 +223,25 @@ test.describe("Haze — Overview", () => {
 test.describe("Haze — §6 Batch", () => {
 
   test("T8: merge — 2 hazes merged into one with '---' separator, oldest createdAt, tag union", async ({ page }) => {
-    const tag1 = await createTagApi(BASE, "tagA");
-    const h1 = await createHazeApi(BASE, "hola", [tag1.id]);
+    const tag1 = await createTagApi(getBaseUrl(), "tagA");
+    const h1 = await createHazeApi(getBaseUrl(), "hola", [tag1.id]);
     await new Promise((r) => setTimeout(r, 15));
-    const h2 = await createHazeApi(BASE, "mundo");
+    const h2 = await createHazeApi(getBaseUrl(), "mundo");
 
-    const merged = await mergeHazesApi(BASE, [h1.id, h2.id]);
+    const merged = await mergeHazesApi(getBaseUrl(), [h1.id, h2.id]);
     expect(merged.contentMdx).toBe("hola\n---\nmundo");
     expect(new Date(merged.createdAt).getTime()).toBeLessThanOrEqual(new Date(h1.createdAt).getTime());
     // Tags = union without dup (h1 tags + h2 no tags = [tagA]).
     expect(merged.tags.map((t) => t.id)).toEqual([tag1.id]);
     // Sources removed.
-    const hazes = await getHazesApi(BASE);
+    const hazes = await getHazesApi(getBaseUrl());
     expect(hazes.some((h) => h.id === h1.id)).toBe(false);
     expect(hazes.some((h) => h.id === h2.id)).toBe(false);
     expect(hazes.some((h) => h.id === merged.id)).toBe(true);
   });
 
   test("T9: merge-disabled — the Merge button is disabled with 1 selected", async ({ page }) => {
-    await createHazeApi(BASE, "single haze");
+    await createHazeApi(getBaseUrl(), "single haze");
 
     await gotoHazeOverview(page);
     await page.evaluate(() => {
@@ -255,22 +256,22 @@ test.describe("Haze — §6 Batch", () => {
   });
 
   test("T10: ground-batch — 3 hazes grounded to one project; docs inherit tags", async ({ page }) => {
-    const a = await createTagApi(BASE, "a");
-    const b = await createTagApi(BASE, "b");
-    const h1 = await createHazeApi(BASE, "bg a", [a.id]);
-    const h2 = await createHazeApi(BASE, "bg b", [b.id]);
-    const h3 = await createHazeApi(BASE, "bg c", [a.id]);
+    const a = await createTagApi(getBaseUrl(), "a");
+    const b = await createTagApi(getBaseUrl(), "b");
+    const h1 = await createHazeApi(getBaseUrl(), "bg a", [a.id]);
+    const h2 = await createHazeApi(getBaseUrl(), "bg b", [b.id]);
+    const h3 = await createHazeApi(getBaseUrl(), "bg c", [a.id]);
 
-    const res = await groundBatchHazesApi(BASE, [h1.id, h2.id, h3.id], "Ground");
+    const res = await groundBatchHazesApi(getBaseUrl(), [h1.id, h2.id, h3.id], "Ground");
     expect(res.docIds).toHaveLength(3);
 
-    const hazes = await getHazesApi(BASE);
+    const hazes = await getHazesApi(getBaseUrl());
     expect(hazes).toHaveLength(0);
 
-    const projects = await getProjectsApi(BASE);
+    const projects = await getProjectsApi(getBaseUrl());
     const ground = projects.find((p) => p.name === "Ground");
     if (!ground) throw new Error("Ground project not created");
-    const docs = await getDocsByProjectId(BASE, ground.id);
+    const docs = await getDocsByProjectId(getBaseUrl(), ground.id);
     expect(docs).toHaveLength(3);
     expect(docs.every((d) => d.title === "Untitled")).toBe(true);
   });
@@ -279,7 +280,7 @@ test.describe("Haze — §6 Batch", () => {
 test.describe("Haze — §7 Cross-cutting", () => {
 
   test("T11: overview-plus-button-opens-new-haze — "+" interable en Overview → /haze", async ({ page }) => {
-    await createHazeApi(BASE, "foo");
+    await createHazeApi(getBaseUrl(), "foo");
     await gotoHazeOverview(page);
 
     // "+" interactuable en Overview (R38).
