@@ -75,5 +75,3 @@ jobs:
     uses: ./.github/workflows/release.yml
     with:
       tag: ${{ needs.auto-tag.outputs.app_tag }}
-    secrets:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
