@@ -2,7 +2,7 @@ name: release
 
 # Every v* tag on main -> build + push immutable image + re-tag :latest (stable only).
 # Also callable via workflow_call from main.yml after auto-tag.
-# No main -> latest images (X5), no sub-app tags (X7).
+# No main -> latest images (X5), single app version (X7).
 
 on:
   push:

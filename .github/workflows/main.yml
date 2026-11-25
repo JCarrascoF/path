@@ -55,15 +55,6 @@ jobs:
             NEW_APP_TAG="${APP_TAG}"
           fi
 
-          for sub in ground haze summit; do
-            SUB_VER=$(node -p "require('./src/app/${sub}/version.json').version")
-            SUB_TAG="${sub}/v${SUB_VER}"
-            if [ -z "$(git ls-remote --tags origin "refs/tags/${SUB_TAG}")" ]; then
-              git tag "${SUB_TAG}"
-              git push origin "refs/tags/${SUB_TAG}"
-            fi
-          done
-
           echo "app_tag=${NEW_APP_TAG}" >> "$GITHUB_OUTPUT"
 
   release:
