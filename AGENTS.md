@@ -20,7 +20,7 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
 
 ## Versionado en PRs
 
-- `package.json` (`version`) es la única fuente de verdad para la versión de la app (y `src/app/<sub>/version.json` para sub-apps `ground`, `haze`, `summit` cuando aplique).
+- `package.json` (`version`) es la única fuente de verdad para la versión de la app.
 - **No hagas bump de versión ni lo exijas por defecto.** Si el usuario no lo pide explícitamente, no se aplica.
 - **Si el usuario pide un bump de versión**, aplícalo (SemVer) **como último commit dedicado de la rama** (`chore(version): bump to vX.Y.Z`), una vez terminados todos los cambios y antes de abrir/mergear la PR:
   - `minor`: nueva funcionalidad retrocompatible.
