@@ -74,6 +74,18 @@ Decisión de producto: **exportación e importación lógica y portable de todo 
 - **Import en modo merge:** al importar sobre una base de datos que ya contiene datos, añade las entidades nuevas y resuelve colisiones de forma determinista sin borrar ni sobrescribir el contenido existente.
 - **Relación con §5 de `technical.md` (`app-migration.md`):** la migración de infraestructura (imagen Docker + `pg_dump`) sigue cubriendo el traslado completo de servidor offline; esta capacidad cubre la portabilidad de los datos de usuario entre iteraciones y reinicios.
 
+### 2.8 Servidor MCP embebido (acceso externo para modelos)
+
+**Estado:** `defined` — [`spec/mcp-server.md`](spec/mcp-server.md).
+
+Decisión de producto: **la app expone un servidor MCP embebido y autocontenido** para que clientes y modelos externos configurados por el usuario interactúen con su instancia self-hosted de Path sin exponer operaciones destructivas.
+
+- **Alcance por sub-app:**
+  - **Ground:** lectura de proyectos/árbol/documentos y escritura controlada (crear proyectos y documentos, actualizar documentos preservando por defecto los bloques `<Task>` embebidos).
+  - **Summit:** lectura de tablero, cards y comentarios; creación y actualización de cards (incluyendo movimiento de columna, prioridad, fechas y tags) y creación de comentarios.
+  - **Haze:** solo lectura (listado y detalle de hazes para facilitar triaje hacia Ground/Summit); sin creación, edición ni borrado desde el modelo.
+- **Seguridad y borrados:** deshabilitado por defecto si no se configura un token en el entorno; sin herramientas de borrado, archivado masivo ni importación de BD.
+
 ## 3. Decisiones pendientes
 
 | # | Decisión | Estado |
