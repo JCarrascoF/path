@@ -28,8 +28,8 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación 
   - `read_doc`: dado `docId`, devuelve los metadatos del documento, sus `tags` y su `contentMdx` completo.
 - **R5:** Escritura controlada en Ground:
   - `create_project`: crea un proyecto con `name` no vacío y devuelve el proyecto creado.
-  - `create_doc`: crea un documento en `projectId` (opcionales: `title`, `contentMdx`, `parentId` perteneciente al mismo proyecto, `tags`) y devuelve el documento creado.
-  - `update_doc`: actualiza `docId` (opcionales: `title`, `contentMdx`, `tags`, y `mode`: `"append"` | `"replace"`, por defecto `"append"` cuando se envía `contentMdx`):
+  - `create_doc`: crea un documento en `projectId` al final de su grupo de hermanos (orden denso, igual que `POST /api/projects/[id]/docs` y `POST /api/docs/[id]/children`), con opcionales `title`, `contentMdx`, `parentId` perteneciente al mismo proyecto y `tags`, y devuelve el documento creado.
+  - `update_doc`: actualiza `docId` (opcionales: `title`, `contentMdx`, `tags` y `mode`: `"append"` | `"replace"`, por defecto `"append"` cuando se envía `contentMdx`); cuando se envía `tags` reemplaza el conjunto completo de tags del documento (lista vacía = sin tags), y el cambio se aplica en una única transacción junto con `title`/`contentMdx`:
     - En `mode: "append"`, añade el nuevo `contentMdx` al final del contenido existente (separado por doble salto de línea si el documento no estaba vacío).
     - En `mode: "replace"`, sustituye el `contentMdx` completo.
 - **R6:** Protección de bloques `<Task>` embebidos en `update_doc`:
@@ -43,9 +43,9 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación 
   - `list_cards`: filtra cards por criterios opcionales (`columnId`, `priority`, `tag`, `search` en título/descripción, `includeArchived` por defecto `false`).
   - `get_card`: dado `cardId`, devuelve el detalle completo de la card (`descriptionMdx`, `tags`, `sourceDocument`, `comments`).
 - **R8:** Escritura en Summit:
-  - `create_card`: crea una card con `title` obligatorio y opcionales `columnId` (por defecto la primera columna por `sortOrder`), `descriptionMdx`, `priority`, `dueDate`, `sourceDocumentId`, `tags`.
-  - `update_card`: actualiza `cardId` (`title`, `descriptionMdx`, `priority`, `dueDate`, `columnId`, `tags`), manteniendo la regla de `completedAt` de Summit al mover a/desde columnas `isDone`.
-  - `add_card_comment`: añade un comentario (`body` no vacío) a `cardId`.
+  - `create_card`: crea una card al final de su columna (orden denso, igual que `POST /api/cards`), con `title` obligatorio y opcionales `columnId` (por defecto la primera columna por `sortOrder`), `descriptionMdx`, `priority`, `dueDate`, `sourceDocumentId`, `tags`.
+  - `update_card`: actualiza `cardId` (`title`, `descriptionMdx`, `priority`, `dueDate`, `columnId`, `tags`), manteniendo la regla de `completedAt` de Summit al mover a/desde columnas `isDone`; cuando se envía `tags` reemplaza el conjunto completo de tags de la card (lista vacía = sin tags) en una única transacción junto con el resto de campos.
+  - `add_card_comment`: añade un comentario a `cardId` aplicando la misma validación que `POST /api/cards/[id]/comments` (trim del `body`; `body` vacío o card inexistente = error MCP estructurado).
 
 ## §4 Herramientas de Haze (Solo lectura)
 

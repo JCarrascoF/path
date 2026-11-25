@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { appendCardComment } from "@/lib/mcp/domain";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -38,15 +39,15 @@ export async function POST(req: Request, { params }: Params) {
   if (typeof text !== "string") {
     return Response.json({ error: "body must be a string" }, { status: 400 });
   }
-  // Un comentario vacío no se crea (R16).
-  const trimmed = text.trim();
-  if (trimmed.length === 0) {
-    return Response.json({ error: "body must not be empty" }, { status: 400 });
-  }
 
-  const comment = await prisma.comment.create({
-    data: { cardId: card.id, body: trimmed },
-    select: COMMENT_SELECT,
-  });
-  return Response.json(comment, { status: 201 });
+  try {
+    const comment = await appendCardComment(card.id, text);
+    return Response.json(comment, { status: 201 });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "";
+    if (message === "body must not be empty") {
+      return Response.json({ error: "body must not be empty" }, { status: 400 });
+    }
+    return Response.json({ error: message || "Failed to create comment" }, { status: 500 });
+  }
 }
