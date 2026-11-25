@@ -43,7 +43,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación 
   - `list_cards`: filtra cards por criterios opcionales (`columnId`, `priority`, `tag`, `search` en título/descripción, `includeArchived` por defecto `false`).
   - `get_card`: dado `cardId`, devuelve el detalle completo de la card (`descriptionMdx`, `tags`, `sourceDocument`, `comments`).
 - **R8:** Escritura en Summit:
-  - `create_card`: crea una card al final de su columna (orden denso, igual que `POST /api/cards`), con `title` obligatorio y opcionales `columnId` (por defecto la primera columna por `sortOrder`), `descriptionMdx`, `priority`, `dueDate`, `sourceDocumentId`, `tags`.
+  - `create_card`: crea una card al final de su columna con orden denso (igual que `POST /api/cards`; las rows archivadas se compactan después con `columnReindexOperations`), con `title` obligatorio (divergencia intencional: `POST /api/cards` admite título vacío para edición posterior, pero el cliente MCP lo exige siempre) y opcionales `columnId` (por defecto la primera columna por `sortOrder`), `descriptionMdx`, `priority`, `dueDate`, `sourceDocumentId`, `tags`.
   - `update_card`: actualiza `cardId` (`title`, `descriptionMdx`, `priority`, `dueDate`, `columnId`, `tags`), manteniendo la regla de `completedAt` de Summit al mover a/desde columnas `isDone`; cuando se envía `tags` reemplaza el conjunto completo de tags de la card (lista vacía = sin tags) en una única transacción junto con el resto de campos.
   - `add_card_comment`: añade un comentario a `cardId` aplicando la misma validación que `POST /api/cards/[id]/comments` (trim del `body`; `body` vacío o card inexistente = error MCP estructurado).
 

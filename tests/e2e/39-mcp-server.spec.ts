@@ -1,6 +1,5 @@
 import { expect, test, startExtraWorkerServer } from "../helpers/db-fixture";
 import { getBaseUrl } from "../helpers/api";
-import http from "node:http";
 
 const MCP_TOKEN = "test-mcp-secret-token";
 
@@ -70,9 +69,7 @@ test.describe("MCP server (mcp-server)", () => {
   let stopMcpServer: (() => Promise<void>) | null = null;
 
   test.beforeAll(async ({}, testInfo) => {
-    const server = await startExtraWorkerServer(3250 + testInfo.workerIndex, {
-      PATH_MCP_TOKEN: MCP_TOKEN,
-    });
+    const server = await startExtraWorkerServer(3250 + testInfo.workerIndex, { PATH_MCP_TOKEN: MCP_TOKEN });
     mcpBaseUrl = server.baseURL;
     stopMcpServer = server.stop;
   });
@@ -84,33 +81,19 @@ test.describe("MCP server (mcp-server)", () => {
   });
 
   test("T1 (mcp-auth-and-disabled): 503 when disabled, 401 on bad/missing auth, 200 on initialize + tools/list", async () => {
-    // The disabled-server branch is exercised with a trivial stub that mimics
-    // the 503 JSON response of `/api/mcp` when `PATH_MCP_TOKEN` is unset, so
-    // the suite does not need to boot a full third Next.js instance for it.
-    const disabledStub = http.createServer((req, res) => {
-      res.writeHead(503, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: "MCP server is disabled" }));
+    // `PATH_MCP_TOKEN` is unset for the default worker server, so its real
+    // `/api/mcp` exercises the disabled branch end-to-end (R2).
+    const disabledRes = await mcpPost(getBaseUrl(), {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2025-03-26",
+        capabilities: {},
+        clientInfo: { name: "pw-test", version: "1.0.0" },
+      },
     });
-    await new Promise<void>((resolve) => disabledStub.listen(0, resolve));
-    const address = disabledStub.address();
-    if (!address || typeof address === "string") {
-      throw new Error("Failed to bind disabled MCP stub");
-    }
-    try {
-      const disabledRes = await mcpPost(`http://localhost:${address.port}`, {
-        jsonrpc: "2.0",
-        id: 1,
-        method: "initialize",
-        params: {
-          protocolVersion: "2025-03-26",
-          capabilities: {},
-          clientInfo: { name: "pw-test", version: "1.0.0" },
-        },
-      });
-      expect(disabledRes.status).toBe(503);
-    } finally {
-      await new Promise<void>((resolve) => disabledStub.close(() => resolve()));
-    }
+    expect(disabledRes.status).toBe(503);
 
     const noAuthRes = await mcpPost(mcpBaseUrl, {
       jsonrpc: "2.0",
