@@ -186,7 +186,7 @@ Mismo commit que el tag de app vX.Y.Z[-pre] → imagen ya publicada por ese tag
 | CI | `.github/workflows/` |
 | Docs | `docs/`, `README.md`, `AGENTS.md` |
 | Version | `package.json`, `package-lock.json` |
-| Config | `tsconfig.json`, `next.config.mjs`, `tailwind.config.ts`, `.eslintrc.json` |
+| Config | `tsconfig.json`, `next.config.mjs`, `tailwind.config.ts`, `eslint.config.mjs` |
 
 #### 4.6.2 Lo que NO está bajo versionamiento
 

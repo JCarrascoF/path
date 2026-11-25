@@ -213,7 +213,6 @@ export default function MarkdownEditor({
     clearTimeout(autosaveTimer.current);
     autosaveTimer.current = setTimeout(() => saveRef.current(), 500);
     return () => clearTimeout(autosaveTimer.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick]);
 
   // Inserción imperativa (doc-tasks.md R10). `insertMarkdown` necesita foco y
@@ -237,7 +236,6 @@ export default function MarkdownEditor({
       clearTimeout(autosaveTimer.current);
       if (dirtyRef.current) saveRef.current();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [docId]);
 
   const plugins = useMemo(
