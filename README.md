@@ -154,21 +154,16 @@ git push && git push origin v0.2.0
 #    → verificar en Actions antes de desplegar
 
 # 4. Despliegue (manual, en el destino)
-npm run deploy -- v0.2.0 --env=prod
-# o equivalente:
 IMAGE_TAG=v0.2.0 GITHUB_USER=<user> \
   docker compose -f docker-compose.prod.yml up -d --force-recreate app
 ```
 
-**El CI no hace deploy.** El build de imagen se dispara automáticamente en GitHub Actions al push de `v*` (ver `.github/workflows/release.yml`). El deploy es manual.
+**El CI no hace deploy.** El build de imagen se dispara automáticamente en GitHub Actions al push de `v*` (ver `.github/workflows/release.yml`). El deploy es `docker compose up -d --force-recreate app` con la `IMAGE_TAG` que se quiera servir; `docker compose up` hace `pull` de la imagen si no existe localmente. No hay wrapper de deploy.
 
 ### Rollback
 
 ```bash
-# Opción 1: rollback.sh (confirma antes de desplegar)
-npm run rollback -- v0.1.2 --env=prod
-
-# Opción 2: directo
+# Re-deploy con la versión anterior
 IMAGE_TAG=v0.1.2 docker compose -f docker-compose.prod.yml up -d --force-recreate app
 ```
 
@@ -180,9 +175,8 @@ IMAGE_TAG=v0.1.2 docker compose -f docker-compose.prod.yml up -d --force-recreat
 
 Para desplegar Path en un servidor remoto (test o prod), se necesita:
 
-1. El repo clonado en el servidor (o solo los archivos de compose + `.env`).
-2. Acceso a `ghcr.io` con credenciales del usuario/owner del repo (`docker login ghcr.io`).
-3. El tag de la versión a desplegar (p. ej. `v0.1.2`).
+1. El compose file (`docker-compose.prod.yml` o `docker-compose.test.yml`) y un `.env` con `IMAGE_TAG`.
+2. Acceso a `ghcr.io` con credenciales del usuario/owner del repo (`docker login ghcr.io`), **o** un paquete autocontenido de `scripts/export-app.sh` (ver *Datos → Export/Import app*) para `docker load` sin acceso al registry.
 
 ### `.env` mínimo
 
@@ -217,17 +211,33 @@ El container de la app ejecuta `prisma migrate deploy` en el arranque (entrypoin
 ### Health-check
 
 ```bash
-curl -sf http://localhost:3002/   # test
-curl -sf http://localhost:3001/   # prod
-```
+# Manual
+curl -sf http://localhost:3002/api/health   # test
+curl -sf http://localhost:3001/api/health   # prod
 
-`deploy.sh` hace este health-check automáticamente (máx. 30s) tras el `up`.
+# Vía docker compose (el healthcheck está definido en el compose file)
+docker compose -f docker-compose.prod.yml ps   # columna "Health" → "healthy"
+```
 
 ---
 
 ## Datos
 
-### Backup
+### Backup / Restore (flujo preferido: export/import de la app)
+
+La app expone un flujo de portabilidad de datos vía API:
+
+```bash
+# Backup → JSON versionado
+npm run export-data -- data/exports/path-data.json   # GET /api/export
+
+# Restore → merge idempotente
+npm run import-data -- data/exports/path-data.json   # POST /api/import
+```
+
+El JSON incluye `schemaVersion` y el contenido completo (Haze, Ground, Summit, Tags). Es portable entre instancias.
+
+### Backup puntual de la BD (pg_dump)
 
 ```bash
 npm run backup -- prod    # data/path-prod-YYYY-MM-DD_HHMM.sql.gz
@@ -297,8 +307,6 @@ docker compose -f docker-compose.prod.yml down -v
 | `npm run bump-version -- --patch` | Bump patch app |
 | `npm run bump-version -- --major` | Bump major app |
 | `npm run bump-version -- --app=haze --minor` | Bump minor sub-app → tag `haze/vX.Y.Z` |
-| `npm run deploy -- [version] --env=test\|prod` | Deploy (backup → pull → up → health-check) |
-| `npm run rollback -- [version] --env=test\|prod` | Rollback con confirmación |
 | `npm run backup -- <dev\|prod>` | Dump `.sql.gz` a `data/` |
 | `npm run sync-data <src> <dst>` | Copia BD de un stack a otro |
 | `scripts/export-app.sh` | Exporta app + BD a `data/exports/` |

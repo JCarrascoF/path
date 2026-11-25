@@ -12,8 +12,6 @@
     "test:ui": "playwright test --ui",
     "test:report": "playwright show-report",
     "bump-version": "bash scripts/bump-version.sh",
-    "deploy": "bash scripts/deploy.sh",
-    "rollback": "bash scripts/rollback.sh",
     "backup": "bash scripts/backup.sh",
     "sync-data": "bash scripts/sync-data.sh",
     "export-data": "bash scripts/export-data.sh",

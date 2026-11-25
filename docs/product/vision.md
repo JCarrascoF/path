@@ -73,7 +73,7 @@ La herramienta se basa en la metáfora de **materializar**: tomar lo que flota e
 | 1 | **Fuente de verdad:** tag git `vX.Y.Z` (inmutable) = release. `package.json.version` refleja el último release. | sí |
 | 2 | **Registro de imágenes:** `ghcr.io` (ligado a GitHub, gratuito para repos privados). Imagen: `ghcr.io/<user>/path:latest` + `ghcr.io/<user>/path:vX.Y.Z`. | sí |
 | 3 | **CI:** GitHub Actions. Un workflow `release` se dispara por tag `v*` → build + push de la imagen. `main` solo corre lint + typecheck. | sí |
-| 4 | **Despliegue:** script local `scripts/deploy.sh [version]` → pull de la imagen taggeada + `prisma migrate deploy` + `docker compose up`. Versión por defecto: la última tag publicada. | sí |
+| 4 | **Despliegue:** `IMAGE_TAG=vX.Y.Z docker compose -f docker-compose.<env>.yml up -d --force-recreate app` → pull de la imagen taggeada + `prisma migrate deploy` (entrypoint) + `docker compose up`. No hay wrapper de deploy. | sí |
 | 5 | **Estado runtime (BD):** fuera del repo; backup = `pg_dump`. `docker compose down -v` destruye datos — siempre backup previo. | sí |
 | 6 | **Envs de deploy:** cada entorno tiene su `.env` (fuera del repo) con `IMAGE_TAG`, `DATABASE_URL`, puertos. Envs conocidas: `prod`, `test`. | sí |
 | 7 | **Export/import de app + contenido (MVP):** el sistema puede exportar su aplicación y contenido en un artefacto verificable y restaurarlo en otro entorno, con protección frente a sobrescrituras accidentales. La implementación actual empaqueta la imagen y el dump de la BD para permitir transporte offline; este mecanismo no limita el objetivo general del flujo. | sí — ver [`product/technical.md §5`](technical.md) y spec [`product/spec/app-migration.md`](spec/app-migration.md) |
@@ -82,8 +82,8 @@ La herramienta se basa en la metáfora de **materializar**: tomar lo que flota e
 
 - La variante offline actualmente implementada usa transporte manual (`scp`/`rsync`/USB) y no cifra el paquete (single-user, canal de transporte confiable). Esos detalles pertenecen a esa variante, no al objetivo general de export/import.
 - Multi-tenant / multi-servidor de despliegue (single-user, single-node).
-- CD automático al desplegar en prod: el deploy es manual (`deploy.sh`). El CI solo construye y publica la imagen.
-- Rollback automático: rollback = `deploy.sh vX.Y.Z` (versión anterior).
+- CD automático al desplegar en prod: el deploy es manual (`docker compose up -d --force-recreate app` con `IMAGE_TAG`). El CI solo construye y publica la imagen.
+- Rollback automático: rollback = re-deploy con `IMAGE_TAG=<versión anterior>`.
 - Secrets management (Vault etc.): los secrets viven en GitHub Actions secrets + `.env` local.
 
 Ver [`product/technical.md`](technical.md) §4 (release) y §5 (export/import), y [`product/spec/release-pipeline.md`](spec/release-pipeline.md) (spec de aceptación). La variante offline actualmente implementada está descrita en [`product/spec/app-migration.md`](spec/app-migration.md).

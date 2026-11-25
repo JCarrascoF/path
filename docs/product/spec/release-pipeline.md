@@ -59,15 +59,21 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
 
 ## §4 Despliegue
 
-- **R10:** `scripts/deploy.sh [version]` despliega la versión exacta en el
-  entorno dado (`--env=test|prod`, default `test`). La versión por defecto es
-  la última tag publicada.
-- **R11:** `deploy.sh` hace un backup `pg_dump` antes de desplegar (si el
-  container `db` está corriendo). El backup va a `data/backup-<env>-<ts>.sql.gz`.
-- **R12:** `deploy.sh` ejecuta `prisma migrate deploy` (vía el entrypoint del
-  container) antes de servir la app.
-- **R13:** `deploy.sh` hace health-check `curl` al puerto de la app hasta
-  HTTP 200 (máx. 30s) o error.
+- **R10:** El deploy en un entorno es
+  `IMAGE_TAG=vX.Y.Z docker compose -f docker-compose.<env>.yml up -d --force-recreate app`
+  (`env` = `test` o `prod`). `docker compose up` hace `pull` de la imagen si
+  no existe localmente. No hay wrapper de deploy.
+- **R11:** El backup de datos es **manual** y usa la funcionalidad de la app:
+  `GET /api/export` (o `scripts/export-data.sh` como wrapper) produce el JSON
+  versionado; `POST /api/import` (o `scripts/import-data.sh`) lo restaura en
+  modo merge. `scripts/backup.sh` (pg_dump) es un backup puntual de la BD, no
+  el flujo preferido.
+- **R12:** El entrypoint del container de la app ejecuta `prisma migrate
+  deploy` antes de `next start` (sin cambios respecto a la versión anterior).
+- **R13:** Cada compose file (`dev`, `test`, `prod`) define un healthcheck en
+  el servicio `app` contra `GET /api/health` (endpoint que responde 200 con
+  `{ ok: true }` cuando la BD responde, 500 en caso contrario). El
+  healthcheck usa `wget` (busybox, ya presente en la imagen `node:26-alpine`).
 - **R14:** `docker-compose.test.yml` existe con puertos 3002 (app) y 5434
   (db), volume `pgdata-test`, imagen `ghcr.io/...:${IMAGE_TAG}`.
 
@@ -84,7 +90,9 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
 ## §6 No-requisitos (out of scope)
 
 - **X1:** No hay CD automático. El deploy es manual.
-- **X2:** No hay rollback automático. Rollback = `deploy.sh vX.Y.Z`.
+- **X2:** No hay rollback automático. Rollback = re-deploy con
+  `IMAGE_TAG=<versión anterior> docker compose -f docker-compose.<env>.yml
+  up -d --force-recreate app`.
 - **X3:** No hay multi-servidor / multi-tenant.
 - **X4:** No hay secrets management (Vault, etc.).
 - **X5:** No hay `main` → `latest` en el registry.
@@ -114,8 +122,11 @@ Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
   `ghcr.io/...:latest` y `ghcr.io/...:${{ github.ref_name }}`.
 - **T4:** `.github/workflows/main.yml` existe, tiene `on.push.branches: [main]`,
   y los steps incluyen `tsc --noEmit` y `npm run lint`. No incluye Playwright.
-- **T5:** `scripts/deploy.sh` existe, es executable, y contiene: backup
-  `pg_dump`, `docker compose pull`, `docker compose up`, health-check `curl`.
+- **T5:** `docker-compose.dev.yml`, `docker-compose.test.yml` y
+  `docker-compose.prod.yml` definen un healthcheck en el servicio `app`
+  apuntando a `GET /api/health`. `src/app/api/health/route.ts` existe. No
+  existe `scripts/deploy.sh` ni `scripts/rollback.sh` (legacy scripts
+  ausentes).
 - **T6:** `docker-compose.test.yml` existe, tiene puertos `3002:3000` y
   `5434:5432`, volume `pgdata-test`, imagen con `${IMAGE_TAG}`.
 - **T7:** `.gitignore` excluye `.env*` (excepto `.env.example`), `data/`,
@@ -123,6 +134,10 @@ Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
 - **T8:** `.env.example` existe y contiene `IMAGE_TAG=` y `DATABASE_URL=`.
 - **T9:** `prisma/migrations/` existe y tiene al menos una carpeta de
   migración con un `.sql`.
+- **T10:** `src/app/api/export/route.ts` y `src/app/api/import/route.ts`
+  existen y definen `GET` / `POST`. `scripts/export-data.sh` y
+  `scripts/import-data.sh` existen (wrappers `curl` de la app). `scripts/backup.sh`
+  existe (pg_dump, backup puntual).
 
 ## §8 Notas
 
