@@ -39,17 +39,9 @@ Aplica a todo el repo (Ground hoy; Haze y Summit cuando lleguen). Es cross-sub-a
 | Tag git | `vX.Y.Z` | Inmutable. Se crea con `bump-version.sh`. Nunca se borra ni se mueve |
 | Imagen Docker | `ghcr.io/<user>/path:vX.Y.Z` | Se construye desde el tag, en CI. Imagen inmutable |
 | `latest` | `ghcr.io/<user>/path:latest` | Se re-etiqueta en cada release **estable**. Apunta al último release estable |
-| Versión de sub-app | `src/app/<sub>/version.json` (`{ "version": "X.Y.Z[-pre]" }`) | Actualizada solo por `bump-version.sh --app=<sub>` |
-| Tag de sub-app | `<sub>/vX.Y.Z[-pre]`, con `<sub>` ∈ `ground`, `haze`, `summit` | Inmutable. Se crea solo sobre un commit que ya es release de app |
-| Prerelease | Tag de app con sufijo `vX.Y.Z-<pre>.N` (p. ej. `v0.2.0-beta.1`) | Inmutable. No mueve `latest` |
+| Prerelease | Tag de app con sufijo `vX.Y.Z-<suffix>` (p. ej. `v0.2.0-beta.1`) | Inmutable. No mueve `latest` |
 
-**Relación 1:1:** tag git de app `vX.Y.Z` ⇔ image `:vX.Y.Z` ⇔ release en GitHub. Sin excepciones.
-
-**Relación tag de app ⇔ tag de sub-app:** el artefacto desplegable es siempre la
-app, no la sub-app. Un tag `<sub>/vX.Y.Z` no genera imagen ni release de GitHub
-propias: se apoya en el tag de app del **mismo commit**, que es el que define la
-imagen. Un tag de sub-app sin tag de app en su commit es un error, no una
-release desplegable.
+**Relación 1:1:** tag git `vX.Y.Z` ⇔ image `:vX.Y.Z` ⇔ release en GitHub. Sin excepciones. No hay versión ni tag de sub-app: la app se versiona como una unidad única.
 
 #### 4.1.2 Ciclo de vida de una release
 
@@ -70,46 +62,26 @@ Despliegue manual: IMAGE_TAG=vX.Y.Z docker compose -f docker-compose.<env>.yml u
 Entorno con la versión exacta vX.Y.Z deployada
 ```
 
-Release de una sub-app (etiqueta sobre un artefacto ya construido):
-
-```
-main (dev)
-  │  npm run bump-version              # release de app (define el artefacto)
-  │  npm run bump-version -- --app=haze --minor --pre=beta
-  │  → src/app/haze/version.json = 0.1.0-beta
-  │  → commit "chore(release): haze v0.1.0-beta" + tag haze/v0.1.0-beta
-  ▼
-Mismo commit que el tag de app vX.Y.Z[-pre] → imagen ya publicada por ese tag
-```
-
 #### 4.1.3 Reglas de versionado
 
 - `patch` → fix de bug sin cambio de API/UX observable.
 - `minor` → feature nueva, cambio de comportamiento observable.
 - `major` → breaking change (schema migration destructiva, cambio de API).
-- Las versiones de sub-app siguen el mismo criterio `patch`/`minor`/`major`,
-  aplicado al alcance de esa sub-app.
 - **Prerelease (`--pre=<label>`):** una release de prueba se marca con sufijo
-  (`v0.2.0-beta.1`, `haze/v0.1.0-beta.1`). Las prerelease son inmutables y
-  no mueven `latest`.
+  (`v0.2.0-beta.1`). Las prerelease son inmutables y no mueven `latest`.
 - No se versiona por rama. `main` = "próxima release en desarrollo".
 
 ### 4.2 Scripts locales
 
-#### 4.2.1 `scripts/bump-version.sh [major|minor|patch] [--app=<sub>] [--pre=<label>]`
+#### 4.2.1 `scripts/bump-version.sh [major|minor|patch] [--pre=<label>] [--dry-run]`
 
-- **Input:** part del semver (`minor` por defecto). Opcional: `--app=<sub>` para versionar una sub-app, `--pre=<label>` para marcar prerelease.
-- **Acciones (release de app):**
+- **Input:** part del semver (`minor` por defecto). Opcional: `--pre=<label>` para marcar prerelease, `--dry-run` para no commitar.
+- **Acciones:**
   1. `npm version <part> --no-git-tag-version` → actualiza `package.json` + `package-lock.json`.
-  2. `git add package.json package-lock.json && git commit -m "chore(release): v<version>"`.
-  3. `git tag v<version>` (o `v<version>-<pre>.N` si `--pre`).
-  4. **No hace `git push`** — el push es deliberado y manual (`git push && git push origin v<version>`), para que no se dispare la CI sin querer.
-- **Acciones (release de sub-app, `--app=<sub>`):**
-  1. Actualiza `src/app/<sub>/version.json` con la nueva versión.
-  2. `git add src/app/<sub>/version.json && git commit -m "chore(release): <sub> v<version>"`.
-  3. `git tag <sub>/v<version>` (o `<sub>/v<version>-<pre>.N` si `--pre`).
-  4. **No hace `git push`.**
-- **Post-condición:** working tree limpio, tag local creado, commit en `main`.
+  2. `git add package.json package-lock.json && git commit -m "chore(release): <tag>"` (solo si no es `--dry-run` y el working tree tiene cambios).
+  3. `git tag <tag>`, donde `<tag>` = `v<version>` (o `v<version>-<pre>` si `--pre`).
+  4. **No hace `git push`** — el push es deliberado y manual (`git push && git push origin <tag>`), para que no se dispare la CI sin querer.
+- **Post-condición:** tag local creado; commit de release en `main` (salvo `--dry-run`, en cuyo caso solo se modifica `package.json` sin commit).
 
 #### 4.2.2 Deploy (compose-only)
 
@@ -144,17 +116,16 @@ Mismo commit que el tag de app vX.Y.Z[-pre] → imagen ya publicada por ese tag
 
 #### 4.4.1 `release.yml` — build + push de imagen
 
-- Se dispara por `push: tags: ['v*']` (tags manuales) y por `workflow_call` (invocado desde `main.yml` con `inputs.tag` cuando `auto-tag` crea un tag de app).
+- Se dispara por `push: tags: ['v*']` (tags manuales) y por `workflow_call` (invocado desde `main.yml` con `inputs.tag` cuando `auto-tag` crea un tag `v*`).
 - Ejecuta `docker/build-push-action` publicando `ghcr.io/<owner>/path:<tag>` y, si `<tag>` es estable (sin `-`), `ghcr.io/<owner>/path:latest`.
-- No se dispara por tags de sub-app (`<sub>/v*`).
 
 #### 4.4.2 `main.yml` — CI de calidad + auto-tag
 
 - Se dispara por `push: branches: [main]`.
 - Job `quality`: `npm ci`, `npx tsc --noEmit`, `npm run lint` (sin Playwright; el E2E se corre en local antes de `bump-version` o del merge).
 - Job `auto-tag` (`needs: quality`, `permissions: contents: write`):
-  - Lee `package.json` (`v<version>`) y `src/app/{ground,haze,summit}/version.json` (`<sub>/v<version>`).
-  - Si un tag no existe todavía en `origin`, lo crea sobre `HEAD` de `main` y hace `git push origin <tag>`.
+  - Lee `package.json` (`v<version>`).
+  - Si el tag no existe todavía en `origin`, lo crea sobre `HEAD` de `main` y hace `git push origin <tag>`.
   - Nunca sobrescribe ni borra tags existentes.
 - Job `release` (`needs: auto-tag`, `if: needs.auto-tag.outputs.app_tag != ''`, `permissions: contents: read, packages: write`):
   - Llama a `./.github/workflows/release.yml` vía `workflow_call` pasando el `app_tag` recién creado (necesario porque `GITHUB_TOKEN` no dispara workflows `on: push: tags`).
@@ -162,7 +133,7 @@ Mismo commit que el tag de app vX.Y.Z[-pre] → imagen ya publicada por ese tag
 #### 4.4.3 Reglas
 
 - **Solo se sube `v*` de `main`.** No hay tags de ramas.
-- **La imagen solo se construye desde el tag `v*`.** No se construye desde tags de sub-app (`<sub>/v*`).
+- **La imagen solo se construye desde el tag `v*`.** No hay tags de sub-app.
 - **No hay `main` → `latest`** (evita imágenes "borrador" en el registry).
 - **GHCR privado:** el repo debe ser privado (o la imagen privada). Se accede con `docker login ghcr.io` (token `GITHUB_TOKEN` o personal).
 
