@@ -94,6 +94,7 @@ test.describe("release-pipeline", () => {
     expect(wf).toMatch(/git ls-remote/);
     expect(wf).toMatch(/release:\s*\n\s*needs:\s*auto-tag/);
     expect(wf).toMatch(/uses:\s*\.\/\.github\/workflows\/release\.yml/);
+    expect(wf).toMatch(/secrets:\s*\n\s*GITHUB_TOKEN:\s*\$\{\{ secrets\.GITHUB_TOKEN \}\}/);
   });
 
   test("T5: compose files tienen healthcheck en app (/api/health) + /api/health existe + legacy scripts ausentes", () => {
