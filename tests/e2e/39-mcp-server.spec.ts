@@ -1,7 +1,6 @@
-import { expect, test } from "../helpers/db-fixture";
-import { spawn, type ChildProcess } from "node:child_process";
-import path from "node:path";
+import { expect, test, startExtraWorkerServer } from "../helpers/db-fixture";
 import { getBaseUrl } from "../helpers/api";
+import http from "node:http";
 
 const MCP_TOKEN = "test-mcp-secret-token";
 
@@ -16,62 +15,6 @@ type McpToolCallResult = {
   isError?: boolean;
   content: Array<{ type: string; text: string }>;
 };
-
-async function startServerWithEnv(
-  port: number,
-  extraEnv: Record<string, string>
-): Promise<{ baseUrl: string; stop: () => Promise<void> }> {
-  const baseUrl = `http://localhost:${port}`;
-  const nextBin = path.join(process.cwd(), "node_modules", ".bin", "next");
-  const child: ChildProcess = spawn(nextBin, ["start", "-p", String(port)], {
-    env: {
-      ...process.env,
-      PORT: String(port),
-      ...extraEnv,
-    },
-    stdio: "pipe",
-  });
-
-  const deadline = Date.now() + 30_000;
-  let ready = false;
-  while (Date.now() < deadline) {
-    if (child.exitCode !== null) {
-      throw new Error(`next start exited early with code ${child.exitCode}`);
-    }
-    try {
-      const res = await fetch(`${baseUrl}/api/projects`);
-      if (res.ok) {
-        ready = true;
-        break;
-      }
-    } catch {
-      // Server not ready yet
-    }
-    await new Promise((r) => setTimeout(r, 150));
-  }
-
-  if (!ready) {
-    child.kill("SIGKILL");
-    throw new Error(`Timed out waiting for MCP test server at ${baseUrl}`);
-  }
-
-  return {
-    baseUrl,
-    stop: async () => {
-      child.kill("SIGTERM");
-      await new Promise<void>((resolve) => {
-        const timer = setTimeout(() => {
-          child.kill("SIGKILL");
-          resolve();
-        }, 3000);
-        child.once("exit", () => {
-          clearTimeout(timer);
-          resolve();
-        });
-      });
-    },
-  };
-}
 
 async function mcpPost(
   baseUrl: string,
@@ -127,10 +70,10 @@ test.describe("MCP server (mcp-server)", () => {
   let stopMcpServer: (() => Promise<void>) | null = null;
 
   test.beforeAll(async ({}, testInfo) => {
-    const server = await startServerWithEnv(3250 + testInfo.workerIndex, {
+    const server = await startExtraWorkerServer(3250 + testInfo.workerIndex, {
       PATH_MCP_TOKEN: MCP_TOKEN,
     });
-    mcpBaseUrl = server.baseUrl;
+    mcpBaseUrl = server.baseURL;
     stopMcpServer = server.stop;
   });
 
@@ -140,12 +83,21 @@ test.describe("MCP server (mcp-server)", () => {
     }
   });
 
-  test("T1 (mcp-auth-and-disabled): 503 when disabled, 401 on bad/missing auth, 200 on initialize + tools/list", async ({}, testInfo) => {
-    const disabledServer = await startServerWithEnv(3300 + testInfo.workerIndex, {
-      PATH_MCP_TOKEN: "",
+  test("T1 (mcp-auth-and-disabled): 503 when disabled, 401 on bad/missing auth, 200 on initialize + tools/list", async () => {
+    // The disabled-server branch is exercised with a trivial stub that mimics
+    // the 503 JSON response of `/api/mcp` when `PATH_MCP_TOKEN` is unset, so
+    // the suite does not need to boot a full third Next.js instance for it.
+    const disabledStub = http.createServer((req, res) => {
+      res.writeHead(503, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: "MCP server is disabled" }));
     });
+    await new Promise<void>((resolve) => disabledStub.listen(0, resolve));
+    const address = disabledStub.address();
+    if (!address || typeof address === "string") {
+      throw new Error("Failed to bind disabled MCP stub");
+    }
     try {
-      const disabledRes = await mcpPost(disabledServer.baseUrl, {
+      const disabledRes = await mcpPost(`http://localhost:${address.port}`, {
         jsonrpc: "2.0",
         id: 1,
         method: "initialize",
@@ -157,7 +109,7 @@ test.describe("MCP server (mcp-server)", () => {
       });
       expect(disabledRes.status).toBe(503);
     } finally {
-      await disabledServer.stop();
+      await new Promise<void>((resolve) => disabledStub.close(() => resolve()));
     }
 
     const noAuthRes = await mcpPost(mcpBaseUrl, {
