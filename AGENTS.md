@@ -21,8 +21,8 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
 ## Versionado en PRs
 
 - `package.json` (`version`) es la única fuente de verdad para la versión de la app.
-- **No hagas bump de versión ni lo exijas por defecto.** Si el usuario no lo pide explícitamente, no se aplica.
-- **Si el usuario pide un bump de versión**, aplícalo (SemVer) **como último commit dedicado de la rama** (`chore(version): bump to vX.Y.Z`), una vez terminados todos los cambios y antes de abrir/mergear la PR:
+- **Evalúa y pregunta antes de aplicar bump.** Al terminar los cambios de la rama (y antes de abrir/mergear la PR), evalúa según SemVer si corresponde bump (`major`, `minor`, `patch` o sin bump) y **pregunta explícitamente al usuario** con tu recomendación. No apliques el bump sin su confirmación.
+- **Si el usuario confirma el bump de versión**, aplícalo (SemVer) **como último commit dedicado de la rama** (`chore(version): bump to vX.Y.Z`), una vez terminados todos los cambios y antes de abrir/mergear la PR:
   - `minor`: nueva funcionalidad retrocompatible.
   - `patch`: bugfixes o ajustes menores.
   - `major`: cambios incompatibles (esquema PostgreSQL/Prisma, formato Markdown/MDX o API).
