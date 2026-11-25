@@ -144,55 +144,20 @@ Mismo commit que el tag de app vX.Y.Z[-pre] → imagen ya publicada por ese tag
 
 #### 4.4.1 `release.yml` — build + push de imagen
 
-```yaml
-name: release
-on:
-  push:
-    tags: ['v*']
-jobs:
-  build-push:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
-        with:
-          push: true
-          context: .
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/path:latest
-            ghcr.io/${{ github.repository_owner }}/path:${{ github.ref_name }}
-```
+- Se dispara por `push: tags: ['v*']` (tags manuales) y por `workflow_call` (invocado desde `main.yml` con `inputs.tag` cuando `auto-tag` crea un tag de app).
+- Ejecuta `docker/build-push-action` publicando `ghcr.io/<owner>/path:<tag>` y, si `<tag>` es estable (sin `-`), `ghcr.io/<owner>/path:latest`.
+- No se dispara por tags de sub-app (`<sub>/v*`).
 
-#### 4.4.2 `main.yml` — CI de calidad (sin build de imagen)
+#### 4.4.2 `main.yml` — CI de calidad + auto-tag
 
-```yaml
-name: main
-on:
-  push:
-    branches: [main]
-jobs:
-  quality:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - run: npm ci
-      - run: npx tsc --noEmit
-      - run: npm run lint
-```
-
-- Sin Playwright en CI (resetearía la BD; el E2E se corre en local antes de `bump-version`).
+- Se dispara por `push: branches: [main]`.
+- Job `quality`: `npm ci`, `npx tsc --noEmit`, `npm run lint` (sin Playwright; el E2E se corre en local antes de `bump-version` o del merge).
+- Job `auto-tag` (`needs: quality`, `permissions: contents: write`):
+  - Lee `package.json` (`v<version>`) y `src/app/{ground,haze,summit}/version.json` (`<sub>/v<version>`).
+  - Si un tag no existe todavía en `origin`, lo crea sobre `HEAD` de `main` y hace `git push origin <tag>`.
+  - Nunca sobrescribe ni borra tags existentes.
+- Job `release` (`needs: auto-tag`, `if: needs.auto-tag.outputs.app_tag != ''`, `permissions: contents: read, packages: write`):
+  - Llama a `./.github/workflows/release.yml` vía `workflow_call` pasando el `app_tag` recién creado (necesario porque `GITHUB_TOKEN` no dispara workflows `on: push: tags`).
 
 #### 4.4.3 Reglas
 
