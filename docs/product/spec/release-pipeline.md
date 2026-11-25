@@ -125,7 +125,8 @@ Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
 - **T5:** `docker-compose.dev.yml`, `docker-compose.test.yml` y
   `docker-compose.prod.yml` definen un healthcheck en el servicio `app`
   apuntando a `GET /api/health`. `src/app/api/health/route.ts` existe. No
-  existe `scripts/deploy.sh` ni `scripts/rollback.sh`.
+  existe `scripts/deploy.sh` ni `scripts/rollback.sh` (legacy scripts
+  ausentes).
 - **T6:** `docker-compose.test.yml` existe, tiene puertos `3002:3000` y
   `5434:5432`, volume `pgdata-test`, imagen con `${IMAGE_TAG}`.
 - **T7:** `.gitignore` excluye `.env*` (excepto `.env.example`), `data/`,
