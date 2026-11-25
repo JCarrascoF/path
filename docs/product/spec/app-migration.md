@@ -106,9 +106,7 @@ entorno de pruebas).
   content). Si en una fase futura se añade, esta spec debe revisarse.
 - **X5:** No hay HA / failover / multi-nodo.
 - **X6:** No hay UI para export/import: solo scripts de shell.
-- **X7:** Export/import no sustituye el despliegue de versiones de
-  `deploy.sh` (registry-based). La variante offline actual es una forma
-  de implementar la migración, no un camino alternativo de despliegue.
+- **X7:** Export/import no sustituye el despliegue de versiones (`docker compose up -d --force-recreate app` con `IMAGE_TAG`). La variante offline actual es una forma de implementar la migración, no un camino alternativo de despliegue.
 
 ## §5 Tests de aceptación
 
