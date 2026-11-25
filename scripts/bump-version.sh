@@ -10,7 +10,7 @@
 #   npm run bump-version -- --major         # major app (0.1.0 -> 1.0.0)
 #   npm run bump-version -- --app=haze --minor --pre=beta  # haze 0.1.0-beta.1
 #   npm run bump-version -- --app=haze --patch                # haze 0.1.1
-#   npm run bump-version -- --dry-run       # actualiza version + tag, NO hace push
+#   npm run bump-version -- --dry-run       # actualiza version + tag, NO hace commit ni push
 set -euo pipefail
 
 PART="minor"
@@ -62,7 +62,7 @@ if [[ -z "$APP" ]]; then
   fi
 
   # 3. Commit
-  if [[ -z "$(git status --porcelain)" ]]; then
+  if [[ "${DRY_RUN}" -eq 0 && -n "$(git status --porcelain)" ]]; then
     FILES_TO_ADD="package.json"
     [[ -f package-lock.json ]] && FILES_TO_ADD="$FILES_TO_ADD package-lock.json"
     git add $FILES_TO_ADD
@@ -109,7 +109,7 @@ if [[ -n "$PRE" ]]; then
 fi
 
 # Commit
-if [[ -z "$(git status --porcelain)" ]]; then
+if [[ "${DRY_RUN}" -eq 0 && -n "$(git status --porcelain)" ]]; then
   git add "$VERSION_FILE"
   git commit -m "chore(release): ${APP} ${TAG#*/}"
 fi
