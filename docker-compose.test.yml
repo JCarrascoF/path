@@ -6,7 +6,7 @@
 #   docker compose -f docker-compose.test.yml down -v        # detiene + BORRA volúmenes (cuidado)
 #
 # La imagen se resuelve desde ${IMAGE_TAG} (definido en .env.test o por el
-# despliegue: scripts/deploy.sh v0.2.0 --env=test).
+# despliegue: IMAGE_TAG=v0.2.0 docker compose -f docker-compose.test.yml up -d --force-recreate app).
 # GROUND_VERSION y HAZE_VERSION se pasan al container como metadata de auditoría
 # (la app ya las sabe desde version.json; aquí quedan visibles en `docker inspect`).
 #
