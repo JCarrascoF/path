@@ -289,6 +289,37 @@ test.describe("MCP server (mcp-server)", () => {
     });
     expect(forcedReplace.isError).toBe(false);
     expect(forcedReplace.data.contentMdx).toBe("# Overwritten intentionally");
+
+    // Child doc with case-insensitive tag reuse ("MCP" -> existing "mcp" tag id)
+    const childDoc = await mcpCallTool<{
+      id: string;
+      parentId: string | null;
+      tags: Array<{ id: string; name: string }>;
+    }>(mcpBaseUrl, "create_doc", {
+      projectId: proj.data.id,
+      parentId: createdDoc.data.id,
+      title: "Child Doc",
+      tags: ["MCP"],
+    });
+    expect(childDoc.isError).toBe(false);
+    expect(childDoc.data.parentId).toBe(createdDoc.data.id);
+    const originalMcpTag = tree.data.docs[0].tags.find((t) => t.name === "mcp");
+    expect(originalMcpTag).toBeDefined();
+    expect(childDoc.data.tags[0].name).toBe("mcp");
+
+    // Cross-project parentId must be rejected
+    const otherProj = await mcpCallTool<{ id: string }>(mcpBaseUrl, "create_project", {
+      name: "Other Project",
+    });
+    const crossParent = await mcpCallTool(mcpBaseUrl, "create_doc", {
+      projectId: otherProj.data.id,
+      parentId: createdDoc.data.id,
+      title: "Invalid Cross-Project Child",
+    });
+    expect(crossParent.isError).toBe(true);
+
+    const missingDoc = await mcpCallTool(mcpBaseUrl, "read_doc", { docId: "non-existent-doc" });
+    expect(missingDoc.isError).toBe(true);
   });
 
   test("T3 (mcp-summit-board-cards-comments): Summit board, card lifecycle, completedAt, and comments", async () => {
@@ -305,6 +336,14 @@ test.describe("MCP server (mcp-server)", () => {
     expect(todoCol).toBeDefined();
     expect(doneCol).toBeDefined();
 
+    const srcProj = await mcpCallTool<{ id: string }>(mcpBaseUrl, "create_project", {
+      name: "Source Project",
+    });
+    const srcDoc = await mcpCallTool<{ id: string }>(mcpBaseUrl, "create_doc", {
+      projectId: srcProj.data.id,
+      title: "Source Doc",
+    });
+
     const createdCard = await mcpCallTool<{
       id: string;
       title: string;
@@ -315,6 +354,7 @@ test.describe("MCP server (mcp-server)", () => {
       columnId: todoCol!.id,
       descriptionMdx: "Created via MCP",
       priority: "high",
+      sourceDocumentId: srcDoc.data.id,
       tags: ["agent"],
     });
     expect(createdCard.isError).toBe(false);
@@ -331,6 +371,19 @@ test.describe("MCP server (mcp-server)", () => {
     expect(updatedCard.isError).toBe(false);
     expect(updatedCard.data.columnId).toBe(doneCol!.id);
     expect(updatedCard.data.completedAt).not.toBeNull();
+
+    // Moving back out of isDone clears completedAt
+    const reopenedCard = await mcpCallTool<{
+      id: string;
+      columnId: string;
+      completedAt: string | null;
+    }>(mcpBaseUrl, "update_card", {
+      cardId: createdCard.data.id,
+      columnId: todoCol!.id,
+    });
+    expect(reopenedCard.isError).toBe(false);
+    expect(reopenedCard.data.columnId).toBe(todoCol!.id);
+    expect(reopenedCard.data.completedAt).toBeNull();
 
     const comment = await mcpCallTool<{ id: string; body: string }>(
       mcpBaseUrl,
@@ -352,11 +405,46 @@ test.describe("MCP server (mcp-server)", () => {
 
     const detail = await mcpCallTool<{
       id: string;
+      sourceDocument: { id: string; title: string } | null;
       comments: Array<{ body: string }>;
       tags: Array<{ name: string }>;
     }>(mcpBaseUrl, "get_card", { cardId: createdCard.data.id });
+    expect(detail.data.sourceDocument?.id).toBe(srcDoc.data.id);
     expect(detail.data.comments.map((c) => c.body)).toContain("Progress note from model");
     expect(detail.data.tags.map((t) => t.name)).toContain("agent");
+
+    // Archived cards are hidden by default and returned with includeArchived=true
+    const archiveRes = await fetch(`${getBaseUrl()}/api/cards/${createdCard.data.id}/archive`, {
+      method: "POST",
+    });
+    expect(archiveRes.ok).toBe(true);
+
+    const boardAfterArchive = await mcpCallTool<{ cards: Array<{ id: string }> }>(
+      mcpBaseUrl,
+      "get_board"
+    );
+    expect(boardAfterArchive.data.cards.map((c) => c.id)).not.toContain(createdCard.data.id);
+
+    const listDefault = await mcpCallTool<{ cards: Array<{ id: string }> }>(
+      mcpBaseUrl,
+      "list_cards"
+    );
+    expect(listDefault.data.cards.map((c) => c.id)).not.toContain(createdCard.data.id);
+
+    const listWithArchived = await mcpCallTool<{ cards: Array<{ id: string }> }>(
+      mcpBaseUrl,
+      "list_cards",
+      { includeArchived: true }
+    );
+    expect(listWithArchived.data.cards.map((c) => c.id)).toContain(createdCard.data.id);
+
+    const missingCard = await mcpCallTool(mcpBaseUrl, "get_card", { cardId: "non-existent-card" });
+    expect(missingCard.isError).toBe(true);
+    const missingUpdate = await mcpCallTool(mcpBaseUrl, "update_card", {
+      cardId: "non-existent-card",
+      title: "Nope",
+    });
+    expect(missingUpdate.isError).toBe(true);
   });
 
   test("T4 (mcp-haze-readonly): list_hazes and get_haze return Haze captures read-only", async () => {
@@ -390,5 +478,8 @@ test.describe("MCP server (mcp-server)", () => {
     expect(single.isError).toBe(false);
     expect(single.data.contentMdx).toBe("Raw human idea");
     expect(single.data.tags.map((t) => t.name)).toContain("triage");
+
+    const missingHaze = await mcpCallTool(mcpBaseUrl, "get_haze", { hazeId: "non-existent-haze" });
+    expect(missingHaze.isError).toBe(true);
   });
 });
