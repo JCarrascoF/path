@@ -2,7 +2,9 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { columnReindexOperations, serializeCard } from "@/app/api/cards/lib";
 import { prisma } from "@/lib/prisma";
+import { appendCardComment, parseOptionalDueDate } from "./domain";
 import { errorResult, jsonResult } from "./responses";
+import { nextCardSortOrder } from "./sort";
 import { resolveTagIdsByNames } from "./tags";
 
 const cardInclude = {
@@ -10,16 +12,6 @@ const cardInclude = {
 } as const;
 
 const prioritySchema = z.enum(["low", "medium", "high"]);
-
-function parseOptionalDueDate(dueDate: string | null | undefined): Date | null | undefined {
-  if (dueDate === undefined) return undefined;
-  if (dueDate === null) return null;
-  const parsed = Date.parse(dueDate);
-  if (Number.isNaN(parsed)) {
-    throw new Error(`Invalid dueDate "${dueDate}": must be an ISO date string`);
-  }
-  return new Date(parsed);
-}
 
 export function registerSummitTools(server: McpServer) {
   server.registerTool(
@@ -131,11 +123,9 @@ export function registerSummitTools(server: McpServer) {
         if (!doc) return errorResult(`Source document not found: ${sourceDocumentId}`);
       }
 
-      let parsedDueDate: Date | null | undefined;
-      try {
-        parsedDueDate = parseOptionalDueDate(dueDate);
-      } catch (err) {
-        return errorResult(err instanceof Error ? err.message : "Invalid dueDate");
+      const parsed = parseOptionalDueDate(dueDate);
+      if (parsed.provided && parsed.invalid) {
+        return errorResult(`Invalid dueDate "${dueDate}": must be an ISO date string`);
       }
 
       let tagIds: string[] = [];
@@ -147,19 +137,15 @@ export function registerSummitTools(server: McpServer) {
         }
       }
 
-      const activeCount = await prisma.card.count({
-        where: { columnId: targetColumn.id, archivedAt: null },
-      });
-
       const created = await prisma.card.create({
         data: {
           title,
           columnId: targetColumn.id,
           descriptionMdx: descriptionMdx ?? "",
           priority: priority ?? null,
-          dueDate: parsedDueDate ?? null,
+          dueDate: parsed.value ?? null,
           sourceDocumentId: sourceDocumentId ?? null,
-          sortOrder: activeCount,
+          sortOrder: await nextCardSortOrder(targetColumn.id),
           completedAt: targetColumn.isDone ? new Date() : null,
           cardTags: tagIds.length > 0 ? { create: tagIds.map((tagId) => ({ tagId })) } : undefined,
         },
@@ -198,11 +184,9 @@ export function registerSummitTools(server: McpServer) {
       const existing = await prisma.card.findUnique({ where: { id: cardId } });
       if (!existing) return errorResult(`Card not found: ${cardId}`);
 
-      let parsedDueDate: Date | null | undefined;
-      try {
-        parsedDueDate = parseOptionalDueDate(dueDate);
-      } catch (err) {
-        return errorResult(err instanceof Error ? err.message : "Invalid dueDate");
+      const parsed = parseOptionalDueDate(dueDate);
+      if (parsed.provided && parsed.invalid) {
+        return errorResult(`Invalid dueDate "${dueDate}": must be an ISO date string`);
       }
 
       let targetColumn: { id: string; isDone: boolean } | null = null;
@@ -235,7 +219,7 @@ export function registerSummitTools(server: McpServer) {
         ...(title !== undefined ? { title } : {}),
         ...(descriptionMdx !== undefined ? { descriptionMdx } : {}),
         ...(priority !== undefined ? { priority } : {}),
-        ...(parsedDueDate !== undefined ? { dueDate: parsedDueDate } : {}),
+        ...(parsed.provided ? { dueDate: parsed.value } : {}),
         ...(targetColumn
           ? {
               columnId: targetColumn.id,
@@ -248,19 +232,21 @@ export function registerSummitTools(server: McpServer) {
         return errorResult("No updatable fields provided");
       }
 
-      if (tagIds !== undefined) {
-        await prisma.$transaction([
-          prisma.cardTag.deleteMany({ where: { cardId: existing.id } }),
-          ...tagIds.map((tagId) =>
-            prisma.cardTag.create({ data: { cardId: existing.id, tagId } })
-          ),
-          ...(Object.keys(data).length > 0
-            ? [prisma.card.update({ where: { id: existing.id }, data })]
-            : []),
-        ]);
-      } else {
-        await prisma.card.update({ where: { id: existing.id }, data });
-      }
+      // The whole update (tag replacement included) runs in one transaction so
+      // readers never observe a half-applied state (mcp-server spec R8).
+      await prisma.$transaction(async (tx) => {
+        if (tagIds !== undefined) {
+          await tx.cardTag.deleteMany({ where: { cardId: existing.id } });
+          if (tagIds.length > 0) {
+            await tx.cardTag.createMany({
+              data: tagIds.map((tagId) => ({ cardId: existing.id, tagId })),
+            });
+          }
+        }
+        if (Object.keys(data).length > 0) {
+          await tx.card.update({ where: { id: existing.id }, data });
+        }
+      });
 
       if (targetColumn) {
         const [sourceOps, targetOps] = await Promise.all([
@@ -292,13 +278,12 @@ export function registerSummitTools(server: McpServer) {
       },
     },
     async ({ cardId, body }) => {
-      const existing = await prisma.card.findUnique({ where: { id: cardId } });
-      if (!existing) return errorResult(`Card not found: ${cardId}`);
-
-      const comment = await prisma.comment.create({
-        data: { cardId: existing.id, body },
-      });
-      return jsonResult(comment);
+      try {
+        const comment = await appendCardComment(cardId, body);
+        return jsonResult(comment);
+      } catch (err) {
+        return errorResult(err instanceof Error ? err.message : "Failed to add comment");
+      }
     }
   );
 }

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { citedCardIds } from "@/lib/docTasks";
 import { prisma } from "@/lib/prisma";
 import { errorResult, jsonResult } from "./responses";
+import { nextDocumentSortOrder } from "./sort";
 import { resolveTagIdsByNames } from "./tags";
 
 const docSummaryInclude = {
@@ -138,17 +139,13 @@ export function registerGroundTools(server: McpServer) {
         }
       }
 
-      const siblingCount = await prisma.document.count({
-        where: { projectId, parentId: parentId ?? null },
-      });
-
       const doc = await prisma.document.create({
         data: {
           projectId,
           parentId: parentId ?? null,
           title: title ?? "Untitled",
           contentMdx: contentMdx ?? "",
-          sortOrder: siblingCount,
+          sortOrder: await nextDocumentSortOrder(projectId, parentId ?? null),
           docTags: tagIds.length > 0 ? { create: tagIds.map((tagId) => ({ tagId })) } : undefined,
         },
         include: docSummaryInclude,
@@ -215,19 +212,21 @@ export function registerGroundTools(server: McpServer) {
         ...(nextContent !== undefined ? { contentMdx: nextContent } : {}),
       };
 
-      if (tagIds !== undefined) {
-        await prisma.$transaction([
-          prisma.documentTag.deleteMany({ where: { docId: existing.id } }),
-          ...tagIds.map((tagId) =>
-            prisma.documentTag.create({ data: { docId: existing.id, tagId } })
-          ),
-          ...(Object.keys(data).length > 0
-            ? [prisma.document.update({ where: { id: existing.id }, data })]
-            : []),
-        ]);
-      } else {
-        await prisma.document.update({ where: { id: existing.id }, data });
-      }
+      // The whole update (tag replacement included) runs in one transaction so
+      // readers never observe a half-applied state (mcp-server spec R5).
+      await prisma.$transaction(async (tx) => {
+        if (tagIds !== undefined) {
+          await tx.documentTag.deleteMany({ where: { docId: existing.id } });
+          if (tagIds.length > 0) {
+            await tx.documentTag.createMany({
+              data: tagIds.map((tagId) => ({ docId: existing.id, tagId })),
+            });
+          }
+        }
+        if (Object.keys(data).length > 0) {
+          await tx.document.update({ where: { id: existing.id }, data });
+        }
+      });
 
       const updated = await prisma.document.findUnique({
         where: { id: existing.id },
