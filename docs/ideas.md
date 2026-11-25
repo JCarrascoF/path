@@ -24,7 +24,7 @@ Registro de ideas **no comprometidas**: no son specs, no tienen próximo paso ni
 
 La implementación actual permite mover el sistema completo (app + contenido) entre máquinas sin acceso a un registry remoto. Esta variante offline es un mecanismo concreto del flujo general de export/import, no define su alcance obligatorio. Se conserva aquí el diseño y sus decisiones de transporte para revisarlos e iterar más adelante; la spec de aceptación vigente está en `docs/product/spec/app-migration.md`.
 
-**Relación con `release-pipeline.md`:** el pipeline cubre el camino estándar con internet (tag → CI → GHCR → `deploy.sh`). La implementación actual cubre el caso sin acceso a registry en destino (export local → transporte manual → import). Ambos caminos comparten el nombre de imagen (`ghcr.io/<user>/path:<version>`), el `IMAGE_TAG` de los compose files y el mecanismo de migración de schema (`prisma migrate deploy` en el entrypoint).
+**Relación con `release-pipeline.md`:** el pipeline cubre el camino estándar con internet (tag → CI → GHCR → `docker compose up -d --force-recreate app` con `IMAGE_TAG`). La implementación actual cubre el caso sin acceso a registry en destino (export local → transporte manual → import). Ambos caminos comparten el nombre de imagen (`ghcr.io/<user>/path:<version>`), el `IMAGE_TAG` de los compose files y el mecanismo de migración de schema (`prisma migrate deploy` en el entrypoint).
 
 #### Modelo del paquete actual
 
@@ -99,7 +99,7 @@ Repetir la importación restaura el snapshot mediante `pg_restore -c --if-exists
 - **Vigente — imagen local sin registry:** el `Dockerfile` etiqueta localmente la imagen como `ghcr.io/<user>/path:<version>` sin push, de forma que el nombre de imagen coincide con el camino online y `docker load`.
 - **Vigente — dump custom (`-Fc`):** ofrece consistencia transaccional y restore con `pg_restore`; `backup.sh` (SQL+gzip) no se modifica porque backup y migración son flujos distintos.
 - Transporte manual por `scp`, `rsync` o USB. La implementación actual no cifra el paquete y no ofrece CDN ni transferencia automática; estas limitaciones son específicas de la variante offline, no decisiones generales de producto.
-- `deploy.sh` sigue siendo el camino estándar de despliegue con internet. El flujo offline de migración no lo sustituye ni se ejecuta simultáneamente con él.
+- `docker compose up -d --force-recreate app` con `IMAGE_TAG` sigue siendo el camino estándar de despliegue con internet. El flujo offline de migración no lo sustituye ni se ejecuta simultáneamente con él.
 
 Para futuras iteraciones, revisar los supuestos y decisiones de esta variante, incluyendo el formato del paquete, la seguridad del transporte y su relación con el pipeline de release.
 

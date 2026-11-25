@@ -64,8 +64,8 @@ git push && git push origin vX.Y.Z
 CI (release.yml, on: push tags v*)
   │  docker build → push ghcr.io:latest + ghcr.io:vX.Y.Z
   ▼
-Despliegue manual: scripts/deploy.sh vX.Y.Z
-  │  docker compose pull → prisma migrate deploy → up
+Despliegue manual: IMAGE_TAG=vX.Y.Z docker compose -f docker-compose.<env>.yml up -d --force-recreate app
+  │  docker compose pull → prisma migrate deploy (entrypoint) → up
   ▼
 Entorno con la versión exacta vX.Y.Z deployada
 ```
@@ -111,26 +111,22 @@ Mismo commit que el tag de app vX.Y.Z[-pre] → imagen ya publicada por ese tag
   4. **No hace `git push`.**
 - **Post-condición:** working tree limpio, tag local creado, commit en `main`.
 
-#### 4.2.2 `scripts/deploy.sh [version]`
+#### 4.2.2 Deploy (compose-only)
 
-- **Input:** `version` opcional (`v0.2.0`). Default: lee `IMAGE_TAG` del `.env` del entorno; si no existe, última tag publicada (`git ls-remote --tags origin 'v*' --sort=-v:refname | head -1`).
-- **Acciones:**
-  1. **Backup automático:** `docker compose exec -T db pg_dump -U path path | gzip > data/backup-<env>-<timestamp>.sql.gz` (si el container `db` está corriendo; si no, warning).
-  2. `docker compose -f docker-compose.<env>.yml pull app` (pull de `ghcr.io/...:${version}`).
-  3. `docker compose up -d --force-recreate app`.
-  4. El container ejecuta `prisma migrate deploy` en su entrypoint (idempotente).
-  5. Health-check: `curl -sf http://localhost:<app-port>/` hasta 200 (máx. 30s) o error.
-- **Post-condición:** entorno corriendo la versión exacta, backup en `data/`.
+- **Input:** `IMAGE_TAG=vX.Y.Z` + `docker-compose.<env>.yml`.
+- **Acciones:** `IMAGE_TAG=vX.Y.Z docker compose -f docker-compose.<env>.yml up -d --force-recreate app`. `docker compose up` hace `pull` de la imagen si no existe localmente. El entrypoint del container ejecuta `prisma migrate deploy` (idempotente) antes de `next start`.
+- **Health-check:** el servicio `app` define un healthcheck contra `GET /api/health` en el compose file (ver §4.3).
 - **Envs conocidas:** `prod` (`docker-compose.prod.yml`), `test` (`docker-compose.test.yml`).
 
-#### 4.2.3 `scripts/rollback.sh [version]`
+#### 4.2.3 Rollback
 
-- Envolve `deploy.sh` con mensaje de confirmación. Útil como recordatorio de qué versión anterior es la que se va a desplegar.
+- Rollback = re-deploy con `IMAGE_TAG=<versión anterior>`:
+  `IMAGE_TAG=v0.1.2 docker compose -f docker-compose.<env>.yml up -d --force-recreate app`.
 
 #### 4.2.4 `scripts/backup.sh [env]`
 
 - `docker compose -f docker-compose.<env>.yml exec -T db pg_dump -U path path | gzip > data/backup-<env>-<timestamp>.sql.gz`.
-- Se referencia desde `deploy.sh`.
+- Backup puntual de la BD. El flujo preferido de portabilidad de datos es `GET /api/export` + `POST /api/import` (ver §5).
 
 ### 4.3 Compose por entorno
 
@@ -254,8 +250,8 @@ git ls-remote --tags origin 'v*' --sort=-v:refname | awk -F/ '{print $3}' | head
 git checkout v0.2.0          # detached HEAD
 
 # Desplegar una versión concreta
-scripts/deploy.sh v0.2.0     # test
-scripts/deploy.sh v0.2.0 --env=prod   # prod (con confirmación)
+IMAGE_TAG=v0.2.0 docker compose -f docker-compose.test.yml up -d --force-recreate app     # test
+IMAGE_TAG=v0.2.0 docker compose -f docker-compose.prod.yml up -d --force-recreate app   # prod
 
 # Inspeccionar la imagen
 docker inspect ghcr.io/<user>/path:v0.2.0
@@ -265,7 +261,7 @@ docker inspect ghcr.io/<user>/path:v0.2.0
 
 - **Multi-servidor / multi-tenant:** single-user, single-node.
 - **CD automático:** el deploy es manual. CI solo construye.
-- **Rollback automático:** rollback = `deploy.sh vX.Y.Z` (versión anterior).
+- **Rollback automático:** rollback = re-deploy con `IMAGE_TAG=<versión anterior> docker compose up -d --force-recreate app`.
 - **Secrets management:** GitHub Actions secrets + `.env` local.
 - **Load testing / staging:** el entorno `test` es un entorno de pruebas, no de staging de carga.
 - **Release notes automatizados:** se escriben manualmente en "Releases" de GitHub.
@@ -281,7 +277,7 @@ docker inspect ghcr.io/<user>/path:v0.2.0
 El flujo de migración debe permitir generar una exportación verificable y restaurarla en un destino, protegiendo los datos existentes frente a sobrescrituras accidentales.
 
 - El objetivo es exportar y restaurar la app junto con su contenido; ese es el contrato. La implementación concreta no lo limita.
-- §4 cubre el camino estándar con acceso a registry (tag → CI → GHCR → `deploy.sh`). La migración cubre también el caso sin registry en destino (export local → transporte manual → import).
+- §4 cubre el camino estándar con acceso a registry (tag → CI → GHCR → `docker compose up`). La migración cubre también el caso sin registry en destino (export local → transporte manual → import).
 - Ambos caminos comparten el nombre de imagen (`ghcr.io/<user>/path:<version>`), el `IMAGE_TAG` de los compose files y el mecanismo de migración de schema (`prisma migrate deploy` en el entrypoint).
 
 ### 5.2 Variante offline (mecanismo actual)
@@ -303,3 +299,11 @@ Complementa §5.2 para exportar e importar **solo los datos de usuario** de las 
 - **Idioma:** código, commits, PRs, logs y errores en inglés. Documentación de diseño (`docs/`) puede estar en español.
 - **Nomenclatura de ramas:** `feat/<scope>`, `fix/<scope>`, `docs/<scope>`, `chore/<scope>` — ver `AGENTS.md`.
 - **Commits atómicos:** `<type>(<scope>): <desc>`, ~50 chars, imperativo, minúsculas, sin punto final.
+
+## 7. Servidor MCP embebido
+
+**Objetivo:** exponer un servidor MCP dentro de la propia aplicación Next.js para que clientes externos interactúen con Path de forma autocontenida, reutilizando la lógica de negocio y validación del backend. La aceptación (`R#`/`X#`/`T#`) está en [`spec/mcp-server.md`](spec/mcp-server.md).
+
+- **Transporte y runtime:** Route Handler en `src/app/api/mcp/route.ts` con transporte **MCP Streamable HTTP** en modo stateless por petición mediante `@modelcontextprotocol/sdk`, corriendo dentro del mismo servidor Node de Next.js (sin puerto ni contenedor adicional).
+- **Autenticación y activación:** opt-in mediante la variable de entorno `PATH_MCP_TOKEN`. Si no está definida o está vacía, `/api/mcp` responde `503`. Si está definida, exige `Authorization: Bearer <token>` en cada petición (`401` en caso contrario).
+- **Reutilización de dominio:** las herramientas MCP llaman a las mismas funciones de dominio/validación que usan los endpoints REST de Ground, Summit y Haze, garantizando consistencia de `completedAt`, tags case-insensitive, jerarquía `parentId` y protección de `<Task>` en documentos.
