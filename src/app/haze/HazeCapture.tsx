@@ -39,7 +39,6 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
   useEffect(() => {
     if (!openHazeId) return;
     api.getHaze(openHazeId).then(setHaze).catch(() => setHaze(null));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openHazeId]);
 
   // capture.md §6, R25: el counter de remount se gestiona aquí en la

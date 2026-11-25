@@ -72,7 +72,6 @@ export default function HazeEditor({ haze, onSaved, onValueChange }: Props) {
       cancelled = true;
       cancelAnimationFrame(raf);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [haze?.id]);
 
   // capture.md §6 R22: si el haze actual ya estaba montado (p. ej.
@@ -137,7 +136,6 @@ export default function HazeEditor({ haze, onSaved, onValueChange }: Props) {
       window.removeEventListener("beforeunload", flush);
       document.removeEventListener("visibilitychange", onVis);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [save]);
 
   // Auto-scroll solo si el caret está en el 80% inferior (R12, X10).
