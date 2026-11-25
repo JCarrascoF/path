@@ -133,6 +133,10 @@ Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
 - **T8:** `.env.example` existe y contiene `IMAGE_TAG=` y `DATABASE_URL=`.
 - **T9:** `prisma/migrations/` existe y tiene al menos una carpeta de
   migración con un `.sql`.
+- **T10:** `src/app/api/export/route.ts` y `src/app/api/import/route.ts`
+  existen y definen `GET` / `POST`. `scripts/export-data.sh` y
+  `scripts/import-data.sh` existen (wrappers `curl` de la app). `scripts/backup.sh`
+  existe (pg_dump, backup puntual).
 
 ## §8 Notas
 

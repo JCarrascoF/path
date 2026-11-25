@@ -132,4 +132,14 @@ test.describe("release-pipeline", () => {
     const hasSql = RUN(`find prisma/migrations -name '*.sql' -maxdepth 2`).split("\n").filter(Boolean);
     expect(hasSql.length).toBeGreaterThan(0);
   });
+
+  test("T10: flujo backup preferido — /api/export + /api/import + wrappers exist", () => {
+    const exportRoute = readFile("src/app/api/export/route.ts");
+    expect(exportRoute).toMatch(/export\s+(async\s+)?function\s+GET/);
+    const importRoute = readFile("src/app/api/import/route.ts");
+    expect(importRoute).toMatch(/export\s+(async\s+)?function\s+POST/);
+    expect(existsSync("scripts/export-data.sh")).toBe(true);
+    expect(existsSync("scripts/import-data.sh")).toBe(true);
+    expect(existsSync("scripts/backup.sh")).toBe(true);
+  });
 });
