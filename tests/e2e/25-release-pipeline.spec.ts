@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { execSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -86,15 +86,18 @@ test.describe("release-pipeline", () => {
     expect(wf).not.toMatch(/[Pp]laywright/);
   });
 
-  test("T5: scripts/deploy.sh existe, es executable, y contiene backup/pull/up/health-check", () => {
-    const path = join(process.cwd(), "scripts", "deploy.sh");
-    expect(existsSync(path)).toBe(true);
-    expect(statSync(path).mode & 0o111).not.toBe(0); // ejecutable
-    const content = readFile("scripts/deploy.sh");
-    expect(content).toMatch(/pg_dump/);
-    expect(content).toMatch(/docker compose.*pull app/);
-    expect(content).toMatch(/docker compose.*up -d --force-recreate/);
-    expect(content).toMatch(/curl -sf/);
+  test("T5: compose files tienen healthcheck en app (/api/health) + /api/health existe + deploy.sh/rollback.sh no existen", () => {
+    const healthRoute = join(process.cwd(), "src", "app", "api", "health", "route.ts");
+    expect(existsSync(healthRoute)).toBe(true);
+
+    for (const compose of ["docker-compose.dev.yml", "docker-compose.test.yml", "docker-compose.prod.yml"]) {
+      const content = readFile(compose);
+      expect(content).toMatch(/healthcheck:/);
+      expect(content).toMatch(/\/api\/health/);
+    }
+
+    expect(existsSync(join(process.cwd(), "scripts", "deploy.sh"))).toBe(false);
+    expect(existsSync(join(process.cwd(), "scripts", "rollback.sh"))).toBe(false);
   });
 
   test("T6: docker-compose.test.yml — puertos 3002/5434 + volume pgdata-test + ${IMAGE_TAG}", () => {
