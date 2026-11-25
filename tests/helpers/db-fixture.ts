@@ -21,11 +21,7 @@ type ExtraServer = {
  * extra environment variables (e.g. `PATH_MCP_TOKEN`). Centralizes the
  * spawn/wait/stop lifecycle so e2e suites do not duplicate it.
  */
-export async function startExtraWorkerServer(
-  basePort: number,
-  extraEnv: Record<string, string> = {}
-): Promise<ExtraServer> {
-  const port = basePort;
+export async function startExtraWorkerServer(port: number, extraEnv?: Record<string, string>): Promise<ExtraServer> {
   const baseURL = `http://localhost:${port}`;
   const nextBin = path.join(process.cwd(), "node_modules", ".bin", "next");
 
