@@ -10,6 +10,65 @@ type WorkerServer = {
   databaseUrl: string;
 };
 
+type ExtraServer = {
+  baseURL: string;
+  port: number;
+  stop: () => Promise<void>;
+};
+
+/**
+ * Spawns an additional `next start` instance against the worker database with
+ * extra environment variables (e.g. `PATH_MCP_TOKEN`). Centralizes the
+ * spawn/wait/stop lifecycle so e2e suites do not duplicate it.
+ */
+export async function startExtraWorkerServer(
+  basePort: number,
+  extraEnv: Record<string, string> = {}
+): Promise<ExtraServer> {
+  const port = basePort;
+  const baseURL = `http://localhost:${port}`;
+  const nextBin = path.join(process.cwd(), "node_modules", ".bin", "next");
+
+  const child = spawn(nextBin, ["start", "-p", String(port)], {
+    env: {
+      ...process.env,
+      PORT: String(port),
+      ...extraEnv,
+    },
+    stdio: "pipe",
+  });
+
+  let stderr = "";
+  child.stderr?.on("data", (chunk) => {
+    stderr += chunk.toString();
+  });
+
+  try {
+    await waitForServer(baseURL, child);
+  } catch (err) {
+    child.kill("SIGKILL");
+    throw new Error(`${(err as Error).message}\n${stderr}`);
+  }
+
+  return {
+    baseURL,
+    port,
+    stop: async () => {
+      child.kill("SIGTERM");
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(() => {
+          child.kill("SIGKILL");
+          resolve();
+        }, 3000);
+        child.once("exit", () => {
+          clearTimeout(timer);
+          resolve();
+        });
+      });
+    },
+  };
+}
+
 async function waitForServer(url: string, child: ChildProcess, timeoutMs = 30_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
