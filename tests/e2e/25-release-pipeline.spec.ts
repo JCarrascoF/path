@@ -86,7 +86,7 @@ test.describe("release-pipeline", () => {
     expect(wf).not.toMatch(/[Pp]laywright/);
   });
 
-  test("T5: compose files tienen healthcheck en app (/api/health) + /api/health existe + deploy.sh/rollback.sh no existen", () => {
+  test("T5: compose files tienen healthcheck en app (/api/health) + /api/health existe + legacy scripts ausentes", () => {
     const healthRoute = join(process.cwd(), "src", "app", "api", "health", "route.ts");
     expect(existsSync(healthRoute)).toBe(true);
 
