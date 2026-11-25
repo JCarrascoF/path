@@ -18,6 +18,19 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
   comunicación en el repo (code comments, logs, error messages) se escriben en
   inglés. La documentación de diseño (`docs/`) puede estar en español.
 
+## Versionado en PRs
+
+- `package.json` (`version`) es la única fuente de verdad para la versión de la app (y `src/app/<sub>/version.json` para sub-apps `ground`, `haze`, `summit` cuando aplique).
+- **No hagas bump de versión ni lo exijas por defecto.** Si el usuario no lo pide explícitamente, no se aplica.
+- **Si el usuario pide un bump de versión**, aplícalo (SemVer) **como último commit dedicado de la rama** (`chore(version): bump to vX.Y.Z`), una vez terminados todos los cambios y antes de abrir/mergear la PR:
+  - `minor`: nueva funcionalidad retrocompatible.
+  - `patch`: bugfixes o ajustes menores.
+  - `major`: cambios incompatibles (esquema PostgreSQL/Prisma, formato Markdown/MDX o API).
+  - Sin bump si la PR solo toca `docs/`, tests o CI. (Si hay duda entre niveles, pregunta antes.)
+- Para aplicar el bump en la rama **sin crear tag** (los tags `vX.Y.Z` solo se crean en `main` tras el merge):
+  1. Ejecuta `npm version <major|minor|patch> --no-git-tag-version` (no uses `npm run bump-version` en la rama, ya que crea el tag git).
+  2. Valida con `npx tsc --noEmit`, `npm run lint` y los tests E2E relevantes (`npm test`).
+
 ## Documentación canónica
 
 - Definición: `docs/definition-flow.md` (flujo obligatorio para decisiones nuevas).
