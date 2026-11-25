@@ -24,27 +24,21 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
 - **R1:** `bump-version.sh [major|minor|patch]` actualiza `package.json`
   (versión semver), hace commit con mensaje `chore(release): vX.Y.Z` y crea
   tag git `vX.Y.Z`. **No hace `git push`.**
-- **R1a:** `bump-version.sh --app=<sub> [major|minor|patch]` actualiza
-  `src/app/<sub>/version.json`, hace commit con mensaje
-  `chore(release): <sub> v<version>` y crea tag git `<sub>/vX.Y.Z`.
-  **No hace `git push`.**
-- **R1b:** `bump-version.sh --pre=<label>` crea una prerelease:
-  el tag se marca con sufijo `vX.Y.Z-<pre>.N` (p. ej. `v0.2.0-beta.1`).
+- **R1b:** `bump-version.sh --pre=<suffix>` crea una prerelease de la app:
+  el tag es `vX.Y.Z-<suffix>` (p. ej. `--pre=beta.1` → `v0.2.0-beta.1`;
+  el sufijo es literal, sin numeración automática).
   Las prerelease son inmutables y no mueven `latest`.
-- **R2:** El tag git es inmutable: nunca se borra ni se mueve.
-  Aplica tanto a tags de app (`vX.Y.Z`) como a tags de sub-app (`<sub>/vX.Y.Z`).
-- **R3:** La versión en `package.json` refleja la última release publicada
-  (es decir, el tag más reciente en `main`).
+- **R2:** El tag git `vX.Y.Z` es inmutable: nunca se borra ni se mueve.
+- **R3:** La versión en `package.json` es la única fuente de verdad y refleja
+  la última release publicada (es decir, el tag más reciente en `main`).
 
 ## §2 Imagen Docker
 
 - **R4:** Cada tag `vX.Y.Z` produce una imagen Docker
   `ghcr.io/<user>/path:vX.Y.Z` (inmutable) + `ghcr.io/<user>/path:latest`
   (re-etiquetado, apunta al último release **estable**).
-- **R4a:** Los tags de sub-app (`<sub>/vX.Y.Z`) **no** producen imagen Docker
-  ni release de GitHub. Se apoyan en el tag de app del mismo commit.
-- **R5:** La imagen se construye desde el tag `v*` (no desde `main`, no desde
-  tags de sub-app). No hay imágenes `main` en el registry.
+- **R5:** La imagen se construye desde el tag `v*` (no desde `main`). No hay
+  imágenes `main` en el registry.
 - **R6:** El Dockerfile es multi-stage (build → runtime). El entrypoint
   ejecuta `prisma migrate deploy` antes de `next start`.
 
@@ -54,15 +48,14 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
   y por `workflow_call` (con input `tag`, por defecto `github.ref_name`).
   Ejecuta `docker build` + `docker push` de `ghcr.io/<owner>/path:<tag>`, y
   re-etiqueta `ghcr.io/<owner>/path:latest` solo si `<tag>` no es prerelease
-  (no contiene `-`). **No** se dispara por tags de sub-app (`<sub>/v*`).
+  (no contiene `-`).
 - **R8:** `.github/workflows/main.yml` se dispara por `push branches: [main]`
   y ejecuta:
   1. Job `quality`: `tsc --noEmit` + `npm run lint` (sin Playwright).
-  2. Job `auto-tag` (`needs: quality`): lee `package.json` (`v<version>`) y
-     cada `src/app/<sub>/version.json` (`<sub>/v<version>` para `ground`,
-     `haze`, `summit`). Para cada tag que **no** exista todavía en `origin`,
-     crea y sube el tag inmutable en `HEAD` de `main`.
-  3. Job `release` (`needs: auto-tag`, solo si se creó un tag de app `v*`):
+  2. Job `auto-tag` (`needs: quality`): lee `package.json` (`v<version>`).
+     Si el tag **no** existe todavía en `origin`, crea y sube el tag
+     inmutable en `HEAD` de `main`.
+  3. Job `release` (`needs: auto-tag`, solo si se creó un tag `v*`):
      invoca `release.yml` vía `workflow_call` con el nuevo tag.
 - **R9:** El CI no hace despliegue. El deploy es manual.
 
@@ -106,8 +99,8 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
 - **X4:** No hay secrets management (Vault, etc.).
 - **X5:** No hay `main` → `latest` en el registry.
 - **X6:** No hay release notes automátados.
-- **X7:** No hay imágenes Docker ni releases de GitHub para tags de sub-app
-  (`<sub>/vX.Y.Z`). El artefacto desplegable es siempre la app.
+- **X7:** No hay versionado ni despliegue por sub-app. Path se versiona y
+  despliega como una única unidad (`vX.Y.Z`): `package.json` + tag git `vX.Y.Z`
 
 ## §7 Tests de aceptación
 
@@ -118,12 +111,9 @@ Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
   script) produce: `package.json.version` incrementado y tag git creado,
   **sin commit** (en dry-run no se commitan los ficheros bumpados).
   Verificar con `git tag -l 'v*'` y que HEAD no cambie.
-- **T1a:** `bump-version.sh --app=<sub>` (inspección del script) produce:
-  `src/app/<sub>/version.json` actualizado, commit con mensaje
-  `chore(release): <sub> v<version>`, tag git `<sub>/vX.Y.Z` creado.
-  Verificar con `git tag -l '<sub>/*'`.
-- **T1b:** `bump-version.sh --pre=<label>` (inspección del script) produce
-  tag con sufijo `vX.Y.Z-<pre>.N`. Verificar formato con regex.
+- **T1b:** `bump-version.sh --pre=<suffix>` (inspección del script) produce
+  tag `vX.Y.Z-<suffix>`: el sufijo es el valor literal de `--pre` (sin
+  numeración automática). Verificar el formato con regex.
 - **T2:** `Dockerfile` es multi-stage (`FROM ... AS build` + `FROM ... AS
   runtime`). El entrypoint incluye `prisma migrate deploy`.
 - **T3:** `.github/workflows/release.yml` existe, tiene `on.push.tags: ['v*']`
@@ -132,9 +122,9 @@ Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
   `:latest` (condicionado a releases estables).
 - **T4:** `.github/workflows/main.yml` existe, tiene `on.push.branches: [main]`,
   ejecuta `tsc --noEmit` y `npm run lint` sin Playwright, incluye el job
-  `auto-tag` (`needs: quality`) que verifica y crea tags ausentes para
-  `package.json` y `src/app/*/version.json`, y encadena `release.yml` vía
-  `workflow_call` cuando se crea un tag de app.
+  `auto-tag` (`needs: quality`) que verifica y crea el tag ausente de
+  `package.json` (`v<version>`), y encadena `release.yml` vía `workflow_call`
+  cuando se crea el tag.
 - **T5:** `docker-compose.dev.yml`, `docker-compose.test.yml` y
   `docker-compose.prod.yml` definen un healthcheck en el servicio `app`
   apuntando a `GET /api/health`. `src/app/api/health/route.ts` existe. No

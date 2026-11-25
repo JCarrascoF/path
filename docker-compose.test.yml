@@ -7,8 +7,6 @@
 #
 # La imagen se resuelve desde ${IMAGE_TAG} (definido en .env.test o por el
 # despliegue: IMAGE_TAG=v0.2.0 docker compose -f docker-compose.test.yml up -d --force-recreate app).
-# GROUND_VERSION y HAZE_VERSION se pasan al container como metadata de auditoría
-# (la app ya las sabe desde version.json; aquí quedan visibles en `docker inspect`).
 #
 # Puerto app: 3002 · Puerto db: 5434 · Sin Adminer (no exponemos DB de test por defecto;
 # el puerto db sí queda accesible localmente para debugging).
@@ -21,8 +19,6 @@ services:
     container_name: path-test-app
     environment:
       DATABASE_URL: postgresql://path:path@db:5432/path?schema=public
-      GROUND_VERSION: ${GROUND_VERSION:-0.1.0}
-      HAZE_VERSION: ${HAZE_VERSION:-0.1.0}
     ports:
       - "3002:3000"
     depends_on:

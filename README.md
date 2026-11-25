@@ -107,58 +107,38 @@ Variables de entorno opcionales:
 
 ## Versionado
 
-### Dos niveles de tag
-
-Path usa **dos niveles de versionamiento** independientes:
-
-**App (release completa):** `vX.Y.Z` — una git tag `vX.Y.Z` produce una imagen Docker `ghcr.io/<user>/path:vX.Y.Z` (inmutable) + `:latest` (re-etiquetado al último release estable). Es el artefacto desplegable.
-
-**Sub-app (ground / haze / summit):** `<sub>/vX.Y.Z` — taggit anclada al mismo commit que una release de app. No produce imagen Docker ni release de GitHub; es un marcador de la versión de la sub-app incluida en esa release. La versión vive en `src/app/<sub>/version.json`.
-
-```
-main ──────────────────────────────────────────────────────────
-│
-├─ v0.1.2  (app release → imagen ghcr.io/.../path:v0.1.2)
-│    ├─ ground/v0.1.0   (mismo commit: ground 0.1.0)
-│    └─ haze/v0.1.0     (mismo commit: haze 0.1.0)
-│
-└─ v0.2.0  (app release → imagen ghcr.io/.../path:v0.2.0)
-     ├─ ground/v0.1.0   (sin cambio)
-     ├─ haze/v0.2.0     (haze bump → 0.2.0)
-     └─ summit/v0.1.0   (primera release de summit)
-```
+Path usa una **única versión de app** (`package.json` + tag git `vX.Y.Z`), que produce una imagen Docker `ghcr.io/<user>/path:vX.Y.Z` (inmutable) + `:latest` (re-etiquetado al último release estable).
 
 ### Reglas de bump (semver)
 
 | Cambio | Bump | Ejemplo |
 |---|---|---|
-| Corrección de bug en la app | `npm run bump-version -- --patch` | `v0.1.2 → v0.1.3` |
-| Feature nueva (app o sub-app) | `npm run bump-version` (minor) | `v0.1.3 → v0.2.0` |
+| Corrección de bug en la app | `npm run bump-version -- --patch` | `v0.1.3 → v0.1.4` |
+| Feature nueva | `npm run bump-version` (minor) | `v0.1.4 → v0.2.0` |
 | Ruptura (esquema DB, API incompat, UI radical) | `npm run bump-version -- --major` | `v1.0.0 → v2.0.0` |
-| Bump de sub-app | `npm run bump-version -- --app=haze --minor` | `haze 0.1.0 → 0.2.0` |
-| Prerelease de sub-app | `npm run bump-version -- --app=haze --minor --pre=beta` | `haze/v0.2.0-beta.1` |
+| Prerelease | `npm run bump-version -- --minor --pre=beta.1` | `v0.2.0-beta.1` |
 
 ### Flujo de release
 
 ```bash
-# 1. Bump de sub-app (si aplica) — sin imagen, solo tag git
-npm run bump-version -- --app=haze --minor
-git push && git push origin haze/v0.2.0
+# 1. En la rama de la PR, hacer el bump en package.json (sin tag):
+npm version patch --no-git-tag-version   # o minor / major
+git add package.json package-lock.json
+git commit -m "chore(version): bump to v0.1.5"
 
-# 2. Bump de app — commit + tag; dispara GitHub Actions (release.yml)
-npm run bump-version              # minor (default)
-# npm run bump-version -- --patch  # bugfix
-git push && git push origin v0.2.0
+# 2. Al hacer merge a main, GitHub Actions (main.yml → release.yml):
+#    - ejecuta tsc --noEmit + npm run lint
+#    - crea el tag v0.1.5 en main si no existe
+#    - construye y publica ghcr.io/<user>/path:v0.1.5 + :latest
 
-# 3. (GitHub Actions) build + push de ghcr.io/<user>/path:v0.2.0 + :latest
-#    → verificar en Actions antes de desplegar
-
-# 4. Despliegue (manual, en el destino)
-IMAGE_TAG=v0.2.0 GITHUB_USER=<user> \
+# 3. Despliegue (manual, en el destino)
+IMAGE_TAG=v0.1.5 GITHUB_USER=<user> \
   docker compose -f docker-compose.prod.yml up -d --force-recreate app
 ```
 
-**El CI no hace deploy.** El build de imagen se dispara automáticamente en GitHub Actions al push de `v*` (ver `.github/workflows/release.yml`). El deploy es `docker compose up -d --force-recreate app` con la `IMAGE_TAG` que se quiera servir; `docker compose up` hace `pull` de la imagen si no existe localmente. No hay wrapper de deploy.
+*(Alternativa manual: `npm run bump-version` crea el commit y el tag local de forma directa. Ten en cuenta que **también crea el tag local**: si lo usas dentro de una rama (fuera de `main`), añade `--dry-run` o borra el tag después con `git tag -d <tag>`, porque un tag `v*` en una rama dispararía la CI si se pusheara.)*
+
+**El CI no hace deploy.** El build de imagen se dispara automáticamente en GitHub Actions al crear un tag `v*` (automáticamente desde `main.yml` vía `workflow_call` o al hacer push manual de un tag `v*`). El deploy es `docker compose up -d --force-recreate app` con la `IMAGE_TAG` que se quiera servir; `docker compose up` hace `pull` de la imagen si no existe localmente. No hay wrapper de deploy.
 
 ### Rollback
 
@@ -181,13 +161,8 @@ Para desplegar Path en un servidor remoto (test o prod), se necesita:
 ### `.env` mínimo
 
 ```env
-# Imagen a desplegar (formato: v<semver>, igual que la tag git)
-IMAGE_TAG=v0.1.2
-
-# Versiones de sub-app fijas en este release (metadata de auditoría;
-# visibles en el container vía `docker inspect`)
-GROUND_VERSION=0.1.0
-HAZE_VERSION=0.1.0
+# Imagen a desplegar (v<semver> o latest)
+IMAGE_TAG=v0.1.4
 
 # Usuario del repo privado (para resolver ghcr.io/<user>/path)
 GITHUB_USER=JCarrascoF
@@ -306,7 +281,6 @@ docker compose -f docker-compose.prod.yml down -v
 | `npm run bump-version` | Bump minor app → commit + tag `vX.Y.Z` |
 | `npm run bump-version -- --patch` | Bump patch app |
 | `npm run bump-version -- --major` | Bump major app |
-| `npm run bump-version -- --app=haze --minor` | Bump minor sub-app → tag `haze/vX.Y.Z` |
 | `npm run backup -- <dev\|prod>` | Dump `.sql.gz` a `data/` |
 | `npm run sync-data <src> <dst>` | Copia BD de un stack a otro |
 | `scripts/export-app.sh` | Exporta app + BD a `data/exports/` |
@@ -320,8 +294,8 @@ docker compose -f docker-compose.prod.yml down -v
 - **`src/generated/prisma/`**: contiene el client generado por Prisma 7.
 - **`Dockerfile`** multi-stage: builder (node_modules + prisma + next build) → runtime (`.next` + `node_modules`). Entrypoint: `prisma migrate deploy && next start`.
 - **`docker-compose.dev.yml`** usa `node:22-alpine` + bind-mounts directos (workaround de un bug de Docker Desktop 29.x en macOS con el Dockerfile multi-stage).
-- **`.env`**: `IMAGE_TAG`, `GITHUB_USER`, `GROUND_VERSION`, `HAZE_VERSION`, `DATABASE_URL`. Ver `.env.example`.
+- **`.env`**: `IMAGE_TAG`, `GITHUB_USER`, `DATABASE_URL`. Ver `.env.example`.
 - **`data/`**: backups `.sql.gz` y paquetes de export. Está en `.dockerignore` y `.gitignore`.
 - **`main` solo se mueve vía merge de ramas.** No se hace push directo a `main`.
-- **Tags inmutables**: `vX.Y.Z` y `<sub>/vX.Y.Z` nunca se borran ni se mueven.
+- **Tags inmutables**: `vX.Y.Z` nunca se borra ni se mueve.
 - **`wip/*`**: tags de trabajo en curso; no son releases.

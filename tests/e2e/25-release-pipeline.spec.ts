@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * Release & Deployment Pipeline — T1–T9 (1:1 con docs/product/spec/release-pipeline.md).
+ * Release & Deployment Pipeline — T1–T10, incl. T1b (1:1 con docs/product/spec/release-pipeline.md).
  *
  * Verificación de artefactos del pipeline (ficheros, scripts, imágenes, tags).
  * No hay UI que testar — la "E2E" es el flujo bump → build → deploy.
@@ -59,6 +59,15 @@ test.describe("release-pipeline", () => {
     expect(RUN("git status --porcelain")).toBe("");
   });
 
+  test("T1b: bump-version.sh --pre=<suffix> produce tag vX.Y.Z-<suffix> (sufijo literal, sin numeración automática)", () => {
+    const script = readFile("scripts/bump-version.sh");
+    // La rama --pre construye el tag concatenando la base semver con el sufijo literal.
+    expect(script).toMatch(/git tag "\$\{TAG\}"/);
+    expect(script).toMatch(/base \+ '-' \+ '\$\{PRE\}'/);
+    // No hay numeración automática (próximo prerelease) en la construcción del tag.
+    expect(script).not.toMatch(/semver\.prereleaseIncrement/);
+  });
+
   test("T2: Dockerfile es multi-stage + entrypoint con prisma migrate deploy", () => {
     const dockerfile = readFile("Dockerfile");
     expect(dockerfile).toMatch(/FROM\s+\S+\s+AS\s+builder/i);
@@ -90,7 +99,7 @@ test.describe("release-pipeline", () => {
     expect(wf).not.toMatch(/[Pp]laywright/);
     expect(wf).toMatch(/auto-tag:\s*\n\s*needs:\s*quality/);
     expect(wf).toMatch(/package\.json/);
-    expect(wf).toMatch(/version\.json/);
+    expect(wf).not.toMatch(/version\.json/);
     expect(wf).toMatch(/git ls-remote/);
     expect(wf).toMatch(/release:\s*\n\s*needs:\s*auto-tag/);
     expect(wf).toMatch(/uses:\s*\.\/\.github\/workflows\/release\.yml/);
