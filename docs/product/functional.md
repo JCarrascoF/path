@@ -76,7 +76,7 @@ Decisión de producto: **exportación e importación lógica y portable de todo 
 
 ### 2.8 Servidor MCP embebido (acceso externo para modelos)
 
-**Estado:** `defined` — [`spec/mcp-server.md`](spec/mcp-server.md).
+**Estado:** `done` — [`spec/mcp-server.md`](spec/mcp-server.md).
 
 Decisión de producto: **la app expone un servidor MCP embebido y autocontenido** para que clientes y modelos externos configurados por el usuario interactúen con su instancia self-hosted de Path sin exponer operaciones destructivas.
 
