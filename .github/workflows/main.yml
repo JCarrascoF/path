@@ -1,7 +1,7 @@
 name: main
 
-# CI de calidad en main: sin build de imagen, sin E2E (resetearía la BD;
-# los tests E2E se corren en local antes de bump-version).
+# CI on main: quality checks (no E2E; run locally before bump-version or merge),
+# auto-tag missing versions, and trigger release.yml on new app tag.
 
 on:
   push:
@@ -24,3 +24,56 @@ jobs:
       - run: npx tsc --noEmit
 
       - run: npm run lint
+
+  auto-tag:
+    needs: quality
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    outputs:
+      app_tag: ${{ steps.tag.outputs.app_tag }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+
+      - name: Create and push missing version tags
+        id: tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          APP_VER=$(node -p "require('./package.json').version")
+          APP_TAG="v${APP_VER}"
+          NEW_APP_TAG=""
+
+          if [ -z "$(git ls-remote --tags origin "refs/tags/${APP_TAG}")" ]; then
+            git tag "${APP_TAG}"
+            git push origin "refs/tags/${APP_TAG}"
+            NEW_APP_TAG="${APP_TAG}"
+          fi
+
+          for sub in ground haze summit; do
+            SUB_VER=$(node -p "require('./src/app/${sub}/version.json').version")
+            SUB_TAG="${sub}/v${SUB_VER}"
+            if [ -z "$(git ls-remote --tags origin "refs/tags/${SUB_TAG}")" ]; then
+              git tag "${SUB_TAG}"
+              git push origin "refs/tags/${SUB_TAG}"
+            fi
+          done
+
+          echo "app_tag=${NEW_APP_TAG}" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: auto-tag
+    if: needs.auto-tag.outputs.app_tag != ''
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.auto-tag.outputs.app_tag }}
+    secrets:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

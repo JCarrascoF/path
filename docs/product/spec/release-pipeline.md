@@ -51,10 +51,19 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
 ## §3 CI
 
 - **R7:** `.github/workflows/release.yml` se dispara por `push tags: ['v*']`
-  y ejecuta `docker build` + `docker push` de `ghcr.io:latest` y
-  `ghcr.io:vX.Y.Z`. **No** se dispara por tags de sub-app (`<sub>/v*`).
+  y por `workflow_call` (con input `tag`, por defecto `github.ref_name`).
+  Ejecuta `docker build` + `docker push` de `ghcr.io/<owner>/path:<tag>`, y
+  re-etiqueta `ghcr.io/<owner>/path:latest` solo si `<tag>` no es prerelease
+  (no contiene `-`). **No** se dispara por tags de sub-app (`<sub>/v*`).
 - **R8:** `.github/workflows/main.yml` se dispara por `push branches: [main]`
-  y ejecuta `tsc --noEmit` + `npm run lint`. No ejecuta Playwright.
+  y ejecuta:
+  1. Job `quality`: `tsc --noEmit` + `npm run lint` (sin Playwright).
+  2. Job `auto-tag` (`needs: quality`): lee `package.json` (`v<version>`) y
+     cada `src/app/<sub>/version.json` (`<sub>/v<version>` para `ground`,
+     `haze`, `summit`). Para cada tag que **no** exista todavía en `origin`,
+     crea y sube el tag inmutable en `HEAD` de `main`.
+  3. Job `release` (`needs: auto-tag`, solo si se creó un tag de app `v*`):
+     invoca `release.yml` vía `workflow_call` con el nuevo tag.
 - **R9:** El CI no hace despliegue. El deploy es manual.
 
 ## §4 Despliegue
@@ -117,11 +126,15 @@ Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
   tag con sufijo `vX.Y.Z-<pre>.N`. Verificar formato con regex.
 - **T2:** `Dockerfile` es multi-stage (`FROM ... AS build` + `FROM ... AS
   runtime`). El entrypoint incluye `prisma migrate deploy`.
-- **T3:** `.github/workflows/release.yml` existe, tiene `on.push.tags: ['v*']`,
-  y los steps incluyen `docker/build-push-action` con `tags:` incluyendo
-  `ghcr.io/...:latest` y `ghcr.io/...:${{ github.ref_name }}`.
+- **T3:** `.github/workflows/release.yml` existe, tiene `on.push.tags: ['v*']`
+  y `on.workflow_call` (input `tag`), y los steps incluyen
+  `docker/build-push-action` con `ghcr.io/...` para el tag efectivo y
+  `:latest` (condicionado a releases estables).
 - **T4:** `.github/workflows/main.yml` existe, tiene `on.push.branches: [main]`,
-  y los steps incluyen `tsc --noEmit` y `npm run lint`. No incluye Playwright.
+  ejecuta `tsc --noEmit` y `npm run lint` sin Playwright, incluye el job
+  `auto-tag` (`needs: quality`) que verifica y crea tags ausentes para
+  `package.json` y `src/app/*/version.json`, y encadena `release.yml` vía
+  `workflow_call` cuando se crea un tag de app.
 - **T5:** `docker-compose.dev.yml`, `docker-compose.test.yml` y
   `docker-compose.prod.yml` definen un healthcheck en el servicio `app`
   apuntando a `GET /api/health`. `src/app/api/health/route.ts` existe. No

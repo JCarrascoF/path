@@ -69,21 +69,32 @@ test.describe("release-pipeline", () => {
     expect(fromCount).toBeGreaterThanOrEqual(2);
   });
 
-  test("T3: .github/workflows/release.yml — tag v* + build-push con ghcr.io tags", () => {
+  test("T3: .github/workflows/release.yml — tag v* + workflow_call + build-push con ghcr.io tags", () => {
     const wf = readFile(".github/workflows/release.yml");
     expect(wf).toMatch(/on:\s*\n\s*push:\s*\n\s*tags:/);
     expect(wf).toMatch(/'v\*'/);
+    expect(wf).toMatch(/workflow_call:\s*\n\s*inputs:\s*\n\s*tag:/);
+    expect(wf).toMatch(/inputs\.tag/);
+    expect(wf).toMatch(/github\.ref_name/);
     expect(wf).toMatch(/docker\/build-push-action/);
+    expect(wf).toMatch(/ghcr\.io\/.*:\$\{TAG\}/);
     expect(wf).toMatch(/ghcr\.io\/.*:latest/);
-    expect(wf).toMatch(/ghcr\.io\/.*:\$\{\{\s*github\.ref_name\s*\}\}/);
+    expect(wf).toMatch(/!= \*-\*/);
   });
 
-  test("T4: .github/workflows/main.yml — push main + tsc/lint, sin Playwright", () => {
+  test("T4: .github/workflows/main.yml — push main + tsc/lint (sin Playwright) + auto-tag + release workflow_call", () => {
     const wf = readFile(".github/workflows/main.yml");
     expect(wf).toMatch(/on:\s*\n\s*push:\s*\n\s*branches:\s*\n\s*-\s*main/);
     expect(wf).toMatch(/tsc --noEmit/);
     expect(wf).toMatch(/npm run lint/);
     expect(wf).not.toMatch(/[Pp]laywright/);
+    expect(wf).toMatch(/auto-tag:\s*\n\s*needs:\s*quality/);
+    expect(wf).toMatch(/package\.json/);
+    expect(wf).toMatch(/version\.json/);
+    expect(wf).toMatch(/git ls-remote/);
+    expect(wf).toMatch(/release:\s*\n\s*needs:\s*auto-tag/);
+    expect(wf).toMatch(/uses:\s*\.\/\.github\/workflows\/release\.yml/);
+    expect(wf).toMatch(/secrets:\s*\n\s*GITHUB_TOKEN:\s*\$\{\{ secrets\.GITHUB_TOKEN \}\}/);
   });
 
   test("T5: compose files tienen healthcheck en app (/api/health) + /api/health existe + legacy scripts ausentes", () => {
