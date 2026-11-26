@@ -41,6 +41,8 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
   imágenes `main` en el registry.
 - **R6:** El Dockerfile es multi-stage (build → runtime). El entrypoint
   ejecuta `prisma migrate deploy` antes de `next start`.
+- **R6b:** El Dockerfile copia `public/` en la etapa de build y la propaga a
+  la etapa de runtime (los assets estáticos deben servir en producción).
 
 ## §3 CI
 
@@ -115,7 +117,8 @@ Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
   tag `vX.Y.Z-<suffix>`: el sufijo es el valor literal de `--pre` (sin
   numeración automática). Verificar el formato con regex.
 - **T2:** `Dockerfile` es multi-stage (`FROM ... AS build` + `FROM ... AS
-  runtime`). El entrypoint incluye `prisma migrate deploy`.
+  runtime`). El entrypoint incluye `prisma migrate deploy`. Copia `public`
+  en la etapa de build y `public` desde el builder en la etapa de runtime
 - **T3:** `.github/workflows/release.yml` existe, tiene `on.push.tags: ['v*']`
   y `on.workflow_call` (input `tag`), y los steps incluyen
   `docker/build-push-action` con `ghcr.io/...` para el tag efectivo y
