@@ -57,6 +57,15 @@ export default function AppSwitcher({ current }: AppSwitcherProps) {
         aria-haspopup="menu"
         onClick={() => setOpen((v) => !v)}
       >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/logo.png"
+          alt=""
+          width={28}
+          height={28}
+          className="h-7 w-7 shrink-0 object-contain"
+          aria-hidden="true"
+        />
         <span>{current.label}</span>
         <ChevronDown className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
       </button>
