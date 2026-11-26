@@ -1,9 +1,9 @@
 /**
- * docs/ground/spec/theme.md — T1–T7 (R1–R9, X1–X5)
+ * docs/ground/spec/theme.md — T1–T10 (R1–R9, R12–R13, X1–X5)
  *
  * La app sigue `prefers-color-scheme` del SO mediante una clase en `<html>`
- * (`dark`/`light`), sin toggle, sin persistencia. MDXEditor aplica su dark
- * theme nativo sin parche `!important`.
+ * (`dark`/`light`), con toggle, preferencia persistida y aplicacion pre-paint.
+ * MDXEditor aplica su dark theme nativo sin parche `!important`.
  */
 import { test, expect, Page } from "../helpers/db-fixture";
 import { chromium } from "@playwright/test";
@@ -217,5 +217,35 @@ test.describe("Theme (claro/oscuro)", () => {
     await page.reload();
     await expect(page.locator("html")).toHaveClass(/dark/);
     await expect(page.getByTestId("theme-toggle")).toHaveAttribute("data-theme-pref", "dark");
+  });
+
+  test("T10: persisted preference wins over system scheme", async ({ page }) => {
+    // La preferencia manual debe vencer a prefers-color-scheme tanto al
+    // render client como en el init pre-paint del script de layout (R12).
+    const setTheme = (pref: "system" | "light" | "dark") =>
+      page.evaluate((p) => localStorage.setItem("path.theme", p), pref);
+
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/ground");
+
+    // system + colorScheme light → dark manual persiste tras reload
+    await setTheme("dark");
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+
+    // system + colorScheme dark → light manual persiste tras reload
+    await page.emulateMedia({ colorScheme: "dark" });
+    await setTheme("light");
+    await page.reload();
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+
+    // system + colorScheme dark → dark manual persiste tras reload
+    await setTheme("dark");
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+
+    // cleanup
+    await setTheme("system");
+    await page.reload();
   });
 });
