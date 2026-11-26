@@ -114,10 +114,22 @@ export default function SettingsModal({
 
   return (
     <Dialog onClose={onClose} ariaLabel={t("settings.title")}>
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-base font-semibold text-ink-primary">
-          {t("settings.title")}
-        </h2>
+      <div className="mb-5 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo.png"
+            alt="Path"
+            width={48}
+            height={48}
+            className="h-12 w-12 shrink-0 object-contain"
+          />
+          <div>
+            <h2 className="text-base font-semibold text-ink-primary">
+              {t("settings.title")}
+            </h2>
+          </div>
+        </div>
         <Button
           variant="ghost"
           size="icon"
