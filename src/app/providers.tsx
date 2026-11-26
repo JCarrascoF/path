@@ -2,7 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { usePrefersDark } from "@/lib/theme";
+import { isEffectiveDark, usePrefersDark } from "@/lib/theme";
 import { I18nProvider } from "@/lib/i18n";
 import CommandPalette from "@/components/CommandPalette";
 import SettingsModal from "@/components/SettingsModal";
@@ -14,7 +14,7 @@ import SettingsModal from "@/components/SettingsModal";
 function ThemeSync() {
   const dark = usePrefersDark();
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
+    document.documentElement.classList.toggle("dark", isEffectiveDark());
   }, [dark]);
   return null;
 }
