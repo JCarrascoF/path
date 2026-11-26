@@ -1,12 +1,18 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Download, Upload, X } from "lucide-react";
+import { Download, Minus, Plus, Upload, X } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Input";
 import { useI18n, type Locale } from "@/lib/i18n";
-import { useThemePreference, type ThemePreference } from "@/lib/theme";
+import {
+  EDITOR_FONT_SIZE_MAX,
+  EDITOR_FONT_SIZE_MIN,
+  useEditorFontSize,
+  useThemePreference,
+  type ThemePreference,
+} from "@/lib/theme";
 import type { ImportSummary } from "@/lib/data-portability";
 
 export function openSettingsModal() {
@@ -26,6 +32,7 @@ export default function SettingsModal({
 }) {
   const { locale, setLocale, t } = useI18n();
   const [themePref, setThemePref] = useThemePreference();
+  const [editorFontSize, setEditorFontSize] = useEditorFontSize();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [exporting, setExporting] = useState(false);
@@ -167,6 +174,33 @@ export default function SettingsModal({
             <option value="dark">{t("settings.theme.dark")}</option>
           </Select>
         </label>
+
+        <div className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
+          <span>{t("settings.fontSize")}</span>
+          <div className="flex w-40 items-center justify-between rounded-md border border-default bg-surface px-1 py-0.5">
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => setEditorFontSize(editorFontSize - 1)}
+              disabled={editorFontSize <= EDITOR_FONT_SIZE_MIN}
+              aria-label={t("settings.fontSize.decrease")}
+            >
+              <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+            <span className="tabular-nums text-xs font-medium text-ink-primary">
+              {editorFontSize}px
+            </span>
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => setEditorFontSize(editorFontSize + 1)}
+              disabled={editorFontSize >= EDITOR_FONT_SIZE_MAX}
+              aria-label={t("settings.fontSize.increase")}
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
 
         <div className="border-t border-subtle pt-4">
           <div className="mb-1 text-sm font-medium text-ink-primary">
