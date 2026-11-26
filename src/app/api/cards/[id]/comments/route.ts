@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { appendCardComment } from "@/lib/mcp/domain";
+import { appendCardComment } from "@/lib/domain";
 
 type Params = { params: Promise<{ id: string }> };
 
