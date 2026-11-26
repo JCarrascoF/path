@@ -1,8 +1,11 @@
-.env
+.env*
 Dockerfile
 docker-compose.dev.yml
 docker-compose.prod.yml
 data/
+node_modules/
+.next/
+.git/
 test-results/
 playwright-report/
 tsconfig.tsbuildinfo
