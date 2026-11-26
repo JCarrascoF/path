@@ -68,11 +68,14 @@ test.describe("release-pipeline", () => {
     expect(script).not.toMatch(/semver\.prereleaseIncrement/);
   });
 
-  test("T2: Dockerfile es multi-stage + entrypoint con prisma migrate deploy", () => {
+  test("T2: Dockerfile es multi-stage + entrypoint con prisma migrate deploy + public en build y runtime", () => {
     const dockerfile = readFile("Dockerfile");
     expect(dockerfile).toMatch(/FROM\s+\S+\s+AS\s+builder/i);
     expect(dockerfile).toMatch(/FROM\s+\S+/); // segunda FROM (runtime)
     expect(dockerfile).toMatch(/prisma migrate deploy/);
+    // R6b: public/ se copia en la etapa de build y se propaga al runtime
+    expect(dockerfile).toMatch(/^COPY\s+public\s+\.\/public$/m);
+    expect(dockerfile).toMatch(/^COPY\s+--from=builder\s+\/app\/public\s+\.\/public$/m);
     // Multi-stage: dos FROM distintos
     const fromCount = (dockerfile.match(/^FROM\s+\S+/gm) || []).length;
     expect(fromCount).toBeGreaterThanOrEqual(2);

@@ -16,6 +16,7 @@ RUN npx prisma generate
 # App sources + Next build
 COPY next.config.mjs tsconfig.json tailwind.config.ts postcss.config.mjs ./
 COPY src ./src
+COPY public ./public
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
@@ -27,6 +28,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/.next        ./.next
+COPY --from=builder /app/public      ./public
 COPY --from=builder /app/prisma      ./prisma
 COPY --from=builder /app/prisma.config.cjs ./prisma.config.cjs
 COPY --from=builder /app/next.config.mjs   ./next.config.mjs
