@@ -16,7 +16,7 @@
 #   gunzip -c data/path-prod-20261027.sql.gz \
 #     | docker compose -f docker-compose.prod.yml exec -T db psql -U path path
 #
-# Puerto app: 3001 · Puerto db: 5433 · Sin Adminer (no exponemos DB de prod).
+# Puerto app: ${APP_BIND:-127.0.0.1}:${APP_PORT:-3001} · BD solo interna (no expuesta al host) · Sin Adminer.
 
 name: path-prod
 
@@ -25,9 +25,10 @@ services:
     image: ghcr.io/${GITHUB_USER:-j}/path:${IMAGE_TAG:-latest}
     container_name: path-prod-app
     environment:
-      DATABASE_URL: postgresql://path:path@db:5432/path?schema=public
+      DATABASE_URL: postgresql://path:${POSTGRES_PASSWORD:-path}@db:5432/path?schema=public
+      PATH_MCP_TOKEN: ${PATH_MCP_TOKEN:-}
     ports:
-      - "3001:3000"
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3001}:3000"
     depends_on:
       db:
         condition: service_healthy
@@ -44,10 +45,8 @@ services:
     container_name: path-prod-db
     environment:
       POSTGRES_USER: path
-      POSTGRES_PASSWORD: path
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-path}
       POSTGRES_DB: path
-    ports:
-      - "5433:5432"
     volumes:
       - pgdata-prod:/var/lib/postgresql/data
     healthcheck:
