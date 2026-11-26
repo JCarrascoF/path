@@ -1,0 +1,5 @@
+# Default local stack for `docker compose up` without `-f`.
+name: path-dev
+
+include:
+  - docker-compose.dev.yml
