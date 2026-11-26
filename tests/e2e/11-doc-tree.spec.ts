@@ -659,3 +659,32 @@ test.describe("Move doc (API-level)", () => {
     await expect(order(page)).resolves.toEqual(["A", "B", "C"]);
   });
 });
+
+test.describe("Context menu", () => {
+  test("T29: right-click on doc opens menu and supports duplicate and rename", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createDocUi(page);
+    await renameDocUi(page, "Nuevo documento", "Original");
+    await typeInEditor(page, "texto base");
+    await page.keyboard.press("Control+s");
+    await expect(page.locator("header").getByText("guardado")).toBeVisible({ timeout: 5_000 });
+
+    await docRow(page, "Original").click({ button: "right" });
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    await menu.getByRole("menuitem", { name: "Duplicar" }).click();
+
+    await expect(docNameButton(page, "Original (copia)")).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByRole("textbox", { name: "editable markdown" }).first()).toContainText(
+      "texto base"
+    );
+
+    await docRow(page, "Original (copia)").click({ button: "right" });
+    await page.getByRole("menu").getByRole("menuitem", { name: "Renombrar" }).click();
+    const input = page.locator("aside .group input");
+    await input.fill("Renombrado");
+    await input.press("Enter");
+    await expect(docNameButton(page, "Renombrado")).toBeVisible();
+  });
+});
