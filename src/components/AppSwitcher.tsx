@@ -49,7 +49,7 @@ export default function AppSwitcher({ current }: AppSwitcherProps) {
   };
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className="relative flex items-center">
       <button
         className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold text-ink-primary transition-colors hover:bg-surface-hover ${FOCUS_RING}`}
         aria-label={t("app.switch")}
