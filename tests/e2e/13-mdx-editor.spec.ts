@@ -192,7 +192,7 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await expect(toolbar.getByRole("button", { name: "Crear tarea" })).toBeVisible();
   });
 
-  test("T10: editor-lists-checklists-code", async ({ page }) => {
+  test("T10: editor-lists-checklists-gfm", async ({ page }) => {
     await gotoApp(page);
     await createProjectUi(page, "ListsCodeProj");
     await page.getByRole("button", { name: "Nuevo documento" }).click();
@@ -204,7 +204,20 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.type("- [ ] tarea checklist");
     await page.keyboard.press("Control+Enter");
-
     await expect(editor.locator("ul")).toBeVisible();
+
+    // R11: GFM tables and horizontal rules render and persist in contentMdx.
+    const project = await createProject(getBaseUrl(), "GFMProj");
+    const doc = await createDoc(getBaseUrl(), project.id, "GFM");
+    const gfm = ["| col1 | col2 |", "| ---- | ---- |", "| a    | b    |", "", "---"].join("\n");
+    await page.request.put(`/api/docs/${doc.id}`, {
+      data: { contentMdx: gfm },
+    });
+    await page.goto(`/ground?doc=${doc.id}`);
+    // Cell editors are nested [contenteditable] elements; the pane is the first.
+    const gfmPane = editorPane(page);
+    await expect(gfmPane).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator("table")).toBeVisible();
+    await expect(page.locator("hr")).toBeVisible();
   });
 });
