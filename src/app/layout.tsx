@@ -3,8 +3,10 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import Providers from "./providers";
 import "./globals.css";
 
-// Blocking pre-paint script (mirrors THEME_STORAGE_KEY / QUERY in src/lib/theme.ts)
-// to apply `html.dark` before first paint and avoid a light-theme flash on reload.
+// Blocking pre-paint script: apply `html.dark` before first paint to avoid a
+// light-theme flash on reload. Keeps the storage key (`path.theme`) and the
+// media query (`(prefers-color-scheme: dark)`) in sync with `THEME_STORAGE_KEY`
+// and `QUERY` in src/lib/theme.ts — change both together.
 const THEME_INIT_SCRIPT = `(function(){try{var p=null;try{p=localStorage.getItem("path.theme")}catch(e){}var d=p==="dark"||(p!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d)}catch(e){}})();`;
 
 const inter = Inter({
