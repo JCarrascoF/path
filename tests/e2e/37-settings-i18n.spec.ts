@@ -65,4 +65,18 @@ test.describe("settings-i18n", () => {
     await expect(toggle).toHaveAttribute("data-theme-pref", "dark");
     await expect(toggle).toHaveAttribute("aria-label", /Tema: Oscuro/);
   });
+
+  test("T5: logo-in-settings-and-switcher shows path logo in both surfaces", async ({ page }) => {
+    await page.goto("/ground");
+
+    // AppSwitcher trigger: decorative 28px logo to the left of the label
+    const trigger = page.getByRole("button", { name: "Cambiar de sub-app" });
+    await expect(trigger.locator('img[src="/logo.png"][alt=""]')).toHaveCount(1);
+
+    // Settings modal header: 48px logo with alt="Path"
+    await trigger.click();
+    await page.getByRole("menuitem", { name: "Ajustes" }).click();
+    const dialog = page.getByRole("dialog", { name: "Ajustes de Path" });
+    await expect(dialog.locator('img[src="/logo.png"][alt="Path"]')).toHaveCount(1);
+  });
 });

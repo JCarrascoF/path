@@ -1,5 +1,5 @@
 ---
-status: defined
+status: in-progress
 owner: TBD
 ---
 
@@ -22,6 +22,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 - **R10:** Un botón discreto en el header de las tres sub-apps (`aria-label` descriptivo del modo actual) permite ciclar el tema entre `system` → `light` → `dark` → `system`.
 - **R11:** La preferencia de tema (`system` | `light` | `dark`) también se puede elegir desde el modal de Ajustes (`docs/product/spec/settings-i18n.md`) y desde la paleta `⌘K`/`Ctrl+K`.
 - **R12:** La preferencia elegida se persiste en `localStorage["path.theme"]` y se aplica en el cliente sin recargar la página (y persiste al recargar).
+- **R13:** La clase `html.dark` se aplica **antes del primer pintado** leyendo `localStorage["path.theme"]` y `prefers-color-scheme` de forma síncrona, evitando el flash de tema incorrecto al recargar. El script bloqueante en `<head>` (en `src/app/layout.tsx`) es la única fuente de la clave de storage (`path.theme`) y de la media query (`(prefers-color-scheme: dark)`); `src/lib/theme.ts` debe mantener los mismos valores (`THEME_STORAGE_KEY`, `QUERY`).
 
 - **X3:** No hay transiciones/animaciones entre temas.
 
@@ -32,6 +33,7 @@ Tests:
 - **T3** (theme-class-signal): con `colorScheme: dark` emulado, `document.documentElement.classList` contiene `"dark"`; con `colorScheme: light`, no la contiene; al cambiar `emulateMedia` en runtime la clase cambia sin recarga.
 - **T8** (theme-header-cycle): pulsar el botón de tema en el header cicla `system` → `light` → `dark` actualizando `html.dark` y `--background` sin recarga.
 - **T9** (theme-persists-reload): seleccionar `dark` manualmente con `colorScheme: light` del SO, recargar la página → `html.dark` se mantiene aplicado.
+- **T10** (persisted-pref-beats-system): con preferencia persistida `dark` y `colorScheme: light` del SO (o `light` con `colorScheme: dark`), tras recargar la página `html.dark` refleja la preferencia, no el esquema del SO.
 
 ## §2 Paleta (verificable vía CSS custom properties)
 

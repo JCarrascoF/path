@@ -26,7 +26,7 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
   - `minor`: nueva funcionalidad retrocompatible.
   - `patch`: bugfixes o ajustes menores.
   - `major`: cambios incompatibles (esquema PostgreSQL/Prisma, formato Markdown/MDX o API).
-  - Sin bump si la PR solo toca `docs/`, tests o CI. (Si hay duda entre niveles, pregunta antes.)
+  - Sin bump si la PR solo toca `docs/`, tests o CI.
 - Para aplicar el bump en la rama **sin crear tag** (los tags `vX.Y.Z` solo se crean en `main` tras el merge):
   1. Ejecuta `npm version <major|minor|patch> --no-git-tag-version` (no uses `npm run bump-version` en la rama, ya que crea el tag git).
   2. Valida con `npx tsc --noEmit`, `npm run lint` y los tests E2E relevantes (`npm test`).
