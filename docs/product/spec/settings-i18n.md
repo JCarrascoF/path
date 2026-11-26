@@ -1,5 +1,5 @@
 ---
-status: defined
+status: in-progress
 owner: TBD
 ---
 
@@ -19,6 +19,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 - **R1:** El menú desplegable de [`AppSwitcher`](../../../src/components/AppSwitcher.tsx) incluye una acción `"Ajustes"` / `"Settings"` separada visualmente de la lista de sub-apps.
 - **R2:** La paleta global `⌘K` / `Ctrl+K` también incluye una acción para abrir el modal de Ajustes.
 - **R3:** Al abrir Ajustes, se muestra un diálogo modal centrado (`role="dialog"`, `aria-modal="true"`) sobre la vista actual sin navegar ni desmontar el estado de la sub-app. `Esc`, el botón de cierre o click en el backdrop lo cierran.
+- **R10:** El header del modal de Ajustes muestra el logo de Path a la izquierda del título. El trigger del `AppSwitcher` muestra el logo (28 px) a la izquierda de la etiqueta de la sub-app actual. El logo es decorativo en el trigger (`alt=""`) y se etiqueta `alt="Path"` en el modal. El asset vive en `public/logo.png`.
 
 ## §2 Selector de idioma (`es` / `en`) y cobertura de UI
 
@@ -47,3 +48,4 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 - **T2** (switch-locale-runtime): en Ajustes, cambiar el idioma de `es` a `en` actualiza de inmediato las etiquetas visibles de la UI (p. ej. botones/cabeceras) sin recargar; al navegar a `/haze` y `/summit`, toda la UI aparece en inglés sin mezclar idiomas.
 - **T3** (locale-persists-reload): con `en` seleccionado, recargar la página mantiene la UI en inglés.
 - **T4** (settings-theme-sync): cambiar el tema a `dark` desde Ajustes aplica `html.dark` al instante y el botón de tema del header refleja el estado actualizado.
+- **T5** (logo-in-settings-and-switcher): el trigger del `AppSwitcher` contiene una `<img src="/logo.png">` decorativa; al abrir Ajustes, el header del modal contiene una `<img src="/logo.png">` con `alt="Path"`.
