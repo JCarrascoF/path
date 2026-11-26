@@ -10,7 +10,8 @@ import { useI18n } from "@/lib/i18n";
 /**
  * Menú contextual de una card en el tablero Summit (`⋯`).
  * Se posiciona en `fixed` respecto al trigger para no quedar recortado por
- * el scroll (`overflow-y-auto`) de la columna.
+ * el scroll (`overflow-y-auto`) de la columna; el `createPortal` lo saca del
+ * flujo de la card para que no lo recorte.
  */
 export default function CardMenu({
   title,
