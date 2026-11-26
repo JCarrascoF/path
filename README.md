@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/logo.png" alt="Path" width="240" />
+</p>
+
 # Path
 
 Sistema operativo para el trabajo intelectual. Pipeline de tres sub-apps:
