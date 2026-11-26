@@ -64,6 +64,18 @@ export function useThemePreference(): [ThemePreference, (next: ThemePreference) 
 }
 
 /**
+ * Devuelve `true` si el tema efectivo actual es oscuro leyendo síncronamente
+ * la preferencia persistida y `prefers-color-scheme`.
+ */
+export function isEffectiveDark(): boolean {
+  const pref = getPreferenceSnapshot();
+  if (pref === "dark") return true;
+  if (pref === "light") return false;
+  if (typeof window === "undefined") return false;
+  return window.matchMedia(QUERY).matches;
+}
+
+/**
  * `true` si el tema efectivo actual es oscuro (manual `dark`, o `system` con
  * `prefers-color-scheme: dark`). Se actualiza sin recarga (theme.md R1–R2, R10–R12).
  */
