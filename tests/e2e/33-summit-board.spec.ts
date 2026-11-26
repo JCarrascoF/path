@@ -292,7 +292,7 @@ test.describe("Summit board — §2 cards", () => {
     await column(page, "Hecho")
       .getByRole("button", { name: "Acciones de la card archivable", exact: true })
       .click();
-    await page.getByRole("menuitem", { name: "Archivar" }).dispatchEvent("click");
+    await page.getByRole("menuitem", { name: "Archivar" }).click();
     await expect(column(page, "Hecho").getByText("archivable")).toHaveCount(0);
 
     // R13 + filtering.md R7: reaparece en la vista de archivadas, en su columna.
@@ -317,7 +317,7 @@ test.describe("Summit board — §2 cards", () => {
     await column(page, "Backlog")
       .getByRole("button", { name: "Acciones de la card uno", exact: true })
       .click();
-    await page.getByRole("menuitem", { name: "Seleccionar" }).dispatchEvent("click");
+    await page.getByRole("menuitem", { name: "Seleccionar" }).click();
     for (const title of ["dos", "tres"]) {
       await column(page, "Backlog").getByLabel(`Seleccionar card ${title}`).check();
     }
