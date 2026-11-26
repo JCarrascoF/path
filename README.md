@@ -194,6 +194,12 @@ curl -sf http://localhost:3001/api/health   # prod
 docker compose -f docker-compose.prod.yml ps   # columna "Health" → "healthy"
 ```
 
+### Servidor MCP (opcional)
+
+Path expone un servidor MCP embebido en `/api/mcp` para que clientes externos (Claude Desktop, Cursor, etc.) lean y escriban Haze, Ground y Summit. Está **deshabilitado por defecto**: para activarlo define `PATH_MCP_TOKEN` con un token largo y aleatorio; sin token el endpoint responde `503`.
+
+Ver [`docs/product/spec/mcp-server.md`](docs/product/spec/mcp-server.md) para el contrato completo (tools, autenticación, errores).
+
 ---
 
 ## Datos

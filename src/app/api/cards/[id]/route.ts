@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { parseOptionalDueDate } from "@/lib/domain";
 import { serializeCard } from "../lib";
 
 type Params = { params: Promise<{ id: string }> };
@@ -105,16 +106,17 @@ export async function PATCH(req: Request, { params }: Params) {
   }
 
   if (dueDate !== undefined) {
-    if (dueDate === null) {
-      data.dueDate = null;
-    } else if (typeof dueDate !== "string" || Number.isNaN(Date.parse(dueDate))) {
+    const parsed =
+      dueDate === null || typeof dueDate === "string"
+        ? parseOptionalDueDate(dueDate)
+        : ({ provided: true, invalid: true } as const);
+    if (parsed.provided && parsed.invalid) {
       return Response.json(
         { error: "dueDate must be an ISO date string or null" },
         { status: 400 }
       );
-    } else {
-      data.dueDate = new Date(dueDate);
     }
+    data.dueDate = parsed.value;
   }
 
   if (tagIds !== undefined) {
