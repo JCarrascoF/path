@@ -28,9 +28,9 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 - **R6:** Los nombres propios de las sub-apps (**Haze**, **Ground**, **Summit**) y el contenido de usuario (títulos, Markdown/MDX, nombres de proyectos/columnas/tags/vistas) no se traducen.
 - **R7:** La preferencia de idioma se persiste en `localStorage["path.locale"]` y se conserva tras recargar la página.
 
-## §3 Selector de tema en Ajustes
+## §3 Selector de tema y tamaño de fuente en Ajustes
 
-- **R8:** El modal de Ajustes expone el selector de tema (`Sistema` / `Claro` / `Oscuro` o `System` / `Light` / `Dark`), sincronizado bidireccionalmente con el botón rápido de tema del header y con `localStorage["path.theme"]` (ver [`docs/ground/spec/theme.md`](../../ground/spec/theme.md) R10–R12).
+- **R8:** El modal de Ajustes expone el selector de tema (`Sistema` / `Claro` / `Oscuro` o `System` / `Light` / `Dark`), sincronizado bidireccionalmente con el botón rápido de tema del header y con `localStorage["path.theme"]` (ver [`docs/ground/spec/theme.md`](../../ground/spec/theme.md) R10–R12), y el control de tamaño de fuente del editor (12–24 px, −/+), que actúa sobre `localStorage["path.editorFontSize"]` (ver `theme.md` §5).
 
 ## §4 Sección de Datos
 
