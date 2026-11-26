@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { parseOptionalDueDate } from "@/lib/mcp/domain";
+import { parseOptionalDueDate } from "@/lib/domain";
 import { serializeCard } from "../lib";
 
 type Params = { params: Promise<{ id: string }> };

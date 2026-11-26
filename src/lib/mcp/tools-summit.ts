@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { columnReindexOperations, serializeCard } from "@/app/api/cards/lib";
 import { prisma } from "@/lib/prisma";
-import { appendCardComment, parseOptionalDueDate } from "./domain";
+import { appendCardComment, parseOptionalDueDate } from "@/lib/domain";
 import { errorResult, jsonResult } from "./responses";
 import { nextCardSortOrder } from "./sort";
 import { resolveTagIdsByNames } from "./tags";
