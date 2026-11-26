@@ -248,4 +248,42 @@ test.describe("Theme (claro/oscuro)", () => {
     await setTheme("system");
     await page.reload();
   });
+
+  test("T11: editor font size from Settings applies and persists", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createDocUi(page);
+    await expect(editorPane(page)).toBeVisible();
+
+    // R15: the editor wrapper carries the font-size as inline style.
+    const fontSizeOf = () =>
+      page.evaluate(() => {
+        let el: Element | null = document.querySelector('[role="textbox"]');
+        for (let i = 0; el && i < 8; i++) {
+          if ((el as HTMLElement).style?.fontSize) {
+            return (el as HTMLElement).style.fontSize;
+          }
+          el = el.parentElement;
+        }
+        return "";
+      });
+    expect(await fontSizeOf()).toBe("16px");
+
+    // Settings: increase once → 17px applied to the editor container.
+    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
+    await page.getByRole("menuitem", { name: "Ajustes" }).click();
+    await page.getByRole("dialog", { name: "Ajustes de Path" }).getByRole("button", { name: "Aumentar tamaño de fuente" }).click();
+    await expect(async () => expect(await fontSizeOf()).toBe("17px")).toPass({ timeout: 3_000 });
+    await page.keyboard.press("Escape");
+
+    // R16: persisted in localStorage and survives reload.
+    expect(await page.evaluate(() => localStorage.getItem("path.editorFontSize"))).toBe("17");
+    await page.reload();
+    await expect(editorPane(page)).toBeVisible({ timeout: 10_000 });
+    await expect(async () => expect(await fontSizeOf()).toBe("17px")).toPass({ timeout: 5_000 });
+
+    // cleanup
+    await page.evaluate(() => localStorage.removeItem("path.editorFontSize"));
+    await page.reload();
+  });
 });

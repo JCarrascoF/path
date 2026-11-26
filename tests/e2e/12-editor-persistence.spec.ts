@@ -80,13 +80,19 @@ test.describe("Editor save", () => {
 });
 
 test.describe("Editor keybindings", () => {
-  test("T2: Ctrl+Enter forces immediate save", async ({ page }) => {
+  test("T2: Ctrl+Enter and Ctrl+S force immediate save", async ({ page }) => {
     await gotoApp(page);
     await createProjectUi(page, "P1");
     await createDocUi(page);
 
     await typeInEditor(page, "forzado");
     await page.keyboard.press("Control+Enter");
+    await expect(saveIndicator(page, "guardado")).toBeVisible({
+      timeout: 5_000,
+    });
+
+    await typeInEditor(page, " otro");
+    await page.keyboard.press("Control+s");
     await expect(saveIndicator(page, "guardado")).toBeVisible({
       timeout: 5_000,
     });
