@@ -64,7 +64,6 @@ export default function AppSwitcher({ current }: AppSwitcherProps) {
           width={28}
           height={28}
           className="h-7 w-7 shrink-0 object-contain"
-          aria-hidden="true"
         />
         <span>{current.label}</span>
         <ChevronDown className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
