@@ -26,12 +26,12 @@ Tests:
 
 ## §2 Keybindings
 
-- **R4:** Ctrl+Enter fuerza guardado inmediato.
+- **R4:** Ctrl/Cmd+Enter o Ctrl/Cmd+S fuerzan guardado inmediato (mientras el editor está montado, en ambos modos).
 - **R5:** Ctrl+K abre/cierra el buscador (search/replace) del editor. **Estado: pendiente de implementación** — la UI no lo implementa; el requisito sigue vigente y su test permanece `test.fixme`. No es un `X#`.
 
 Tests:
 
-- **T2** (editor-keybindings): Ctrl+Enter en el editor dispara guardado inmediato (indicador "✅ Guardado") sin esperar el debounce.
+- **T2** (editor-keybindings): Ctrl+Enter y Ctrl+S en el editor disparan guardado inmediato (indicador "✅ Guardado") sin esperar el debounce.
 - **T3** (editor-keybindings): Ctrl+K muestra la caja de búsqueda del editor; Ctrl+K de nuevo la oculta.
 
 ## §3 Flush al cambiar de documento
