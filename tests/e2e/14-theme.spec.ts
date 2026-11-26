@@ -1,9 +1,9 @@
 /**
- * docs/ground/spec/theme.md — T1–T7 (R1–R9, X1–X5)
+ * docs/ground/spec/theme.md — T1–T10 (R1–R9, R12–R13, X1–X5)
  *
  * La app sigue `prefers-color-scheme` del SO mediante una clase en `<html>`
- * (`dark`/`light`), sin toggle, sin persistencia. MDXEditor aplica su dark
- * theme nativo sin parche `!important`.
+ * (`dark`/`light`), con toggle, preferencia persistida y aplicacion pre-paint.
+ * MDXEditor aplica su dark theme nativo sin parche `!important`.
  */
 import { test, expect, Page } from "../helpers/db-fixture";
 import { chromium } from "@playwright/test";
