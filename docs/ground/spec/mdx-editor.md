@@ -37,7 +37,7 @@ Tests:
 - **T5** (editor-split): toggle a Split → aparece el pane MDX crudo + el render; toggle de nuevo → WYSIWYG; la preferencia persiste tras reload (`localStorage["ground.editorMode"]`).
 - **T6** (editor-sanitize): el render no contiene `<script>` inyectado desde el contenido.
 - **T9** (editor-reading-width-and-floating-menu): el contenido ocupa el ancho disponible con título integrado sin borde; seleccionar texto muestra el menú flotante con formato básico y acciones de tarea; al pasar a `Split` ocupa el ancho completo.
-- **T10** (editor-lists-checklists-code): escribir `- item`, `- [ ] todo` y ```` ```js ```` en el WYSIWYG renderiza lista, checklist interactiva y bloque de código, y persiste en `contentMdx`.
+- **T10** (editor-lists-checklists-gfm): escribir `- item`, `- [ ] todo`, ```` ```js ```` y `---` en el WYSIWYG renderiza lista, checklist interactiva, bloque de código y separador horizontal; escribir una tabla GFM (`| col1 | col2 |`) renderiza una tabla; todo persiste en `contentMdx`.
 
 ## §2 Componentes embebidos
 
