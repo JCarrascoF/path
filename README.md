@@ -6,9 +6,9 @@
 
 Sistema operativo para el trabajo intelectual. Pipeline de tres sub-apps:
 
-- **Ground** (Fase 1, ✅) — documentación Markdown jerárquica
+- **Ground** (Fase 1, ✅) — documentación Markdown/MDX jerárquica
 - **Haze** (Fase 2, ✅) — captura rápida de ideas
-- **Summit** (Fase 3, ⏳) — ejecución de tareas
+- **Summit** (Fase 3, ✅) — tablero kanban para ejecución de tareas
 
 **Flujo:** `Idea (Haze) → Documento (Ground) → Tareas (Summit)`. Ground primero porque es la base sobre la que aterrizan las ideas y de la que nacen las tareas.
 
@@ -24,19 +24,22 @@ docs/
     vision.md        # Visión global del producto
     functional.md    # Comportamientos transversales
     technical.md     # Arquitectura cross-sub-app
-    spec/            # Specs cross-sub-app (navigation, app-migration, release-pipeline)
+    spec/            # Specs cross-sub-app (navigation, settings-i18n, design-system, mcp-server, …)
   definition-flow.md # Proceso canónico (entrada → spec → implementación → cierre)
   PLAN.md            # Registro de trabajo: specs activas + pendiente de especificar
   ideas.md           # Ideas sin evaluar; no se planifican
   ground/
     functional.md    # Alcance, flujos, casos del MVP
     technical.md     # Stack, modelo de datos, API, infra
-    spec/            # Specs de capacidad (project-tree, mdx-editor, editor-persistence, …)
+    spec/            # Specs de capacidad (project-tree, mdx-editor, editor-persistence, doc-tasks, …)
   haze/
     functional.md
     technical.md
     spec/
-  summit/            # Fase 3: pendiente de definir
+  summit/
+    functional.md
+    technical.md
+    spec/            # Specs de capacidad (board, card-detail, filtering)
 ```
 
 ## Flujo de definición
@@ -47,11 +50,13 @@ Cualquier funcionalidad nueva sigue `docs/definition-flow.md`. El estado de las 
 
 ## Stack
 
-- **Next.js 15** (App Router) + Tailwind CSS
+- **Next.js 15** (App Router, React 18) + Tailwind CSS
 - **PostgreSQL 16** via Docker Compose
 - **Prisma 7** (ORM + migraciones, client en `src/generated/prisma`)
-- **CodeMirror 6** (editor Markdown) + marked + DOMPurify
+- **MDXEditor** (`@mdxeditor/editor`, editor Markdown/MDX)
 - **TanStack Query v5** (cache + refetch)
+- **dnd-kit** (drag-and-drop en Summit y árbol) + **Fuse.js** (búsqueda `⌘K`)
+- **MCP SDK** (`@modelcontextprotocol/sdk`, servidor MCP en `/api/mcp`)
 - **Playwright** (E2E, specs 1:1 con `docs/<sub-app>/spec/*.md`)
 
 ---
@@ -65,9 +70,9 @@ Path corre sobre **tres stacks Docker independientes** con bases de datos y puer
 | Compose file | `docker-compose.dev.yml` | `docker-compose.test.yml` | `docker-compose.prod.yml` |
 | App | `node:22-alpine` + bind-mounts, hot reload | `ghcr.io/<user>/path:vX.Y.Z` (imagen congelada) | `ghcr.io/<user>/path:vX.Y.Z` (imagen congelada) |
 | BD | `path-dev-db` (vol. `pgdata-dev`) | `path-test-db` (vol. `pgdata-test`) | `path-prod-db` (vol. `pgdata-prod`) |
-| Puertos | app `:3000`, db `:5432`, adminer `:8080` | app `:3002`, db `:5434` | app `:3001`, db `:5433` |
+| Puertos | app `:3000`, db `:5432`, adminer `:8080` | app `:3002`, db `:5434` | app `:${APP_PORT:-3001}`, db solo interna |
 | Adminer | ✅ | ❌ | ❌ |
-| Datos | Se resetea por `npx playwright test` | Persisten; se borran solo con `down -v` | Persisten; se borran solo con `down -v` |
+| Datos | Persisten; se borran solo con `down -v` | Persisten; se borran solo con `down -v` | Persisten; se borran solo con `down -v` |
 
 ### Primer arranque (dev local)
 
@@ -95,7 +100,7 @@ docker compose -f docker-compose.dev.yml up -d    # si está apagado
 npx playwright test
 ```
 
-La suite corre en paralelo: cada worker de Playwright obtiene su propia base de datos (`ground_test_<workerIndex>`) y su propio servidor `next start` en el puerto `3100 + workerIndex`, tras un único `next build` compartido en `globalSetup`. La BD dev no se toca — no hace falta apagar el contenedor de desarrollo.
+La suite corre en paralelo: `globalSetup` levanta automáticamente un contenedor Postgres efímero (`path-pw-db` en el puerto `5435`, salvo que `PW_BASE_DATABASE_URL` esté definida) y ejecuta un único `next build` compartido. Cada worker de Playwright obtiene su propia base de datos (`path_test_<workerIndex>`) y su propio servidor `next start` en el puerto `3100 + workerIndex`. Al finalizar, `globalTeardown` elimina el contenedor efímero. La BD dev no se toca — no hace falta apagar ni levantar el stack de desarrollo.
 
 Variables de entorno opcionales:
 
@@ -103,9 +108,9 @@ Variables de entorno opcionales:
 |----------|-------------|
 | `PW_WORKERS` | Número de workers de Playwright (por defecto `4`). |
 | `PW_SKIP_BUILD` | `1` para saltar el `next build` al iterar localmente con tests (requiere que `.next/` ya exista). |
-| `PW_BASE_DATABASE_URL` | URL base del Postgres para las BDs de worker (por defecto `localhost:5432`, como `DATABASE_URL`). |
+| `PW_BASE_DATABASE_URL` | URL base de un Postgres existente para las BDs de worker (si se define, no se levanta el contenedor efímero). |
 
-⚠️ El único requisito es que la BD del stack dev esté levantada (`docker compose -f docker-compose.dev.yml up -d db`); los tests crean y migran sus propias BDs aisladas.
+> Solo requiere tener Docker disponible (salvo que uses `PW_BASE_DATABASE_URL`).
 
 ---
 
@@ -166,13 +171,23 @@ Para desplegar Path en un servidor remoto (test o prod), se necesita:
 
 ```env
 # Imagen a desplegar (v<semver> o latest)
-IMAGE_TAG=v0.1.4
+IMAGE_TAG=v0.2.0
 
 # Usuario del repo privado (para resolver ghcr.io/<user>/path)
-GITHUB_USER=JCarrascoF
+GITHUB_USER=<tu-usuario-github>
 
 # Conexión BD (solo dev local; en test/prod el compose define DATABASE_URL)
 DATABASE_URL=
+
+# Opcional: puerto e IP de escucha en prod (por defecto 127.0.0.1:3001)
+APP_PORT=3001
+APP_BIND=127.0.0.1
+
+# Opcional: password de Postgres en prod (por defecto: path)
+POSTGRES_PASSWORD=
+
+# Opcional: token Bearer para habilitar el servidor MCP (/api/mcp)
+PATH_MCP_TOKEN=
 ```
 
 ### Levantar en el servidor
@@ -181,7 +196,7 @@ DATABASE_URL=
 # Test (puertos 3002 / 5434)
 docker compose -f docker-compose.test.yml up -d
 
-# Prod (puertos 3001 / 5433)
+# Prod (puerto APP_PORT o 3001 por defecto; BD solo interna)
 docker compose -f docker-compose.prod.yml up -d
 ```
 
@@ -283,14 +298,17 @@ docker compose -f docker-compose.prod.yml down -v
 |---|---|
 | `docker compose -f docker-compose.dev.yml up -d` | Levanta stack dev (app + db + adminer) |
 | `docker compose -f docker-compose.test.yml up -d` | Levanta stack test (app + db, puertos 3002/5434) |
-| `docker compose -f docker-compose.prod.yml up -d` | Levanta stack prod (app + db, puertos 3001/5433) |
+| `docker compose -f docker-compose.prod.yml up -d` | Levanta stack prod (app + db, puerto `APP_PORT` o `3001`) |
 | `docker compose -f <file> down` | Detiene (no borra datos) |
 | `docker compose -f <file> down -v` | Detiene + **borra volúmenes** (cuidado) |
 | `npm run dev` | Next.js dev sin Docker (requiere db dev levantada) |
-| `npm test` | Playwright E2E (resetea la BD dev antes) |
+| `npm test` | Playwright E2E (contenedor Postgres efímero, no toca la BD dev) |
+| `npm run lint` | Lint de código fuente (`next lint`) |
 | `npm run bump-version` | Bump minor app → commit + tag `vX.Y.Z` |
 | `npm run bump-version -- --patch` | Bump patch app |
 | `npm run bump-version -- --major` | Bump major app |
+| `npm run export-data -- <ruta>` | Exporta contenido completo a JSON versionado |
+| `npm run import-data -- <ruta>` | Importa JSON versionado (merge idempotente) |
 | `npm run backup -- <dev\|prod>` | Dump `.sql.gz` a `data/` |
 | `npm run sync-data <src> <dst>` | Copia BD de un stack a otro |
 | `scripts/export-app.sh` | Exporta app + BD a `data/exports/` |
@@ -302,9 +320,9 @@ docker compose -f docker-compose.prod.yml down -v
 
 - **Prisma 7**: la URL de conexión vive en `prisma.config.cjs`, no en `schema.prisma`. Hay un fallback para `prisma generate` en entornos sin base de datos (Docker build, CI).
 - **`src/generated/prisma/`**: contiene el client generado por Prisma 7.
-- **`Dockerfile`** multi-stage: builder (node_modules + prisma + next build) → runtime (`.next` + `node_modules`). Entrypoint: `prisma migrate deploy && next start`.
+- **`Dockerfile`** multi-stage (`node:26-alpine`): builder (node_modules + prisma + next build) → runtime (`.next` + `node_modules`). Entrypoint: `prisma migrate deploy && next start`.
 - **`docker-compose.dev.yml`** usa `node:22-alpine` + bind-mounts directos (workaround de un bug de Docker Desktop 29.x en macOS con el Dockerfile multi-stage).
-- **`.env`**: `IMAGE_TAG`, `GITHUB_USER`, `DATABASE_URL`. Ver `.env.example`.
+- **`.env`**: `IMAGE_TAG`, `GITHUB_USER`, `APP_PORT`, `APP_BIND`, `POSTGRES_PASSWORD`, `DATABASE_URL`, `PATH_MCP_TOKEN` (opcional). Ver `.env.example`.
 - **`data/`**: backups `.sql.gz` y paquetes de export. Está en `.dockerignore` y `.gitignore`.
 - **`main` solo se mueve vía merge de ramas.** No se hace push directo a `main`.
 - **Tags inmutables**: `vX.Y.Z` nunca se borra ni se mueve.
