@@ -34,7 +34,7 @@ test.describe("Editor save", () => {
     });
   });
 
-  test("T4: switching docs flushes pending content", async ({ page }) => {
+  test("T4: switching docs flushes pending content and isolates each doc", async ({ page }) => {
     await gotoApp(page);
     await createProjectUi(page, "P1");
     await createDocUi(page);
@@ -42,7 +42,11 @@ test.describe("Editor save", () => {
     await createDocUi(page);
     await renameDocUi(page, "Nuevo documento", "Doc2");
 
+    // Select Doc1 and type content
+    await docNameButton(page, "Doc1").click();
+    await expect(page.locator("header nav")).toContainText("Doc1");
     await typeInEditor(page, "contenido uno");
+
     // Switch before the 500ms debounce; the unmount flush must save Doc1.
     const saveResponse = page.waitForResponse(
       (response) =>
@@ -51,19 +55,44 @@ test.describe("Editor save", () => {
     );
     await docNameButton(page, "Doc2").click();
     const response = await saveResponse;
-    expect(await response.json()).toMatchObject({ contentMdx: "contenido uno" });
+    const savedDoc1 = await response.json();
+    expect(savedDoc1).toMatchObject({ title: "Doc1", contentMdx: "contenido uno" });
     await expect(page.locator("header nav")).toContainText("Doc2");
+
+    // Doc2 must NOT show Doc1's content
+    const editor = page.getByRole("textbox", { name: "editable markdown" }).first();
+    await expect(editor).not.toContainText("contenido uno");
+
+    // Write distinct content in Doc2 and switch back to Doc1
+    await typeInEditor(page, "contenido dos");
+    const saveDoc2Response = page.waitForResponse(
+      (r) => r.url().includes("/api/docs/") && r.request().method() === "PUT"
+    );
+    await docNameButton(page, "Doc1").click();
+    const savedDoc2 = await (await saveDoc2Response).json();
+    expect(savedDoc2).toMatchObject({ title: "Doc2", contentMdx: "contenido dos" });
+
+    // Doc1 must show its own content, not Doc2's
+    await expect(page.locator("header nav")).toContainText("Doc1");
+    await expect(editor).toContainText("contenido uno");
+    await expect(editor).not.toContainText("contenido dos");
   });
 });
 
 test.describe("Editor keybindings", () => {
-  test("T2: Ctrl+Enter forces immediate save", async ({ page }) => {
+  test("T2: Ctrl+Enter and Ctrl+S force immediate save", async ({ page }) => {
     await gotoApp(page);
     await createProjectUi(page, "P1");
     await createDocUi(page);
 
     await typeInEditor(page, "forzado");
     await page.keyboard.press("Control+Enter");
+    await expect(saveIndicator(page, "guardado")).toBeVisible({
+      timeout: 5_000,
+    });
+
+    await typeInEditor(page, " otro");
+    await page.keyboard.press("Control+s");
     await expect(saveIndicator(page, "guardado")).toBeVisible({
       timeout: 5_000,
     });

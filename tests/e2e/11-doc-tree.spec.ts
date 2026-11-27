@@ -659,3 +659,51 @@ test.describe("Move doc (API-level)", () => {
     await expect(order(page)).resolves.toEqual(["A", "B", "C"]);
   });
 });
+
+test.describe("Context menu", () => {
+  test("T29: right-click on doc opens context menu with rename, duplicate and copy link", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createDocUi(page);
+    await renameDocUi(page, "Nuevo documento", "Original");
+    await typeInEditor(page, "texto base");
+    await page.keyboard.press("Control+s");
+    await expect(page.locator("header").getByText("guardado")).toBeVisible({ timeout: 5_000 });
+
+    const originalId = await docRow(page, "Original").evaluate(
+      (el: Element) => (el.closest(".group") as HTMLElement | null)?.dataset.docId ?? ""
+    );
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+
+    await docRow(page, "Original").click({ button: "right" });
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Renombrar" })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Duplicar" })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Copiar enlace" })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Eliminar" })).toBeVisible();
+
+    // R33: duplicate creates "Original (copia)" with the same content.
+    await menu.getByRole("menuitem", { name: "Duplicar" }).click();
+    await expect(docNameButton(page, "Original (copia)")).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByRole("textbox", { name: "editable markdown" }).first()).toContainText(
+      "texto base"
+    );
+
+    // R34: copy link copies origin/ground?doc=<id> to the clipboard (no navigation).
+    await docRow(page, "Original").click({ button: "right" });
+    await page.getByRole("menu").getByRole("menuitem", { name: "Copiar enlace" }).click();
+    await expect(async () => {
+      const text = await page.evaluate(() => navigator.clipboard.readText());
+      expect(text).toBe(`${getBaseUrl()}/ground?doc=${originalId}`);
+    }).toPass({ timeout: 3_000 });
+
+    // Rename from the context menu (R11 via the R32 entry point).
+    await docRow(page, "Original (copia)").click({ button: "right" });
+    await page.getByRole("menu").getByRole("menuitem", { name: "Renombrar" }).click();
+    const input = page.locator("aside .group input");
+    await input.fill("Renombrado");
+    await input.press("Enter");
+    await expect(docNameButton(page, "Renombrado")).toBeVisible();
+  });
+});

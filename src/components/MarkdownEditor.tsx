@@ -10,13 +10,15 @@ import {
   markdownShortcutPlugin,
   quotePlugin,
   searchPlugin,
+  tablePlugin,
+  thematicBreakPlugin,
   toolbarPlugin,
   type MDXEditorMethods,
 } from "@mdxeditor/editor";
 import "@mdxeditor/editor/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bold, Code, Italic, Link2, ListTodo, PlusSquare } from "lucide-react";
-import { usePrefersDark } from "@/lib/theme";
+import { useEditorFontSize, usePrefersDark } from "@/lib/theme";
 import { useI18n } from "@/lib/i18n";
 import TaskNode from "@/components/TaskNode";
 
@@ -73,13 +75,14 @@ const TASK_DESCRIPTORS = [
 /* -------------------------------------------------------------------------- */
 
 /**
- * Ctrl+Enter fuerza guardado inmediato (R11). Activo mientras el editor está
- * montado (ambos modos).
+ * Ctrl/Cmd+Enter y Ctrl/Cmd+S fuerzan guardado inmediato (R11). Activo mientras
+ * el editor está montado (ambos modos).
  */
 function useFlushShortcut(onSave: () => void) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.key !== "Enter") return;
+      if (!(event.metaKey || event.ctrlKey)) return;
+      if (event.key !== "Enter" && event.key.toLowerCase() !== "s") return;
       event.preventDefault();
       onSave();
     };
@@ -134,7 +137,7 @@ export default function MarkdownEditor({
     onSaveStateChange({ docId, status: "saving" });
     onSave(saving)
       .then(() => {
-        if (contentRef.current === contentRef.current) dirtyRef.current = false;
+        if (valueRef.current === saving) dirtyRef.current = false;
         onSaveStateChange({ docId, status: "saved" });
       })
       .catch(() => {
@@ -246,6 +249,8 @@ export default function MarkdownEditor({
       linkPlugin(),
       markdownShortcutPlugin(),
       quotePlugin(),
+      tablePlugin(),
+      thematicBreakPlugin(),
       jsxPlugin({
         jsxComponentDescriptors: withTaskComponent ? TASK_DESCRIPTORS : [],
       }),
@@ -260,10 +265,12 @@ export default function MarkdownEditor({
 
   const isSplit = mode === "split";
   const dark = usePrefersDark();
+  const [fontSize] = useEditorFontSize();
 
   return (
     <div
       ref={wrapperRef}
+      style={{ fontSize: `${fontSize}px` }}
       className={`relative h-full flex ${
         isSplit ? "flex-row divide-x divide-border-subtle" : "flex-col"
       }`}
@@ -373,6 +380,7 @@ export default function MarkdownEditor({
       {/* Pane WYSIWYG (siempre montado: WYSIWYG ocupa todo; Split ocupa la mitad) */}
       <div className={isSplit ? "h-full w-1/2 min-w-0" : "h-full w-full"}>
         <MDXEditor
+          key={docId}
           ref={editorRef}
           markdown={contentMdx}
           plugins={plugins}
@@ -393,7 +401,7 @@ export default function MarkdownEditor({
             spellCheck={false}
             aria-label="MDX source"
             onChange={(e) => commit(e.target.value, "raw")}
-            className="h-full w-full resize-none bg-transparent p-4 font-mono text-sm text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+            className="h-full w-full resize-none bg-transparent p-4 font-mono text-[0.9em] text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
           />
         </div>
       )}

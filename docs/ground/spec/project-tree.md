@@ -39,13 +39,13 @@ Tests:
 - **T3** (select-project): con P1 y P2 creados, click en P2 → P2 activo, header "P2", árbol de P2 visible.
 - **T4** (select-project): documento abierto en P1, click en P2 → placeholder "Selecciona un documento".
 
-## §3 Renombrar proyecto (pendiente de implementación)
+## §3 Renombrar proyecto
 
-- **R6:** ✎ (o doble click) renombra el proyecto; el nombre se actualiza en la lista y el header. **Estado: pendiente de implementación** — la UI actual no lo implementa; el requisito sigue vigente y su test permanece `test.fixme`. No es un `X#`.
+- **R6:** Doble click en el proyecto, o "Renombrar" desde el menú contextual (click derecho), abre un input pre-cargado y seleccionado; Enter (o blur) confirma y el nombre se actualiza en la lista. Cancelar con Escape no renombra.
 
 Tests:
 
-- **T5** (project-rename, `test.fixme`): doble click en proyecto → "Otro nombre" + Enter → actualizado en lista y header.
+- **T5** (project-rename): doble click en proyecto → "Otro nombre" + Enter → actualizado en lista y header.
 
 ## §4 Eliminar proyecto
 
@@ -70,8 +70,6 @@ Tests:
 
 Mientras quede una entrada aquí, la spec no puede marcarse `done`.
 
-- **R6 / T5** (rename de proyecto): no implementado en la UI; `T5` es
-  `test.fixme`.
 - **R10 / T8** (error-states): implementado, sin cobertura E2E; `T8` es
   `test.fixme`.
 
