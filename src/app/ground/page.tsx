@@ -744,7 +744,11 @@ function Ground({ openDocId }: { openDocId: string | null }) {
           title={confirm.title}
           body={confirm.body}
           confirmLabel={confirm.confirmLabel}
-          onConfirm={confirm.onConfirm}
+          onConfirm={() => {
+            const onConfirm = confirm.onConfirm;
+            setConfirm(null);
+            onConfirm();
+          }}
           onCancel={() => setConfirm(null)}
         />
       )}

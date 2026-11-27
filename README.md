@@ -301,7 +301,7 @@ docker compose -f docker-compose.prod.yml down -v
 | `docker compose -f docker-compose.prod.yml up -d` | Levanta stack prod (app + db, puerto `APP_PORT` o `3001`) |
 | `docker compose -f <file> down` | Detiene (no borra datos) |
 | `docker compose -f <file> down -v` | Detiene + **borra volúmenes** (cuidado) |
-| `npm run dev` | Next.js dev sin Docker (requiere db dev levantada) |
+| `npm run dev` | Levanta `db` dev en Docker, aplica migraciones y corre `next dev` en local (`Ctrl+C` detiene todo) |
 | `npm test` | Playwright E2E (contenedor Postgres efímero, no toca la BD dev) |
 | `npm run lint` | Lint de código fuente (`next lint`) |
 | `npm run bump-version` | Bump minor app → commit + tag `vX.Y.Z` |
