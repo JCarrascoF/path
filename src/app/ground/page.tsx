@@ -296,13 +296,13 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     y: number;
   } | null>(null);
   const [copiedDocId, setCopiedDocId] = useState<string | null>(null);
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const copyDocLink = useCallback((docId: string) => {
     const url = `${window.location.origin}/ground?doc=${docId}`;
     navigator.clipboard?.writeText(url).catch(() => {});
     setCopiedDocId(docId);
-    clearTimeout(copyTimerRef.current);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     copyTimerRef.current = setTimeout(() => setCopiedDocId(null), 1500);
   }, []);
 

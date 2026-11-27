@@ -183,4 +183,5 @@ Tests:
 - **Targets inválidos:** el helper `isDescendantOrSelf(docId, targetId)` marca el propio doc y sus descendencias; se aplica `opacity: 0.4` + `cursor: not-allowed`.
 - **Endpoint de cambio de proyecto:** `PATCH /api/docs/:id` con `{ projectId }`.
 - **Breadcrumb:** la ruta se construye subiendo por `Document.parentId` hasta `null` (la lista de docs es plana en `projectWithDocs.docs`). El tramo del proyecto usa `font-medium`; los tramos de doc, `text-gray-400 dark:text-gray-500`.
+- **Densidad de fila (R32):** con el menú contextual, la fila compacta su espaciado (`py-1`, `space-y-0.5`) y los botones/iconos de acción bajan a `h-5 w-5` / `h-3 w-3`; el drop zone raíz pasa de `h-2` a `h-1`. Cambio visual solo, sin cambio de comportamiento.
 - **Colisión cross-project (R28):** la función `collision` de `DocTree.tsx` separa los candidates `proj:` de los de doc. Si hay algún `proj:` en el resultado, gana; si solo hay docs, se elige el más profundo.
