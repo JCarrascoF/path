@@ -155,6 +155,7 @@ test.describe("Summit filtering — §2 saved views", () => {
 
     await page.getByRole("button", { name: "Borrar vista Temporal" }).click();
     await page.getByRole("dialog", { name: "Borrar vista guardada" }).getByRole("button", { name: "Borrar" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Temporal", exact: true })).toHaveCount(0);
 
     await page.reload();

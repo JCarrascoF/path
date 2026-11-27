@@ -288,6 +288,7 @@ test.describe("Card detail — §3 comentarios", () => {
     const confirm = page.locator('div[role="dialog"]');
     await expect(confirm).toContainText("Borrar comentario");
     await confirm.getByRole("button", { name: "Borrar" }).click();
+    await expect(confirm).toHaveCount(0);
 
     await expect(items).toHaveCount(1);
     await expect(items.first()).toContainText("primero editado");
