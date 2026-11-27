@@ -112,9 +112,6 @@ function readStoredFontSize(): number {
   if (typeof window === "undefined") return EDITOR_FONT_SIZE_DEFAULT;
   try {
     const v = localStorage.getItem(EDITOR_FONT_SIZE_STORAGE_KEY);
-    if (v === "sm") return 14;
-    if (v === "md") return 16;
-    if (v === "lg") return 18;
     if (v !== null) {
       const parsed = Number(v);
       if (Number.isFinite(parsed)) return clampFontSize(parsed);
