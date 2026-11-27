@@ -117,11 +117,13 @@ test.describe("Design System — cross-app UI/UX coherence", () => {
     await expect(dialog).toBeVisible();
 
     await dialog.getByRole("button", { name: "Cancelar" }).click();
+    await expect(dialog).toHaveCount(0);
     await page.getByRole("button", { name: "Vistas" }).click();
     await expect(page.getByRole("button", { name: "VistaTemp", exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Borrar vista VistaTemp" }).click();
     await page.getByRole("dialog", { name: "Borrar vista guardada" }).getByRole("button", { name: "Borrar" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "VistaTemp", exact: true })).toHaveCount(0);
   });
 

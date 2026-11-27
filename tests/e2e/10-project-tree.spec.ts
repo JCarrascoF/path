@@ -99,6 +99,7 @@ test.describe("Delete project", () => {
     );
     await page.locator("[role=dialog]").getByRole("button", { name: "Borrar" }).click();
     expect((await deleted).status()).toBe(204);
+    await expect(page.locator("[role=dialog]")).toHaveCount(0);
 
     await expect(projectRow(page, "P1")).toHaveCount(0);
     await expect(page.locator("text=Selecciona un documento")).toBeVisible();

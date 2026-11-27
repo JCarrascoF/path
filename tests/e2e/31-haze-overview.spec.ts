@@ -309,11 +309,13 @@ test.describe("Haze — §7 Cross-cutting", () => {
     await card.hover();
     await card.getByRole("button", { name: "Borrar haze" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(card).toBeVisible();
 
     await card.hover();
     await card.getByRole("button", { name: "Borrar haze" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Borrar" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(card).toBeHidden();
   });
 

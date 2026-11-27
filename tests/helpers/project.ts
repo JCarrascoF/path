@@ -15,7 +15,7 @@
  *       </div>
  *       <DocTree>  (each doc row is <div class="group ...">, title on the name button)
  */
-import { Locator, Page } from "@playwright/test";
+import { expect, Locator, Page } from "@playwright/test";
 
 export const APP = "/ground";
 
@@ -46,6 +46,7 @@ export async function createProjectUi(page: Page, name: string): Promise<void> {
   const dialog = page.getByRole("dialog", { name: "Nuevo proyecto" });
   await dialog.getByLabel("Nombre del proyecto").fill(name);
   await dialog.getByRole("button", { name: "Crear" }).click();
+  await expect(dialog).toHaveCount(0);
   await projectRow(page, name).waitFor({ state: "visible" });
 }
 
@@ -170,11 +171,15 @@ export function confirmDialog(page: Page) {
 }
 
 export async function confirmDialogConfirm(page: Page, label = "Borrar") {
-  await confirmDialog(page).getByRole("button", { name: label }).click();
+  const dialog = confirmDialog(page);
+  await dialog.getByRole("button", { name: label }).click();
+  await expect(dialog).toHaveCount(0);
 }
 
 export async function confirmDialogCancel(page: Page, label = "Cancelar") {
-  await confirmDialog(page).getByRole("button", { name: label }).click();
+  const dialog = confirmDialog(page);
+  await dialog.getByRole("button", { name: label }).click();
+  await expect(dialog).toHaveCount(0);
 }
 
 /** The placeholder text in the main area. */

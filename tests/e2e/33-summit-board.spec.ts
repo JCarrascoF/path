@@ -165,6 +165,7 @@ test.describe("Summit board — §1 columns", () => {
     await expect(dialog.getByLabel("Columna destino")).toBeVisible();
     await dialog.getByLabel("Columna destino").selectOption({ label: "En curso" });
     await dialog.getByRole("button", { name: "Borrar" }).click();
+    await expect(dialog).toHaveCount(0);
 
     await expect(column(page, "Backlog")).toHaveCount(0);
     const after = await getBoard(page);
@@ -178,6 +179,7 @@ test.describe("Summit board — §1 columns", () => {
       await columnMenuButton(page, name).click();
       await page.getByRole("menuitem", { name: "Borrar columna" }).click();
       await page.getByRole("dialog").getByRole("button", { name: "Borrar" }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(column(page, name)).toHaveCount(0);
     }
     await expect(page.locator("section[aria-label]")).toHaveCount(1);
@@ -351,6 +353,7 @@ test.describe("Summit board — §2 cards", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Borrar" }).click();
+    await expect(dialog).toHaveCount(0);
 
     await expect(row).toHaveCount(0);
     const after = await getBoard(page);
