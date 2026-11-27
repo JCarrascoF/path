@@ -67,8 +67,7 @@ test.describe("Select project", () => {
 });
 
 test.describe("Rename project", () => {
-  // T5 aplazado: la UI actual no implementa rename de proyecto (R6 project-tree.md).
-  test.fixme("T5: double-click renames, updated in list and header", async ({ page }) => {
+  test("T5: double-click renames, updated in list and header", async ({ page }) => {
     await gotoApp(page);
     await createProjectUi(page, "P1");
     await selectProject(page, "P1");

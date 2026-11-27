@@ -19,9 +19,9 @@ owner: TBD
 - **R3:** El contenido MDX persiste en `Document.contentMdx` (campo canónico). MD plano es MDX válido; los docs existentes (escritos como MD) se renderizan sin migración de contenido.
 - **R4:** El render WYSIWYG respeta `prefers-color-scheme` reutilizando las variables CSS `.md-preview` / `--md-*` existentes (ver `theme.md` §4).
 - **R5:** El render está sanitizado: solo HTML de los GFM básicos y de los componentes declarados; nada de HTML arbitrario ni `<script>` inyectado desde el contenido (cobertura E2E: `T6`).
-- **R9:** En modo WYSIWYG, el documento (título integrado sin borde divisorio + editor) se presenta en una columna centrada de lectura cómoda (`max-w-3xl`); en modo `Split`, el contenedor ocupa el ancho completo para los dos paneles.
+- **R9:** En ambos modos (`WYSIWYG` y `Split`), el documento (título integrado sin borde divisorio + editor) aprovecha el ancho completo disponible del panel.
 - **R10:** Al seleccionar texto dentro del editor WYSIWYG se muestra un menú flotante contextual con formato básico (negrita, cursiva, código, enlace) y las acciones de tarea (`Crear tarea`, `Insertar tarea`).
-- **R11:** El editor WYSIWYG soporta listas con viñetas, listas numeradas, checklists (`- [ ]`) y bloques de código (vía plugins y shortcuts Markdown).
+- **R11:** El editor WYSIWYG soporta listas con viñetas, listas numeradas, checklists (`- [ ]`), bloques de código, separadores horizontales (`---`) y tablas GFM (vía plugins y shortcuts Markdown).
 
 - **X1:** No hay edición de MDX completo (arbitrario JSX + expresiones JavaScript). Solo el subconjunto GFM + el conjunto controlado de componentes.
 - **X2:** No hay exportación a MD plano de docs con componentes (1:1 para MD plano; lossy/placeholder para componentes).
@@ -36,8 +36,8 @@ Tests:
 - **T4** (editor-toolbar-hidden): la toolbar vacía del editor no es visible.
 - **T5** (editor-split): toggle a Split → aparece el pane MDX crudo + el render; toggle de nuevo → WYSIWYG; la preferencia persiste tras reload (`localStorage["ground.editorMode"]`).
 - **T6** (editor-sanitize): el render no contiene `<script>` inyectado desde el contenido.
-- **T9** (editor-reading-width-and-floating-menu): en WYSIWYG el contenido está centrado (`max-w-3xl`) con título integrado sin borde; seleccionar texto muestra el menú flotante con formato básico y acciones de tarea; al pasar a `Split` ocupa el ancho completo.
-- **T10** (editor-lists-checklists-code): escribir `- item`, `- [ ] todo` y ```` ```js ```` en el WYSIWYG renderiza lista, checklist interactiva y bloque de código, y persiste en `contentMdx`.
+- **T9** (editor-reading-width-and-floating-menu): el contenido ocupa el ancho disponible con título integrado sin borde; seleccionar texto muestra el menú flotante con formato básico y acciones de tarea; al pasar a `Split` ocupa el ancho completo.
+- **T10** (editor-lists-checklists-gfm): escribir `- item`, `- [ ] todo`, ```` ```js ```` y `---` en el WYSIWYG renderiza lista, checklist interactiva, bloque de código y separador horizontal; escribir una tabla GFM (`| col1 | col2 |`) renderiza una tabla; todo persiste en `contentMdx`.
 
 ## §2 Componentes embebidos
 

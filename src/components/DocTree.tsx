@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { ChevronDown, ChevronRight, Dot, Plus, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Copy, Dot, Link2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { FOCUS_RING } from "./ui/Button";
+import { ContextMenu, type ContextMenuItem } from "./ui/ContextMenu";
 import { useI18n } from "@/lib/i18n";
 import {
   DndContext,
@@ -41,6 +42,8 @@ type DocTreeProps = {
   onCreateChild: (parentId: string) => void;
   onDelete: (docId: string, descendants: number) => void;
   onRename: (docId: string, title: string) => void;
+  onDuplicate?: (docId: string) => void;
+  onCopyLink?: (docId: string) => void;
   /** Callback único: reordenar (mismo padre), mover de padre, o mover a raíz. */
   onReorder: (docId: string, targetParentId: string | null, newSortOrder: number) => void;
   /** Mover a otro proyecto (inserta al final de la raíz del destino). */
@@ -57,13 +60,22 @@ export default function DocTree({
   onCreateChild,
   onDelete,
   onRename,
+  onDuplicate,
+  onCopyLink,
   onReorder,
   onMoveToProject,
   otherProjects = [],
   onProjectExpanded,
 }: DocTreeProps) {
+  const { t } = useI18n();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [contextMenu, setContextMenu] = useState<{
+    docId: string;
+    descendants: number;
+    x: number;
+    y: number;
+  } | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropPos, setDropPos] = useState<{ id: string; mode: "sibling" | "child" } | null>(null);
   const [overProject, setOverProject] = useState<string | null>(null);
@@ -221,8 +233,11 @@ export default function DocTree({
           onCreateChild(node.doc.id);
         }}
         onDelete={() => onDelete(node.doc.id, node.children.length)}
+        onContextMenu={(x, y) =>
+          setContextMenu({ docId: node.doc.id, descendants: node.children.length, x, y })
+        }
         renderChildren={(children) => (
-          <div>{children.map((c) => renderNode(c, depth + 1))}</div>
+          <div className="mt-0.5 space-y-0.5">{children.map((c) => renderNode(c, depth + 1))}</div>
         )}
       />,
       { key: node.doc.id }
@@ -261,7 +276,7 @@ export default function DocTree({
   };
 
   return (
-    <div className="px-2 py-1">
+    <div className="py-0.5">
       <DndContext
         sensors={sensors}
         collisionDetection={collision}
@@ -275,7 +290,7 @@ export default function DocTree({
         }}
       >
         <RootDropZone />
-        <div>{nodes.map((n) => renderNode(n, 0))}</div>
+        <div className="space-y-0.5">{nodes.map((n) => renderNode(n, 0))}</div>
 
         {otherProjects.map((p) => (
           <ProjectDrop
@@ -294,6 +309,44 @@ export default function DocTree({
           ) : null}
         </DragOverlay>
       </DndContext>
+      {contextMenu && (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          onClose={() => setContextMenu(null)}
+          items={[
+            {
+              label: t("ground.rename"),
+              icon: <Pencil className="h-3.5 w-3.5" aria-hidden="true" />,
+              onSelect: () => setEditingId(contextMenu.docId),
+            },
+            ...(onDuplicate
+              ? [
+                  {
+                    label: t("ground.duplicate"),
+                    icon: <Copy className="h-3.5 w-3.5" aria-hidden="true" />,
+                    onSelect: () => onDuplicate(contextMenu.docId),
+                  } satisfies ContextMenuItem,
+                ]
+              : []),
+            ...(onCopyLink
+              ? [
+                  {
+                    label: t("ground.copyLink"),
+                    icon: <Link2 className="h-3.5 w-3.5" aria-hidden="true" />,
+                    onSelect: () => onCopyLink(contextMenu.docId),
+                  } satisfies ContextMenuItem,
+                ]
+              : []),
+            {
+              label: t("ground.delete"),
+              icon: <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />,
+              danger: true,
+              onSelect: () => onDelete(contextMenu.docId, contextMenu.descendants),
+            },
+          ]}
+        />
+      )}
     </div>
   );
 }
@@ -308,7 +361,7 @@ type ProjectDropProps = {
 function RootDropZone() {
   const { setNodeRef } = useDraggable({ id: "root-dropzone" });
   const { t } = useI18n();
-  return <div ref={setNodeRef} className="h-2" aria-label={t("ground.dropRoot")} />;
+  return <div ref={setNodeRef} className="h-1" aria-label={t("ground.dropRoot")} />;
 }
 
 function ProjectDrop({ projectId, name, isOver }: ProjectDropProps) {
@@ -349,6 +402,7 @@ type SortableDocNodeProps = {
   onEndEdit: (value: string) => void;
   onCreateChild: () => void;
   onDelete: () => void;
+  onContextMenu: (x: number, y: number) => void;
   renderChildren: (children: DocTreeNode[]) => React.ReactNode;
 };
 
@@ -366,6 +420,7 @@ function SortableDocNode({
   onEndEdit,
   onCreateChild,
   onDelete,
+  onContextMenu,
   renderChildren,
 }: SortableDocNodeProps) {
   const hasChildren = node.children.length > 0;
@@ -389,14 +444,19 @@ function SortableDocNode({
         {...attributes}
         {...listeners}
         data-doc-id={node.doc.id}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onContextMenu(e.clientX, e.clientY);
+        }}
         style={{
           opacity: isInvalid ? 0.4 : isDragging ? 0.3 : 1,
           cursor: isInvalid ? "not-allowed" : undefined,
         }}
-        className={`group flex items-center gap-1 rounded-md pr-1 text-sm transition-colors ${
+        className={`group flex items-center gap-1 rounded-md py-1 pr-1.5 text-sm transition-colors ${
           isSelected
             ? "bg-surface-hover font-medium text-ink-primary"
-            : "text-ink-secondary hover:bg-surface-hover"
+            : "text-ink-secondary hover:bg-surface-hover/60"
         } ${isDropTarget ? "ring-2 ring-blue-500" : ""}`}
       >
         <button
@@ -468,7 +528,7 @@ function SortableDocNode({
               onCreateChild();
             }}
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <Plus className="h-3 w-3" aria-hidden="true" />
           </RowButton>
           <RowButton
             title={t("ground.delete")}
@@ -478,7 +538,7 @@ function SortableDocNode({
               onDelete();
             }}
           >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <X className="h-3 w-3" aria-hidden="true" />
           </RowButton>
         </div>
       </div>
@@ -502,9 +562,9 @@ function RowButton({
     <button
       onClick={onClick}
       title={title}
-      className={`flex h-6 w-6 items-center justify-center rounded-md border border-default text-xs text-ink-muted transition-colors ${FOCUS_RING} ${
+      className={`flex h-5 w-5 items-center justify-center rounded text-xs text-ink-muted transition-colors ${FOCUS_RING} ${
         danger
-          ? "hover:border-red-300 hover:bg-red-100 hover:text-danger dark:hover:border-red-800 dark:hover:bg-red-900/30"
+          ? "hover:bg-red-100 hover:text-danger dark:hover:bg-red-900/30"
           : "hover:bg-surface hover:text-ink-primary"
       }`}
     >

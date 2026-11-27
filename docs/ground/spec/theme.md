@@ -62,3 +62,13 @@ Tests:
 
 - **T6** (editor-native-dark): con `colorScheme: dark` emulado, el color del WYSIWYG pane es el slate-12 dark de la lib (`#edeef0`); con `colorScheme: light`, es el slate-12 light (`#1c2024`).
 - **T7** (no-important-patch): la regla `.mdxeditor .md-preview` de `globals.css` **no contiene** `color: … !important` (aserción sobre el CSS compilado o inspección del DOM: el `color` del pane viene de la lib, no de un override de la app).
+
+## §5 Tamaño de fuente del editor
+
+- **R14:** El tamaño de fuente del editor es un valor numérico de **12 a 24 px** (default **16 px**). El modal de Ajustes ofrece controles −/+ con el valor actual visible; los botones quedan deshabilitados en los límites.
+- **R15:** El tamaño se aplica como `font-size` en el contenedor del editor (WYSIWYG y Split) y afecta a todos los docs sin recargar.
+- **R16:** El valor se persiste en `localStorage["path.editorFontSize"]` y sobrevive a recarga.
+
+Tests:
+
+- **T11** (editor-font-size): aumentar el tamaño desde Ajustes cambia el `font-size` inline del contenedor del editor (default 16px → 17px) y el valor persiste en `localStorage["path.editorFontSize"]` y sobrevive a recarga.

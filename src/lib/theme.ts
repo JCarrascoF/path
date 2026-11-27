@@ -95,3 +95,64 @@ export function usePrefersDark(): boolean {
   if (pref === "light") return false;
   return systemDark;
 }
+
+export const EDITOR_FONT_SIZE_STORAGE_KEY = "path.editorFontSize";
+export const EDITOR_FONT_SIZE_DEFAULT = 16;
+export const EDITOR_FONT_SIZE_MIN = 12;
+export const EDITOR_FONT_SIZE_MAX = 24;
+
+let fontListeners: (() => void)[] = [];
+let cachedFontSize: number | null = null;
+
+function clampFontSize(n: number): number {
+  return Math.min(EDITOR_FONT_SIZE_MAX, Math.max(EDITOR_FONT_SIZE_MIN, Math.round(n)));
+}
+
+function readStoredFontSize(): number {
+  if (typeof window === "undefined") return EDITOR_FONT_SIZE_DEFAULT;
+  try {
+    const v = localStorage.getItem(EDITOR_FONT_SIZE_STORAGE_KEY);
+    if (v !== null) {
+      const parsed = Number(v);
+      if (Number.isFinite(parsed)) return clampFontSize(parsed);
+    }
+  } catch {
+    /* noop */
+  }
+  return EDITOR_FONT_SIZE_DEFAULT;
+}
+
+function getFontSnapshot(): number {
+  if (cachedFontSize === null && typeof window !== "undefined") {
+    cachedFontSize = readStoredFontSize();
+  }
+  return cachedFontSize ?? EDITOR_FONT_SIZE_DEFAULT;
+}
+
+function getFontServerSnapshot(): number {
+  return EDITOR_FONT_SIZE_DEFAULT;
+}
+
+function subscribeFont(listener: () => void) {
+  fontListeners.push(listener);
+  return () => {
+    fontListeners = fontListeners.filter((l) => l !== listener);
+  };
+}
+
+export function setEditorFontSize(next: number) {
+  const clamped = clampFontSize(next);
+  cachedFontSize = clamped;
+  try {
+    localStorage.setItem(EDITOR_FONT_SIZE_STORAGE_KEY, String(clamped));
+  } catch {
+    /* noop */
+  }
+  fontListeners.forEach((l) => l());
+}
+
+export function useEditorFontSize(): [number, (next: number) => void] {
+  const size = useSyncExternalStore(subscribeFont, getFontSnapshot, getFontServerSnapshot);
+  const setSize = useCallback((next: number) => setEditorFontSize(next), []);
+  return [size, setSize];
+}

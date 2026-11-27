@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import { Menu, Plus, X } from "lucide-react";
+import { Check, Link2, Menu, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   api,
   buildDocTree,
@@ -16,6 +16,7 @@ import {
 } from "@/lib/api";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
+import { ContextMenu } from "@/components/ui/ContextMenu";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -52,17 +53,21 @@ function readStoredMode(): EditorMode {
 /* Breadcrumb del header (doc-tree.md §5, R13–R16)                         */
 /* -------------------------------------------------------------------------- */
 
-/** Sube por `parentId` (key por `id`) y devuelve los títulos de la ruta. */
-function docPathTitles(docs: Document[], docId: string | null, untitled: string): string[] {
+/** Sube por `parentId` (key por `id`) y devuelve los nodos de la ruta. */
+function docPathItems(
+  docs: Document[],
+  docId: string | null,
+  untitled: string
+): { id: string; title: string }[] {
   if (!docId) return [];
   const byId = new Map(docs.map((d) => [d.id, d]));
-  const titles: string[] = [];
+  const items: { id: string; title: string }[] = [];
   let cur: Document | undefined = byId.get(docId);
   while (cur) {
-    titles.unshift(cur.title || untitled);
+    items.unshift({ id: cur.id, title: cur.title || untitled });
     cur = cur.parentId ? byId.get(cur.parentId) : undefined;
   }
-  return titles;
+  return items;
 }
 
 /**
@@ -256,6 +261,9 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     next: string
   ) => {
     await api.updateDoc(docId, { contentMdx: next });
+    setDocs((prev) =>
+      prev.map((d) => (d.id === docId ? { ...d, contentMdx: next } : d))
+    );
     const before = citedCardIds(previous);
     const after = new Set(citedCardIds(next));
     const removed = before.filter((id) => !after.has(id));
@@ -280,6 +288,46 @@ function Ground({ openDocId }: { openDocId: string | null }) {
 
   const [createProjectOpen, setCreateProjectOpen] = useState(false);
   const [newProjectName, setNewProjectName] = useState("");
+  const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
+  const [projectMenu, setProjectMenu] = useState<{
+    projectId: string;
+    projectName: string;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [copiedDocId, setCopiedDocId] = useState<string | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const copyDocLink = useCallback((docId: string) => {
+    const url = `${window.location.origin}/ground?doc=${docId}`;
+    navigator.clipboard?.writeText(url).catch(() => {});
+    setCopiedDocId(docId);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopiedDocId(null), 1500);
+  }, []);
+
+  const doDuplicateDoc = (docId: string) => {
+    const src = docs.find((d) => d.id === docId);
+    if (!src) return;
+    refreshAfter(async () => {
+      const created = src.parentId
+        ? await api.createChildDoc(src.parentId)
+        : await api.createDoc(src.projectId);
+      await api.updateDoc(created.id, {
+        title: `${src.title}${t("ground.copySuffix")}`,
+        contentMdx: src.contentMdx,
+      });
+      setSaveState({ docId: created.id, status: "idle" });
+      setSelectedDocId(created.id);
+    });
+  };
+
+  const doRenameProject = (id: string, currentName: string, nextName: string) => {
+    setEditingProjectId(null);
+    const trimmed = nextName.trim();
+    if (!trimmed || trimmed === currentName) return;
+    refreshAfter(() => api.updateProject(id, trimmed));
+  };
 
   const doCreateProject = () => {
     setNewProjectName("");
@@ -309,9 +357,12 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     });
   };
 
-  const onEditorSaveStateChange = (s: EditorSaveState) => setSaveState(s);
+  const onEditorSaveStateChange = (s: EditorSaveState) => {
+    if (s.docId === selectedIdRef.current) setSaveState(s);
+  };
 
   const openDoc = (id: string) => {
+    setSaveState({ docId: id, status: "idle" });
     setSelectedDocId(id);
   };
 
@@ -345,81 +396,115 @@ function Ground({ openDocId }: { openDocId: string | null }) {
           </div>
 
           <nav className="flex-1 overflow-y-auto py-2">
-            <div className="mb-2 px-2">
-              {projects.map((p) => (
-                <div
-                  key={p.id}
-                  className={`group flex items-center justify-between rounded-md px-3 py-1.5 transition-colors ${
-                    p.id === activeProjectId
-                      ? "bg-accent-soft text-accent-ink"
-                      : "text-ink-primary hover:bg-surface-hover"
-                  }`}
-                >
-                  <button
-                    onClick={() => setActiveProjectId(p.id)}
-                    aria-current={p.id === activeProjectId ? "true" : undefined}
-                    className={`flex-1 truncate rounded text-left text-sm font-medium ${FOCUS_RING}`}
-                  >
-                    {p.name}
-                  </button>
-                  <button
-                    onClick={() => doDeleteProject(p.id, p.name)}
-                    className={`rounded p-0.5 text-ink-muted opacity-0 hover:text-danger group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100 ${FOCUS_RING}`}
-                    aria-label={t("ground.deleteProject").replace("{name}", p.name)}
-                  >
-                    <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              ))}
-              {activeProjectId && (
-                <button
-                  onClick={() =>
-                    refreshAfter(async () => {
-                      const doc = await api.createDoc(activeProjectId);
-                      setSelectedDocId(doc.id);
-                    })
-                  }
-                  className={`mt-1 flex w-full items-center gap-1 rounded-md px-3 py-1 text-left text-xs text-ink-muted hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
-                >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t("ground.newDoc")}</span>
-                </button>
-              )}
+            <div className="space-y-1 px-2">
+              {projects.map((p) => {
+                const isActive = p.id === activeProjectId;
+                const isEditingProj = editingProjectId === p.id;
+                return (
+                  <div key={p.id}>
+                    <div
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setProjectMenu({
+                          projectId: p.id,
+                          projectName: p.name,
+                          x: e.clientX,
+                          y: e.clientY,
+                        });
+                      }}
+                      className={`group flex items-center justify-between rounded-md px-3 py-1.5 transition-colors ${
+                        isActive
+                          ? "bg-accent-soft text-accent-ink"
+                          : "text-ink-primary hover:bg-surface-hover"
+                      }`}
+                    >
+                      {isEditingProj ? (
+                        <input
+                          autoFocus
+                          defaultValue={p.name}
+                          onFocus={(e) => e.target.select()}
+                          onBlur={(e) => doRenameProject(p.id, p.name, e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+                            if (e.key === "Escape") setEditingProjectId(null);
+                          }}
+                          className={`min-w-0 flex-1 rounded border border-default bg-surface px-1.5 py-0.5 text-sm font-medium text-ink-primary ${FOCUS_RING}`}
+                        />
+                      ) : (
+                        <button
+                          onClick={() => setActiveProjectId(p.id)}
+                          onDoubleClick={(e) => {
+                            e.stopPropagation();
+                            setEditingProjectId(p.id);
+                          }}
+                          aria-current={isActive ? "true" : undefined}
+                          className={`flex-1 truncate rounded text-left text-sm font-medium ${FOCUS_RING}`}
+                        >
+                          {p.name}
+                        </button>
+                      )}
+                      <button
+                        onClick={() => doDeleteProject(p.id, p.name)}
+                        className={`rounded p-0.5 text-ink-muted opacity-0 hover:text-danger group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100 ${FOCUS_RING}`}
+                        aria-label={t("ground.deleteProject").replace("{name}", p.name)}
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                    {isActive && (
+                      <div className="ml-3 mt-1 border-l border-subtle pl-1.5">
+                        <DocTree
+                          nodes={nodes}
+                          selectedId={selectedDocId}
+                          onSelect={openDoc}
+                          onCreateChild={(parentId) =>
+                            refreshAfter(async () => {
+                              const doc = await api.createChildDoc(parentId);
+                              setSelectedDocId(doc.id);
+                            })
+                          }
+                          onDelete={(docId, descendants) => {
+                            const d = docs.find((x) => x.id === docId);
+                            doDeleteDoc(docId, d?.title || t("ground.untitled"), descendants);
+                          }}
+                          onRename={(docId, title) =>
+                            refreshAfter(async () => {
+                              await api.updateDoc(docId, { title });
+                            })
+                          }
+                          onDuplicate={doDuplicateDoc}
+                          onCopyLink={copyDocLink}
+                          onReorder={(docId, targetParentId, newSortOrder) =>
+                            refreshAfter(async () => {
+                              await api.moveDoc(docId, { newParentId: targetParentId, newSortOrder });
+                            })
+                          }
+                          onMoveToProject={(docId, projectId) =>
+                            refreshAfter(async () => {
+                              await api.moveDocToProject(docId, projectId);
+                            })
+                          }
+                          otherProjects={otherProjects}
+                        />
+                        <button
+                          onClick={() =>
+                            refreshAfter(async () => {
+                              const doc = await api.createDoc(p.id);
+                              setSelectedDocId(doc.id);
+                            })
+                          }
+                          className={`mt-0.5 flex w-full items-center gap-1 rounded-md px-2.5 py-1 text-left text-xs text-ink-muted hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
+                        >
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t("ground.newDoc")}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-
-            {activeProjectId && (
-              <DocTree
-                nodes={nodes}
-                selectedId={selectedDocId}
-                onSelect={openDoc}
-                onCreateChild={(parentId) =>
-                  refreshAfter(async () => {
-                    const doc = await api.createChildDoc(parentId);
-                    setSelectedDocId(doc.id);
-                  })
-                }
-                onDelete={(docId, descendants) => {
-                  const d = docs.find((x) => x.id === docId);
-                  doDeleteDoc(docId, d?.title || t("ground.untitled"), descendants);
-                }}
-                onRename={(docId, title) =>
-                  refreshAfter(async () => {
-                    await api.updateDoc(docId, { title });
-                  })
-                }
-                onReorder={(docId, targetParentId, newSortOrder) =>
-                  refreshAfter(async () => {
-                    await api.moveDoc(docId, { newParentId: targetParentId, newSortOrder });
-                  })
-                }
-                onMoveToProject={(docId, projectId) =>
-                  refreshAfter(async () => {
-                    await api.moveDocToProject(docId, projectId);
-                  })
-                }
-                otherProjects={otherProjects}
-              />
-            )}
           </nav>
         </div>
       </aside>
@@ -440,16 +525,26 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               <nav aria-label="breadcrumb" className="flex items-center gap-1 text-sm">
                 {(() => {
                   const active = projects.find((p) => p.id === activeProjectId);
-                  const path = docPathTitles(docs, selectedDocId, t("ground.untitled"));
+                  const path = docPathItems(docs, selectedDocId, t("ground.untitled"));
                   return (
                     <>
                       <span className="font-medium text-ink-primary">
                         {active?.name ?? t("ground.noProject")}
                       </span>
-                      {path.map((t, i) => (
-                        <span key={`${t}-${i}`} className="flex items-center gap-1">
+                      {path.map((item, i) => (
+                        <span key={item.id} className="flex items-center gap-1">
                           <span className="text-ink-muted">/</span>
-                          <span className="text-ink-secondary">{t}</span>
+                          {i < path.length - 1 ? (
+                            <button
+                              type="button"
+                              onClick={() => openDoc(item.id)}
+                              className={`rounded px-1 text-ink-secondary hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
+                            >
+                              {item.title}
+                            </button>
+                          ) : (
+                            <span className="text-ink-secondary">{item.title}</span>
+                          )}
                         </span>
                       ))}
                     </>
@@ -460,17 +555,32 @@ function Ground({ openDocId }: { openDocId: string | null }) {
           </div>
           <div className="flex items-center gap-4">
             {selectedDoc && (
-              <span
-                className={`text-xs ${
-                  saveState.status === "error"
-                    ? "text-danger"
-                    : saveState.status === "saving"
-                      ? "text-warning"
-                      : "text-ink-muted"
-                }`}
-              >
-                {statusLabel[saveState.status]}
-              </span>
+              <>
+                <span
+                  className={`text-xs ${
+                    saveState.status === "error"
+                      ? "text-danger"
+                      : saveState.status === "saving"
+                        ? "text-warning"
+                        : "text-ink-muted"
+                  }`}
+                >
+                  {statusLabel[saveState.status]}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => copyDocLink(selectedDoc.id)}
+                  aria-label={t("ground.copyLink")}
+                  title={copiedDocId === selectedDoc.id ? t("ground.copiedLink") : t("ground.copyLink")}
+                >
+                  {copiedDocId === selectedDoc.id ? (
+                    <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                  ) : (
+                    <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                </Button>
+              </>
             )}
             <button
               className={`flex items-center gap-1 rounded-md border border-default bg-surface px-1.5 py-1 text-xs text-ink-secondary hover:bg-surface-hover ${FOCUS_RING}`}
@@ -506,14 +616,8 @@ function Ground({ openDocId }: { openDocId: string | null }) {
           {selectedDoc ? (
             <div className="flex-1 overflow-hidden p-4">
               <div className="flex h-full flex-col overflow-hidden rounded-xl border border-subtle bg-surface shadow-sm">
-                <div className="flex-1 overflow-y-auto px-4 py-4">
-                  <div
-                    className={
-                      editorMode === "wysiwyg"
-                        ? "mx-auto flex h-full w-full max-w-3xl flex-col"
-                        : "flex h-full w-full flex-col"
-                    }
-                  >
+                <div className="flex-1 overflow-y-auto px-6 py-4">
+                  <div className="flex h-full w-full flex-col">
                     <input
                       key={selectedDoc.id}
                       defaultValue={selectedDoc.title}
@@ -535,6 +639,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                     />
                     <div className="min-h-0 flex-1">
                       <MarkdownEditor
+                        key={selectedDoc.id}
                         docId={selectedDoc.id}
                         contentMdx={selectedDoc.contentMdx}
                         mode={editorMode}
@@ -641,6 +746,39 @@ function Ground({ openDocId }: { openDocId: string | null }) {
           confirmLabel={confirm.confirmLabel}
           onConfirm={confirm.onConfirm}
           onCancel={() => setConfirm(null)}
+        />
+      )}
+
+      {projectMenu && (
+        <ContextMenu
+          x={projectMenu.x}
+          y={projectMenu.y}
+          onClose={() => setProjectMenu(null)}
+          items={[
+            {
+              label: t("ground.newDoc"),
+              icon: <Plus className="h-3.5 w-3.5" aria-hidden="true" />,
+              onSelect: () => {
+                setActiveProjectId(projectMenu.projectId);
+                refreshAfter(async () => {
+                  const doc = await api.createDoc(projectMenu.projectId);
+                  setSelectedDocId(doc.id);
+                });
+              },
+            },
+            {
+              label: t("ground.rename"),
+              icon: <Pencil className="h-3.5 w-3.5" aria-hidden="true" />,
+              onSelect: () => setEditingProjectId(projectMenu.projectId),
+            },
+            {
+              label: t("ground.delete"),
+              icon: <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />,
+              danger: true,
+              onSelect: () =>
+                doDeleteProject(projectMenu.projectId, projectMenu.projectName),
+            },
+          ]}
         />
       )}
     </main>

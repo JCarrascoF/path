@@ -40,7 +40,7 @@ Tests:
 ## §3 Selección y persistencia
 
 - **R7:** Click en el título de un documento lo selecciona (no altera el árbol ni el orden).
-- **R8:** El proyecto y el documento seleccionados persisten en `localStorage["ground.state"]` y sobreviven a reload.
+- **R8:** La selección de proyecto/doc se persiste mediante la URL: el doc activo via `?doc=<id>` y el proyecto seleccionado via `?project=<id>` (deep-link, `docs/product/spec/navigation.md` R7). Una recarga de la página restaura el mismo doc/proyecto. No se usa storage `localStorage` para el estado de selección (solo `ground.editorMode` para el modo de editor, ver §9).
 - **R9:** Si el proyecto persistido ya no existe (404), la app limpia el estado y muestra "Selecciona un proyecto".
 - **R10:** Sin documento seleccionado, el panel de contenido muestra el placeholder "Selecciona un documento".
 
@@ -166,6 +166,16 @@ Tests:
 - **T27** (doc-move-api): mover un doc hacia arriba no cambia su padre.
 - **T28** (doc-move-api): mover hacia arriba el primer doc es un no-op.
 
+## §13 Menú contextual de documento
+
+- **R32:** Click derecho sobre la fila de un doc abre un menú contextual (`ui/ContextMenu`, portal sobre `body`, clamped al viewport) con las acciones: **Renombrar**, **Duplicar**, **Copiar enlace** y **Eliminar** (estilo `danger`). Se cierra con Escape, click fuera o al elegir una acción.
+- **R33:** *Duplicar* crea una copia del doc (mismo padre) titulada `«título»` + sufijo `" (copia)"`, con el `contentMdx` original, y la deja seleccionada.
+- **R34:** *Copiar enlace* copia `origin/ground?doc=<id>` al portapapeles; no navega.
+
+Tests:
+
+- **T29** (doc-context-menu): click derecho en doc → menú visible con *Renombrar*, *Duplicar*, *Copiar enlace* y *Borrar*; *Duplicar* crea «Original (copia)» con el contenido y *Copiar enlace* copia la URL `/ground?doc=<id>` al portapapeles.
+
 ## Notas de implementación
 
 - **Drag & drop:** `@dnd-kit/core` + `@dnd-kit/sortable`. Handle = fila completa (`activationConstraint: { distance: 5 }`); un click en un botón de acción (`+`, `✕`, expander) no arrastra.
@@ -173,4 +183,5 @@ Tests:
 - **Targets inválidos:** el helper `isDescendantOrSelf(docId, targetId)` marca el propio doc y sus descendencias; se aplica `opacity: 0.4` + `cursor: not-allowed`.
 - **Endpoint de cambio de proyecto:** `PATCH /api/docs/:id` con `{ projectId }`.
 - **Breadcrumb:** la ruta se construye subiendo por `Document.parentId` hasta `null` (la lista de docs es plana en `projectWithDocs.docs`). El tramo del proyecto usa `font-medium`; los tramos de doc, `text-gray-400 dark:text-gray-500`.
+- **Densidad de fila (R32):** con el menú contextual, la fila compacta su espaciado (`py-1`, `space-y-0.5`) y los botones/iconos de acción bajan a `h-5 w-5` / `h-3 w-3`; el drop zone raíz pasa de `h-2` a `h-1`. Cambio visual solo, sin cambio de comportamiento.
 - **Colisión cross-project (R28):** la función `collision` de `DocTree.tsx` separa los candidates `proj:` de los de doc. Si hay algún `proj:` en el resultado, gana; si solo hay docs, se elige el más profundo.
