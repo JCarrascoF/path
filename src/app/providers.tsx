@@ -34,6 +34,12 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("path:open-settings", onOpen);
   }, []);
 
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
