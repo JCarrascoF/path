@@ -25,7 +25,7 @@ owner: TBD
 ## 3. Casos no soportados
 
 - **X1:** No hay persistencia de la visibilidad del sidebar (al recargar, vuelve a visible). No se guarda en `localStorage`.
-- **X2:** No hay responsive/mobile que afecte la visibilidad por viewport (el toggle funciona igual a cualquier ancho).
+- **X2:** En desktop (`≥ 768 px`) no hay comportamiento responsive que altere la visibilidad por viewport. En móvil (`< 768 px`), el sidebar arranca cerrado y funciona como drawer superpuesto según [`docs/product/spec/mobile-usability.md`](../../product/spec/mobile-usability.md) R2.
 - **X3:** No hay animación de colapso/expansión más allá de la `transition-all` estándar del `<aside>`.
 
 ## 4. Tests E2E

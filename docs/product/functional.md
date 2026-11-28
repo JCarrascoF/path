@@ -28,7 +28,7 @@ Decisión de producto: **una paleta light/dark compartida por toda la app** (Haz
 
 **Estado:** `draft` — en definición: enlace profundo a un documento de Ground (§2.2, último párrafo).
 
-Cada sub-app se sirve en su path propio: `/haze`, `/ground`, `/summit`. **No hay homepage**: el root `/` redirige a `/haze` (la sub-app de captura). La navegación entre sub-apps se hace por **un único mecanismo UI**: el nombre de la app actual, en la posición superior-izquierda del header de cada sub-app, es un botón que abre un menú desplegable con las sub-apps disponibles (Haze, Ground, Summit). La URL directa sigue funcionando como mecanismo alternativo. No hay navbar global persistente, no hay "remember last sub-app", no hay icono de switch separado del menú. La decisión técnica del routing vive en [`docs/haze/technical.md §7`](../haze/technical.md#7-routing); la capa de aceptación (R#/X#/T#) vive en [`docs/product/spec/navigation.md`](spec/navigation.md).
+Cada sub-app se sirve en su path propio: `/haze`, `/ground`, `/summit`. **No hay homepage**: el root `/` redirige por defecto a `/haze` (la sub-app de captura) o a la sub-app configurada como inicio en Ajustes (§2.6). La navegación entre sub-apps se hace por el menú desplegable de `AppSwitcher` en la posición superior-izquierda del header de cada sub-app y, en dispositivos táctiles, mediante **swipe horizontal sobre la topbar** en el orden `Haze ↔ Ground ↔ Summit` (deteniéndose en los extremos; ver [`docs/product/spec/mobile-usability.md`](spec/mobile-usability.md)). La URL directa sigue funcionando como mecanismo alternativo. No hay navbar global persistente, no hay "remember last sub-app", no hay icono de switch separado del menú. La decisión técnica del routing vive en [`docs/haze/technical.md §7`](../haze/technical.md#7-routing); la capa de aceptación (R#/X#/T#) vive en [`docs/product/spec/navigation.md`](spec/navigation.md).
 
 **Enlace profundo a un documento de Ground:** llevar información de una sub-app a otra exige poder abrir el elemento concreto, no solo la sub-app. Ground acepta `?doc=<id>` en su URL, abre ese documento seleccionado (cambiando al proyecto al que pertenece) y mantiene la URL sincronizada con el documento abierto; un `id` ausente o inexistente deja Ground sin documento seleccionado, sin error. Summit acepta `/summit/card/<id>` y abre el tablero con esa card en su panel de detalle. Los dos enlaces abren en la misma pestaña y son los únicos enlaces profundos entre sub-apps del MVP: no hay parámetros para seleccionar hazes de Haze ni filtros de Summit.
 
@@ -62,7 +62,7 @@ Decisión de producto: **un único sistema visual y de interacción** compartido
 
 **Estado:** `defined` — [`spec/settings-i18n.md`](spec/settings-i18n.md).
 
-Modal global de Ajustes accesible desde el menú de `AppSwitcher` y desde `⌘K` / `Ctrl+K`. Centraliza las preferencias de usuario persistidas en `localStorage`: **idioma de interfaz** (`es` por defecto o `en`, manteniendo los nombres propios *Haze*, *Ground* y *Summit*) y **tema** (`system` / `light` / `dark`).
+Modal global de Ajustes accesible desde el menú de `AppSwitcher` y desde `⌘K` / `Ctrl+K`. Centraliza las preferencias de usuario: **idioma de interfaz** (`es` por defecto o `en`, manteniendo los nombres propios *Haze*, *Ground* y *Summit*), **tema** (`system` / `light` / `dark`), tamaño de fuente del editor y **app de inicio** (`Haze` por defecto, `Ground` o `Summit` para la redirección de `/` y apertura de PWA).
 
 ### 2.7 Portabilidad de datos (export / import JSON)
 
@@ -85,6 +85,16 @@ Decisión de producto: **la app expone un servidor MCP embebido y autocontenido*
   - **Summit:** lectura de tablero, cards y comentarios; creación y actualización de cards (incluyendo movimiento de columna, prioridad, fechas y tags) y creación de comentarios.
   - **Haze:** solo lectura (listado y detalle de hazes para facilitar triaje hacia Ground/Summit); sin creación, edición ni borrado desde el modelo.
 - **Seguridad y borrados:** deshabilitado por defecto si no se configura un token en el entorno; sin herramientas de borrado, archivado masivo ni importación de BD.
+
+### 2.10 Usabilidad móvil y PWA
+
+**Estado:** `defined` — [`spec/mobile-usability.md`](spec/mobile-usability.md).
+
+Decisión de producto: **Path es usable en móvil como web responsive y PWA instalable online**.
+
+- **Responsive móvil (`< 768 px`):** todas las vistas operan sin scroll horizontal de documento; en Ground el sidebar actúa como drawer superpuesto cerrado por defecto; en Haze Capture tocar el backdrop fuera de la card guarda y vuelve a Overview.
+- **PWA online:** manifest instalable (`start_url: "/"`, `display: "standalone"`), iconos y Service Worker mínimo *network-first* sin modo offline ni cola de mutaciones.
+- **Swipe en topbar:** gesto táctil horizontal sobre `<header>` para alternar entre `Haze ↔ Ground ↔ Summit` deteniéndose en los extremos.
 
 ## 3. Decisiones pendientes
 
