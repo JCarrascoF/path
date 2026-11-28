@@ -64,11 +64,11 @@ Decisión de producto: **un único sistema visual y de interacción** compartido
 
 Modal global de Ajustes accesible desde el menú de `AppSwitcher` y desde `⌘K` / `Ctrl+K`. Centraliza las preferencias de usuario: **idioma de interfaz** (`es` por defecto o `en`, manteniendo los nombres propios *Haze*, *Ground* y *Summit*), **tema** (`system` / `light` / `dark`), tamaño de fuente del editor y **app de inicio** (`Haze` por defecto, `Ground` o `Summit` para la redirección de `/` y apertura de PWA). El header del modal muestra además la versión actual de la app y permite comprobar/aplicar actualizaciones frente al servidor.
 
-### 2.7 Portabilidad de datos (export / import JSON)
+### 2.7 Portabilidad de datos (export / import)
 
-**Estado:** `done` — [`spec/data-portability.md`](spec/data-portability.md).
+**Estado:** `done` — [`spec/data-portability.md`](spec/data-portability.md) (ampliado por [`spec/attachments.md`](spec/attachments.md) para incluir binarios en `.zip`).
 
-Decisión de producto: **exportación e importación lógica y portable de todo el contenido de las tres sub-apps** (Haze, Ground, Summit y Tags compartidos) en un archivo JSON único versionado, independiente del contenedor Docker y de la versión exacta de Postgres.
+Decisión de producto: **exportación e importación lógica y portable de todo el contenido de las tres sub-apps** (Haze, Ground, Summit, Tags compartidos y adjuntos) en un paquete autocontenido versionado, independiente del contenedor Docker y de la versión exacta de Postgres.
 
 - **Canales:** disponible en la UI dentro del modal de Ajustes (`SettingsModal`) y por CLI con el mismo formato y semántica.
 - **Import en modo merge:** al importar sobre una base de datos que ya contiene datos, añade las entidades nuevas y resuelve colisiones de forma determinista sin borrar ni sobrescribir el contenido existente.
@@ -85,6 +85,17 @@ Decisión de producto: **la app expone un servidor MCP embebido y autocontenido*
   - **Summit:** lectura de tablero, cards y comentarios; creación y actualización de cards (incluyendo movimiento de columna, prioridad, fechas y tags) y creación de comentarios.
   - **Haze:** solo lectura (listado y detalle de hazes para facilitar triaje hacia Ground/Summit); sin creación, edición ni borrado desde el modelo.
 - **Seguridad y borrados:** deshabilitado por defecto si no se configura un token en el entorno; sin herramientas de borrado, archivado masivo ni importación de BD.
+
+### 2.9 Adjuntos (imágenes y archivos)
+
+**Estado:** `draft` — [`spec/attachments.md`](spec/attachments.md).
+
+Decisión de producto: **capacidad transversal para adjuntar imágenes y archivos completos** en **Haze**, **Ground** y **Summit** mediante un modelo híbrido:
+
+- **Inline en el editor MDX:** pegar o arrastrar imágenes (y enlaces a archivos) directamente en el contenido Markdown (`contentMdx` / `descriptionMdx`), de modo que las referencias sobreviven al convertir un Haze en Document.
+- **Bandeja de adjuntos en la entidad:** lista dedicada en Haze, Document y Card para ver, descargar o eliminar cualquier archivo adjunto, con indicador compacto en `HazeCard` y en las tarjetas de Summit.
+- **Límites y seguridad:** cualquier tipo MIME permitido con límite configurable (default 25 MB) y descarga forzada (`Content-Disposition: attachment`) para tipos potencialmente ejecutables (`svg`, `html`, etc.).
+- **Portabilidad:** incluidos en el export/import como paquete `.zip` (`data.json` + carpeta de binarios).
 
 ### 2.10 Usabilidad móvil y PWA
 
