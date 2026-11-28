@@ -441,10 +441,9 @@ test.describe("Haze — §5 Overview", () => {
     await expect(overlay).toBeVisible();
     await expect(overlay).toHaveClass(/bg-black\/45/);
 
-    // (b) click sobre una HazeCard visible bajo el overlay → URL invariante,
-    // selección de Overview invariante, GET /api/hazes invariante (R30).
+    // (b) click sobre una HazeCard visible bajo el overlay → sale a /haze/overview (R26)
+    // sin seleccionar la card ni abrir ?haze=<id>; GET /api/hazes invariante.
     const selectionBefore = await page.evaluate(() => sessionStorage.getItem("haze.overview.selection"));
-    const urlBefore = page.url();
     const hazesBefore = JSON.stringify((await getHazesApi(getBaseUrl())).map((h) => ({ id: h.id, c: h.contentMdx })));
 
     const card = page.locator("[data-haze-id]", { hasText: "haze alpha one" }).first();
@@ -452,29 +451,32 @@ test.describe("Haze — §5 Overview", () => {
     const cardBox = await card.boundingBox();
     expect(cardBox, "la HazeCard debe ser visible bajo el overlay").not.toBeNull();
     await page.mouse.click(cardBox!.x + 10, cardBox!.y + 10);
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await expect(page).toHaveURL(/\/haze\/overview$/);
 
-    expect(page.url()).toBe(urlBefore);
     const hazesAfter = JSON.stringify((await getHazesApi(getBaseUrl())).map((h) => ({ id: h.id, c: h.contentMdx })));
     expect(hazesAfter).toBe(hazesBefore);
     await expect.poll(() => page.evaluate(() => sessionStorage.getItem("haze.overview.selection"))).toBe(selectionBefore);
 
-    // (c) click en el FiltersBar → URL invariante, filtros invariante (R30).
+    // (c) volver a Capture y click en el FiltersBar bajo el overlay → sale a /haze/overview (R26),
+    // filtros invariantes en sessionStorage.
+    await page.locator(PLUS_BUTTON).click();
+    await expect(page).toHaveURL(/\/haze$/);
     const filtersBefore = await page.evaluate(() => sessionStorage.getItem("haze.overview.filters"));
     const last24h = page.getByRole("button", { name: "Últimas 24 h" });
     await expect(last24h).toBeVisible();
     const btnBox = await last24h.boundingBox();
     expect(btnBox, "el botón Últimas 24 h debe ser visible bajo el overlay").not.toBeNull();
     await page.mouse.click(btnBox!.x + btnBox!.width / 2, btnBox!.y + btnBox!.height / 2);
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    expect(page.url()).toBe(urlBefore);
+    await expect(page).toHaveURL(/\/haze\/overview$/);
     await expect.poll(() => page.evaluate(() => sessionStorage.getItem("haze.overview.filters"))).toBe(filtersBefore);
 
-    // (d) el chrome del header NO està bajo el overlay: R31/R41 (su uso desde
+    // (d) el chrome del header NO está bajo el overlay: R24/R30 (su uso desde
     // Capture lo cubren T7 y T13 de capture.md).
 
-    // (e) Esc → /haze/overview (R34, X31). Mover el focus fuera del editor
+    // (e) volver a Capture y Esc → /haze/overview (R26). Mover el focus fuera del editor
     // antes de presionar Esc (el editor lo maneja él solo).
+    await page.locator(PLUS_BUTTON).click();
+    await expect(page).toHaveURL(/\/haze$/);
     await page.locator("button[aria-label='Cambiar de sub-app']").focus();
     await page.keyboard.press("Escape");
     await expect(page).toHaveURL(/\/haze\/overview$/);

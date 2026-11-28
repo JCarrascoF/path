@@ -13,6 +13,7 @@ import {
   useThemePreference,
   type ThemePreference,
 } from "@/lib/theme";
+import { getStoredHomeApp, setStoredHomeApp, type HomeApp } from "@/lib/homeApp";
 import type { ImportSummary } from "@/lib/data-portability";
 
 export function openSettingsModal() {
@@ -33,6 +34,7 @@ export default function SettingsModal({
   const { locale, setLocale, t } = useI18n();
   const [themePref, setThemePref] = useThemePreference();
   const [editorFontSize, setEditorFontSize] = useEditorFontSize();
+  const [homeApp, setHomeApp] = useState<HomeApp>(() => getStoredHomeApp());
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [exporting, setExporting] = useState(false);
@@ -172,6 +174,24 @@ export default function SettingsModal({
             <option value="system">{t("settings.theme.system")}</option>
             <option value="light">{t("settings.theme.light")}</option>
             <option value="dark">{t("settings.theme.dark")}</option>
+          </Select>
+        </label>
+
+        <label className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
+          <span>{t("settings.homeApp")}</span>
+          <Select
+            aria-label={t("settings.homeApp")}
+            value={homeApp}
+            onChange={(e) => {
+              const next = e.target.value as HomeApp;
+              setHomeApp(next);
+              setStoredHomeApp(next);
+            }}
+            className="w-40"
+          >
+            <option value="haze">Haze</option>
+            <option value="ground">Ground</option>
+            <option value="summit">Summit</option>
           </Select>
         </label>
 
