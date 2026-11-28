@@ -243,6 +243,14 @@ Complementa §5.2 para exportar e importar **solo los datos de usuario** de las 
 - **Autenticación y activación:** opt-in mediante la variable de entorno `PATH_MCP_TOKEN`. Si no está definida o está vacía, `/api/mcp` responde `503`. Si está definida, exige `Authorization: Bearer <token>` en cada petición (`401` en caso contrario).
 - **Reutilización de dominio:** las herramientas MCP comparten con los endpoints REST las funciones de dominio/validación extraídas en `src/lib/domain.ts` (parsing de `dueDate`, creación de comentarios) y en `src/lib/mcp/sort.ts` (orden denso de inserción de documentos y cards), garantizando consistencia de `completedAt`, tags case-insensitive, jerarquía `parentId` y protección de `<Task>` en documentos.
 
+## 8. Adjuntos y almacenamiento de binarios
+
+**Objetivo:** almacenar y servir imágenes y archivos adjuntos para Haze, Ground y Summit sin inflar PostgreSQL. La aceptación (`R#`/`X#`/`T#`) está en [`spec/attachments.md`](spec/attachments.md).
+
+- **Almacenamiento:** los binarios se guardan en filesystem local (`ATTACHMENTS_DIR`, montado como volumen persistente en `docker-compose.*.yml`) y sus metadatos (`Attachment` con relación opcional a `Haze`, `Document` o `Card`) viven en PostgreSQL.
+- **API y seguridad:** `POST /api/attachments` (`multipart/form-data`, límite configurable por `MAX_ATTACHMENT_SIZE_MB`, default `25` MB) y `GET /api/attachments/[id]` con streaming, `X-Content-Type-Options: nosniff` y `Content-Disposition: inline` restringido a imágenes raster seguras y PDF (`attachment` para `svg`, `html` y el resto).
+- **Portabilidad y migración:** `GET /api/export` y `POST /api/import` evolucionan a paquete `.zip` (`data.json` `schemaVersion: 2` + carpeta `attachments/`), manteniendo retrocompatibilidad al importar `.json` `schemaVersion: 1`. Los scripts de `app-migration` incluyen el volumen/directorio de adjuntos.
+
 ## 9. Usabilidad móvil y PWA
 
 **Objetivo:** hacer Path instalable como PWA online y operable en viewports móviles (`< 768 px`) sin alterar el flujo desktop. La aceptación (`R#`/`X#`/`T#`) está en [`spec/mobile-usability.md`](spec/mobile-usability.md).
