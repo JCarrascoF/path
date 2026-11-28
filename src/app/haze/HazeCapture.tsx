@@ -12,6 +12,7 @@ import NewHazeButton from "./NewHazeButton";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useHazesCount } from "./overview/OverviewView";
 import { useI18n } from "@/lib/i18n";
+import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { AlertBanner } from "@/components/ui/EmptyState";
 
@@ -33,6 +34,7 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
   const [fullscreen, setFullscreen] = useState(false);
   const router = useRouter();
   const { t } = useI18n();
+  const topbarSwipe = useTopbarSwipe("haze");
   const hazesCount = useHazesCount();
 
   // R29: abrir un haze desde Overview (?haze=id) o desde un link directo.
@@ -133,14 +135,20 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
       <div
         data-testid="haze-capture-overlay"
         aria-hidden="true"
+        onClick={() => {
+          if (!projectOpen && !tagsOpen) void goOverview();
+        }}
         className="pointer-events-auto absolute inset-0 z-20 bg-black/45 backdrop-blur-sm dark:bg-black/55"
       />
 
       {/* capture.md §6, R22, I5: el overlay bloquea solo la vista Overview
           (picker de captura y chrome del header quedan por encima). */}
-      <header className="relative z-30 flex h-11 items-center justify-between border-b border-subtle bg-topbar px-4">
+      <header
+        {...topbarSwipe}
+        className="relative z-40 flex h-11 items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"
+      >
         <AppSwitcher current={{ label: "Haze", path: "/haze" }} />
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 md:gap-2">
           <span
             aria-live="polite"
             className={`text-xs ${
@@ -173,7 +181,12 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
       </header>
 
       <section
-        className={`flex flex-1 items-center justify-center overflow-hidden p-6 ${fullscreen ? "bg-surface-subtle" : ""}`}
+        onClick={(e) => {
+          if (e.target === e.currentTarget && !projectOpen && !tagsOpen) {
+            void goOverview();
+          }
+        }}
+        className={`relative z-30 flex flex-1 items-center justify-center overflow-hidden p-3 md:p-6 ${fullscreen ? "bg-surface-subtle" : ""}`}
       >
         <div
           className={`relative z-30 flex flex-col overflow-hidden rounded-xl border border-subtle bg-surface shadow-xl ${
@@ -198,7 +211,7 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
 
           {error && <AlertBanner className="px-4 pb-2">{error}</AlertBanner>}
 
-          <footer className="flex items-center justify-between border-t border-subtle bg-surface-subtle/50 px-4 py-2.5">
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-subtle bg-surface-subtle/50 px-3 py-2.5 md:px-4">
             <div className="flex items-center gap-2">
               <TagPicker
                 selected={haze?.tags ?? []}
