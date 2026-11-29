@@ -99,9 +99,10 @@ test.describe("mobile-usability", () => {
     await page.goto(`${getBaseUrl()}/haze/overview`);
     await expectNoHorizontalOverflow(page);
 
-    const checkboxes = page.getByRole("checkbox");
-    await checkboxes.nth(0).tap();
-    await checkboxes.nth(1).tap();
+    const cards = page.locator("[data-haze-id]");
+    await cards.nth(0).tap();
+    await cards.nth(0).getByRole("checkbox").tap();
+    await cards.nth(1).getByRole("checkbox").tap();
 
     await expect(page.getByText(/2 seleccionad/)).toBeVisible();
     await expect(page.getByRole("button", { name: /Unificar|Merge/i })).toBeVisible();
@@ -231,5 +232,31 @@ test.describe("mobile-usability", () => {
     await page.goto(`${getBaseUrl()}/`);
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("button", { name: "Cambiar de sub-app" })).toHaveText("Haze");
+  });
+
+  test("T9: mobile-haze-card-two-tap", async ({ page }) => {
+    const baseUrl = getBaseUrl();
+    const res = await page.request.post(`${baseUrl}/api/hazes`, {
+      data: { contentMdx: "Two tap mobile haze" },
+    });
+    const created = (await res.json()) as { id: string };
+
+    await page.goto(`${baseUrl}/haze/overview`);
+    const card = page.locator(`[data-haze-id="${created.id}"]`);
+    const checkbox = card.getByRole("checkbox");
+    const deleteBtn = card.getByRole("button", { name: "Borrar haze" });
+
+    await expect(checkbox).toHaveCSS("opacity", "0");
+    await expect(deleteBtn).toHaveCSS("opacity", "0");
+
+    // 1st tap reveals hover actions without opening Capture
+    await card.tap();
+    await expect(page).toHaveURL(/\/haze\/overview$/);
+    await expect(checkbox).toHaveCSS("opacity", "1");
+    await expect(deleteBtn).toHaveCSS("opacity", "1");
+
+    // 2nd tap opens Capture
+    await card.tap();
+    await expect(page).toHaveURL(new RegExp(`/haze\\?haze=${created.id}$`));
   });
 });

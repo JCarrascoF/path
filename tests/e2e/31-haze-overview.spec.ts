@@ -22,6 +22,7 @@ const PLUS_BUTTON = 'button[aria-label="Nuevo haze"]';
 /** Click the checkbox on the card whose content contains `snippet`. */
 async function selectByContent(page: import("@playwright/test").Page, snippet: string) {
   const card = page.locator("div[data-haze-id]", { hasText: snippet }).first();
+  await card.hover();
   await card.locator('input[type="checkbox"]').check();
 }
 
@@ -317,6 +318,28 @@ test.describe("Haze — §7 Cross-cutting", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Borrar" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(card).toBeHidden();
+  });
+
+  test("T13: overview-checkbox-hover-and-selection", async ({ page }) => {
+    await createHazeApi(getBaseUrl(), "haze hover one");
+    await createHazeApi(getBaseUrl(), "haze hover two");
+    await gotoHazeOverview(page);
+
+    const card1 = page.locator("[data-haze-id]").filter({ hasText: "haze hover one" }).first();
+    const card2 = page.locator("[data-haze-id]").filter({ hasText: "haze hover two" }).first();
+    const cb1 = card1.locator('input[type="checkbox"]');
+    const cb2 = card2.locator('input[type="checkbox"]');
+
+    await expect(cb1).toHaveCSS("opacity", "0");
+    await expect(cb2).toHaveCSS("opacity", "0");
+
+    await card1.hover();
+    await expect(cb1).toHaveCSS("opacity", "1");
+
+    await cb1.check();
+    await page.mouse.move(0, 0);
+    await expect(cb1).toHaveCSS("opacity", "1");
+    await expect(cb2).toHaveCSS("opacity", "1");
   });
 
   // ── T11 ────────────────────────────────────────────────────────────

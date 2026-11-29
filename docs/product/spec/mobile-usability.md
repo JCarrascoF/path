@@ -49,11 +49,13 @@ Tests:
   - Swipe derecha (`dx > 0`) retrocede (`Summit → Ground`, `Ground → Haze`). En `Haze` se detiene (no hace wrap-around).
   - Un tap normal sobre botones del header (`AppSwitcher`, `ThemeToggle`, `≡`, etc.) no dispara navegación por swipe.
 - **R10 (Tap fuera en Haze Capture):** tocar o hacer click fuera de la card de captura (sobre el backdrop oscurecido de `/haze`) guarda cambios pendientes si los hay (flush) y navega a `/haze/overview`, equivalente a `Esc`.
+- **R12 (Two-tap en `HazeCard` en móvil):** en dispositivos táctiles, el primer tap sobre una `HazeCard` (cuando no está en estado activo ni hay selección) revela sus acciones de hover (checkbox y botón de borrar) sin abrir Capture; el segundo tap sobre esa card abre Capture (`/haze?haze=<id>`).
 
 Tests:
 
 - **T6** (`mobile-topbar-swipe-navigation`): en viewport `390×844` con soporte táctil, desde `/haze` hacer swipe izquierda sobre el `<header>` navega a `/ground`; swipe izquierda de nuevo navega a `/summit`; otro swipe izquierda en `/summit` permanece en `/summit`; swipe derecha vuelve a `/ground` y luego a `/haze`, y un swipe derecha en `/haze` permanece en `/haze`.
 - **T7** (`mobile-haze-backdrop-exits-capture`): en `/haze` (`390×844`), escribir texto en el editor y tocar el backdrop fuera de la card guarda el haze y navega a `/haze/overview`.
+- **T9** (`mobile-haze-card-two-tap`): en `/haze/overview` (`390×844`), un primer tap sobre `HazeCard` revela su checkbox y botón de borrar permaneciendo en `/haze/overview`; un segundo tap sobre la misma card navega a `/haze?haze=<id>`.
 
 ---
 
