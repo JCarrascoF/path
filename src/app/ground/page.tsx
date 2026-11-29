@@ -532,7 +532,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
       <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <header
           {...topbarSwipe}
-          className="flex h-11 items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"
+          className="topbar-safe flex items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"
         >
           <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-3">
             <Button

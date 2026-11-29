@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { isEffectiveDark, usePrefersDark } from "@/lib/theme";
 import { I18nProvider } from "@/lib/i18n";
 import CommandPalette from "@/components/CommandPalette";
@@ -14,9 +15,19 @@ import { SubAppTransitionProvider } from "@/components/SubAppTransition";
  */
 function ThemeSync() {
   const dark = usePrefersDark();
+  const pathname = usePathname();
   useEffect(() => {
     document.documentElement.classList.toggle("dark", isEffectiveDark());
-  }, [dark]);
+    const raf = requestAnimationFrame(() => {
+      const appEl = document.querySelector("[data-app]") ?? document.documentElement;
+      const topbarBg = getComputedStyle(appEl).getPropertyValue("--topbar-bg").trim();
+      if (!topbarBg) return;
+      document
+        .querySelectorAll('meta[name="theme-color"]')
+        .forEach((el) => el.setAttribute("content", topbarBg));
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [dark, pathname]);
   return null;
 }
 
