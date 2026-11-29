@@ -1,6 +1,6 @@
 /**
  * Mobile Usability, PWA & Touch Navigation — E2E tests
- * Spec: docs/product/spec/mobile-usability.md (T1–T8, 1:1).
+ * Spec: docs/product/spec/mobile-usability.md (T1–T9, 1:1).
  */
 import { expect, test } from "../helpers/db-fixture";
 import { createDoc, createProject, getBaseUrl } from "../helpers/api";
