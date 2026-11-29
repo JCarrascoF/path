@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { Maximize2, Trash2, X } from "lucide-react";
 import type { Haze } from "@/lib/api";
 import { useI18n, type Locale } from "@/lib/i18n";
@@ -40,8 +41,11 @@ function splitTitleAndBody(content: string): { title: string; body: string } {
 type Props = {
   haze: Haze;
   selected: boolean;
+  hasSelection?: boolean;
+  touchHovered?: boolean;
   fullscreen: boolean;
   onToggleSelect: (id: string) => void;
+  onTouchHover?: () => void;
   onOpen: (id: string) => void;
   onGround: (id: string) => void;
   onDelete: (id: string) => void;
@@ -51,8 +55,11 @@ type Props = {
 export default function HazeCard({
   haze,
   selected,
+  hasSelection = false,
+  touchHovered = false,
   fullscreen,
   onToggleSelect,
+  onTouchHover,
   onOpen,
   onGround,
   onDelete,
@@ -60,18 +67,29 @@ export default function HazeCard({
 }: Props) {
   const { locale, t } = useI18n();
   const { title, body } = splitTitleAndBody(haze.contentMdx);
+  const lastPointerTouchRef = useRef(false);
+  const showCheckbox = selected || hasSelection || touchHovered;
 
   return (
     <div
       data-haze-id={haze.id}
       role="button"
       tabIndex={0}
-      className={`group flex min-h-[200px] cursor-pointer flex-col rounded-xl border bg-surface p-3.5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${FOCUS_RING} ${
+      className={`group flex min-h-[120px] md:min-h-[200px] cursor-pointer flex-col rounded-xl border bg-surface p-3.5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${FOCUS_RING} ${
         selected
           ? "border-accent ring-2 ring-accent/30"
           : "border-subtle hover:border-default"
       } ${fullscreen ? "border-accent ring-2 ring-accent" : ""}`}
-      onClick={() => onOpen(haze.id)}
+      onPointerDown={(e) => {
+        lastPointerTouchRef.current = e.pointerType === "touch";
+      }}
+      onClick={() => {
+        if (lastPointerTouchRef.current && !touchHovered && !hasSelection) {
+          onTouchHover?.();
+          return;
+        }
+        onOpen(haze.id);
+      }}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -79,16 +97,28 @@ export default function HazeCard({
         }
       }}
     >
-      <div className="flex items-start gap-2">
-        <input
-          type="checkbox"
-          checked={selected}
-          onChange={() => onToggleSelect(haze.id)}
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
-          aria-label={`Seleccionar haze ${haze.id}`}
-          className={`mt-1 h-4 w-4 rounded accent-blue-600 ${FOCUS_RING}`}
-        />
+      <div className="flex items-start">
+        <div
+          className={`shrink-0 overflow-hidden transition-all duration-150 ${
+            showCheckbox
+              ? "mr-2 w-4"
+              : "mr-0 w-0 group-hover:mr-2 group-hover:w-4 group-focus-within:mr-2 group-focus-within:w-4"
+          }`}
+        >
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={() => onToggleSelect(haze.id)}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            aria-label={`Seleccionar haze ${haze.id}`}
+            className={`mt-1 h-4 w-4 rounded accent-blue-600 transition-opacity duration-150 ${
+              showCheckbox
+                ? "opacity-100"
+                : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
+            } ${FOCUS_RING}`}
+          />
+        </div>
         <div className="min-w-0 flex-1">
           {title ? (
             <p className="truncate text-sm font-semibold text-ink-primary">
@@ -98,7 +128,7 @@ export default function HazeCard({
             <p className="text-sm italic text-ink-muted">{t("cmd.untitled")}</p>
           )}
           {body && (
-            <p className="mt-1 line-clamp-5 whitespace-pre-wrap break-words text-xs text-ink-secondary">
+            <p className="mt-1 line-clamp-3 md:line-clamp-5 whitespace-pre-wrap break-words text-xs text-ink-secondary">
               {body}
             </p>
           )}
@@ -109,7 +139,11 @@ export default function HazeCard({
             size="icon"
             aria-label={t("haze.delete")}
             title={t("haze.delete")}
-            className="opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100"
+            className={`transition-opacity hover:text-danger ${
+              touchHovered
+                ? "opacity-100"
+                : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
+            }`}
             onClick={(e) => {
               e.stopPropagation();
               onDelete(haze.id);

@@ -15,9 +15,10 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 ## §1 Grid y acciones por card
 
-- **R1:** Grid de cards de tamaño uniforme y responsive (1 columna móvil, 2 tablet, 3–4 desktop), `min-height: 200px` con `line-clamp`. Orden: `createdAt` descendente.
+- **R1:** Grid de cards de tamaño uniforme y responsive (1 columna móvil, 2 tablet, 3–4 desktop), `min-height: 120px` en móvil y `200px` en `≥ md` con `line-clamp`. Orden: `createdAt` descendente.
 - **R2:** En cada card: click fuera del checkbox abre Capture con ese haze cargado; el checkbox hace toggle de selección sin propagar el click; un botón fullscreen alterna la card a pantalla completa (efímero, con ring visible y el botón pasa a ✕); un botón "Ground" hace el ground individual de `capture.md` §4 (el haze se borra, se crea el doc y la UI **permanece** en Overview, con el fullscreen reseteado).
 - **R11:** Cada `HazeCard` destaca visualmente la primera línea no vacía como título, muestra la fecha de creación en formato relativo (con la fecha exacta en tooltip `title`), y expone una acción rápida de borrar al hacer *hover* (pide confirmación y borra el haze vía `DELETE /api/hazes/:id`).
+- **R12:** El checkbox de selección de `HazeCard` permanece oculto en reposo (`opacity-0`) y se muestra únicamente al hacer *hover* sobre la card, al recibir foco por teclado, o cuando ya existe al menos un haze seleccionado (`selected.length > 0`). En viewports táctiles aplica además el patrón de dos taps de [`mobile-usability.md`](../../product/spec/mobile-usability.md) R12.
 
 - **X1:** No hay paginación.
 - **X2:** No hay reordenar hazes en Overview.
@@ -64,6 +65,7 @@ Tests:
 - **T10** (ground-batch): 3 hazes con tags `["a","b","a"]` → "Ground" en la barra → proyecto → los 3 hazes se borran, aparecen 3 docs con los tags heredados y la UI permanece en Overview con la selección limpia.
 - **T11** (overview-plus-button-opens-new-haze): en `/haze/overview` el `+` está visible y habilitado → click → URL `/haze` y editor focalizado.
 - **T12** (overview-card-title-relative-date-and-delete): una card con varias líneas destaca la primera línea, muestra fecha relativa con tooltip exacto, y al pulsar borrar en hover + confirmar desaparece de Overview y de `GET /api/hazes`.
+- **T13** (overview-checkbox-hover-and-selection): sin selección activa, el checkbox de `HazeCard` tiene `opacity: 0` en reposo, pasa a `opacity: 1` al hacer hover sobre la card y, tras marcar una card, los checkboxes de las demás cards permanecen visibles (`opacity: 1`) sin hover.
 
 ## Reglas de integración
 
