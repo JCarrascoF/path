@@ -3,12 +3,6 @@ export type HomeApp = "haze" | "ground" | "summit";
 export const HOME_APP_STORAGE_KEY = "path.homeApp";
 export const HOME_APP_COOKIE_NAME = "path.homeApp";
 
-export const HOME_APP_PATHS: Record<HomeApp, string> = {
-  haze: "/haze",
-  ground: "/ground",
-  summit: "/summit",
-};
-
 export function isHomeApp(value: string | null | undefined): value is HomeApp {
   return value === "haze" || value === "ground" || value === "summit";
 }
