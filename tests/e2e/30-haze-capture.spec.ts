@@ -319,10 +319,11 @@ test.describe("Haze — §5 Overview", () => {
     await expect(page.locator(LAYOUT_ROOT)).toHaveClass(/bg-canvas/);
   });
 
-  test("T13: routing — / redirects to /haze; Ground header icons link between views", async ({ page }) => {
-    // / → /haze
+  test("T13: routing — / renders Haze; Ground header icons link between views", async ({ page }) => {
+    // / renders Haze directly
     await page.goto(`/`);
-    await expect(page).toHaveURL(/\/haze$/);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("button", { name: "Cambiar de sub-app" })).toHaveText("Haze");
     // App switcher: open the menu and go to Ground (R5 close on current item).
     await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
     await page.getByRole("menuitem", { name: "Ground" }).click();

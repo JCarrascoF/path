@@ -199,18 +199,37 @@ test.describe("mobile-usability", () => {
     await page.getByRole("button", { name: "Cambiar de sub-app" }).tap();
     await page.getByRole("menuitem", { name: "Ajustes" }).tap();
 
+    await page.getByLabel("App de inicio").selectOption("ground");
+    await page.keyboard.press("Escape");
+
+    // Opening / renders Ground directly at / without redirecting to /ground
+    await page.goto(`${getBaseUrl()}/`);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("button", { name: /barra lateral/i })).toBeVisible();
+
+    // Settings still reflects "ground" after full reload, and swipe from / works
+    await page.getByRole("button", { name: /barra lateral/i }).tap();
+    await page.getByRole("button", { name: "Cambiar de sub-app" }).tap();
+    await page.getByRole("menuitem", { name: "Ajustes" }).tap();
+    await expect(page.getByLabel("App de inicio")).toHaveValue("ground");
     await page.getByLabel("App de inicio").selectOption("summit");
     await page.keyboard.press("Escape");
 
     await page.goto(`${getBaseUrl()}/`);
-    await expect(page).toHaveURL(/\/summit$/);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("button", { name: "Cambiar de sub-app" })).toHaveText("Summit");
 
+    await swipeHeader(page, "right");
+    await expect(page).toHaveURL(/\/ground$/);
+
+    await page.getByRole("button", { name: /barra lateral/i }).tap();
     await page.getByRole("button", { name: "Cambiar de sub-app" }).tap();
     await page.getByRole("menuitem", { name: "Ajustes" }).tap();
     await page.getByLabel("App de inicio").selectOption("haze");
     await page.keyboard.press("Escape");
 
     await page.goto(`${getBaseUrl()}/`);
-    await expect(page).toHaveURL(/\/haze$/);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("button", { name: "Cambiar de sub-app" })).toHaveText("Haze");
   });
 });

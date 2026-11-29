@@ -27,7 +27,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 - **R1:** Cada sub-app se sirve en su path propio: `/haze`, `/ground`,
   `/summit`. No hay sub-carpeta de "home" dentro de una sub-app; cada path es
   el root de esa sub-app.
-- **R2:** El root `/` redirige (`307`) a `/haze` por defecto, o a la sub-app configurada como inicio (`path.homeApp` en Ajustes: `/haze`, `/ground` o `/summit`). La redirección es una decisión de *default* del producto, no una limitación técnica.
+- **R2:** El root `/` renderiza directamente (HTTP 200, sin redirección) `Haze` por defecto, o la sub-app configurada como inicio (`path.homeApp` en Ajustes: `Haze`, `Ground` o `Summit`). Es una decisión de *default* del producto, no una limitación técnica.
 - **R3:** El nombre de la app actual, en la posición superior-izquierda del
   header de cada sub-app, es un botón (`aria-label="Cambiar de sub-app"`) que
   abre un menú desplegable con las sub-apps disponibles. El texto del botón
@@ -41,7 +41,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 
 Tests:
 
-- **T1** (root-redirect): `GET /` → 307 a `/haze`.
+- **T1** (root-render): `GET /` → 200; muestra la sub-app por defecto (`Haze` en `AppSwitcher` y editor focalizado).
 - **T2** (ground-route): `GET /ground` → 200; el nombre de la app visible en
   el header superior-izquierdo es "Ground".
 - **T3** (haze-route): `GET /haze` → 200; el nombre de la app visible en el

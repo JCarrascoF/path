@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Check, Link2, Menu, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   api,
@@ -77,6 +77,7 @@ function docPathItems(
  */
 function Ground({ openDocId }: { openDocId: string | null }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { t } = useI18n();
   const topbarSwipe = useTopbarSwipe("ground");
   const [projects, setProjects] = useState<Project[]>([]);
@@ -208,9 +209,10 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   // La URL sigue al documento abierto (R7: sincronización).
   useEffect(() => {
     if (!ready) return;
-    const target = selectedDocId ? `/ground?doc=${selectedDocId}` : "/ground";
+    const base = pathname === "/" ? "/" : "/ground";
+    const target = selectedDocId ? `${base}?doc=${selectedDocId}` : base;
     router.replace(target, { scroll: false });
-  }, [selectedDocId, ready, router]);
+  }, [selectedDocId, ready, router, pathname]);
 
   const refreshAfter = (fn: () => Promise<unknown>) =>
     fn().catch((e) => console.error(e)).finally(() => load());
