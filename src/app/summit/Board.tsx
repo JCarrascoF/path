@@ -322,7 +322,7 @@ export default function Board({
     <div data-app="summit" className="flex h-screen flex-col bg-canvas">
       <header
         {...topbarSwipe}
-        className="flex h-11 items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"
+        className="topbar-safe flex items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"
       >
         <div className="flex items-center gap-2 md:gap-3">
           <AppSwitcher current={{ label: "Summit", path: "/summit" }} />

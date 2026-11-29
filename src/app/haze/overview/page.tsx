@@ -17,7 +17,7 @@ export default function HazeOverview() {
   return (
     <header
       {...topbarSwipe}
-      className="relative z-10 flex h-11 items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"
+      className="topbar-safe relative z-10 flex items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"
     >
       <AppSwitcher current={{ label: "Haze", path: "/haze" }} />
       <div className="flex items-center gap-3">
