@@ -11,18 +11,12 @@ async function openAppMenu(page: import("@playwright/test").Page) {
 }
 
 test.describe("Navigation — §1 first-level routing", () => {
-  test("T1: root-redirect — / redirects to /haze", async ({ page }) => {
-    // In dev, next/navigation renders a meta-refresh (200); the redirect target
-    // must be /haze in any mode.
-    const res = await page.request.get(`${getBaseUrl()}/`);
-    if (res.status() === 307) {
-      expect(res.headers().location).toBe("/haze");
-    } else {
-      const body = await res.text();
-      expect(body).toContain("/haze");
-    }
-    await page.goto(`${getBaseUrl()}/`);
-    await expect(page).toHaveURL(/\/haze$/);
+  test("T1: root-render — / renders Haze by default without redirecting", async ({ page }) => {
+    const res = await page.goto(`${getBaseUrl()}/`);
+    expect(res?.status()).toBe(200);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("button", { name: "Cambiar de sub-app" })).toHaveText("Haze");
+    await expect(page.locator(".mdxeditor [contenteditable]")).toBeFocused();
   });
 
   test("T2: ground-route — /ground serves Ground header", async ({ page }) => {

@@ -59,11 +59,11 @@ Tests:
 
 ## §4 App de inicio configurable (Home)
 
-- **R11 (Selector de app de inicio):** `SettingsModal` permite elegir la sub-app de inicio (`Haze` por defecto, `Ground` o `Summit`), persistida en `localStorage["path.homeApp"]` y en la cookie `path.homeApp`. `GET /` redirige (`307`) a la sub-app configurada (o `/haze` si no hay preferencia).
+- **R11 (Selector de app de inicio):** `SettingsModal` permite elegir la sub-app de inicio (`Haze` por defecto, `Ground` o `Summit`), persistida en `localStorage["path.homeApp"]` y en la cookie `path.homeApp`. `GET /` renderiza directamente en `/` la sub-app configurada (o `Haze` si no hay preferencia).
 
 Tests:
 
-- **T8** (`home-app-setting-redirect`): desde Ajustes en móvil, cambiar la app de inicio a `Summit` y abrir `/` redirige a `/summit`; restaurar a `Haze` vuelve a redirigir `/` a `/haze`.
+- **T8** (`home-app-setting-redirect`): desde Ajustes en móvil, cambiar la app de inicio a `Summit` y abrir `/` renderiza Summit directamente en `/`; restaurar a `Haze` vuelve a renderizar Haze en `/`.
 
 ---
 

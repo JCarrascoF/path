@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Download, Minus, Plus, Upload, X } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
@@ -31,10 +32,17 @@ export default function SettingsModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const router = useRouter();
   const { locale, setLocale, t } = useI18n();
   const [themePref, setThemePref] = useThemePreference();
   const [editorFontSize, setEditorFontSize] = useEditorFontSize();
   const [homeApp, setHomeApp] = useState<HomeApp>(() => getStoredHomeApp());
+
+  useEffect(() => {
+    if (open) {
+      setHomeApp(getStoredHomeApp());
+    }
+  }, [open]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [exporting, setExporting] = useState(false);
@@ -186,6 +194,7 @@ export default function SettingsModal({
               const next = e.target.value as HomeApp;
               setHomeApp(next);
               setStoredHomeApp(next);
+              router.refresh();
             }}
             className="w-40"
           >
