@@ -32,7 +32,7 @@ test.describe("Design System — cross-app UI/UX coherence", () => {
     );
     await page.goto(`/summit`);
     const summitBgLight = await page.evaluate(() =>
-      getComputedStyle(document.body).backgroundColor
+      getComputedStyle(document.querySelector('div[data-app="summit"]')!).backgroundColor
     );
     expect(hazeBgLight).toBe(groundBgLight);
     expect(groundBgLight).toBe(summitBgLight);
