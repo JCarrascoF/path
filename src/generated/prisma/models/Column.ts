@@ -383,10 +383,6 @@ export type ColumnScalarRelationFilter = {
   isNot?: Prisma.ColumnWhereInput
 }
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean
-}
-
 export type ColumnCreateNestedOneWithoutCardsInput = {
   create?: Prisma.XOR<Prisma.ColumnCreateWithoutCardsInput, Prisma.ColumnUncheckedCreateWithoutCardsInput>
   connectOrCreate?: Prisma.ColumnCreateOrConnectWithoutCardsInput
