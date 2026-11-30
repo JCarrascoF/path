@@ -49,7 +49,7 @@ Tests:
   - Swipe derecha (`dx > 0`) retrocede (`Summit → Ground`, `Ground → Haze`). En `Haze` se detiene (no hace wrap-around).
   - Un tap normal sobre botones del header (`AppSwitcher`, `ThemeToggle`, `≡`, etc.) no dispara navegación por swipe.
 - **R10 (Tap fuera en Haze Capture):** tocar o hacer click fuera de la card de captura (sobre el backdrop oscurecido de `/haze`) guarda cambios pendientes si los hay (flush) y navega a `/haze/overview`, equivalente a `Esc`.
-- **R12 (Two-tap en `HazeCard` en móvil):** en dispositivos táctiles, el primer tap sobre una `HazeCard` (cuando no está en estado activo ni hay selección) revela sus acciones de hover (checkbox y botón de borrar) sin abrir Capture; el segundo tap sobre esa card abre Capture (`/haze?haze=<id>`).
+- **R11 (Two-tap en `HazeCard` en móvil):** en dispositivos táctiles, el primer tap sobre una `HazeCard` (cuando no está en estado activo ni hay selección) revela sus acciones de hover (checkbox y botón de borrar) sin abrir Capture; el segundo tap sobre esa card abre Capture (`/haze?haze=<id>`).
 
 Tests:
 
@@ -61,7 +61,7 @@ Tests:
 
 ## §4 App de inicio configurable (Home)
 
-- **R11 (Selector de app de inicio):** `SettingsModal` permite elegir la sub-app de inicio (`Haze` por defecto, `Ground` o `Summit`), persistida en `localStorage["path.homeApp"]` y en la cookie `path.homeApp`. `GET /` renderiza directamente en `/` la sub-app configurada (o `Haze` si no hay preferencia).
+- **R12 (Selector de app de inicio):** `SettingsModal` permite elegir la sub-app de inicio (`Haze` por defecto, `Ground` o `Summit`), persistida en `localStorage["path.homeApp"]` y en la cookie `path.homeApp`. `GET /` renderiza directamente en `/` la sub-app configurada (o `Haze` si no hay preferencia).
 
 Tests:
 

@@ -1,6 +1,6 @@
 /**
  * Haze — Overview (grid, filtros, selección, batch bar).
- * Spec: docs/haze/spec/overview.md — T1–T11, 1:1.
+ * Spec: docs/haze/spec/overview.md — T1–T13, 1:1.
  */
 import { test, expect } from "../helpers/db-fixture";
 import { getBaseUrl } from "../helpers/api";
@@ -342,5 +342,5 @@ test.describe("Haze — §7 Cross-cutting", () => {
     await expect(cb2).toHaveCSS("opacity", "1");
   });
 
-  // ── T11 ────────────────────────────────────────────────────────────
+  // ── T13 ────────────────────────────────────────────────────────────
 });
