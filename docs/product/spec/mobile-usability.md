@@ -23,7 +23,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 Tests:
 
-- **T1** (`mobile-no-overflow-all-subapps`): en viewport `390×844`, visitar `/haze`, `/haze/overview`, `/ground` y `/summit` y comprobar `scrollWidth <= innerWidth` en todas ellas, con `AppSwitcher` y `ThemeToggle` visibles y operables.
+- **T1** (`mobile-no-overflow-all-subapps`): en viewport `390×844`, visitar `/haze`, `/haze/overview`, `/ground` y `/summit` y comprobar `scrollWidth <= innerWidth` en todas ellas, con `AppSwitcher` y `ThemeToggle` visibles y operables, el `<header>` superior en `position: fixed` (`top: 0`) y `html[data-app]` / fondo raíz sincronizado con `--topbar-bg`.
 - **T2** (`mobile-ground-drawer-and-edit`): en `/ground` (`390×844`), el sidebar arranca cerrado y el editor ocupa el ancho útil; abrir el drawer con `≡`, crear/seleccionar un documento lo cierra automáticamente y muestra el contenido; el botón `Split` no es visible.
 - **T3** (`mobile-haze-overview-batch`): en `/haze/overview` (`390×844`), el grid muestra 1 columna, seleccionar 2 hazes muestra `BatchBar` sin overflow horizontal (`scrollWidth <= innerWidth`) y los controles de acción son accesibles.
 - **T4** (`mobile-summit-board-and-card-panel`): en `/summit` (`390×844`), las columnas hacen scroll dentro del canvas sin overflow del documento y abrir una card despliega `CardPanel` a ancho completo y permite cerrarlo.
@@ -33,7 +33,7 @@ Tests:
 ## §2 PWA instalable (online)
 
 - **R6 (Manifest e iconos):** la app expone `/manifest.webmanifest` válido con `name: "Path"`, `short_name: "Path"`, `start_url: "/"`, `display: "standalone"`, `theme_color`, `background_color` e iconos PNG (`192×192` y `512×512`).
-- **R7 (Metadatos móviles y safe-area):** el documento HTML incluye `viewport-fit=cover` y metadatos `apple-mobile-web-app-capable` / `apple-icon.png` para instalación en iOS; la topbar y overlays respetan `env(safe-area-inset-*)`.
+- **R7 (Metadatos móviles, propagación de color y topbar fija sin blur en iOS PWA):** el documento HTML incluye `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style="default"` y `apple-icon.png` para instalación en iOS; `<html>`/`<body>` propagan el `--topbar-bg` de la sub-app activa (`data-app` en `<html>`), y en móvil (`< 768 px`) los `<header>` principales usan `position: fixed; top: 0` con spacer `.topbar-safe` (`env(safe-area-inset-top)`) para evitar el blur nativo de borde superior en `UIWebClip`.
 - **R8 (Service Worker mínimo online):** la app registra `/sw.js` en el navegador. El Service Worker sigue estrategia *network-first* / pass-through para peticiones de red y APIs (`/api/*`), cumpliendo el requisito de instalabilidad sin almacenar datos de usuario offline.
 
 Tests:

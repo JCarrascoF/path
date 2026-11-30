@@ -1,7 +1,7 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { isEffectiveDark, usePrefersDark } from "@/lib/theme";
 import { I18nProvider } from "@/lib/i18n";
@@ -16,16 +16,32 @@ import { SubAppTransitionProvider } from "@/components/SubAppTransition";
 function ThemeSync() {
   const dark = usePrefersDark();
   const pathname = usePathname();
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", isEffectiveDark());
-    const raf = requestAnimationFrame(() => {
-      const appEl = document.querySelector("[data-app]") ?? document.documentElement;
-      const topbarBg = getComputedStyle(appEl).getPropertyValue("--topbar-bg").trim();
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("dark", isEffectiveDark());
+    const directApp = pathname.startsWith("/ground")
+      ? "ground"
+      : pathname.startsWith("/summit")
+        ? "summit"
+        : pathname.startsWith("/haze")
+          ? "haze"
+          : null;
+    if (directApp) {
+      root.dataset.app = directApp;
+    }
+    const syncMeta = () => {
+      const appAttr =
+        directApp ??
+        document.querySelector("main[data-app], div[data-app]")?.getAttribute("data-app");
+      if (appAttr) root.dataset.app = appAttr;
+      const topbarBg = getComputedStyle(root).getPropertyValue("--topbar-bg").trim();
       if (!topbarBg) return;
       document
         .querySelectorAll('meta[name="theme-color"]')
         .forEach((el) => el.setAttribute("content", topbarBg));
-    });
+    };
+    syncMeta();
+    const raf = requestAnimationFrame(syncMeta);
     return () => cancelAnimationFrame(raf);
   }, [dark, pathname]);
   return null;

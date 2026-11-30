@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Settings } from "lucide-react";
+import { ChevronDown, RotateCw, Settings } from "lucide-react";
 import { Popover } from "./ui/Popover";
 import { FOCUS_RING } from "./ui/Button";
 import { useI18n } from "@/lib/i18n";
@@ -46,6 +46,23 @@ export default function AppSwitcher({ current }: AppSwitcherProps) {
     setOpen(false);
     if (app.path === current.path) return; // R5: item actual → cierra sin navegar
     router.push(app.path);
+  };
+
+  const forceHardReload = async () => {
+    setOpen(false);
+    try {
+      if ("serviceWorker" in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+      if ("caches" in window) {
+        const keys = await window.caches.keys();
+        await Promise.all(keys.map((k) => window.caches.delete(k)));
+      }
+    } catch {
+      /* ignore */
+    }
+    window.location.reload();
   };
 
   return (
@@ -103,6 +120,16 @@ export default function AppSwitcher({ current }: AppSwitcherProps) {
             <Settings className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
             <span>{t("app.settings")}</span>
           </button>
+          {process.env.NODE_ENV === "development" && (
+            <button
+              role="menuitem"
+              className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
+              onClick={() => void forceHardReload()}
+            >
+              <RotateCw className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+              <span>{t("app.devReload")}</span>
+            </button>
+          )}
         </Popover>
       )}
     </div>
