@@ -90,7 +90,7 @@ export default function Board({
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [deleting, setDeleting] = useState<SummitColumn | null>(null);
-  const [pendingArchivedDelete, setPendingArchivedDelete] = useState<SummitCard | null>(null);
+  const [pendingDeleteCard, setPendingDeleteCard] = useState<SummitCard | null>(null);
   const [moveTo, setMoveTo] = useState("");
   const [isPending, setIsPending] = useState(false);
   const [selection, setSelection] = useState<string[]>([]);
@@ -505,6 +505,7 @@ export default function Board({
                           disabled={isPending}
                           onToggleSelect={() => toggleSelection(card.id)}
                           onArchive={() => void run(() => api.archiveCards([card.id]))}
+                          onDelete={() => setPendingDeleteCard(card)}
                         />
                       </DraggableCard>
                     ))
@@ -544,7 +545,7 @@ export default function Board({
                       <button
                         type="button"
                         disabled={isPending}
-                        onClick={() => setPendingArchivedDelete(card)}
+                        onClick={() => setPendingDeleteCard(card)}
                         aria-label={`Borrar card ${card.title || "sin título"}`}
                         className={`rounded text-[11px] uppercase tracking-wide text-danger ${FOCUS_RING}`}
                       >
@@ -725,19 +726,20 @@ export default function Board({
         />
       )}
 
-      {pendingArchivedDelete && (
+      {pendingDeleteCard && (
         <ConfirmDialog
           title={t("summit.deleteCardTitle").replace(
             "{title}",
-            pendingArchivedDelete.title || t("summit.cardUntitled")
+            pendingDeleteCard.title || t("summit.cardUntitled")
           )}
           confirmLabel={t("haze.confirm")}
           isPending={isPending}
-          onCancel={() => setPendingArchivedDelete(null)}
+          onCancel={() => setPendingDeleteCard(null)}
           onConfirm={() => {
-            const card = pendingArchivedDelete;
-            setPendingArchivedDelete(null);
-            void run(() => api.deleteCards([card.id]));
+            const card = pendingDeleteCard;
+            setPendingDeleteCard(null);
+            setSelection((prev) => prev.filter((id) => id !== card.id));
+            void run(() => api.deleteCard(card.id));
           }}
           body={t("summit.deleteCardBody")}
         />

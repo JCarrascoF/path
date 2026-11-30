@@ -1,5 +1,5 @@
 ---
-status: defined
+status: done
 owner: TBD
 ---
 
@@ -62,9 +62,8 @@ Tests:
 - **R13:** Archivar una card la retira del tablero sin tocar `completedAt`. Con
   `?archived=1` la card reaparece en su columna, atenuada y marcada, y se puede
   desarchivar desde ahí.
-- **R14:** El borrado definitivo solo está disponible sobre una card archivada y
-  exige confirmación explícita.
-- **R15:** Cada card dispone de un menú contextual (`⋯`) con las acciones `Seleccionar` (que activa el modo selección mostrando el checkbox de esa card marcado y el del resto en blanco) y `Archivar`. Con cards seleccionadas, la barra de acciones permite archivar o deseleccionar todo. El borrado en bloque solo aparece en la vista de archivadas.
+- **R14:** El borrado definitivo está disponible sobre cards archivadas (vista `?archived=1`) y sobre cards activas (desde el menú contextual `⋯` de la card y desde el panel de detalle, ver [`card-detail.md`](card-detail.md)), y siempre exige confirmación explícita.
+- **R15:** Cada card dispone de un menú contextual (`⋯`) con las acciones `Seleccionar` (que activa el modo selección mostrando el checkbox de esa card marcado y el del resto en blanco), `Archivar` y `Borrar`. Con cards seleccionadas, la barra de acciones permite archivar o deseleccionar todo. El borrado en bloque solo aparece en la vista de archivadas.
 - **R16:** La selección se puede deshacer (deseleccionar todo) y un filtro activo
   no selecciona cards ocultas.
 - **R17:** Un tablero sin cards en una columna muestra el estado vacío de esa
@@ -92,6 +91,7 @@ Tests:
 - **T13** (card-delete-archived): en archivadas, borrar definitivamente pide
   confirmación y la card ya no existe.
 - **T14** (card-inline-create-and-indicators): pulsar `+ Card` en `Backlog` abre el input inline; `Esc` cancela sin crear; `Enter` con texto crea la card; una card con tags, comentario y documento de origen muestra sus pills e indicadores en el tablero.
+- **T15** (card-delete-active): desde el menú contextual `⋯` de una card activa, pulsar `Borrar` pide confirmación; al confirmar, la card desaparece del tablero y no existe en archivadas ni tras recargar.
 
 ## §3 Límites
 

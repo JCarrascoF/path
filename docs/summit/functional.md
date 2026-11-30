@@ -58,7 +58,7 @@ Una card **es** una tarea: no hay una entidad separada de la tarjeta visual.
 - **Campos:** título (obligatorio), descripción (MDX), tags, fecha límite, prioridad (`low` / `medium` / `high`), comentarios.
 - **Posición:** vive en una columna, en una posición manual dentro de ella.
 - **Origen:** puede estar vinculada a un documento de Ground (origen nullable e inmutable).
-- **Ciclo de vida:** activa → archivada → borrada definitivamente. Archivar es ortogonal a estar terminada.
+- **Ciclo de vida:** activa → archivada → borrada definitivamente, o borrado directo desde activa (con confirmación). Archivar es ortogonal a estar terminada.
 
 ### 2.2. Columna
 
@@ -96,7 +96,7 @@ Una card **es** una tarea: no hay una entidad separada de la tarjeta visual.
 ### 3.2. Detalle de la card
 
 - Se abre como panel sobre el tablero, con URL propia y enlazable.
-- Contiene título, descripción MDX (autoguardado con indicador), fecha límite, prioridad, tags y comentarios (editar y borrar, orden cronológico).
+- Contiene título, descripción MDX (autoguardado con indicador), fecha límite, prioridad, tags, comentarios (editar y borrar, orden cronológico) y acción de borrar la card (con confirmación).
 - Desde el detalle se elige el documento de origen (solo si la card no tiene).
 - Cerrar el panel devuelve al tablero en el mismo estado.
 
