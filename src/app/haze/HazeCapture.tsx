@@ -145,7 +145,7 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
           (picker de captura y chrome del header quedan por encima). */}
       <header
         {...topbarSwipe}
-        className="topbar-safe relative z-40 flex items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"
+        className="topbar-safe fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"
       >
         <AppSwitcher current={{ label: "Haze", path: "/haze" }} />
         <div className="flex items-center gap-1.5 md:gap-2">
@@ -179,6 +179,7 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
           <ThemeToggle />
         </div>
       </header>
+      <div className="topbar-safe shrink-0" aria-hidden="true" />
 
       <section
         onClick={(e) => {

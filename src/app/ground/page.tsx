@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Check, Link2, Menu, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, Eye, EyeOff, FileText, Link2, Menu, Pencil, Plus, Settings, Trash2, X } from "lucide-react";
 import {
   api,
   buildDocTree,
@@ -20,6 +20,7 @@ import { ContextMenu } from "@/components/ui/ContextMenu";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Popover } from "@/components/ui/Popover";
 import { SearchParams, useSearchParam } from "@/components/SearchParams";
 import AppSwitcher from "@/components/AppSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -32,6 +33,7 @@ import MarkdownEditor, {
   type EditorMode,
   type EditorSaveState,
 } from "@/components/MarkdownEditor";
+import { hasSubdocsBlock, SubdocsContext, SubdocsList } from "@/components/SubdocsNode";
 
 /* -------------------------------------------------------------------------- */
 /* Editor mode: WYSIWYG por defecto + Split toggleable (mdx-editor.md R1–R3)  */
@@ -164,11 +166,15 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   // Se compara siempre contra el proyecto vigente para no pisar la lista nueva.
   const activeProjectIdRef = useRef(activeProjectId);
   activeProjectIdRef.current = activeProjectId;
+  const docsCacheRef = useRef<Map<string, Document[]>>(new Map());
 
   const load = useCallback(async () => {
-    const p = await api.getProjects();
-    setProjects(p);
     const current = activeProjectIdRef.current;
+    const [p, prefetched] = await Promise.all([
+      api.getProjects(),
+      current ? api.getProject(current).catch(() => null) : Promise.resolve(null),
+    ]);
+    setProjects(p);
     const pid = current && p.some((x) => x.id === current) ? current : p[0]?.id ?? null;
     if (pid && pid !== current) setActiveProjectId(pid);
     if (!pid) {
@@ -176,10 +182,11 @@ function Ground({ openDocId }: { openDocId: string | null }) {
       setSelectedDocId(null);
       return;
     }
-    const withDocs = await api.getProject(pid);
+    const withDocs = pid === current && prefetched ? prefetched : await api.getProject(pid);
     // Cambio de proyecto durante la carga: la respuesta ya no es la vigente.
     if (activeProjectIdRef.current !== pid) return;
     const list = withDocs.docs.map((d) => ({ ...d, projectId: pid }));
+    docsCacheRef.current.set(pid, list);
     setDocs(list);
     const first = list[0];
     const pending = pendingSelectRef.current;
@@ -192,7 +199,10 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   }, []);
 
   useEffect(() => {
-    const onImported = () => void load();
+    const onImported = () => {
+      docsCacheRef.current.clear();
+      void load();
+    };
     window.addEventListener("path:data-imported", onImported);
     return () => window.removeEventListener("path:data-imported", onImported);
   }, [load]);
@@ -306,6 +316,30 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   } | null>(null);
   const [copiedDocId, setCopiedDocId] = useState<string | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [docSettingsOpen, setDocSettingsOpen] = useState(false);
+  const docSettingsRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setDocSettingsOpen(false);
+  }, [selectedDocId]);
+
+  useEffect(() => {
+    if (!docSettingsOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (docSettingsRef.current && !docSettingsRef.current.contains(e.target as Node)) {
+        setDocSettingsOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDocSettingsOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [docSettingsOpen]);
 
   const copyDocLink = useCallback((docId: string) => {
     const url = `${window.location.origin}/ground?doc=${docId}`;
@@ -361,6 +395,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
       onConfirm: () =>
         refreshAfter(async () => {
           await api.deleteProject(id);
+          docsCacheRef.current.delete(id);
           if (selectedIdRef.current) setSelectedDocId(null);
         }),
     });
@@ -378,8 +413,55 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     }
   };
 
-  const nodes = buildDocTree(docs);
+  const switchProject = (projectId: string) => {
+    if (projectId === activeProjectIdRef.current) return;
+    const cached = docsCacheRef.current.get(projectId) ?? [];
+    const nextDocId = noAutoSelectRef.current ? null : cached[0]?.id ?? null;
+    setActiveProjectId(projectId);
+    setDocs(cached);
+    setSelectedDocId(nextDocId);
+    setSaveState({ docId: nextDocId, status: "idle" });
+  };
+
+  const nodes = buildDocTree(docs.filter((d) => d.projectId === activeProjectId));
   const otherProjects = projects.filter((p) => p.id !== activeProjectId);
+  const directSubdocs = selectedDoc
+    ? docs
+        .filter((d) => d.parentId === selectedDoc.id)
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((d) => ({ id: d.id, title: d.title }))
+    : [];
+  const showDerivedSubdocs =
+    !!selectedDoc &&
+    selectedDoc.showSubdocs !== false &&
+    directSubdocs.length > 0 &&
+    !hasSubdocsBlock(selectedDoc.contentMdx);
+
+  const toggleShowSubdocs = async (docId: string) => {
+    const target = docs.find((d) => d.id === docId);
+    if (!target) return;
+    const next = target.showSubdocs === false;
+    setDocs((prev) => {
+      const updated = prev.map((d) => (d.id === docId ? { ...d, showSubdocs: next } : d));
+      if (activeProjectIdRef.current) {
+        docsCacheRef.current.set(activeProjectIdRef.current, updated);
+      }
+      return updated;
+    });
+    try {
+      await api.updateDoc(docId, { showSubdocs: next });
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const insertSubdocsBlock = (docId: string) => {
+    if (docId !== selectedIdRef.current) return;
+    setInsertRequest((current) => ({
+      markdown: "<Subdocs />\n",
+      nonce: (current?.nonce ?? 0) + 1,
+    }));
+  };
 
   const statusLabel: Record<EditorSaveState["status"], string> = {
     idle: "",
@@ -405,7 +487,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
         }`}
       >
         <div className="flex h-full flex-col">
-          <div className="flex h-11 items-center justify-between border-b border-subtle bg-topbar px-4">
+          <div className="topbar-safe flex items-center justify-between border-b border-subtle bg-topbar px-4">
             <AppSwitcher current={{ label: "Ground", path: "/ground" }} />
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="xs" onClick={doCreateProject}>
@@ -453,7 +535,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                         />
                       ) : (
                         <button
-                          onClick={() => setActiveProjectId(p.id)}
+                          onClick={() => switchProject(p.id)}
                           onDoubleClick={(e) => {
                             e.stopPropagation();
                             setEditingProjectId(p.id);
@@ -495,6 +577,8 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           }
                           onDuplicate={doDuplicateDoc}
                           onCopyLink={copyDocLink}
+                          onToggleSubdocs={toggleShowSubdocs}
+                          onInsertSubdocs={insertSubdocsBlock}
                           onReorder={(docId, targetParentId, newSortOrder) =>
                             refreshAfter(async () => {
                               await api.moveDoc(docId, { newParentId: targetParentId, newSortOrder });
@@ -532,7 +616,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
       <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <header
           {...topbarSwipe}
-          className="topbar-safe flex items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"
+          className="topbar-safe max-md:fixed max-md:inset-x-0 max-md:top-0 max-md:z-20 flex items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"
         >
           <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-3">
             <Button
@@ -634,6 +718,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
             <ThemeToggle />
           </div>
         </header>
+        <div className="topbar-safe shrink-0 md:hidden" aria-hidden="true" />
 
         <div className="flex flex-1 flex-col overflow-hidden">
           {selectedDoc ? (
@@ -641,43 +726,109 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               <div className="flex h-full flex-col overflow-hidden rounded-xl border border-subtle bg-surface shadow-sm">
                 <div className="flex-1 overflow-y-auto px-3 py-3 md:px-6 md:py-4">
                   <div className="flex h-full w-full flex-col">
-                    <input
-                      key={selectedDoc.id}
-                      defaultValue={selectedDoc.title}
-                      placeholder={t("ground.titlePlaceholder")}
-                      className={`mb-2 w-full rounded bg-transparent px-2 py-1 text-2xl font-semibold text-ink-primary placeholder:text-ink-muted ${FOCUS_RING}`}
-                      onBlur={(e) => {
-                        const t = e.target.value;
-                        if (t && t !== selectedDoc.title) {
-                          api
-                            .updateDoc(selectedDoc.id, { title: t })
-                            .then(load)
-                            .catch(console.error);
-                        }
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter")
-                          (e.target as HTMLInputElement).blur();
-                      }}
-                    />
-                    <div className="min-h-0 flex-1">
-                      <MarkdownEditor
+                    <div className="mb-2 flex items-center gap-2">
+                      <input
                         key={selectedDoc.id}
-                        docId={selectedDoc.id}
-                        contentMdx={selectedDoc.contentMdx}
-                        mode={editorMode}
-                        onSaveStateChange={onEditorSaveStateChange}
-                        insertRequest={insertRequest}
-                        onCreateTask={(selectedText) =>
-                          void createTask(selectedDoc.id, selectedText)
-                        }
-                        onInsertTask={(selectedText) =>
-                          void insertTask(selectedDoc.id, selectedText)
-                        }
-                        onSave={(contentMdx) =>
-                          saveDocContent(selectedDoc.id, selectedDoc.contentMdx, contentMdx)
-                        }
+                        defaultValue={selectedDoc.title}
+                        placeholder={t("ground.titlePlaceholder")}
+                        className={`min-w-0 flex-1 rounded bg-transparent px-2 py-1 text-2xl font-semibold text-ink-primary placeholder:text-ink-muted ${FOCUS_RING}`}
+                        onBlur={(e) => {
+                          const t = e.target.value;
+                          if (t && t !== selectedDoc.title) {
+                            api
+                              .updateDoc(selectedDoc.id, { title: t })
+                              .then(load)
+                              .catch(console.error);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter")
+                            (e.target as HTMLInputElement).blur();
+                        }}
                       />
+                      <div ref={docSettingsRef} className="relative shrink-0">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setDocSettingsOpen((v) => !v)}
+                          aria-label={t("ground.docSettings")}
+                          title={t("ground.docSettings")}
+                          aria-expanded={docSettingsOpen}
+                          aria-haspopup="menu"
+                        >
+                          <Settings className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                        </Button>
+                        {docSettingsOpen && (
+                          <Popover
+                            role="menu"
+                            aria-label={t("ground.docSettings")}
+                            className="absolute right-0 top-full z-30 mt-1 min-w-52 p-1 text-sm"
+                          >
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setDocSettingsOpen(false);
+                                void toggleShowSubdocs(selectedDoc.id);
+                              }}
+                              className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-ink-primary hover:bg-surface-hover ${FOCUS_RING}`}
+                            >
+                              {selectedDoc.showSubdocs !== false ? (
+                                <EyeOff className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+                              ) : (
+                                <Eye className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+                              )}
+                              <span>
+                                {selectedDoc.showSubdocs !== false
+                                  ? t("ground.hideSubdocs")
+                                  : t("ground.showSubdocs")}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setDocSettingsOpen(false);
+                                insertSubdocsBlock(selectedDoc.id);
+                              }}
+                              className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-ink-primary hover:bg-surface-hover ${FOCUS_RING}`}
+                            >
+                              <FileText className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+                              <span>{t("ground.insertSubdocs")}</span>
+                            </button>
+                          </Popover>
+                        )}
+                      </div>
+                    </div>
+                    {showDerivedSubdocs && (
+                      <section
+                        aria-label={t("ground.subdocs")}
+                        data-testid="doc-subdocs-section"
+                        className="mb-3"
+                      >
+                        <SubdocsList subdocs={directSubdocs} onSelect={openDoc} />
+                      </section>
+                    )}
+                    <div className="min-h-0 flex-1">
+                      <SubdocsContext.Provider value={{ subdocs: directSubdocs, onSelect: openDoc }}>
+                        <MarkdownEditor
+                          key={selectedDoc.id}
+                          docId={selectedDoc.id}
+                          contentMdx={selectedDoc.contentMdx}
+                          mode={editorMode}
+                          onSaveStateChange={onEditorSaveStateChange}
+                          insertRequest={insertRequest}
+                          onCreateTask={(selectedText) =>
+                            void createTask(selectedDoc.id, selectedText)
+                          }
+                          onInsertTask={(selectedText) =>
+                            void insertTask(selectedDoc.id, selectedText)
+                          }
+                          onSave={(contentMdx) =>
+                            saveDocContent(selectedDoc.id, selectedDoc.contentMdx, contentMdx)
+                          }
+                        />
+                      </SubdocsContext.Provider>
                     </div>
                   </div>
                 </div>

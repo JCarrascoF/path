@@ -41,19 +41,27 @@ const ROW = (page: Page, title: string): Locator =>
  */
 async function dragTo(page: Page, from: Locator, to: Locator): Promise<void> {
   const a = await from.boundingBox();
-  const b = await to.boundingBox();
-  if (!a || !b) throw new Error("missing bounding box");
+  if (!a) throw new Error("missing source bounding box");
   const sx = a.x + 4; // edge of row: avoids the name button overlay
   const sy = a.y + a.height / 2;
-  const ex = b.x + b.width / 2;
-  const ey = b.y + b.height / 2;
 
   await page.mouse.move(sx, sy);
   await page.waitForTimeout(50);
   await page.mouse.down();
+  // Activate PointerSensor (distance: 5) so drag-only drop targets (ProjectDrop) mount.
+  const ax = sx + 6;
+  const ay = sy + 6;
+  await page.mouse.move(ax, ay);
+  await page.waitForTimeout(50);
+
+  const b = await to.boundingBox();
+  if (!b) throw new Error("missing target bounding box");
+  const ex = b.x + b.width / 2;
+  const ey = b.y + b.height / 2;
+
   const steps = 10;
   for (let i = 1; i <= steps; i++) {
-    await page.mouse.move(sx + ((ex - sx) * i) / steps, sy + ((ey - sy) * i) / steps);
+    await page.mouse.move(ax + ((ex - ax) * i) / steps, ay + ((ey - ay) * i) / steps);
     await page.waitForTimeout(30);
     if (i % 5 === 0) await page.waitForTimeout(150);
   }
@@ -524,7 +532,7 @@ test.describe("Doc DnD", () => {
     expect(docs.find((doc) => doc.title === "B")?.parentId).toBeNull();
 
     await selectProject(page, "P2");
-    await expect(page.locator("nav")).toContainText("P2");
+    await expect(page.locator("header nav")).toContainText("P2");
     await expect.poll(() => ROW(page, "A").count()).toBe(1);
     await expect.poll(() => ROW(page, "B").count()).toBe(1);
     // A está en la raíz de P2 (R27: se inserta al final de la raíz).

@@ -20,6 +20,7 @@ export async function GET(_req: Request, { params }: Params) {
       contentMdx: true,
       parentId: true,
       sortOrder: true,
+      showSubdocs: true,
       createdAt: true,
       updatedAt: true,
     },

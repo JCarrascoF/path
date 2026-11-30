@@ -48,6 +48,8 @@ test.describe("Select project", () => {
     await selectProject(page, "P2");
     await expect(page.locator("header nav")).not.toBeVisible();
     await expect(docRow(page, "Nuevo documento")).toHaveCount(0);
+    // R4: inactive project P1 must not appear duplicated inside P2's doc tree.
+    await expect(page.locator("aside nav").getByText("P1", { exact: true })).toHaveCount(1);
     await selectProject(page, "P1");
     await expect(page.locator("header nav")).toContainText("P1");
     await expect(docNameButton(page, "Nuevo documento")).toBeVisible();

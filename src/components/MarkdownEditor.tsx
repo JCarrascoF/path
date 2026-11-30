@@ -21,6 +21,7 @@ import { Bold, Code, Italic, Link2, ListTodo, PlusSquare } from "lucide-react";
 import { useEditorFontSize, usePrefersDark } from "@/lib/theme";
 import { useI18n } from "@/lib/i18n";
 import TaskNode from "@/components/TaskNode";
+import SubdocsNode from "@/components/SubdocsNode";
 
 export type SaveStatus = "idle" | "dirty" | "saving" | "saved" | "error";
 
@@ -61,12 +62,18 @@ type Props = {
  * El MDX guarda solo `cardId`; el Editor pinta datos vivos de Summit y no
  * permite editar propiedades (X5). Sin JSX libre (X6).
  */
-const TASK_DESCRIPTORS = [
+const DOC_DESCRIPTORS = [
   {
     name: "Task",
     kind: "flow" as const,
     props: [{ name: "cardId", type: "string" as const, required: true }],
     Editor: TaskNode,
+  },
+  {
+    name: "Subdocs",
+    kind: "flow" as const,
+    props: [],
+    Editor: SubdocsNode,
   },
 ];
 
@@ -252,7 +259,7 @@ export default function MarkdownEditor({
       tablePlugin(),
       thematicBreakPlugin(),
       jsxPlugin({
-        jsxComponentDescriptors: withTaskComponent ? TASK_DESCRIPTORS : [],
+        jsxComponentDescriptors: withTaskComponent ? DOC_DESCRIPTORS : [],
       }),
       searchPlugin(),
       toolbarPlugin({

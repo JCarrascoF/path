@@ -319,10 +319,10 @@ export default function Board({
   };
 
   return (
-    <div data-app="summit" className="flex h-screen flex-col bg-canvas">
+    <div data-app="summit" className="flex h-screen flex-col overflow-hidden bg-canvas">
       <header
         {...topbarSwipe}
-        className="topbar-safe flex items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"
+        className="topbar-safe fixed inset-x-0 top-0 z-20 flex items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"
       >
         <div className="flex items-center gap-2 md:gap-3">
           <AppSwitcher current={{ label: "Summit", path: "/summit" }} />
@@ -343,6 +343,7 @@ export default function Board({
           <ThemeToggle />
         </div>
       </header>
+      <div className="topbar-safe shrink-0" aria-hidden="true" />
 
       {!board && !error && (
         <div className="p-4">
