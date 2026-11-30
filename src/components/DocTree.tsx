@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { ChevronDown, ChevronRight, Copy, Dot, Link2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Copy, Dot, Eye, EyeOff, FileText, Link2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { FOCUS_RING } from "./ui/Button";
 import { ContextMenu, type ContextMenuItem } from "./ui/ContextMenu";
 import { useI18n } from "@/lib/i18n";
@@ -44,6 +44,8 @@ type DocTreeProps = {
   onRename: (docId: string, title: string) => void;
   onDuplicate?: (docId: string) => void;
   onCopyLink?: (docId: string) => void;
+  onToggleSubdocs?: (docId: string) => void;
+  onInsertSubdocs?: (docId: string) => void;
   /** Callback único: reordenar (mismo padre), mover de padre, o mover a raíz. */
   onReorder: (docId: string, targetParentId: string | null, newSortOrder: number) => void;
   /** Mover a otro proyecto (inserta al final de la raíz del destino). */
@@ -62,6 +64,8 @@ export default function DocTree({
   onRename,
   onDuplicate,
   onCopyLink,
+  onToggleSubdocs,
+  onInsertSubdocs,
   onReorder,
   onMoveToProject,
   otherProjects = [],
@@ -153,6 +157,9 @@ export default function DocTree({
     const overId = lastOverIdRef.current ?? (e.over ? String(e.over.id) : null);
     lastOverIdRef.current = null;
     if (overId?.startsWith("proj:") && id) {
+      setDraggingId(null);
+      setDropPos(null);
+      setOverProject(null);
       onMoveToProject(id, overId.slice(5));
       return;
     }
@@ -292,14 +299,15 @@ export default function DocTree({
         <RootDropZone />
         <div className="space-y-0.5">{nodes.map((n) => renderNode(n, 0))}</div>
 
-        {otherProjects.map((p) => (
-          <ProjectDrop
-            key={p.id}
-            projectId={p.id}
-            name={p.name}
-            isOver={overProject === p.id}
-          />
-        ))}
+        {draggingId !== null &&
+          otherProjects.map((p) => (
+            <ProjectDrop
+              key={p.id}
+              projectId={p.id}
+              name={p.name}
+              isOver={overProject === p.id}
+            />
+          ))}
 
         <DragOverlay>
           {draggingNode ? (
@@ -335,6 +343,31 @@ export default function DocTree({
                     label: t("ground.copyLink"),
                     icon: <Link2 className="h-3.5 w-3.5" aria-hidden="true" />,
                     onSelect: () => onCopyLink(contextMenu.docId),
+                  } satisfies ContextMenuItem,
+                ]
+              : []),
+            ...(onToggleSubdocs
+              ? [
+                  (() => {
+                    const visible = docById(contextMenu.docId)?.showSubdocs !== false;
+                    return {
+                      label: visible ? t("ground.hideSubdocs") : t("ground.showSubdocs"),
+                      icon: visible ? (
+                        <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      ),
+                      onSelect: () => onToggleSubdocs(contextMenu.docId),
+                    } satisfies ContextMenuItem;
+                  })(),
+                ]
+              : []),
+            ...(onInsertSubdocs && contextMenu.docId === selectedId
+              ? [
+                  {
+                    label: t("ground.insertSubdocs"),
+                    icon: <FileText className="h-3.5 w-3.5" aria-hidden="true" />,
+                    onSelect: () => onInsertSubdocs(contextMenu.docId),
                   } satisfies ContextMenuItem,
                 ]
               : []),

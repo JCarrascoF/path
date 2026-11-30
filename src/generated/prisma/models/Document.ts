@@ -41,6 +41,7 @@ export type DocumentMinAggregateOutputType = {
   parentId: string | null
   projectId: string | null
   sortOrder: number | null
+  showSubdocs: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -52,6 +53,7 @@ export type DocumentMaxAggregateOutputType = {
   parentId: string | null
   projectId: string | null
   sortOrder: number | null
+  showSubdocs: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -63,6 +65,7 @@ export type DocumentCountAggregateOutputType = {
   parentId: number
   projectId: number
   sortOrder: number
+  showSubdocs: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -84,6 +87,7 @@ export type DocumentMinAggregateInputType = {
   parentId?: true
   projectId?: true
   sortOrder?: true
+  showSubdocs?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -95,6 +99,7 @@ export type DocumentMaxAggregateInputType = {
   parentId?: true
   projectId?: true
   sortOrder?: true
+  showSubdocs?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -106,6 +111,7 @@ export type DocumentCountAggregateInputType = {
   parentId?: true
   projectId?: true
   sortOrder?: true
+  showSubdocs?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -204,6 +210,7 @@ export type DocumentGroupByOutputType = {
   parentId: string | null
   projectId: string
   sortOrder: number
+  showSubdocs: boolean
   createdAt: Date
   updatedAt: Date
   _count: DocumentCountAggregateOutputType | null
@@ -238,6 +245,7 @@ export type DocumentWhereInput = {
   parentId?: Prisma.StringNullableFilter<"Document"> | string | null
   projectId?: Prisma.StringFilter<"Document"> | string
   sortOrder?: Prisma.IntFilter<"Document"> | number
+  showSubdocs?: Prisma.BoolFilter<"Document"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Document"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Document"> | Date | string
   project?: Prisma.XOR<Prisma.ProjectScalarRelationFilter, Prisma.ProjectWhereInput>
@@ -254,6 +262,7 @@ export type DocumentOrderByWithRelationInput = {
   parentId?: Prisma.SortOrderInput | Prisma.SortOrder
   projectId?: Prisma.SortOrder
   sortOrder?: Prisma.SortOrder
+  showSubdocs?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   project?: Prisma.ProjectOrderByWithRelationInput
@@ -273,6 +282,7 @@ export type DocumentWhereUniqueInput = Prisma.AtLeast<{
   parentId?: Prisma.StringNullableFilter<"Document"> | string | null
   projectId?: Prisma.StringFilter<"Document"> | string
   sortOrder?: Prisma.IntFilter<"Document"> | number
+  showSubdocs?: Prisma.BoolFilter<"Document"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Document"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Document"> | Date | string
   project?: Prisma.XOR<Prisma.ProjectScalarRelationFilter, Prisma.ProjectWhereInput>
@@ -289,6 +299,7 @@ export type DocumentOrderByWithAggregationInput = {
   parentId?: Prisma.SortOrderInput | Prisma.SortOrder
   projectId?: Prisma.SortOrder
   sortOrder?: Prisma.SortOrder
+  showSubdocs?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.DocumentCountOrderByAggregateInput
@@ -308,6 +319,7 @@ export type DocumentScalarWhereWithAggregatesInput = {
   parentId?: Prisma.StringNullableWithAggregatesFilter<"Document"> | string | null
   projectId?: Prisma.StringWithAggregatesFilter<"Document"> | string
   sortOrder?: Prisma.IntWithAggregatesFilter<"Document"> | number
+  showSubdocs?: Prisma.BoolWithAggregatesFilter<"Document"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Document"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Document"> | Date | string
 }
@@ -317,6 +329,7 @@ export type DocumentCreateInput = {
   title?: string
   contentMdx?: string
   sortOrder?: number
+  showSubdocs?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   project: Prisma.ProjectCreateNestedOneWithoutDocsInput
@@ -333,6 +346,7 @@ export type DocumentUncheckedCreateInput = {
   parentId?: string | null
   projectId: string
   sortOrder?: number
+  showSubdocs?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   children?: Prisma.DocumentUncheckedCreateNestedManyWithoutParentInput
@@ -345,6 +359,7 @@ export type DocumentUpdateInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  showSubdocs?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   project?: Prisma.ProjectUpdateOneRequiredWithoutDocsNestedInput
@@ -361,6 +376,7 @@ export type DocumentUncheckedUpdateInput = {
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  showSubdocs?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   children?: Prisma.DocumentUncheckedUpdateManyWithoutParentNestedInput
@@ -375,6 +391,7 @@ export type DocumentCreateManyInput = {
   parentId?: string | null
   projectId: string
   sortOrder?: number
+  showSubdocs?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -384,6 +401,7 @@ export type DocumentUpdateManyMutationInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  showSubdocs?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -395,6 +413,7 @@ export type DocumentUncheckedUpdateManyInput = {
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  showSubdocs?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -421,6 +440,7 @@ export type DocumentCountOrderByAggregateInput = {
   parentId?: Prisma.SortOrder
   projectId?: Prisma.SortOrder
   sortOrder?: Prisma.SortOrder
+  showSubdocs?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -436,6 +456,7 @@ export type DocumentMaxOrderByAggregateInput = {
   parentId?: Prisma.SortOrder
   projectId?: Prisma.SortOrder
   sortOrder?: Prisma.SortOrder
+  showSubdocs?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -447,6 +468,7 @@ export type DocumentMinOrderByAggregateInput = {
   parentId?: Prisma.SortOrder
   projectId?: Prisma.SortOrder
   sortOrder?: Prisma.SortOrder
+  showSubdocs?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -530,6 +552,10 @@ export type IntFieldUpdateOperationsInput = {
   divide?: number
 }
 
+export type BoolFieldUpdateOperationsInput = {
+  set?: boolean
+}
+
 export type DocumentUpdateOneWithoutChildrenNestedInput = {
   create?: Prisma.XOR<Prisma.DocumentCreateWithoutChildrenInput, Prisma.DocumentUncheckedCreateWithoutChildrenInput>
   connectOrCreate?: Prisma.DocumentCreateOrConnectWithoutChildrenInput
@@ -603,6 +629,7 @@ export type DocumentCreateWithoutProjectInput = {
   title?: string
   contentMdx?: string
   sortOrder?: number
+  showSubdocs?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   parent?: Prisma.DocumentCreateNestedOneWithoutChildrenInput
@@ -617,6 +644,7 @@ export type DocumentUncheckedCreateWithoutProjectInput = {
   contentMdx?: string
   parentId?: string | null
   sortOrder?: number
+  showSubdocs?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   children?: Prisma.DocumentUncheckedCreateNestedManyWithoutParentInput
@@ -660,6 +688,7 @@ export type DocumentScalarWhereInput = {
   parentId?: Prisma.StringNullableFilter<"Document"> | string | null
   projectId?: Prisma.StringFilter<"Document"> | string
   sortOrder?: Prisma.IntFilter<"Document"> | number
+  showSubdocs?: Prisma.BoolFilter<"Document"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Document"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Document"> | Date | string
 }
@@ -669,6 +698,7 @@ export type DocumentCreateWithoutChildrenInput = {
   title?: string
   contentMdx?: string
   sortOrder?: number
+  showSubdocs?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   project: Prisma.ProjectCreateNestedOneWithoutDocsInput
@@ -684,6 +714,7 @@ export type DocumentUncheckedCreateWithoutChildrenInput = {
   parentId?: string | null
   projectId: string
   sortOrder?: number
+  showSubdocs?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   docTags?: Prisma.DocumentTagUncheckedCreateNestedManyWithoutDocInput
@@ -700,6 +731,7 @@ export type DocumentCreateWithoutParentInput = {
   title?: string
   contentMdx?: string
   sortOrder?: number
+  showSubdocs?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   project: Prisma.ProjectCreateNestedOneWithoutDocsInput
@@ -714,6 +746,7 @@ export type DocumentUncheckedCreateWithoutParentInput = {
   contentMdx?: string
   projectId: string
   sortOrder?: number
+  showSubdocs?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   children?: Prisma.DocumentUncheckedCreateNestedManyWithoutParentInput
@@ -747,6 +780,7 @@ export type DocumentUpdateWithoutChildrenInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  showSubdocs?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   project?: Prisma.ProjectUpdateOneRequiredWithoutDocsNestedInput
@@ -762,6 +796,7 @@ export type DocumentUncheckedUpdateWithoutChildrenInput = {
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  showSubdocs?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   docTags?: Prisma.DocumentTagUncheckedUpdateManyWithoutDocNestedInput
@@ -789,6 +824,7 @@ export type DocumentCreateWithoutDocTagsInput = {
   title?: string
   contentMdx?: string
   sortOrder?: number
+  showSubdocs?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   project: Prisma.ProjectCreateNestedOneWithoutDocsInput
@@ -804,6 +840,7 @@ export type DocumentUncheckedCreateWithoutDocTagsInput = {
   parentId?: string | null
   projectId: string
   sortOrder?: number
+  showSubdocs?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   children?: Prisma.DocumentUncheckedCreateNestedManyWithoutParentInput
@@ -831,6 +868,7 @@ export type DocumentUpdateWithoutDocTagsInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  showSubdocs?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   project?: Prisma.ProjectUpdateOneRequiredWithoutDocsNestedInput
@@ -846,6 +884,7 @@ export type DocumentUncheckedUpdateWithoutDocTagsInput = {
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  showSubdocs?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   children?: Prisma.DocumentUncheckedUpdateManyWithoutParentNestedInput
@@ -857,6 +896,7 @@ export type DocumentCreateWithoutCardsInput = {
   title?: string
   contentMdx?: string
   sortOrder?: number
+  showSubdocs?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   project: Prisma.ProjectCreateNestedOneWithoutDocsInput
@@ -872,6 +912,7 @@ export type DocumentUncheckedCreateWithoutCardsInput = {
   parentId?: string | null
   projectId: string
   sortOrder?: number
+  showSubdocs?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   children?: Prisma.DocumentUncheckedCreateNestedManyWithoutParentInput
@@ -899,6 +940,7 @@ export type DocumentUpdateWithoutCardsInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  showSubdocs?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   project?: Prisma.ProjectUpdateOneRequiredWithoutDocsNestedInput
@@ -914,6 +956,7 @@ export type DocumentUncheckedUpdateWithoutCardsInput = {
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  showSubdocs?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   children?: Prisma.DocumentUncheckedUpdateManyWithoutParentNestedInput
@@ -926,6 +969,7 @@ export type DocumentCreateManyProjectInput = {
   contentMdx?: string
   parentId?: string | null
   sortOrder?: number
+  showSubdocs?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -935,6 +979,7 @@ export type DocumentUpdateWithoutProjectInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  showSubdocs?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   parent?: Prisma.DocumentUpdateOneWithoutChildrenNestedInput
@@ -949,6 +994,7 @@ export type DocumentUncheckedUpdateWithoutProjectInput = {
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  showSubdocs?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   children?: Prisma.DocumentUncheckedUpdateManyWithoutParentNestedInput
@@ -962,6 +1008,7 @@ export type DocumentUncheckedUpdateManyWithoutProjectInput = {
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  showSubdocs?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -972,6 +1019,7 @@ export type DocumentCreateManyParentInput = {
   contentMdx?: string
   projectId: string
   sortOrder?: number
+  showSubdocs?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -981,6 +1029,7 @@ export type DocumentUpdateWithoutParentInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  showSubdocs?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   project?: Prisma.ProjectUpdateOneRequiredWithoutDocsNestedInput
@@ -995,6 +1044,7 @@ export type DocumentUncheckedUpdateWithoutParentInput = {
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  showSubdocs?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   children?: Prisma.DocumentUncheckedUpdateManyWithoutParentNestedInput
@@ -1008,6 +1058,7 @@ export type DocumentUncheckedUpdateManyWithoutParentInput = {
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  showSubdocs?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1068,6 +1119,7 @@ export type DocumentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   parentId?: boolean
   projectId?: boolean
   sortOrder?: boolean
+  showSubdocs?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
@@ -1085,6 +1137,7 @@ export type DocumentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   parentId?: boolean
   projectId?: boolean
   sortOrder?: boolean
+  showSubdocs?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
@@ -1098,6 +1151,7 @@ export type DocumentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   parentId?: boolean
   projectId?: boolean
   sortOrder?: boolean
+  showSubdocs?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
@@ -1111,11 +1165,12 @@ export type DocumentSelectScalar = {
   parentId?: boolean
   projectId?: boolean
   sortOrder?: boolean
+  showSubdocs?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type DocumentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "contentMdx" | "parentId" | "projectId" | "sortOrder" | "createdAt" | "updatedAt", ExtArgs["result"]["document"]>
+export type DocumentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "contentMdx" | "parentId" | "projectId" | "sortOrder" | "showSubdocs" | "createdAt" | "updatedAt", ExtArgs["result"]["document"]>
 export type DocumentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
   parent?: boolean | Prisma.Document$parentArgs<ExtArgs>
@@ -1149,6 +1204,7 @@ export type $DocumentPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     parentId: string | null
     projectId: string
     sortOrder: number
+    showSubdocs: boolean
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["document"]>
@@ -1585,6 +1641,7 @@ export interface DocumentFieldRefs {
   readonly parentId: Prisma.FieldRef<"Document", 'String'>
   readonly projectId: Prisma.FieldRef<"Document", 'String'>
   readonly sortOrder: Prisma.FieldRef<"Document", 'Int'>
+  readonly showSubdocs: Prisma.FieldRef<"Document", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"Document", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Document", 'DateTime'>
 }

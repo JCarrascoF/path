@@ -125,6 +125,7 @@ export const DocumentScalarFieldEnum = {
   parentId: 'parentId',
   projectId: 'projectId',
   sortOrder: 'sortOrder',
+  showSubdocs: 'showSubdocs',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

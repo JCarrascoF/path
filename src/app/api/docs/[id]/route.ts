@@ -26,12 +26,19 @@ export async function PUT(req: Request, { params }: Params) {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const { title, contentMdx } = body as { title?: unknown; contentMdx?: unknown };
+  const { title, contentMdx, showSubdocs } = body as {
+    title?: unknown;
+    contentMdx?: unknown;
+    showSubdocs?: unknown;
+  };
   if (title !== undefined && (typeof title !== "string" || title.trim().length === 0)) {
     return Response.json({ error: "title must be a non-empty string" }, { status: 400 });
   }
   if (contentMdx !== undefined && typeof contentMdx !== "string") {
     return Response.json({ error: "contentMdx must be a string" }, { status: 400 });
+  }
+  if (showSubdocs !== undefined && typeof showSubdocs !== "boolean") {
+    return Response.json({ error: "showSubdocs must be a boolean" }, { status: 400 });
   }
 
   const updated = await prisma.document.update({
@@ -39,6 +46,7 @@ export async function PUT(req: Request, { params }: Params) {
     data: {
       ...(title !== undefined ? { title: title.trim() } : {}),
       ...(contentMdx !== undefined ? { contentMdx } : {}),
+      ...(showSubdocs !== undefined ? { showSubdocs } : {}),
     },
   });
 
