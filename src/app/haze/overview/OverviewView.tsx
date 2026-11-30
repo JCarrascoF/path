@@ -128,6 +128,7 @@ export function OverviewView() {
 
   // H8: fullscreen efímero por card (R19) y ground individual (R19, §3.6).
   const [fullscreenCardId, setFullscreenCardId] = useState<string | null>(null);
+  const [touchHoveredId, setTouchHoveredId] = useState<string | null>(null);
   const [groundTarget, setGroundTarget] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -162,7 +163,12 @@ export function OverviewView() {
       )}
 
       {/* Grid (R18) */}
-      <section className="flex-1 overflow-y-auto p-4">
+      <section
+        className="flex-1 overflow-y-auto p-4"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setTouchHoveredId(null);
+        }}
+      >
         {error && <AlertBanner className="mb-3">{error}</AlertBanner>}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {hazes.map((h) => (
@@ -170,7 +176,10 @@ export function OverviewView() {
               key={h.id}
               haze={h}
               selected={selected.includes(h.id)}
+              hasSelection={selected.length > 0}
+              touchHovered={touchHoveredId === h.id}
               onToggleSelect={toggleSelect}
+              onTouchHover={() => setTouchHoveredId(h.id)}
               onOpen={openCard}
               onGround={(id) => setGroundTarget(id)}
               onDelete={(id) => setDeleteTarget(id)}

@@ -120,7 +120,7 @@ export default function FilterBar({
         aria-label={t("summit.filterText")}
         placeholder={t("summit.searchPlaceholder")}
         onChange={(e) => setTextDraft(e.target.value)}
-        className="w-56"
+        className="w-full sm:w-56"
       />
 
       <div ref={tagsRef} className="relative">

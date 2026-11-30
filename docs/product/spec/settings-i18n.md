@@ -31,6 +31,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 ## §3 Selector de tema y tamaño de fuente en Ajustes
 
 - **R8:** El modal de Ajustes expone el selector de tema (`Sistema` / `Claro` / `Oscuro` o `System` / `Light` / `Dark`), sincronizado bidireccionalmente con el botón rápido de tema del header y con `localStorage["path.theme"]` (ver [`docs/ground/spec/theme.md`](../../ground/spec/theme.md) R10–R12), y el control de tamaño de fuente del editor (12–24 px, −/+), que actúa sobre `localStorage["path.editorFontSize"]` (ver `theme.md` §5).
+- **R11:** El modal de Ajustes expone el selector de **App de inicio** (`Haze` por defecto, `Ground` o `Summit`), persistido en `localStorage["path.homeApp"]` y cookie `path.homeApp` para la redirección de `/` (ver [`spec/mobile-usability.md`](mobile-usability.md) R12).
 
 ## §4 Sección de Datos
 

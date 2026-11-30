@@ -17,7 +17,7 @@ export default function HazeLayout({ children }: { children: ReactNode }) {
     >
       <div
         data-testid="haze-overview-persistent"
-        className="absolute inset-x-0 bottom-0 top-11 flex flex-col overflow-hidden"
+        className="absolute inset-x-0 bottom-0 top-[calc(2.75rem+env(safe-area-inset-top))] flex flex-col overflow-hidden"
       >
         <OverviewView />
       </div>

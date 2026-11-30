@@ -109,7 +109,7 @@ Tests:
 - **R23:** El overlay se aplica **siempre** en Capture, sin diferencia entre haze nuevo y existente, y también en fullscreen (queda debajo de la card, invisible pero activo).
 - **R24:** El header es **operable** durante Capture: `AppSwitcher` (menú) y `FullscreenButton`. El `+` queda `disabled` (R25).
 - **R25:** El botón `+` (`aria-label="Nuevo haze"`) se muestra siempre en el header, a la derecha del `AppSwitcher`, como botón independiente. En Capture está `disabled` + `aria-disabled="true"`; en Overview es interactuable y hace `router.push("/haze")`.
-- **R26:** `Esc` en Capture (incluso cuando el foco está dentro del editor `contenteditable`, salvo que haya un picker abierto) hace **flush** automático si hay contenido sin guardar y navega a `/haze/overview`.
+- **R26:** `Esc` en Capture (incluso cuando el foco está dentro del editor `contenteditable`, salvo que haya un picker abierto) o hacer click/tap en el backdrop oscurecido fuera de la card (salvo con picker abierto) hace **flush** automático si hay contenido sin guardar y navega a `/haze/overview`.
 - **R32:** El header de Capture muestra un enlace/botón `"Overview (N)"` con el contador actual de hazes; al pulsarlo hace flush si hay cambios sin guardar y navega a `/haze/overview`.
 - **R27:** El overlay no descarta el estado de Overview: al volver, los filtros y el scroll son los que había al entrar (se conservan en `sessionStorage`, ver `overview.md` R7).
 - **R28:** `+` es el componente `src/app/haze/NewHazeButton.tsx`, con prop `disabled?: boolean`; no modifica el `AppSwitcher` (`navigation.md` R3 intacto).
@@ -127,7 +127,7 @@ Tests:
 
 - **T16** (capture-overlay-always-on): en `/haze` el editor está focalizado; el overlay (`data-testid="haze-capture-overlay"`) es visible, con `bg-black/45` y `pointer-events: auto`; el `+` está `disabled` + `aria-disabled="true"`.
 - **T17** (capture-overlay-on-existing-haze): en `/haze?haze=<id>` el overlay está presente y el `+` sigue `disabled`.
-- **T18** (overlay-blocks-overview): el click sobre una `HazeCard` bajo el overlay no cambia URL, ni selección (`sessionStorage`), ni `GET /api/hazes`; el click en el `FiltersBar` no cambia filtros; `Esc` → `/haze/overview`; el `scrollTop` de Overview se conserva.
+- **T18** (overlay-blocks-overview): el click sobre una `HazeCard` o `FiltersBar` bajo el overlay sale a `/haze/overview` (por R26) sin seleccionar la card, sin cambiar filtros ni alterar `sessionStorage`; `Esc` → `/haze/overview`; el `scrollTop` de Overview se conserva.
 - **T19** (plus-button-independent-of-app-switcher): el `AppSwitcher` tiene como texto exactamente "Haze"; el `+` es un `<button>` hermano, no hijo.
 - **T20** (overlay-with-dark-theme): con `prefers-color-scheme: dark`, el overlay y la card de haze son visibles con los estilos dark aplicados.
 - **T21** (capture-esc-flushes-and-overview-link): escribir en el editor de `/haze` y pulsar `Esc` con el foco dentro del editor → persiste el haze y navega a `/haze/overview`; desde `/haze`, el botón `"Overview (N)"` del header muestra el contador y también navega a `/haze/overview`.

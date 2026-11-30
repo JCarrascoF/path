@@ -31,6 +31,7 @@ pero todavía no tiene spec.
 |---|---|
 | [`product/spec/navigation.md`](product/spec/navigation.md) | Paleta global `⌘K` / `Ctrl+K` (R10–R12, X8, T9–T10) |
 | [`product/spec/settings-i18n.md`](product/spec/settings-i18n.md) | Modal de Ajustes e idioma `ES`/`EN` en toda la UI (R1–R8, T1–T4) |
+| [`product/spec/mobile-usability.md`](product/spec/mobile-usability.md) | Usabilidad móvil responsive, PWA online, swipe en topbar y app de inicio (R1–R12, T1–T9) |
 | [`ground/spec/theme.md`](ground/spec/theme.md) | Selector rápido de tema `system`/`light`/`dark` en header y Ajustes (R10–R12, T8–T9) |
 | [`haze/spec/capture.md`](haze/spec/capture.md) | `Esc` con flush y enlace `Overview (N)` en header (R26, R32, T21) |
 | [`haze/spec/overview.md`](haze/spec/overview.md) | Título destacado, fechas relativas y borrado en hover en `HazeCard` (R11, T12) |

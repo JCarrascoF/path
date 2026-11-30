@@ -67,9 +67,9 @@ export default function BatchBar({ selectedHazes, orTags, onClearSelection, onOp
   };
 
   return (
-    <div className="border-b border-subtle bg-surface-subtle px-4 py-2">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+    <div className="border-b border-subtle bg-surface-subtle px-3 py-2 md:px-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 md:gap-3">
+        <div className="flex flex-wrap items-center gap-2 md:gap-3">
           <span className="text-xs font-medium text-ink-secondary">
             {selectedHazes.length} {t("haze.selected")}
           </span>
