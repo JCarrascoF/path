@@ -93,7 +93,7 @@ Decisión de producto: **la app expone un servidor MCP embebido y autocontenido*
 Decisión de producto: **Path es usable en móvil como web responsive y PWA instalable online**.
 
 - **Responsive móvil (`< 768 px`):** todas las vistas operan sin scroll horizontal de documento; en Ground el sidebar actúa como drawer superpuesto cerrado por defecto; en Haze Capture tocar el backdrop fuera de la card guarda y vuelve a Overview.
-- **PWA online:** manifest instalable (`start_url: "/"`, `display: "standalone"`), iconos y Service Worker mínimo *network-first* sin modo offline ni cola de mutaciones.
+- **PWA online:** manifest instalable (`start_url: "/"`, `display: "standalone"`), iconos, Service Worker mínimo *network-first* sin modo offline ni cola de mutaciones, y detección no bloqueante de nueva versión del servidor al recuperar foco para permitir recargar la app instalada con un toque.
 - **Swipe en topbar:** gesto táctil horizontal sobre `<header>` para alternar entre `Haze ↔ Ground ↔ Summit` deteniéndose en los extremos.
 
 ## 3. Decisiones pendientes

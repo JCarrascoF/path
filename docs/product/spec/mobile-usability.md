@@ -35,10 +35,12 @@ Tests:
 - **R6 (Manifest e iconos):** la app expone `/manifest.webmanifest` válido con `name: "Path"`, `short_name: "Path"`, `start_url: "/"`, `display: "standalone"`, `theme_color`, `background_color` e iconos PNG (`192×192` y `512×512`).
 - **R7 (Metadatos móviles, propagación de color y topbar fija sin blur en iOS PWA):** el documento HTML incluye `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style="default"` y `apple-icon.png` para instalación en iOS; `<html>`/`<body>` propagan el `--topbar-bg` de la sub-app activa (`data-app` en `<html>`), y en móvil (`< 768 px`) los `<header>` principales usan `position: fixed; top: 0` con spacer `.topbar-safe` (`env(safe-area-inset-top)`) para evitar el blur nativo de borde superior en `UIWebClip`.
 - **R8 (Service Worker mínimo online):** la app registra `/sw.js` en el navegador. El Service Worker sigue estrategia *network-first* / pass-through para peticiones de red y APIs (`/api/*`), cumpliendo el requisito de instalabilidad sin almacenar datos de usuario offline.
+- **R13 (Detección de nueva versión y aviso de actualización):** `GET /api/health` expone `version` (`package.json`) con `Cache-Control: no-store`. Cuando la app abierta (o PWA reanudada desde segundo plano) recupera visibilidad o foco (`visibilitychange` a `visible` o `focus`, con un *cooldown* mínimo de 60 s), consulta `/api/health` y, si la `version` del servidor difiere de la versión del bundle cliente, muestra un aviso no bloqueante i18n (`es`/`en`) con un botón **«Actualizar» / «Reload»** y un botón de cierre (`×`). Al pulsar «Actualizar», limpia `window.caches` si existieran, ejecuta `registration.update()` si hay Service Worker registrado y recarga la página (`window.location.reload()`). Pulsar `×` oculta el aviso durante la sesión actual sin recargar.
 
 Tests:
 
 - **T5** (`pwa-manifest-and-sw`): `GET /manifest.webmanifest` devuelve HTTP 200 con JSON válido (`display: "standalone"`, `start_url: "/"`, iconos `192×192` y `512×512` accesibles con HTTP 200) y `GET /sw.js` devuelve HTTP 200 con `Content-Type` JavaScript; en el cliente, `navigator.serviceWorker.controller` o el registro de `/sw.js` queda activo.
+- **T10** (`pwa-update-banner`): `GET /api/health` responde HTTP 200 con `version` y `Cache-Control: no-store`; al simular un cambio de versión en `/api/health` y disparar `visibilitychange` (`visible`) / `focus`, se muestra el aviso de nueva versión; pulsar `×` lo oculta y, tras reaparecer, pulsar «Actualizar» recarga la página.
 
 ---
 
@@ -75,3 +77,4 @@ Tests:
 - **X2:** No hay barra de navegación inferior (bottom tab bar) persistente en móvil; la navegación móvil usa `AppSwitcher` y swipe en la topbar.
 - **X3:** El swipe entre sub-apps no es circular (se detiene en `Haze` y `Summit`) y solo aplica sobre la topbar (`<header>`), nunca sobre el canvas de contenido (para no interferir con el scroll horizontal de Summit ni con el editor).
 - **X4:** No se añade alternativa táctil específica al drag-and-drop de Summit más allá de `CardMenu` (pendiente P5 en `docs/product/functional.md`).
+- **X5:** No se fuerza una recarga automática silenciosa al detectar nueva versión; la recarga siempre requiere confirmación del usuario para evitar pérdida de cambios en curso en el editor.

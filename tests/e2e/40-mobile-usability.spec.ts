@@ -1,6 +1,6 @@
 /**
  * Mobile Usability, PWA & Touch Navigation — E2E tests
- * Spec: docs/product/spec/mobile-usability.md (T1–T9, 1:1).
+ * Spec: docs/product/spec/mobile-usability.md (T1–T10, 1:1).
  */
 import { expect, test } from "../helpers/db-fixture";
 import { createDoc, createProject, getBaseUrl } from "../helpers/api";
@@ -281,5 +281,58 @@ test.describe("mobile-usability", () => {
     // 2nd tap opens Capture
     await card.tap();
     await expect(page).toHaveURL(new RegExp(`/haze\\?haze=${created.id}$`));
+  });
+
+  test.describe("pwa-update-banner", () => {
+    test.use({ serviceWorkers: "block" });
+
+    test("T10: pwa-update-banner", async ({ page }) => {
+      const baseUrl = getBaseUrl();
+      const healthRes = await page.request.get(`${baseUrl}/api/health`);
+      expect(healthRes.status()).toBe(200);
+      expect(healthRes.headers()["cache-control"]).toContain("no-store");
+      const healthJson = (await healthRes.json()) as { ok?: boolean; version?: string };
+      expect(healthJson.ok).toBe(true);
+      expect(typeof healthJson.version).toBe("string");
+      expect(healthJson.version!.length).toBeGreaterThan(0);
+
+      await page.route("**/api/health", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          headers: { "Cache-Control": "no-store" },
+          body: JSON.stringify({ ok: true, db: "connected", version: "99.0.0" }),
+        })
+      );
+
+      await page.goto(`${baseUrl}/haze`);
+      await expect(page.getByRole("button", { name: "Cambiar de sub-app" }).first()).toBeVisible();
+
+      const banner = page.getByTestId("app-update-banner");
+      await expect(async () => {
+        await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        await expect(banner).toBeVisible({ timeout: 500 });
+      }).toPass();
+      await expect(banner).toContainText("Nueva versión disponible");
+      await expectNoHorizontalOverflow(page);
+
+      // Dismiss hides the banner for the current session
+      await banner.getByRole("button", { name: "Descartar aviso de actualización" }).tap();
+      await expect(banner).toBeHidden();
+
+      // After a fresh load, a new version mismatch shows the banner again and "Actualizar" reloads
+      await page.reload();
+      await expect(async () => {
+        await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        await expect(banner).toBeVisible({ timeout: 500 });
+      }).toPass();
+
+      await page.unroute("**/api/health");
+      await Promise.all([
+        page.waitForEvent("load"),
+        banner.getByRole("button", { name: "Actualizar" }).tap(),
+      ]);
+      await expect(banner).toBeHidden();
+    });
   });
 });
