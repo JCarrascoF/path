@@ -244,3 +244,11 @@ Complementa §5.2 para exportar e importar **solo los datos de usuario** de las 
 - **Transporte y runtime:** Route Handler en `src/app/api/mcp/route.ts` con transporte **MCP Streamable HTTP** en modo stateless por petición mediante `@modelcontextprotocol/sdk`, corriendo dentro del mismo servidor Node de Next.js (sin puerto ni contenedor adicional).
 - **Autenticación y activación:** opt-in mediante la variable de entorno `PATH_MCP_TOKEN`. Si no está definida o está vacía, `/api/mcp` responde `503`. Si está definida, exige `Authorization: Bearer <token>` en cada petición (`401` en caso contrario).
 - **Reutilización de dominio:** las herramientas MCP comparten con los endpoints REST las funciones de dominio/validación extraídas en `src/lib/domain.ts` (parsing de `dueDate`, creación de comentarios) y en `src/lib/mcp/sort.ts` (orden denso de inserción de documentos y cards), garantizando consistencia de `completedAt`, tags case-insensitive, jerarquía `parentId` y protección de `<Task>` en documentos.
+
+## 9. Usabilidad móvil y PWA
+
+**Objetivo:** hacer Path instalable como PWA online y operable en viewports móviles (`< 768 px`) sin alterar el flujo desktop. La aceptación (`R#`/`X#`/`T#`) está en [`spec/mobile-usability.md`](spec/mobile-usability.md).
+
+- **PWA (manifest + Service Worker mínimo):** `src/app/manifest.ts` expone `/manifest.webmanifest` (`start_url: "/"`, `display: "standalone"`, iconos PNG `192×192` y `512×512`). `src/app/layout.tsx` declara `viewportFit: "cover"` y `appleWebApp` (`capable: true`). Un componente cliente registrado en `Providers` registra `public/sw.js` (estrategia *network-first* / pass-through para `/api/*`, sin caché de datos offline).
+- **App de inicio (`path.homeApp`):** `SettingsModal` persiste la sub-app inicial (`haze` | `ground` | `summit`) en `localStorage["path.homeApp"]` y en la cookie `path.homeApp` (vía `document.cookie`), de modo que `src/app/page.tsx` lee `cookies()` en el servidor y renderiza directamente la sub-app elegida en `/`.
+- **Drawer móvil en Ground y swipe en topbar:** en `< 768 px`, el `<aside>` de Ground usa posicionamiento superpuesto con backdrop; un hook/helper compartido conectado al `<header>` de las tres sub-apps detecta swipe horizontal táctil (`|dx| >= 48 px`, `|dx| > |dy| * 1.5`) para navegar `Haze ↔ Ground ↔ Summit` deteniéndose en los extremos.

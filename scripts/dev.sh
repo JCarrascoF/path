@@ -30,6 +30,10 @@ echo "Applying Prisma migrations..."
 npx prisma migrate deploy
 
 echo "Starting Next.js dev server..."
-npx next dev &
+LAN_IP=$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)
+if [ -n "$LAN_IP" ]; then
+  echo "Mobile / LAN URL: http://${LAN_IP}:3000"
+fi
+npx next dev -H 0.0.0.0 &
 NEXT_PID=$!
 wait "$NEXT_PID"

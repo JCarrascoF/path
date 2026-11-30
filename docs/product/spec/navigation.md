@@ -27,8 +27,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 - **R1:** Cada sub-app se sirve en su path propio: `/haze`, `/ground`,
   `/summit`. No hay sub-carpeta de "home" dentro de una sub-app; cada path es
   el root de esa sub-app.
-- **R2:** El root `/` redirige a `/haze` (307). La redirección es una
-  decisión de *default* del producto, no una limitación técnica.
+- **R2:** El root `/` renderiza directamente (HTTP 200, sin redirección) `Haze` por defecto, o la sub-app configurada como inicio (`path.homeApp` en Ajustes: `Haze`, `Ground` o `Summit`). Es una decisión de *default* del producto, no una limitación técnica.
 - **R3:** El nombre de la app actual, en la posición superior-izquierda del
   header de cada sub-app, es un botón (`aria-label="Cambiar de sub-app"`) que
   abre un menú desplegable con las sub-apps disponibles. El texto del botón
@@ -42,7 +41,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 
 Tests:
 
-- **T1** (root-redirect): `GET /` → 307 a `/haze`.
+- **T1** (root-render): `GET /` → 200; muestra la sub-app por defecto (`Haze` en `AppSwitcher` y editor focalizado).
 - **T2** (ground-route): `GET /ground` → 200; el nombre de la app visible en
   el header superior-izquierdo es "Ground".
 - **T3** (haze-route): `GET /haze` → 200; el nombre de la app visible en el
@@ -77,9 +76,11 @@ Tests:
 - **X4:** No hay i18n de rutas (las rutas son en inglés por convención de
   repo).
 - **X5:** No hay icono/cruzado de sub-app separado del menú de R3 (p. ej. un
-  botón "◐ Ir a Haze" en Ground o "Ir a Ground" en Haze). El menú de R3 y la
-  paleta global de §4 (R10–R12) son los únicos mecanismos UI de navegación
-  entre sub-apps, además de la URL directa (X1).
+  botón "◐ Ir a Haze" en Ground o "Ir a Ground" en Haze). El menú de R3, la
+  paleta global de §4 (R10–R12) y el swipe horizontal en la topbar en
+  dispositivos táctiles ([`mobile-usability.md`](mobile-usability.md) R9) son
+  los únicos mecanismos UI de navegación entre sub-apps, además de la URL
+  directa (X1).
 
 ## §3 Out of scope
 

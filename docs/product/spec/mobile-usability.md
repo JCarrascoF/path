@@ -1,0 +1,77 @@
+---
+status: in-progress
+owner: TBD
+---
+
+# Path — Spec de Usabilidad Móvil, PWA y Navegación Táctil
+
+> **Relación con [`docs/product/functional.md`](../functional.md#210-usabilidad-móvil-y-pwa) y [`docs/product/technical.md §9`](../technical.md#9-usabilidad-móvil-y-pwa):**
+> define el contrato de aceptación para que Path sea usable en móvil como web responsive y PWA instalable, incluyendo el swipe en la topbar, el drawer móvil de Ground y el cierre de Haze Capture al tocar el backdrop.
+
+Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación
+(Playwright, 1:1 con `tests/e2e/40-mobile-usability.spec.ts` en viewport móvil `390×844` con `hasTouch: true`).
+
+---
+
+## §1 Layout móvil sin desbordamiento horizontal
+
+- **R1 (Sin scroll horizontal global):** en viewports móviles (`< 768 px`, p. ej. `375–390 px`), ninguna de las vistas principales (`/haze`, `/haze/overview`, `/ground`, `/summit`) ni sus modales (`SettingsModal`, `ProjectPicker`, `ConfirmDialog`) produce desbordamiento horizontal de página (`document.documentElement.scrollWidth <= window.innerWidth`).
+- **R2 (Ground drawer en móvil):** en `< 768 px`, el sidebar de Ground (`<aside>`) arranca **cerrado** por defecto y al abrirse con el botón `≡` actúa como **drawer superpuesto** (`fixed`/`absolute` sobre el contenido con backdrop oscurecido). Tocar el backdrop o seleccionar un documento cierra el drawer. En `≥ 768 px` mantiene el comportamiento inline `w-64 ↔ w-0` de [`ground/spec/sidebar-toggle.md`](../../ground/spec/sidebar-toggle.md).
+- **R3 (Ground header y editor en móvil):** en `< 768 px`, el breadcrumb del header de Ground se trunca (`min-w-0 truncate`) para no expulsar los controles de la derecha, y el selector `Split` queda oculto (manteniendo `WYSIWYG` activo).
+- **R4 (Haze Capture, Overview y BatchBar en móvil):** en `< 768 px`, el header y el footer de `HazeCapture` y la barra `BatchBar` permiten envolver o compactar sus controles (`flex-wrap`) sin recortar botones ni provocar overflow; el popover de `FiltersBar` permanece contenido dentro del viewport.
+- **R5 (Summit en móvil):** en `< 768 px`, el tablero mantiene el scroll horizontal interno de columnas (`w-72`) dentro del canvas, los popovers de `FilterBar` permanecen dentro del viewport y `CardPanel` ocupa el ancho completo.
+
+Tests:
+
+- **T1** (`mobile-no-overflow-all-subapps`): en viewport `390×844`, visitar `/haze`, `/haze/overview`, `/ground` y `/summit` y comprobar `scrollWidth <= innerWidth` en todas ellas, con `AppSwitcher` y `ThemeToggle` visibles y operables.
+- **T2** (`mobile-ground-drawer-and-edit`): en `/ground` (`390×844`), el sidebar arranca cerrado y el editor ocupa el ancho útil; abrir el drawer con `≡`, crear/seleccionar un documento lo cierra automáticamente y muestra el contenido; el botón `Split` no es visible.
+- **T3** (`mobile-haze-overview-batch`): en `/haze/overview` (`390×844`), el grid muestra 1 columna, seleccionar 2 hazes muestra `BatchBar` sin overflow horizontal (`scrollWidth <= innerWidth`) y los controles de acción son accesibles.
+- **T4** (`mobile-summit-board-and-card-panel`): en `/summit` (`390×844`), las columnas hacen scroll dentro del canvas sin overflow del documento y abrir una card despliega `CardPanel` a ancho completo y permite cerrarlo.
+
+---
+
+## §2 PWA instalable (online)
+
+- **R6 (Manifest e iconos):** la app expone `/manifest.webmanifest` válido con `name: "Path"`, `short_name: "Path"`, `start_url: "/"`, `display: "standalone"`, `theme_color`, `background_color` e iconos PNG (`192×192` y `512×512`).
+- **R7 (Metadatos móviles y safe-area):** el documento HTML incluye `viewport-fit=cover` y metadatos `apple-mobile-web-app-capable` / `apple-icon.png` para instalación en iOS; la topbar y overlays respetan `env(safe-area-inset-*)`.
+- **R8 (Service Worker mínimo online):** la app registra `/sw.js` en el navegador. El Service Worker sigue estrategia *network-first* / pass-through para peticiones de red y APIs (`/api/*`), cumpliendo el requisito de instalabilidad sin almacenar datos de usuario offline.
+
+Tests:
+
+- **T5** (`pwa-manifest-and-sw`): `GET /manifest.webmanifest` devuelve HTTP 200 con JSON válido (`display: "standalone"`, `start_url: "/"`, iconos `192×192` y `512×512` accesibles con HTTP 200) y `GET /sw.js` devuelve HTTP 200 con `Content-Type` JavaScript; en el cliente, `navigator.serviceWorker.controller` o el registro de `/sw.js` queda activo.
+
+---
+
+## §3 Swipe en topbar y gestos móviles
+
+- **R9 (Swipe en la topbar entre sub-apps):** en dispositivos táctiles (`hasTouch` / eventos `touch` o `pointerType === "touch"`), deslizar horizontalmente sobre el `<header>` superior de cualquiera de las tres sub-apps (`|dx| >= 48 px` y `|dx| > |dy| * 1.5`) navega en el orden `Haze ↔ Ground ↔ Summit`:
+  - Swipe izquierda (`dx < 0`) avanza (`Haze → Ground`, `Ground → Summit`). En `Summit` se detiene (no hace wrap-around).
+  - Swipe derecha (`dx > 0`) retrocede (`Summit → Ground`, `Ground → Haze`). En `Haze` se detiene (no hace wrap-around).
+  - Un tap normal sobre botones del header (`AppSwitcher`, `ThemeToggle`, `≡`, etc.) no dispara navegación por swipe.
+- **R10 (Tap fuera en Haze Capture):** tocar o hacer click fuera de la card de captura (sobre el backdrop oscurecido de `/haze`) guarda cambios pendientes si los hay (flush) y navega a `/haze/overview`, equivalente a `Esc`.
+- **R11 (Two-tap en `HazeCard` en móvil):** en dispositivos táctiles, el primer tap sobre una `HazeCard` (cuando no está en estado activo ni hay selección) revela sus acciones de hover (checkbox y botón de borrar) sin abrir Capture; el segundo tap sobre esa card abre Capture (`/haze?haze=<id>`).
+
+Tests:
+
+- **T6** (`mobile-topbar-swipe-navigation`): en viewport `390×844` con soporte táctil, desde `/haze` hacer swipe izquierda sobre el `<header>` navega a `/ground`; swipe izquierda de nuevo navega a `/summit`; otro swipe izquierda en `/summit` permanece en `/summit`; swipe derecha vuelve a `/ground` y luego a `/haze`, y un swipe derecha en `/haze` permanece en `/haze`.
+- **T7** (`mobile-haze-backdrop-exits-capture`): en `/haze` (`390×844`), escribir texto en el editor y tocar el backdrop fuera de la card guarda el haze y navega a `/haze/overview`.
+- **T9** (`mobile-haze-card-two-tap`): en `/haze/overview` (`390×844`), un primer tap sobre `HazeCard` revela su checkbox y botón de borrar permaneciendo en `/haze/overview`; un segundo tap sobre la misma card navega a `/haze?haze=<id>`.
+
+---
+
+## §4 App de inicio configurable (Home)
+
+- **R12 (Selector de app de inicio):** `SettingsModal` permite elegir la sub-app de inicio (`Haze` por defecto, `Ground` o `Summit`), persistida en `localStorage["path.homeApp"]` y en la cookie `path.homeApp`. `GET /` renderiza directamente en `/` la sub-app configurada (o `Haze` si no hay preferencia).
+
+Tests:
+
+- **T8** (`home-app-setting-redirect`): desde Ajustes en móvil, cambiar la app de inicio a `Summit` y abrir `/` renderiza Summit directamente en `/`; restaurar a `Haze` vuelve a renderizar Haze en `/`.
+
+---
+
+## §5 Exclusiones (Out of Scope)
+
+- **X1:** No hay modo offline ni cola de sincronización de mutaciones: la app requiere conexión con el servidor PostgreSQL.
+- **X2:** No hay barra de navegación inferior (bottom tab bar) persistente en móvil; la navegación móvil usa `AppSwitcher` y swipe en la topbar.
+- **X3:** El swipe entre sub-apps no es circular (se detiene en `Haze` y `Summit`) y solo aplica sobre la topbar (`<header>`), nunca sobre el canvas de contenido (para no interferir con el scroll horizontal de Summit ni con el editor).
+- **X4:** No se añade alternativa táctil específica al drag-and-drop de Summit más allá de `CardMenu` (pendiente P5 en `docs/product/functional.md`).

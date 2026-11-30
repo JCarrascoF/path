@@ -22,6 +22,7 @@ import FilterBar from "./FilterBar";
 import { Badge } from "@/components/ui/Badge";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { useI18n } from "@/lib/i18n";
+import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
 import { Input, Select } from "@/components/ui/Input";
 import { AlertBanner, EmptyState } from "@/components/ui/EmptyState";
 import { api, type SummitBoard, type SummitCard, type SummitColumn } from "@/lib/api";
@@ -100,6 +101,7 @@ export default function Board({
   const addInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { t } = useI18n();
+  const topbarSwipe = useTopbarSwipe("summit");
 
   const showArchived = archived === "1";
   const sortOrder = isSummitOrder(order) ? order : "manual";
@@ -318,8 +320,11 @@ export default function Board({
 
   return (
     <div data-app="summit" className="flex h-screen flex-col bg-canvas">
-      <header className="flex h-11 items-center justify-between border-b border-subtle bg-topbar px-4">
-        <div className="flex items-center gap-3">
+      <header
+        {...topbarSwipe}
+        className="topbar-safe flex items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"
+      >
+        <div className="flex items-center gap-2 md:gap-3">
           <AppSwitcher current={{ label: "Summit", path: "/summit" }} />
           <Button
             variant={showArchived ? "primary" : "secondary"}

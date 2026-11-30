@@ -4,6 +4,7 @@ import AppSwitcher from "@/components/AppSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
 import NewHazeButton from "../NewHazeButton";
 import { useHazesCount } from "./OverviewView";
+import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
 
 /**
  * Haze Overview — página: solo el header; el cuerpo `OverviewView` vive en
@@ -12,8 +13,12 @@ import { useHazesCount } from "./OverviewView";
  */
 export default function HazeOverview() {
   const hazesCount = useHazesCount();
+  const topbarSwipe = useTopbarSwipe("haze");
   return (
-    <header className="relative z-10 flex h-11 items-center justify-between border-b border-subtle bg-topbar px-4">
+    <header
+      {...topbarSwipe}
+      className="topbar-safe relative z-10 flex items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"
+    >
       <AppSwitcher current={{ label: "Haze", path: "/haze" }} />
       <div className="flex items-center gap-3">
         <span className="text-xs text-ink-muted">{hazesCount} hazes</span>

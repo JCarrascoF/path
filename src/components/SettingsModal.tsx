@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Download, Minus, Plus, Upload, X } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
@@ -13,6 +14,7 @@ import {
   useThemePreference,
   type ThemePreference,
 } from "@/lib/theme";
+import { getStoredHomeApp, setStoredHomeApp, type HomeApp } from "@/lib/homeApp";
 import type { ImportSummary } from "@/lib/data-portability";
 
 export function openSettingsModal() {
@@ -30,9 +32,17 @@ export default function SettingsModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const router = useRouter();
   const { locale, setLocale, t } = useI18n();
   const [themePref, setThemePref] = useThemePreference();
   const [editorFontSize, setEditorFontSize] = useEditorFontSize();
+  const [homeApp, setHomeApp] = useState<HomeApp>(() => getStoredHomeApp());
+
+  useEffect(() => {
+    if (open) {
+      setHomeApp(getStoredHomeApp());
+    }
+  }, [open]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [exporting, setExporting] = useState(false);
@@ -172,6 +182,25 @@ export default function SettingsModal({
             <option value="system">{t("settings.theme.system")}</option>
             <option value="light">{t("settings.theme.light")}</option>
             <option value="dark">{t("settings.theme.dark")}</option>
+          </Select>
+        </label>
+
+        <label className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
+          <span>{t("settings.homeApp")}</span>
+          <Select
+            aria-label={t("settings.homeApp")}
+            value={homeApp}
+            onChange={(e) => {
+              const next = e.target.value as HomeApp;
+              setHomeApp(next);
+              setStoredHomeApp(next);
+              router.refresh();
+            }}
+            className="w-40"
+          >
+            <option value="haze">Haze</option>
+            <option value="ground">Ground</option>
+            <option value="summit">Summit</option>
           </Select>
         </label>
 

@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Check, Link2, Menu, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   api,
@@ -24,6 +24,7 @@ import { SearchParams, useSearchParam } from "@/components/SearchParams";
 import AppSwitcher from "@/components/AppSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useI18n } from "@/lib/i18n";
+import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
 import DocTree from "@/components/DocTree";
 import DocTasks from "./DocTasks";
 import { citedCardIds } from "@/lib/docTasks";
@@ -76,12 +77,19 @@ function docPathItems(
  */
 function Ground({ openDocId }: { openDocId: string | null }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { t } = useI18n();
+  const topbarSwipe = useTopbarSwipe("ground");
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [docs, setDocs] = useState<Document[]>([]);
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  useEffect(() => {
+    if (window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
+  }, []);
   // Contador que refresca la lista de tareas sin recargar ni navegar (R8).
   const [tasksNonce, setTasksNonce] = useState(0);
   // Inserción imperativa de `<Task>` en el editor (R10).
@@ -201,9 +209,10 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   // La URL sigue al documento abierto (R7: sincronización).
   useEffect(() => {
     if (!ready) return;
-    const target = selectedDocId ? `/ground?doc=${selectedDocId}` : "/ground";
+    const base = pathname === "/" ? "/" : "/ground";
+    const target = selectedDocId ? `${base}?doc=${selectedDocId}` : base;
     router.replace(target, { scroll: false });
-  }, [selectedDocId, ready, router]);
+  }, [selectedDocId, ready, router, pathname]);
 
   const refreshAfter = (fn: () => Promise<unknown>) =>
     fn().catch((e) => console.error(e)).finally(() => load());
@@ -364,6 +373,9 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   const openDoc = (id: string) => {
     setSaveState({ docId: id, status: "idle" });
     setSelectedDocId(id);
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
   };
 
   const nodes = buildDocTree(docs);
@@ -378,9 +390,17 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   };
 
   return (
-    <main data-app="ground" className="flex h-screen overflow-hidden bg-canvas">
+    <main data-app="ground" className="relative flex h-screen overflow-hidden bg-canvas">
+      {sidebarOpen && (
+        <div
+          data-testid="ground-sidebar-backdrop"
+          aria-hidden="true"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-30 bg-black/40 md:hidden"
+        />
+      )}
       <aside
-        className={`shrink-0 border-r border-subtle bg-surface transition-all ${
+        className={`shrink-0 border-r border-subtle bg-surface transition-all max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 ${
           sidebarOpen ? "w-64" : "w-0 overflow-hidden border-r-0"
         }`}
       >
@@ -509,9 +529,12 @@ function Ground({ openDocId }: { openDocId: string | null }) {
         </div>
       </aside>
 
-      <section className="flex flex-1 flex-col overflow-hidden">
-        <header className="flex h-11 items-center justify-between border-b border-subtle bg-topbar px-4">
-          <div className="flex items-center gap-3">
+      <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <header
+          {...topbarSwipe}
+          className="topbar-safe flex items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-3">
             <Button
               variant="ghost"
               size="icon"
@@ -522,28 +545,28 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               <Menu className="h-4 w-4" aria-hidden="true" />
             </Button>
             {selectedDoc && (
-              <nav aria-label="breadcrumb" className="flex items-center gap-1 text-sm">
+              <nav aria-label="breadcrumb" className="flex min-w-0 items-center gap-1 truncate text-sm">
                 {(() => {
                   const active = projects.find((p) => p.id === activeProjectId);
                   const path = docPathItems(docs, selectedDocId, t("ground.untitled"));
                   return (
                     <>
-                      <span className="font-medium text-ink-primary">
+                      <span className="truncate font-medium text-ink-primary">
                         {active?.name ?? t("ground.noProject")}
                       </span>
                       {path.map((item, i) => (
-                        <span key={item.id} className="flex items-center gap-1">
-                          <span className="text-ink-muted">/</span>
+                        <span key={item.id} className="flex min-w-0 items-center gap-1">
+                          <span className="shrink-0 text-ink-muted">/</span>
                           {i < path.length - 1 ? (
                             <button
                               type="button"
                               onClick={() => openDoc(item.id)}
-                              className={`rounded px-1 text-ink-secondary hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
+                              className={`truncate rounded px-1 text-ink-secondary hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
                             >
                               {item.title}
                             </button>
                           ) : (
-                            <span className="text-ink-secondary">{item.title}</span>
+                            <span className="truncate text-ink-secondary">{item.title}</span>
                           )}
                         </span>
                       ))}
@@ -553,7 +576,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               </nav>
             )}
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex shrink-0 items-center gap-2 md:gap-4">
             {selectedDoc && (
               <>
                 <span
@@ -583,7 +606,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               </>
             )}
             <button
-              className={`flex items-center gap-1 rounded-md border border-default bg-surface px-1.5 py-1 text-xs text-ink-secondary hover:bg-surface-hover ${FOCUS_RING}`}
+              className={`hidden md:flex items-center gap-1 rounded-md border border-default bg-surface px-1.5 py-1 text-xs text-ink-secondary hover:bg-surface-hover ${FOCUS_RING}`}
               onClick={() =>
                 setEditorMode((m) => (m === "wysiwyg" ? "split" : "wysiwyg"))
               }
@@ -614,9 +637,9 @@ function Ground({ openDocId }: { openDocId: string | null }) {
 
         <div className="flex flex-1 flex-col overflow-hidden">
           {selectedDoc ? (
-            <div className="flex-1 overflow-hidden p-4">
+            <div className="flex-1 overflow-hidden p-2 md:p-4">
               <div className="flex h-full flex-col overflow-hidden rounded-xl border border-subtle bg-surface shadow-sm">
-                <div className="flex-1 overflow-y-auto px-6 py-4">
+                <div className="flex-1 overflow-y-auto px-3 py-3 md:px-6 md:py-4">
                   <div className="flex h-full w-full flex-col">
                     <input
                       key={selectedDoc.id}

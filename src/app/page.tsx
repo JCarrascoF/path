@@ -1,5 +1,24 @@
-import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { HOME_APP_COOKIE_NAME, isHomeApp } from "@/lib/homeApp";
+import HazeLayout from "./haze/layout";
+import HazeCapturePage from "./haze/page";
+import GroundPage from "./ground/page";
+import SummitPage from "./summit/page";
 
-export default function Home() {
-  redirect("/haze");
+export default async function Home() {
+  const cookieStore = await cookies();
+  const pref = cookieStore.get(HOME_APP_COOKIE_NAME)?.value;
+  const homeApp = isHomeApp(pref) ? pref : "haze";
+
+  if (homeApp === "ground") {
+    return <GroundPage />;
+  }
+  if (homeApp === "summit") {
+    return <SummitPage />;
+  }
+  return (
+    <HazeLayout>
+      <HazeCapturePage />
+    </HazeLayout>
+  );
 }
