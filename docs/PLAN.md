@@ -39,6 +39,7 @@ pero todavía no tiene spec.
 | [`ground/spec/editor-persistence.md`](ground/spec/editor-persistence.md) | Buscador Ctrl+K (R5/T3) |
 | [`ground/spec/mdx-editor.md`](ground/spec/mdx-editor.md) | Ancho lectura + título integrado, menú flotante, listas/checklists/código (R9–R11, T9–T10) y sanitize (R5/T6) |
 | [`ground/spec/doc-tasks.md`](ground/spec/doc-tasks.md) | Panel colapsable con contador e indicadores de tarea (R4, R13–R14, T5, T12) |
+| [`ground/spec/doc-subdocs.md`](ground/spec/doc-subdocs.md) | Sección derivada de subdocumentos y bloque `<Subdocs />` (R1–R12, T1–T5) |
 | [`summit/spec/board.md`](summit/spec/board.md) | Creación inline de cards, tags e indicadores en tablero (R9, R18, T14) |
 | [`summit/spec/filtering.md`](summit/spec/filtering.md) | Popovers de `Tags (N)` y `Vistas` en `FilterBar` (R16, T9) |
 | [`summit/spec/card-detail.md`](summit/spec/card-detail.md) | Panel más ancho/expandible y edición/desvinculación de documento origen (R1, R10, T10, T13) |
