@@ -8,6 +8,7 @@ import { I18nProvider } from "@/lib/i18n";
 import CommandPalette from "@/components/CommandPalette";
 import SettingsModal from "@/components/SettingsModal";
 import { SubAppTransitionProvider } from "@/components/SubAppTransition";
+import AppUpdateBanner from "@/components/AppUpdateBanner";
 
 /**
  * Señal de tema como clase en <html> (theme.md R1–R2, R10–R12):
@@ -85,6 +86,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             open={settingsOpen}
             onClose={() => setSettingsOpen(false)}
           />
+          <AppUpdateBanner />
         </SubAppTransitionProvider>
       </I18nProvider>
     </QueryClientProvider>
