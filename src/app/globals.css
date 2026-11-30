@@ -67,6 +67,7 @@
   --text-inverse: #ffffff;
   --topbar-bg: #ffffff;
 }
+:root.dark[data-app="haze"],
 :root.dark [data-app="haze"] {
   --accent: #9bb0ff;
   --accent-soft: rgba(155, 176, 255, 0.16);
@@ -82,6 +83,7 @@
   --text-inverse: #ffffff;
   --topbar-bg: #f5ede3;
 }
+:root.dark[data-app="ground"],
 :root.dark [data-app="ground"] {
   --accent: #b45309;
   --accent-soft: rgba(217, 119, 6, 0.16);
@@ -97,6 +99,7 @@
   --text-inverse: #ffffff;
   --topbar-bg: #1c1e21;
 }
+:root.dark[data-app="summit"],
 :root.dark [data-app="summit"] {
   --accent: #f4f4f5;
   --accent-soft: rgba(244, 244, 245, 0.14);
@@ -120,6 +123,7 @@
 html,
 body {
   overscroll-behavior: none;
+  background: var(--topbar-bg);
 }
 
 .topbar-safe {
@@ -129,7 +133,6 @@ body {
 
 body {
   color: var(--foreground);
-  background: var(--background);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 

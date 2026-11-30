@@ -102,6 +102,15 @@ Un documento es el **origen** de tareas y, a la vez, su **lector**. Ground no al
 
 El contrato de aceptación vive en `spec/doc-tasks.md`; el componente como plugin del editor, en `spec/mdx-editor.md §2`.
 
+### 2.5. Subdocumentos en el documento padre
+
+Un documento padre puede mostrar el índice clicable de sus **hijos directos** dentro de su propia vista (estilo Notion):
+
+- **Sección derivada bajo el título:** visible por defecto cuando el documento tiene hijos directos y configurable por documento (`showSubdocs`). Se oculta automáticamente si el texto ya incluye `<Subdocs />`.
+- **Bloque `<Subdocs />` en MDX:** componente opcional embebido en cualquier punto del contenido; lee los hijos directos en vivo sin duplicar datos en el Markdown.
+
+El contrato completo vive en [`spec/doc-subdocs.md`](spec/doc-subdocs.md).
+
 ---
 
 ## 3. Especificaciones Técnicas

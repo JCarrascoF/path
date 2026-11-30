@@ -12,6 +12,7 @@ export type Document = {
   parentId: string | null;
   projectId: string;
   sortOrder: number;
+  showSubdocs: boolean;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -264,7 +265,7 @@ export const api = {
     }),
   updateDoc: (
     id: string,
-    data: { title?: string; contentMdx?: string }
+    data: { title?: string; contentMdx?: string; showSubdocs?: boolean }
   ) => request<Document>(`/api/docs/${id}`, json(data)),
   moveDoc: (
     id: string,

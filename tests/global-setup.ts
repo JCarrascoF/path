@@ -71,7 +71,13 @@ export default async function globalSetup(): Promise<void> {
     }
 
     console.log("[globalSetup] building Next.js production bundle...");
-    execSync("npm run build", { stdio: "inherit" });
+    execSync("npm run build", {
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        NEXT_DIST_DIR: process.env.NEXT_DIST_DIR || ".next-test",
+      },
+    });
   } catch (err) {
     if (startedEphemeral) {
       stopEphemeralDatabase();
