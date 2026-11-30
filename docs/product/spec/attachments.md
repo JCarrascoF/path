@@ -1,5 +1,5 @@
 ---
-status: draft
+status: defined
 owner: TBD
 ---
 
@@ -8,9 +8,9 @@ owner: TBD
 > **Relación con [`docs/product/functional.md §2.9`](../functional.md#29-adjuntos-imágenes-y-archivos) y [`docs/product/technical.md §8`](../technical.md#8-adjuntos-y-almacenamiento-de-binarios):**
 > contrato de aceptación para adjuntar, previsualizar, descargar, eliminar, migrar y exportar/importar imágenes y archivos completos en **Haze**, **Ground** y **Summit**.
 
-Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación (Playwright, 1:1 con `tests/e2e/40-attachments.spec.ts`).
+Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación (Playwright, 1:1 con `tests/e2e/42-attachments.spec.ts`).
 
-**E2E:** [`tests/e2e/40-attachments.spec.ts`](../../../tests/e2e/40-attachments.spec.ts)
+**E2E:** [`tests/e2e/42-attachments.spec.ts`](../../../tests/e2e/42-attachments.spec.ts)
 
 ## §1 Modelo de datos y almacenamiento
 
