@@ -59,11 +59,34 @@ async function swipeHeader(
 
 test.describe("mobile-usability", () => {
   test("T1: mobile-no-overflow-all-subapps", async ({ page }) => {
-    for (const path of ["/haze", "/haze/overview", "/ground", "/summit"]) {
+    const cases: Array<{ path: string; app: string }> = [
+      { path: "/haze", app: "haze" },
+      { path: "/haze/overview", app: "haze" },
+      { path: "/ground", app: "ground" },
+      { path: "/summit", app: "summit" },
+    ];
+    for (const { path, app } of cases) {
       await page.goto(`${getBaseUrl()}${path}`);
       await expect(page.getByRole("button", { name: "Cambiar de sub-app" }).first()).toBeVisible();
       await expect(page.getByRole("button", { name: /Cambiar tema|Tema:/ })).toBeVisible();
       await expectNoHorizontalOverflow(page);
+      await expect(page.locator("html")).toHaveAttribute("data-app", app);
+      const topbarCheck = await page.evaluate(() => {
+        const header = document.querySelector("header.topbar-safe");
+        if (!header) return null;
+        const hs = getComputedStyle(header);
+        const rs = getComputedStyle(document.documentElement);
+        return {
+          position: hs.position,
+          top: hs.top,
+          headerBg: hs.backgroundColor,
+          rootBg: rs.backgroundColor,
+        };
+      });
+      expect(topbarCheck).not.toBeNull();
+      expect(topbarCheck?.position).toBe("fixed");
+      expect(topbarCheck?.top).toBe("0px");
+      expect(topbarCheck?.rootBg).toBe(topbarCheck?.headerBg);
     }
   });
 
