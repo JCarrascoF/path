@@ -125,7 +125,7 @@ Tests:
 - **R25:** El usuario puede arrastrar un documento y soltarlo sobre el **nombre de otro proyecto** en el sidebar. El doc se mueve a la **raíz** de ese proyecto.
 - **R26:** El cambio de proyecto solo se realiza soltando sobre el nombre del proyecto. No se muestran ni se permiten como destinos DnD los documentos de proyectos no activos.
 - **R27:** Al mover a otro proyecto, el doc se inserta al **final** de la lista de raíz del proyecto destino.
-- **R28:** El drop sobre el nombre de un proyecto no depende de la heurística de colisión de dnd-kit: `ProjectDrop` responde a `onDragOver`/`onDragEnd`, y la colisión separa explícitamente los targets `proj:` de los de doc (el doc más profundo gana sobre sus ancestros).
+- **R28:** El drop sobre el nombre de un proyecto no depende de la heurística de colisión de dnd-kit: `ProjectDrop` responde a `onDragOver`/`onDragEnd`, y la colisión separa explícitamente los targets `proj:` de los de doc (el doc más profundo gana sobre sus ancestros). `ProjectDrop` solo se renderiza mientras hay un drag activo (`draggingId !== null`) para no duplicar nombres de otros proyectos dentro del árbol en reposo.
 - **R29:** El proyecto activo se deduce de `otherProjects` (proyectos ≠ activo): no se pasa `activeProjectId` como prop a `DocTree`.
 
 - **X10:** No se puede cambiar el proyecto seleccionado durante un drag ni mover a un documento de otro proyecto. El drag sobre el proyecto para seleccionar su árbol y continuar el drop no está en el MVP.

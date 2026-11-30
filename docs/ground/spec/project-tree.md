@@ -29,14 +29,14 @@ Tests:
 
 ## §2 Selección de proyecto
 
-- **R4:** Click en un proyecto lo activa y carga sus documentos en el árbol.
+- **R4:** Click en un proyecto lo activa y carga sus documentos en el árbol. Los demás proyectos permanecen en sus propias filas del panel y **no** se muestran dentro del árbol de documentos del proyecto activo (salvo como destino temporal durante un drag & drop de documento).
 - **R5:** Seleccionar un proyecto distinto limpia la selección de documento: el panel de contenido vuelve al placeholder "Selecciona un documento".
 
 - **X3:** No hay "último proyecto" automático ni multi-selección.
 
 Tests:
 
-- **T3** (select-project): con P1 y P2 creados, click en P2 → P2 activo, header "P2", árbol de P2 visible.
+- **T3** (select-project): con P1 y P2 creados, click en P2 → P2 activo, header "P2", árbol de P2 visible (sin documentos de P1 ni el nombre de P1 duplicado dentro del árbol de P2).
 - **T4** (select-project): documento abierto en P1, click en P2 → placeholder "Selecciona un documento".
 
 ## §3 Renombrar proyecto
