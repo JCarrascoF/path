@@ -28,6 +28,7 @@ export async function startExtraWorkerServer(port: number, extraEnv?: Record<str
   const child = spawn(nextBin, ["start", "-p", String(port)], {
     env: {
       ...process.env,
+      NEXT_DIST_DIR: process.env.NEXT_DIST_DIR || ".next-test",
       PORT: String(port),
       ...extraEnv,
     },
@@ -101,6 +102,7 @@ export const test = base.extend<
       const child = spawn(nextBin, ["start", "-p", String(port)], {
         env: {
           ...process.env,
+          NEXT_DIST_DIR: process.env.NEXT_DIST_DIR || ".next-test",
           DATABASE_URL: databaseUrl,
           PORT: String(port),
         },
