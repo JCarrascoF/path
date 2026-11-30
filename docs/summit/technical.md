@@ -129,7 +129,7 @@ Y en el `Tag` existente: `color String?` (hex de la paleta predefinida).
 | `PATCH` | `/api/cards/:id` | Título, descripción MDX, prioridad, fecha límite, tags |
 | `PATCH` | `/api/cards/:id/move` | Mover en el tablero (`{ columnId, position }`) |
 | `POST` | `/api/cards/:id/archive` · `/unarchive` | Archivar / desarchivar |
-| `DELETE` | `/api/cards/:id` | Borrado definitivo (solo desde archivadas) |
+| `DELETE` | `/api/cards/:id` | Borrado definitivo (card activa o archivada) |
 | `POST` | `/api/cards/batch` | Archivar o borrar en bloque (`{ ids, action }`) |
 | `GET`/`POST` | `/api/cards/:id/comments` | Listar (ascendente) y crear comentario |
 | `PATCH`/`DELETE` | `/api/comments/:id` | Editar y borrar comentario |
@@ -152,9 +152,7 @@ conflicto si la precondición no se cumple (p. ej. borrar la última columna).
   podrían duplicar columnas.
 - **Las archivadas se leen con `?includeArchived=1`**, sin endpoint propio: §6 ya
   modela `includeArchived` como criterio de vista.
-- **El borrado definitivo exige que la card esté archivada**, tanto en
-  `DELETE /api/cards/:id` como en `/api/cards/batch` (`409` en otro caso). Es la
-  forma verificable de R14/R15 sin depender de la vista que use el cliente.
+- **`DELETE /api/cards/:id` permite borrar cards activas o archivadas**; en cambio, el borrado en bloque (`POST /api/cards/batch` con `action: "delete"`) sigue exigiendo que todas las cards estén archivadas (`409` en otro caso), coherente con R14/R15 de `board.md`.
 - **`DELETE /api/columns/:id` lee el cuerpo con `req.text()`**: debe funcionar con
   y sin `moveToColumnId`, y `req.json()` fallaría con un cuerpo vacío.
 - **El origen de una card se fija una sola vez.** `PATCH /api/cards/:id` acepta

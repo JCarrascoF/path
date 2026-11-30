@@ -160,18 +160,12 @@ export async function PATCH(req: Request, { params }: Params) {
   return Response.json(serializeCard(updated));
 }
 
-/** Borrado definitivo: solo desde la vista de archivadas (board.md R14). */
+/** Borrado definitivo de card activa o archivada (board.md R14, card-detail.md R18). */
 export async function DELETE(_req: Request, { params }: Params) {
   const { id } = await params;
   const card = await prisma.card.findUnique({ where: { id } });
   if (!card) {
     return Response.json({ error: "Card not found" }, { status: 404 });
-  }
-  if (!card.archivedAt) {
-    return Response.json(
-      { error: "Only archived cards can be deleted" },
-      { status: 409 }
-    );
   }
 
   await prisma.card.delete({ where: { id: card.id } });
