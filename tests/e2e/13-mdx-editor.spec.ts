@@ -242,6 +242,14 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await page.keyboard.type(" :fire:");
     await expect(editor).toContainText("Hola 🚀 🔥");
 
+    // Persistence to contentMdx: save and reload
+    await page.keyboard.press("Control+Enter");
+    await expect(saveIndicator(page, "Guardado")).toBeVisible();
+    await page.reload();
+    const editorAfterReload = editorPane(page);
+    await expect(editorAfterReload).toContainText("Hola 🚀 🔥");
+    await editorAfterReload.click();
+
     // No popover inside a code block (R12)
     await page.keyboard.type(" /code");
     await page.keyboard.press("Enter");
