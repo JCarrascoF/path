@@ -8,8 +8,9 @@ owner: TBD
 > Next 15 exige que `useSearchParams()` se renderice dentro de un `<Suspense>`
 > boundary: sin él, `next build` falla en el prerender con
 > `useSearchParams() should be wrapped in a suspense boundary`. Hoy lo resuelve
-> a mano `src/app/haze/page.tsx` (ver [`haze/spec/capture.md §6`](../../haze/spec/capture.md)
-> R22–R29). Esta capacidad centraliza el patrón y lo hace exigible.
+> el componente `<SearchParams>` en `src/components/SearchParams.tsx`, que
+> monta el `<Suspense>` boundary (ver [`haze/spec/capture.md §6`](../../haze/spec/capture.md)
+> R22–R29).
 >
 > Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = criterio de
 > verificación.
@@ -51,8 +52,8 @@ spec".
 
 - **R7:** `src/app/haze/page.tsx` usa `<SearchParams>` + `useSearchParam("haze")`
   en lugar del wrapper manual y deja de importar `useSearchParams`.
-- **R8:** El comportamiento observable no cambia: `/haze` abre un haze nuevo y
-  `/haze?haze=<id>` abre el haze existente con ese id.
+- **R8:** El comportamiento observable es: `/haze` muestra la vista Overview
+  (landing de Haze) y `/haze/capture?haze=<id>` abre el haze existente con ese id.
 
 - **X5:** No se migran páginas que no usan search params.
 
@@ -64,7 +65,7 @@ spec".
 - **T2** (build-sin-error): `npm run build` completa sin el error de boundary de
   `useSearchParams`.
 - **T3** (haze-sin-regresion): los E2E de Haze (`tests/e2e/30-haze-capture.spec.ts`)
-  siguen en verde, incluido el deep link `/haze?haze=<id>`.
+  siguen en verde, incluido el deep link `/haze/capture?haze=<id>`.
 - **T4** (hook-fuera-del-provider): renderizar `useSearchParam` fuera de
   `<SearchParams>` produce el error de R3. Verificación manual documentada en el
   PR (no hay runner unitario en el repo).

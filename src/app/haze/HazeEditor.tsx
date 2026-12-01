@@ -77,7 +77,7 @@ export default function HazeEditor({ haze, onSaved, onValueChange }: Props) {
   // capture.md §6 R22: si el haze actual ya estaba montado (p. ej.
   // router.push("/haze") desde Capture con haze existente), resetear el editor
   // al contenido vacío del haze nuevo (haze === null). El autofocus se
-  // re-dispara con el remount forzado por `editorKey` en el page.tsx.
+  // re-dispara con el remount forzado por `editorKey` en `HazeCapture.tsx`.
   useEffect(() => {
     if (haze !== null) return;
     const next = "";
