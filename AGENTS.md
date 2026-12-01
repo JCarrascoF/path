@@ -62,4 +62,5 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
 
 - Usa Playwright para pruebas E2E. Mantén la relación 1:1 entre `T#` de cada spec y `tests/e2e/*.spec.ts`.
 - Ejecuta las pruebas relevantes tras los cambios; no declares un resultado que no hayas comprobado. Ante un fallo, distingue hechos de hipótesis y prueba una causa cada vez.
+- **Smoke check del runtime (antes de abrir la PR):** `docker build -t path:smoke . && bash scripts/smoke.sh path:smoke` — boot de la imagen contra un Postgres efímero y `GET /api/health` 200 (incluye el `prisma migrate deploy` del entrypoint). El pipeline de release corre el mismo check en CI antes del push de la imagen; el paso local existe para detectarlo antes de abrir la PR.
 - Mantén código, tests y definición vigente alineados; no dejes decisiones anteriores ni registros de cierre en documentos canónicos. La base de datos de desarrollo/pruebas puede reiniciarse al ejecutar tests; esta excepción nunca aplica a producción ni a entornos no identificados con certeza como desarrollo/pruebas.

@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * Release & Deployment Pipeline — T1–T10, incl. T1b (1:1 con docs/product/spec/release-pipeline.md).
+ * Release & Deployment Pipeline — T1–T11, incl. T1b (1:1 con docs/product/spec/release-pipeline.md).
  *
  * Verificación de artefactos del pipeline (ficheros, scripts, imágenes, tags).
  * No hay UI que testar — la "E2E" es el flujo bump → build → deploy.
@@ -164,5 +164,25 @@ test.describe("release-pipeline", () => {
     expect(existsSync("scripts/export-data.sh")).toBe(true);
     expect(existsSync("scripts/import-data.sh")).toBe(true);
     expect(existsSync("scripts/backup.sh")).toBe(true);
+  });
+
+  test("T11: release.yml — smoke del runtime antes del push (build local + boot + /api/health)", () => {
+    const wf = readFile(".github/workflows/release.yml");
+    // Build local sin push + load
+    expect(wf).toMatch(/push:\s*false/);
+    expect(wf).toMatch(/load:\s*true/);
+    // Smoke antes del push, via scripts/smoke.sh
+    expect(wf).toMatch(/scripts\/smoke\.sh/);
+    const smokeIdx = wf.indexOf("scripts/smoke.sh");
+    const pushIdx = wf.indexOf("docker push");
+    expect(smokeIdx).toBeGreaterThan(-1);
+    expect(pushIdx).toBeGreaterThan(smokeIdx);
+    // El smoke boot contra un Postgres efímero y espera a /api/health
+    const smoke = readFile("scripts/smoke.sh");
+    expect(smoke).toMatch(/postgres:16-alpine/);
+    expect(smoke).toMatch(/\/api\/health/);
+    expect(smoke).toMatch(/curl/);
+    // El push sigue pusheando el tag efectivo
+    expect(wf).toMatch(/docker push/);
   });
 });
