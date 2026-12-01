@@ -3,10 +3,10 @@ import { OverviewView } from "./overview/OverviewView";
 
 /**
  * Superficie persistente de Haze: `OverviewView` se monta una vez aquí y se
- * comparte entre `/haze` y `/haze/overview`, así no se remonta al navegar
- * (el estado ya se conserva en `sessionStorage`, ver capture.md R27 /
- * overview.md R7). Los headers y el overlay de captura los renderiza cada
- * ruta; el offset `top-14` coincide con el `h-14` de ambos headers.
+ * comparte entre `/haze` (Overview) y `/haze/capture` (Capture), así no se
+ * remonta al navegar (el estado ya se conserva en `sessionStorage`, ver
+ * capture.md R27 / overview.md R7). Los headers y el overlay de captura los
+ * renderiza cada ruta; el offset `top-14` coincide con el `h-14` de ambos headers.
  */
 export default function HazeLayout({ children }: { children: ReactNode }) {
   return (

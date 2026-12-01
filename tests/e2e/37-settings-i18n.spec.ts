@@ -28,7 +28,7 @@ test.describe("settings-i18n", () => {
     await page.keyboard.press("Escape");
 
     await expect(page.getByRole("button", { name: "Switch sub-app" })).toBeVisible();
-    await page.goto("/haze");
+    await page.goto("/haze/capture");
     await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Add to Ground" })).toBeVisible();
 

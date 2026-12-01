@@ -15,7 +15,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 ## §1 Layout móvil sin desbordamiento horizontal
 
-- **R1 (Sin scroll horizontal global):** en viewports móviles (`< 768 px`, p. ej. `375–390 px`), ninguna de las vistas principales (`/haze`, `/haze/overview`, `/ground`, `/summit`) ni sus modales (`SettingsModal`, `ProjectPicker`, `ConfirmDialog`) produce desbordamiento horizontal de página (`document.documentElement.scrollWidth <= window.innerWidth`).
+- **R1 (Sin scroll horizontal global):** en viewports móviles (`< 768 px`, p. ej. `375–390 px`), ninguna de las vistas principales (`/haze`, `/haze/capture`, `/ground`, `/summit`) ni sus modales (`SettingsModal`, `ProjectPicker`, `ConfirmDialog`) produce desbordamiento horizontal de página (`document.documentElement.scrollWidth <= window.innerWidth`).
 - **R2 (Ground drawer en móvil):** en `< 768 px`, el sidebar de Ground (`<aside>`) arranca **cerrado** por defecto y al abrirse con el botón `≡` actúa como **drawer superpuesto** (`fixed`/`absolute` sobre el contenido con backdrop oscurecido). Tocar el backdrop o seleccionar un documento cierra el drawer. En `≥ 768 px` mantiene el comportamiento inline `w-64 ↔ w-0` de [`ground/spec/sidebar-toggle.md`](../../ground/spec/sidebar-toggle.md).
 - **R3 (Ground header y editor en móvil):** en `< 768 px`, el breadcrumb del header de Ground se trunca (`min-w-0 truncate`) para no expulsar los controles de la derecha, y el selector `Split` queda oculto (manteniendo `WYSIWYG` activo).
 - **R4 (Haze Capture, Overview y BatchBar en móvil):** en `< 768 px`, el header y el footer de `HazeCapture` y la barra `BatchBar` permiten envolver o compactar sus controles (`flex-wrap`) sin recortar botones ni provocar overflow; el popover de `FiltersBar` permanece contenido dentro del viewport.
@@ -23,9 +23,9 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 Tests:
 
-- **T1** (`mobile-no-overflow-all-subapps`): en viewport `390×844`, visitar `/haze`, `/haze/overview`, `/ground` y `/summit` y comprobar `scrollWidth <= innerWidth` en todas ellas, con `AppSwitcher` y `ThemeToggle` visibles y operables, el `<header>` superior en `position: fixed` (`top: 0`) y `html[data-app]` / fondo raíz sincronizado con `--topbar-bg`.
+- **T1** (`mobile-no-overflow-all-subapps`): en viewport `390×844`, visitar `/haze`, `/haze/capture`, `/ground` y `/summit` y comprobar `scrollWidth <= innerWidth` en todas ellas, con `AppSwitcher` y `ThemeToggle` visibles y operables, el `<header>` superior en `position: fixed` (`top: 0`) y `html[data-app]` / fondo raíz sincronizado con `--topbar-bg`.
 - **T2** (`mobile-ground-drawer-and-edit`): en `/ground` (`390×844`), el sidebar arranca cerrado y el editor ocupa el ancho útil; abrir el drawer con `≡`, crear/seleccionar un documento lo cierra automáticamente y muestra el contenido; el botón `Split` no es visible.
-- **T3** (`mobile-haze-overview-batch`): en `/haze/overview` (`390×844`), el grid muestra 1 columna, seleccionar 2 hazes muestra `BatchBar` sin overflow horizontal (`scrollWidth <= innerWidth`) y los controles de acción son accesibles.
+- **T3** (`mobile-haze-overview-batch`): en `/haze` (`390×844`), el grid muestra 1 columna, seleccionar 2 hazes muestra `BatchBar` sin overflow horizontal (`scrollWidth <= innerWidth`) y los controles de acción son accesibles.
 - **T4** (`mobile-summit-board-and-card-panel`): en `/summit` (`390×844`), las columnas hacen scroll dentro del canvas sin overflow del documento y abrir una card despliega `CardPanel` a ancho completo y permite cerrarlo.
 
 ---
@@ -48,22 +48,22 @@ Tests:
 
 ## §3 Swipe en topbar y gestos móviles
 
-- **R9 (Swipe en la topbar entre sub-apps):** en dispositivos táctiles (`hasTouch` / eventos `touch` o `pointerType === "touch"`), deslizar horizontalmente sobre el `<header>` superior de cualquiera de las tres sub-apps (y desde cualquier punto de la vista de captura `/haze`, incluyendo el área de edición) navega en el orden `Haze ↔ Ground ↔ Summit`:
+- **R9 (Swipe en la topbar entre sub-apps):** en dispositivos táctiles (`hasTouch` / eventos `touch` o `pointerType === "touch"`), deslizar horizontalmente sobre el `<header>` superior de cualquiera de las tres sub-apps (y desde cualquier punto de la vista de captura `/haze/capture`, incluyendo el área de edición) navega en el orden `Haze ↔ Ground ↔ Summit`:
   - Umbral dinámico: `|dx|` debe superar un `26%` del ancho del viewport **y** `|dx| > |dy| * 1.2` para commit; el gesto no se registra si `|dx| <= 12 px` (deadzone de entrada para distinguir taps de swipes).
   - Swipe izquierda (`dx < 0`) avanza (`Haze → Ground`, `Ground → Summit`). En `Summit` se detiene (no hace wrap-around).
   - Swipe derecha (`dx > 0`) retrocede (`Summit → Ground`, `Ground → Haze`). En `Haze` se detiene (no hace wrap-around).
   - Durante el gesto, el contenido de la sub-app actual se desplaza suavemente con el dedo (drag preview) y, al soltar antes de alcanzar el umbral, rebota a su posición original sin navegar.
   - Al commit, el viewport de salida nunca recorre más de medio viewport (`EXIT_OFFSET_RATIO = 0.5` del ancho, limitado al offset visual del drag) para mantener la transición corta y legible.
   - Un tap normal sobre botones del header (`AppSwitcher`, `ThemeToggle`, `≡`, etc.) no dispara navegación por swipe.
-  - El viewport que se desplaza durante el gesto es la superficie propia de cada ruta; nunca se mueve contenido que pertenezca a otras vistas de la misma sub-app: en Ground y Summit es el `<main>` de la vista; en `/haze` (Capture) es el `<main>` de la captura, de modo que el backdrop y el grid de Overview que hay detrás permanecen en su sitio durante el drag; en `/haze/overview` es la raíz del layout persistente, que contiene `OverviewView` y la página (que solo aporta el header, renderizado fijo).
-- **R10 (Tap fuera en Haze Capture):** tocar o hacer click fuera de la card de captura (sobre el backdrop oscurecido de `/haze`) guarda cambios pendientes si los hay (flush) y navega a `/haze/overview`, equivalente a `Esc`.
-- **R11 (Two-tap en `HazeCard` en móvil):** en dispositivos táctiles, el primer tap sobre una `HazeCard` (cuando no está en estado activo ni hay selección) revela sus acciones de hover (checkbox y botón de borrar) sin abrir Capture; el segundo tap sobre esa card abre Capture (`/haze?haze=<id>`).
+  - El viewport que se desplaza durante el gesto es la superficie propia de cada ruta; nunca se mueve contenido que pertenezca a otras vistas de la misma sub-app: en Ground y Summit es el `<main>` de la vista; en `/haze/capture` (Capture) es el `<main>` de la captura, de modo que el backdrop y el grid de Overview que hay detrás permanecen en su sitio durante el drag; en `/haze` (Overview) es la raíz del layout persistente (`src/app/haze/layout.tsx`), que contiene `OverviewView` y el header aportado por `src/app/haze/page.tsx` (renderizado fijo).
+- **R10 (Tap fuera en Haze Capture):** tocar o hacer click fuera de la card de captura (sobre el backdrop oscurecido de `/haze/capture`) guarda cambios pendientes si los hay (flush) y navega a `/haze`, equivalente a `Esc`.
+- **R11 (Two-tap en `HazeCard` en móvil):** en dispositivos táctiles, el primer tap sobre una `HazeCard` (cuando no está en estado activo ni hay selección) revela sus acciones de hover (checkbox y botón de borrar) sin abrir Capture; el segundo tap sobre esa card abre Capture (`/haze/capture?haze=<id>`).
 
 Tests:
 
 - **T6** (`mobile-topbar-swipe-navigation`): en viewport `390×844` con soporte táctil, desde `/haze` hacer swipe izquierda sobre el `<header>` navega a `/ground`; swipe izquierda de nuevo navega a `/summit`; otro swipe izquierda en `/summit` permanece en `/summit`; swipe derecha vuelve a `/ground` y luego a `/haze`, y un swipe derecha en `/haze` permanece en `/haze`.
-- **T7** (`mobile-haze-backdrop-exits-capture`): en `/haze` (`390×844`), escribir texto en el editor y tocar el backdrop fuera de la card guarda el haze y navega a `/haze/overview`.
-- **T9** (`mobile-haze-card-two-tap`): en `/haze/overview` (`390×844`), un primer tap sobre `HazeCard` revela su checkbox y botón de borrar permaneciendo en `/haze/overview`; un segundo tap sobre la misma card navega a `/haze?haze=<id>`.
+- **T7** (`mobile-haze-backdrop-exits-capture`): en `/haze/capture` (`390×844`), escribir texto en el editor y tocar el backdrop fuera de la card guarda el haze y navega a `/haze`.
+- **T9** (`mobile-haze-card-two-tap`): en `/haze` (`390×844`), un primer tap sobre `HazeCard` revela su checkbox y botón de borrar permaneciendo en `/haze`; un segundo tap sobre la misma card navega a `/haze/capture?haze=<id>`.
 
 ---
 
@@ -79,14 +79,14 @@ Tests:
 
 ## §5 Ergonomía táctil y mejoras específicas en móvil (`< 768 px`)
 
-- **R15 (Viewport dinámico `100dvh` y *safe-area* inferior):** los contenedores raíz de `/haze`, `/haze/overview`, `/ground` y `/summit` usan `100dvh` (`h-dvh`) en lugar de `100vh` para evitar desbordamientos con la barra del navegador o el teclado virtual. La cabecera del `<aside>` (drawer) de Ground aplica `.topbar-safe` (`env(safe-area-inset-top)`), y las barras de acción inferiores / FABs en móvil respetan `env(safe-area-inset-bottom)`.
+- **R15 (Viewport dinámico `100dvh` y *safe-area* inferior):** los contenedores raíz de `/haze`, `/haze/capture`, `/ground` y `/summit` usan `100dvh` (`h-dvh`) en lugar de `100vh` para evitar desbordamientos con la barra del navegador o el teclado virtual. La cabecera del `<aside>` (drawer) de Ground aplica `.topbar-safe` (`env(safe-area-inset-top)`), y las barras de acción inferiores / FABs en móvil respetan `env(safe-area-inset-bottom)`.
 - **R16 (Acceso móvil a `CommandPalette` y `AppSwitcher` en Ground):**
   - En `< 768 px`, el `<header>` principal de las tres sub-apps incluye un botón visible de búsqueda (`Search`) que abre `CommandPalette` sin requerir teclado físico (`⌘K` / `Ctrl+K`).
   - En `< 768 px`, el `<header>` principal de Ground muestra `AppSwitcher` aunque el drawer lateral esté cerrado, de modo que cambiar de sub-app no requiera abrir primero el árbol de documentos.
 - **R17 (Haze móvil — captura adaptada al teclado, salida explícita y FAB en Overview):**
-  - En `< 768 px`, `HazeCapture` ocupa el alto útil disponible (anclado arriba, sin comprimirse por centrado vertical) y muestra en el header un botón explícito para volver a `/haze/overview` (con flush de cambios pendientes), ocultando `NewHazeButton` cuando está deshabilitado.
-  - Si el flush del retorno (o del tap fuera en R10, equivalente a `Esc`) falla, `HazeCapture` no navega a `/haze/overview`: el usuario se queda en captura con el estado `error` visible para reintentar.
-  - En `< 768 px`, `/haze/overview` muestra un botón flotante (FAB `+`) en la esquina inferior derecha para crear un nuevo haze en un toque desde la zona del pulgar.
+  - En `< 768 px`, `HazeCapture` ocupa el alto útil disponible (anclado arriba, sin comprimirse por centrado vertical) y muestra en el header un botón explícito para volver a `/haze` (con flush de cambios pendientes), ocultando `NewHazeButton` cuando está deshabilitado.
+  - Si el flush del retorno (o del tap fuera en R10, equivalente a `Esc`) falla, `HazeCapture` no navega a `/haze`: el usuario se queda en captura con el estado `error` visible para reintentar.
+  - En `< 768 px`, `/haze` (Overview) muestra un botón flotante (FAB `+`) en la esquina inferior derecha como entrada principal para crear un nuevo haze en un toque desde la zona del pulgar; el botón del header permanece solo con icono (sin etiqueta).
 - **R18 (Ground móvil — breadcrumb compacto, swipe de drawer y menú `⋮` en árbol):**
   - En `< 768 px`, el breadcrumb de Ground muestra únicamente un control compacto de retorno (al documento padre o para abrir el drawer si es raíz) y el título del documento actual.
   - En `< 768 px` (dispositivos táctiles), un swipe horizontal desde el borde izquierdo (inicio en `EDGE_SWIPE_START_X = 24 px` desde el borde, commit al superar `EDGE_SWIPE_COMMIT_X = 48 px` con componente horizontal dominante) abre el drawer lateral de Ground.
@@ -99,7 +99,7 @@ Tests:
 Tests:
 
 - **T12** (`mobile-command-palette-and-ground-switcher`): en `390×844`, el botón de búsqueda del header abre `CommandPalette` en `/haze`, `/ground` y `/summit`; en `/ground` con el drawer cerrado, `AppSwitcher` es visible y permite navegar a `/summit`.
-- **T13** (`mobile-haze-capture-and-overview-fab`): en `/haze` (`390×844` y en viewport corto `390×480` simulando teclado abierto), el editor y los botones del footer (`Save`, `Add to Ground`) permanecen visibles sin overflow y el botón explícito de retorno guarda y navega a `/haze/overview`; en `/haze/overview`, pulsar el FAB `+` inferior derecho abre `/haze`.
+- **T13** (`mobile-haze-capture-and-overview-fab`): en `/haze/capture` (`390×844` y en viewport corto `390×480` simulando teclado abierto), el editor y los botones del footer (`Save`, `Add to Ground`) permanecen visibles sin overflow y el botón explícito de retorno guarda y navega a `/haze`; en `/haze`, pulsar el FAB `+` inferior derecho abre `/haze/capture`.
 - **T14** (`mobile-ground-tree-action-button`): en `/ground` (`390×844`), el breadcrumb muestra el retorno compacto sin truncar el header; hacer swipe desde el borde izquierdo abre el drawer, donde los proyectos y documentos muestran el botón `⋮` que abre su menú de acciones.
 - **T15** (`mobile-summit-collapsible-filters-and-column-tabs`): en `/summit` (`390×844`), `FilterBar` arranca colapsada bajo el botón `Filtros` y se despliega al pulsarlo; los tabs de columna permiten saltar a otra columna.
 - **T16** (`mobile-summit-move-card-without-drag`): en `/summit` (`390×844`), abrir una card y cambiar su columna mediante el selector **«Mover a columna…»** en `CardPanel` mueve la card a la columna destino y persiste tras recargar.

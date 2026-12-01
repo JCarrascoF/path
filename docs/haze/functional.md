@@ -12,15 +12,15 @@
 
 ### ✅ Qué SÍ incluye
 
-1. **Vista Capture** (landing de la app):
-   - Haze central con editor WYSIWYG minimalista, input pre-focalizado al abrir la app.
+1. **Vista Capture** (`/haze/capture`):
+   - Haze central con editor WYSIWYG minimalista, input pre-focalizado al abrir la vista.
    - Editor WYSIWYG: mismo set de plugins que Ground, sin toolbar visible (ver §3.1).
    - Autosave: el haze se crea en la DB al primer carácter; haze vacío = no existe.
    - Botón fullscreen del haze (no del navegador), efímero de sesión.
    - Auto-scroll cuando el caret está en el 80% inferior del viewport.
    - Tag picker fuzzy con creación inline de tags.
    - Botón "Add to Ground project" (ground individual).
-2. **Vista Overview**:
+2. **Vista Overview** (landing de Haze, `/haze`):
    - Grid de cards de tamaño uniforme, responsive, de todos los hazes.
    - Topbar sticky de filtros: texto, tags (tri-state), fecha.
    - Edición desde Overview = abrir Capture con el haze cargado.
@@ -47,7 +47,7 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 - Shift-click para rango de selección (C5).
 - Undo de merge / batch ground / grounding (A5 E2, B6).
 - Recovery de haze no-guardado tras re-abrir la app (B2 E11: se pierde si no está en localStorage/sessionStorage).
-- Atajos de teclado en Haze (B2 E12).
+- Atajos de teclado de formato en Haze (B2 E12). Los atajos de flujo son `Cmd/Ctrl+Enter` (guardar y volver a Overview) y `Esc` (flush y volver a Overview).
 - Filtro "grounded/ungrounded" (no aplica: al groundear el haze se borra, ver A3).
 - Paginación en Overview (D3).
 - Persistencia de filtros de Overview entre sesiones.
@@ -83,7 +83,7 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 
 ### 3.2. Al abrir la app
 
-- Siempre haze nuevo; el usuario encuentra sus antiguos en Overview. No hay atajos de teclado (B2 E12).
+- La landing de Haze es Overview (`/haze`), con el botón primario `+ Nuevo haze` visible en el header (y FAB `+` en móvil) para abrir Capture (`/haze/capture`). Sin atajos de formato (B2 E12); `Enter` inserta salto de línea, `Cmd/Ctrl+Enter` guarda y vuelve a Overview (`/haze`), y `Esc` hace flush y vuelve a Overview (`/haze`).
 - Si un haze anterior tenía contenido no-guardado, se pierde si no está en localStorage/sessionStorage — el autosave con debounce + flush on unload minimiza esa ventana (B2 E11).
 
 ### 3.3. Fullscreen
@@ -118,14 +118,14 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 
 ### 3.7. Overlay sobre toda la app + botón "Nuevo haze"
 
-- Al abrir la app en `/haze` (haze nuevo) **o** en `/haze?haze=<id>` (haze existente), la vista Capture se muestra **encima** de la vista Overview real, con un overlay `bg-black/45` que grisea **toda la app** (header de Haze + canvas) y la hace inoperable. El overlay cubre `<main>` completo; la card de haze (editor + footer) queda por encima, interactuable.
-- El botón " + " (nuevo haze) se muestra **siempre** en el header de Haze, a la derecha del `AppSwitcher`, como botón **independiente** (no dentro del `AppSwitcher`). El `AppSwitcher` no se modifica (`product/spec/navigation.md R3` intacto).
-- El botón " + " tiene dos estados según la vista:
-  - **Capture** (haze nuevo o existente): visible pero **no interactuable** (`disabled` + `aria-disabled`). El overlay lo bloquea geométricamente y semánticamente. No hay lógica de flush: desde Capture no se puede pulsar. Para crear un haze nuevo hay que salir a Overview (`Esc`) y pulsar "+" ahí.
-  - **Overview** (`/haze/overview`): interactuable. Click → `router.push("/haze")` (no hay dirty en Overview).
-- **`Esc` en Capture = a Overview, sin flush.** Descarta el contenido no guardado del haze actual (nuevo o existente). No hay prompt de confirmación.
+- Al abrir `/haze/capture` (haze nuevo) **o** `/haze/capture?haze=<id>` (haze existente), la vista Capture se muestra **encima** de la vista Overview real, con un overlay `bg-black/45` que grisea **toda la app** (header de Haze + canvas) y la hace inoperable. El overlay cubre `<main>` completo; la card de haze (editor + footer) queda por encima, interactuable.
+- El botón de nuevo haze se muestra en el header de Haze como botón **independiente** (no dentro del `AppSwitcher`). El `AppSwitcher` no se modifica (`product/spec/navigation.md R3` intacto).
+- El botón de nuevo haze tiene dos estados según la vista:
+  - **Capture** (haze nuevo o existente): visible en desktop pero **no interactuable** (`disabled` + `aria-disabled`). El overlay lo bloquea geométricamente y semánticamente. No hay lógica de flush: desde Capture no se puede pulsar. Para crear un haze nuevo hay que salir a Overview (`Esc`) y pulsar nuevo haze ahí.
+  - **Overview** (`/haze`): interactuable (`variant="primary"`, icono `+` y etiqueta `Nuevo haze` en desktop; FAB `+` adicional en móvil). Click → `router.push("/haze/capture")` (no hay dirty en Overview).
+- **`Esc` en Capture = a Overview (`/haze`), con flush.** Si hay cambios sin guardar, hace flush antes de volver. No hay prompt de confirmación.
 - El overlay **bloquea** el `AppSwitcher` (no se puede switchar a Ground desde Capture) y el `FullscreenButton` de Capture durante haze nuevo. Si el user ya está en fullscreen, el overlay se mantiene bajo el fullscreen (no se ve, pero sigue activo).
-- No hay transición animada, no hay atajo de teclado para "nuevo haze", no hay modo "pin" para quitar el overlay. La URL define el modo (`/haze`, `/haze?haze=<id>`, `/haze/overview`).
+- No hay transición animada, no hay atajo de teclado para "nuevo haze", no hay modo "pin" para quitar el overlay. La URL define el modo (`/haze` Overview, `/haze/capture` y `/haze/capture?haze=<id>` Capture).
 
 ---
 
@@ -186,7 +186,7 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 
 ### 5.2. Routing
 
-- Haze vive en `/haze`; Ground en `/ground` (no `/`). La landing de la app es `/haze` (D2).
+- Haze vive en `/haze` (Overview) y `/haze/capture` (Capture); Ground en `/ground` (no `/`). La landing por defecto de la app es Haze (`/haze`) (D2).
 - Navegación entre sub-apps: un icono en el header de cada vista lleva a la otra (D2 E20).
 
 ---
