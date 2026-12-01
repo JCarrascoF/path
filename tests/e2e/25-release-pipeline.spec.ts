@@ -93,6 +93,12 @@ test.describe("release-pipeline", () => {
     expect(wf).toMatch(/ghcr\.io\/.*:\$\{TAG\}/);
     expect(wf).toMatch(/ghcr\.io\/.*:latest/);
     expect(wf).toMatch(/!= \*-\*/);
+    // latest is tagged locally before being pushed
+    expect(wf).toMatch(/docker tag /);
+    const tagIdx = wf.indexOf("docker tag");
+    const latestPushIdx = wf.indexOf("docker push \"${{ steps.image-tags.outputs.latest_tag }}\"");
+    expect(tagIdx).toBeGreaterThan(-1);
+    expect(latestPushIdx).toBeGreaterThan(tagIdx);
   });
 
   test("T4: .github/workflows/main.yml — push main + tsc/lint (sin Playwright) + auto-tag + release workflow_call", () => {
