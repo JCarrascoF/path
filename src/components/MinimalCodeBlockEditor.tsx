@@ -23,7 +23,7 @@ export function MinimalCodeBlockEditor({ code, focusEmitter }: CodeBlockEditorPr
       value={code}
       onChange={(e) => setCode(e.target.value)}
       onKeyDown={(e) => e.stopPropagation()}
-      aria-label={t("ground.codeBlock")}
+      aria-label={t("ground.slash.code")}
       spellCheck={false}
       rows={Math.max(3, code.split("\n").length)}
       className={`w-full resize-y rounded-md border border-border-subtle bg-surface px-3 py-2 font-mono text-sm leading-relaxed text-ink-primary focus:outline-none ${FOCUS_RING}`}
