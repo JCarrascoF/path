@@ -273,7 +273,7 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
 
     const editor = editorPane(page);
     await editor.click();
-    const cmdList = page.getByRole("listbox", { name: "Commands" });
+    const cmdList = page.getByRole("listbox", { name: "Comandos" });
 
     // /h2 -> Heading 2
     await page.keyboard.type("/h2");
@@ -370,5 +370,21 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await expect(cmdList).toBeVisible();
     await page.keyboard.press("Enter");
     await expect(editor.locator("table")).toBeVisible();
+
+    // /code confirms by creating a code block (R13) — exit the table first
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/code");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".mdxeditor textarea")).toBeVisible();
+
+    // X8: slash popover does not open in Split raw mode
+    await modeToggle(page).click();
+    const raw = rawPane(page);
+    await expect(raw).toBeVisible();
+    await raw.click();
+    await page.keyboard.type("/h2");
+    await expect(cmdList).toBeHidden();
   });
 });
