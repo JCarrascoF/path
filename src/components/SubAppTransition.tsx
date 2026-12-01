@@ -5,7 +5,9 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
+  type CSSProperties,
 } from "react";
 import { usePathname } from "next/navigation";
 
@@ -17,19 +19,31 @@ const APP_LABELS: Record<SubAppKey, string> = {
   summit: "Summit",
 };
 
-type SwipePreview = {
+export type SwipePreview = {
   target: SubAppKey;
+  dir: "next" | "prev";
   progress: number;
+  offsetX: number;
+  opacity: number;
+  bouncingBack?: boolean;
+};
+
+export type SwipeCommitState = {
+  dir: "next" | "prev";
+  offset: number;
+  opacity: number;
 };
 
 type SubAppTransitionContextValue = {
-  startTransition: (target: SubAppKey) => void;
+  startTransition: (target: SubAppKey, commit?: SwipeCommitState) => void;
   setSwipePreview: (preview: SwipePreview | null) => void;
+  cancelSwipePreview: (dir: "next" | "prev") => void;
 };
 
 const SubAppTransitionContext = createContext<SubAppTransitionContextValue>({
   startTransition: () => {},
   setSwipePreview: () => {},
+  cancelSwipePreview: () => {},
 });
 
 export function useSubAppTransition() {
@@ -91,51 +105,157 @@ function SubAppSkeleton({ target }: { target: SubAppKey }) {
   );
 }
 
+const SWIPE_SETTLE_MS = 340;
+const BOUNCE_MS = 360;
+
 export function SubAppTransitionProvider({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [transitionTarget, setTransitionTarget] = useState<SubAppKey | null>(
+  const [transitionState, setTransitionState] = useState<{
+    target: SubAppKey;
+    commit: SwipeCommitState | null;
+    startedAt: number;
+    fromPath: string;
+  } | null>(null);
+  const [routeSettled, setRouteSettled] = useState(false);
+  const [swipePreview, setSwipePreviewState] = useState<SwipePreview | null>(
     null
   );
-  const [swipePreview, setSwipePreview] = useState<SwipePreview | null>(null);
+  const bounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const startTransition = useCallback((target: SubAppKey) => {
-    setSwipePreview(null);
-    setTransitionTarget(target);
+  const clearBounceTimer = useCallback(() => {
+    if (bounceTimerRef.current) {
+      clearTimeout(bounceTimerRef.current);
+      bounceTimerRef.current = null;
+    }
   }, []);
 
-  useEffect(() => {
-    if (!transitionTarget) return;
-    if (pathname.startsWith(`/${transitionTarget}`)) {
-      setTransitionTarget(null);
-    }
-  }, [pathname, transitionTarget]);
+  const setSwipePreview = useCallback(
+    (preview: SwipePreview | null) => {
+      clearBounceTimer();
+      setSwipePreviewState(preview);
+    },
+    [clearBounceTimer]
+  );
+
+  const cancelSwipePreview = useCallback(
+    (dir: "next" | "prev") => {
+      clearBounceTimer();
+      const vw = typeof window !== "undefined" ? window.innerWidth || 375 : 375;
+      setSwipePreviewState((cur) => {
+        if (!cur) return null;
+        return {
+          ...cur,
+          dir,
+          offsetX: dir === "next" ? vw : -vw,
+          opacity: 0,
+          bouncingBack: true,
+        };
+      });
+      bounceTimerRef.current = setTimeout(() => {
+        setSwipePreviewState(null);
+        bounceTimerRef.current = null;
+      }, BOUNCE_MS);
+    },
+    [clearBounceTimer]
+  );
+
+  const startTransition = useCallback(
+    (target: SubAppKey, commit?: SwipeCommitState) => {
+      clearBounceTimer();
+      setSwipePreviewState(null);
+      setRouteSettled(false);
+      setTransitionState({
+        target,
+        commit: commit ?? null,
+        startedAt: performance.now(),
+        fromPath: pathname,
+      });
+    },
+    [clearBounceTimer, pathname]
+  );
 
   useEffect(() => {
-    if (!transitionTarget) return;
-    const timer = setTimeout(() => setTransitionTarget(null), 2500);
+    if (!transitionState) return;
+    const reachedTarget =
+      pathname.startsWith(`/${transitionState.target}`) ||
+      pathname !== transitionState.fromPath;
+    if (!reachedTarget) return;
+
+    setRouteSettled(true);
+    if (!transitionState.commit) {
+      setTransitionState(null);
+      return;
+    }
+    const elapsed = performance.now() - transitionState.startedAt;
+    const remaining = Math.max(0, SWIPE_SETTLE_MS - elapsed);
+    const timer = setTimeout(() => setTransitionState(null), remaining);
     return () => clearTimeout(timer);
-  }, [transitionTarget]);
+  }, [pathname, transitionState]);
+
+  useEffect(() => {
+    if (!transitionState) return;
+    const timer = setTimeout(() => setTransitionState(null), 2500);
+    return () => clearTimeout(timer);
+  }, [transitionState]);
+
+  useEffect(() => clearBounceTimer, [clearBounceTimer]);
+
+  const transitionTarget = transitionState?.target ?? null;
+  const commit = transitionState?.commit ?? null;
+  const transitionAnimClass = commit
+    ? commit.dir === "next"
+      ? "subapp-swipe-from-right"
+      : "subapp-swipe-from-left"
+    : "";
+  const transitionStyle: CSSProperties | undefined = commit
+    ? ({
+        "--swipe-start-x": `${Math.round(commit.offset)}px`,
+        "--swipe-start-opacity": String(commit.opacity),
+      } as CSSProperties)
+    : undefined;
 
   return (
     <SubAppTransitionContext.Provider
-      value={{ startTransition, setSwipePreview }}
+      value={{ startTransition, setSwipePreview, cancelSwipePreview }}
     >
       {children}
 
       {swipePreview && !transitionTarget && (
         <div
           data-app={swipePreview.target}
+          data-testid="subapp-swipe-preview"
           aria-hidden="true"
-          className="topbar-safe pointer-events-none fixed inset-x-0 top-0 z-50 flex items-center justify-center bg-topbar transition-opacity duration-75"
-          style={{ opacity: Math.min(0.92, 0.25 + swipePreview.progress * 0.67) }}
+          className="pointer-events-none fixed inset-0 z-50 flex flex-col bg-canvas shadow-2xl"
+          style={{
+            transform: `translateX(${Math.round(swipePreview.offsetX)}px)`,
+            opacity: swipePreview.opacity,
+            willChange: "transform, opacity",
+            transition: swipePreview.bouncingBack
+              ? "transform 0.34s var(--motion-nav-ease, cubic-bezier(0.25, 0.1, 0.25, 1)), opacity 0.34s ease-out"
+              : "none",
+          }}
         >
-          <span className="rounded-full bg-accent-soft px-3 py-0.5 text-xs font-semibold text-accent-ink">
-            {APP_LABELS[swipePreview.target]}
-          </span>
+          <header className="topbar-safe relative flex items-center justify-between border-b border-subtle bg-topbar px-3 md:px-4">
+            <div className="flex items-center gap-1.5 px-2 py-1 text-sm font-semibold text-ink-primary">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo.png"
+                alt=""
+                width={28}
+                height={28}
+                className="h-7 w-7 shrink-0 object-contain"
+              />
+              <span>{APP_LABELS[swipePreview.target]}</span>
+            </div>
+            <span className="rounded-full bg-accent-soft px-3 py-0.5 text-xs font-semibold text-accent-ink">
+              {APP_LABELS[swipePreview.target]}
+            </span>
+          </header>
+          <SubAppSkeleton target={swipePreview.target} />
         </div>
       )}
 
@@ -144,9 +264,12 @@ export function SubAppTransitionProvider({
           data-app={transitionTarget}
           data-testid="subapp-transition-skeleton"
           aria-busy="true"
-          className="fixed inset-0 z-50 flex flex-col bg-canvas"
+          style={transitionStyle}
+          className={`fixed inset-0 z-50 flex flex-col bg-canvas shadow-2xl ${transitionAnimClass} ${
+            routeSettled ? "pointer-events-none" : ""
+          }`}
         >
-          <header className="topbar-safe relative flex items-center justify-between border-b border-subtle bg-topbar px-3 transition-colors duration-200 md:px-4">
+          <header className="topbar-safe relative flex items-center justify-between border-b border-subtle bg-topbar px-3 md:px-4">
             <div className="flex items-center gap-1.5 px-2 py-1 text-sm font-semibold text-ink-primary">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img

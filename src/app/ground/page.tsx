@@ -73,6 +73,53 @@ function docPathItems(
   return items;
 }
 
+/** Smoothly expands and collapses a project's document tree without keeping inactive trees mounted. */
+function AccordionTree({
+  open,
+  children,
+}: {
+  open: boolean;
+  children: React.ReactNode;
+}) {
+  const [mounted, setMounted] = useState(open);
+  const [expanded, setExpanded] = useState(open);
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      let innerRaf = 0;
+      const raf = requestAnimationFrame(() => {
+        innerRaf = requestAnimationFrame(() => setExpanded(true));
+      });
+      return () => {
+        cancelAnimationFrame(raf);
+        cancelAnimationFrame(innerRaf);
+      };
+    }
+    setExpanded(false);
+    const timer = setTimeout(() => setMounted(false), 180);
+    return () => clearTimeout(timer);
+  }, [open]);
+
+  if (!mounted) return null;
+
+  return (
+    <div
+      aria-hidden={!open}
+      onTransitionEnd={(e) => {
+        if (!open && e.target === e.currentTarget && e.propertyName === "grid-template-rows") {
+          setMounted(false);
+        }
+      }}
+      className={`grid transition-[grid-template-rows] duration-150 ease-out motion-reduce:transition-none ${
+        expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+      } ${open ? "" : "pointer-events-none"}`}
+    >
+      <div className="min-h-0 overflow-hidden">{children}</div>
+    </div>
+  );
+}
+
 /**
  * Enlace profundo `?doc=<id>` (navigation.md R7): la URL selecciona el proyecto
  * y el documento. El resto de la app lee el parámetro a través del wrapper.
@@ -415,6 +462,9 @@ function Ground({ openDocId }: { openDocId: string | null }) {
 
   const switchProject = (projectId: string) => {
     if (projectId === activeProjectIdRef.current) return;
+    if (activeProjectIdRef.current) {
+      docsCacheRef.current.set(activeProjectIdRef.current, docs);
+    }
     const cached = docsCacheRef.current.get(projectId) ?? [];
     const nextDocId = noAutoSelectRef.current ? null : cached[0]?.id ?? null;
     setActiveProjectId(projectId);
@@ -502,6 +552,9 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               {projects.map((p) => {
                 const isActive = p.id === activeProjectId;
                 const isEditingProj = editingProjectId === p.id;
+                const projectNodes = isActive
+                  ? nodes
+                  : buildDocTree(docsCacheRef.current.get(p.id) ?? []);
                 return (
                   <div key={p.id}>
                     <div
@@ -515,7 +568,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           y: e.clientY,
                         });
                       }}
-                      className={`group flex items-center justify-between rounded-md px-3 py-1.5 transition-colors ${
+                      className={`group flex items-center justify-between rounded-md px-3 py-1.5 ${
                         isActive
                           ? "bg-accent-soft text-accent-ink"
                           : "text-ink-primary hover:bg-surface-hover"
@@ -554,11 +607,11 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </div>
-                    {isActive && (
+                    <AccordionTree open={isActive}>
                       <div className="ml-3 mt-1 border-l border-subtle pl-1.5">
                         <DocTree
-                          nodes={nodes}
-                          selectedId={selectedDocId}
+                          nodes={projectNodes}
+                          selectedId={isActive ? selectedDocId : null}
                           onSelect={openDoc}
                           onCreateChild={(parentId) =>
                             refreshAfter(async () => {
@@ -604,7 +657,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           <span>{t("ground.newDoc")}</span>
                         </button>
                       </div>
-                    )}
+                    </AccordionTree>
                   </div>
                 );
               })}
