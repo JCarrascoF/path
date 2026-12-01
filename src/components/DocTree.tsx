@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { ChevronDown, ChevronRight, Copy, Dot, Eye, EyeOff, FileText, Link2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Copy, Dot, Eye, EyeOff, FileText, Link2, MoreVertical, Pencil, Plus, Trash2, X } from "lucide-react";
 import { FOCUS_RING } from "./ui/Button";
 import { ContextMenu, type ContextMenuItem } from "./ui/ContextMenu";
 import { useI18n } from "@/lib/i18n";
@@ -554,6 +554,18 @@ function SortableDocNode({
               : "opacity-0 group-hover:opacity-100 focus-within:opacity-100 max-md:opacity-100"
           }`}
         >
+          <span className="md:hidden">
+            <RowButton
+              title={t("ground.actions")}
+              onClick={(e) => {
+                e.stopPropagation();
+                const rect = e.currentTarget.getBoundingClientRect();
+                onContextMenu(rect.left, rect.bottom);
+              }}
+            >
+              <MoreVertical className="h-3 w-3" aria-hidden="true" />
+            </RowButton>
+          </span>
           <RowButton
             title={t("ground.newSubdoc")}
             onClick={(e) => {
