@@ -125,7 +125,7 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
       const saved = await saveNowRef.current();
       if (!saved) return;
     }
-    router.push("/haze/overview");
+    router.push("/haze");
   }, [router]);
 
   // capture.md §5–§6, R21, R26: Esc o Cmd/Ctrl+Enter en Capture (incluso con

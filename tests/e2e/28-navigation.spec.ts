@@ -11,12 +11,12 @@ async function openAppMenu(page: import("@playwright/test").Page) {
 }
 
 test.describe("Navigation — §1 first-level routing", () => {
-  test("T1: root-render — / renders Haze by default without redirecting", async ({ page }) => {
+  test("T1: root-render — / renders Haze Overview by default without redirecting", async ({ page }) => {
     const res = await page.goto(`${getBaseUrl()}/`);
     expect(res?.status()).toBe(200);
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("button", { name: "Cambiar de sub-app" })).toHaveText("Haze");
-    await expect(page.locator(".mdxeditor [contenteditable]")).toBeFocused();
+    await expect(page.getByRole("button", { name: "Nuevo haze" })).toBeVisible();
   });
 
   test("T2: ground-route — /ground serves Ground header", async ({ page }) => {
@@ -25,12 +25,11 @@ test.describe("Navigation — §1 first-level routing", () => {
     await expect(page.getByRole("button", { name: "Cambiar de sub-app" }).first()).toHaveText("Ground");
   });
 
-  test("T3: haze-route — /haze serves Haze header and focused editor", async ({ page }) => {
+  test("T3: haze-route — /haze serves Haze Overview header and new haze button", async ({ page }) => {
     const res = await page.goto(`${getBaseUrl()}/haze`);
     expect(res?.status()).toBe(200);
     await expect(page.getByRole("button", { name: "Cambiar de sub-app" })).toHaveText("Haze");
-    const editor = page.locator(".mdxeditor [contenteditable]");
-    await expect(editor).toBeFocused();
+    await expect(page.getByRole("button", { name: "Nuevo haze" })).toBeEnabled();
   });
 
   test("T4: menu-haze→ground", async ({ page }) => {

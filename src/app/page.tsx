@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { HOME_APP_COOKIE_NAME, isHomeApp } from "@/lib/homeApp";
 import HazeLayout from "./haze/layout";
-import HazeCapturePage from "./haze/page";
+import HazeOverviewPage from "./haze/page";
 import GroundPage from "./ground/page";
 import SummitPage from "./summit/page";
 
@@ -18,7 +18,7 @@ export default async function Home() {
   }
   return (
     <HazeLayout>
-      <HazeCapturePage />
+      <HazeOverviewPage />
     </HazeLayout>
   );
 }

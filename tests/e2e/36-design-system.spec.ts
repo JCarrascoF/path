@@ -8,7 +8,7 @@ test.describe("Design System — cross-app UI/UX coherence", () => {
   test("T1: unified-headers — all sub-apps share h-11 (44px) header with AppSwitcher", async ({
     page,
   }) => {
-    for (const path of ["/haze", "/haze/overview", "/ground", "/summit"]) {
+    for (const path of ["/haze", "/haze/capture", "/ground", "/summit"]) {
       await page.goto(`${path}`);
       const header = page.locator("header").first();
       await expect(header).toBeVisible();
@@ -22,7 +22,7 @@ test.describe("Design System — cross-app UI/UX coherence", () => {
     page,
   }) => {
     await page.emulateMedia({ colorScheme: "light" });
-    await page.goto(`/haze/overview`);
+    await page.goto(`/haze/capture`);
     const hazeBgLight = await page.evaluate(() =>
       getComputedStyle(document.querySelector('[data-testid="haze-layout-root"]')!).backgroundColor
     );
@@ -41,7 +41,7 @@ test.describe("Design System — cross-app UI/UX coherence", () => {
   test("T3: svg-icons-no-emoji-glyphs — UI icon buttons render SVGs without emoji or raw glyphs", async ({
     page,
   }) => {
-    await page.goto(`/haze`);
+    await page.goto(`/haze/capture`);
     const tagBtn = page.getByRole("button", { name: "tags", exact: true });
     await expect(tagBtn.locator("svg")).toHaveCount(1);
     await expect(tagBtn).not.toContainText("🏷");
@@ -75,7 +75,7 @@ test.describe("Design System — cross-app UI/UX coherence", () => {
   test("T5: overlays-escape-and-outside-click — FiltersBar tag popover & ProjectPicker dismiss on Esc and outside click", async ({
     page,
   }) => {
-    await page.goto(`/haze/overview`);
+    await page.goto(`/haze`);
     await page.getByRole("button", { name: "Filtro de tags" }).click();
     const tagSearch = page.getByLabel("Filtrar tags…");
     await expect(tagSearch).toBeVisible();
@@ -130,7 +130,7 @@ test.describe("Design System — cross-app UI/UX coherence", () => {
   test("T8: haze-save-and-error-feedback — Haze Capture shows save status and visible role=alert on error", async ({
     page,
   }) => {
-    await page.goto(`/haze`);
+    await page.goto(`/haze/capture`);
     const editor = page.locator(".mdxeditor [contenteditable]");
     await editor.click();
     await editor.pressSequentially("Test haze feedback", { delay: 10 });

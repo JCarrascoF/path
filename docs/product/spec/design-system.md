@@ -28,7 +28,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 ## §2 Geometría, tipografía, primitivas e iconografía
 
-- **R4 (Header unificado):** el `<header>` superior de Haze (`/haze`, `/haze/overview`), Ground (`/ground`) y Summit (`/summit`) tiene altura fija `h-11` (`44px`), borde inferior consistente y `AppSwitcher` en la esquina superior izquierda.
+- **R4 (Header unificado):** el `<header>` superior de Haze (`/haze`, `/haze/capture`), Ground (`/ground`) y Summit (`/summit`) tiene altura fija `h-11` (`44px`), borde inferior consistente y `AppSwitcher` en la esquina superior izquierda.
 - **R5 (Radios, elevación y escala tipográfica):**
   - Radios: `rounded-md` para controles (`Button`, `Input`, `Select`) y tarjetas compactas de tablero; `rounded-lg` para paneles principales, columnas, cards de overview, popovers y diálogos/drawers.
   - Elevación: `shadow-md` en popovers/menús desplegables; `shadow-lg` en modales y drawers laterales.
@@ -70,8 +70,8 @@ Archivo E2E: `tests/e2e/36-design-system.spec.ts` (1:1 con `T#`).
 
 | Test | Requisitos | Verificación |
 |---|---|---|
-| **T1** (`unified-headers`) | R4 | En `/haze`, `/haze/overview`, `/ground` y `/summit`, el `<header>` superior mide `44px` (`h-11`) y contiene el trigger de `AppSwitcher`. |
-| **T2** (`single-neutral-palette-and-theme`) | R1, R2, R3 | En light y dark, el fondo base y las superficies de `/haze/overview`, `/ground` y `/summit` usan los tokens del sistema (sin divergencias de canvas ni texto ilegible en estados de Ground o inputs date de Haze). |
+| **T1** (`unified-headers`) | R4 | En `/haze`, `/haze/capture`, `/ground` y `/summit`, el `<header>` superior mide `44px` (`h-11`) y contiene el trigger de `AppSwitcher`. |
+| **T2** (`single-neutral-palette-and-theme`) | R1, R2, R3 | En light y dark, el fondo base y las superficies de `/haze`, `/ground` y `/summit` usan los tokens del sistema (sin divergencias de canvas ni texto ilegible en estados de Ground o inputs date de Haze). |
 | **T3** (`svg-icons-no-emoji-glyphs`) | R7 | En `AppSwitcher`, `TagPicker`, `FiltersBar`, `ground` y `summit`, los botones de icono renderizan `<svg>` de `lucide-react` y no contienen el emoji `🏷` ni glifos sueltos de control. |
 | **T4** (`focus-visible-and-hover-actions`) | R8 | Al tabular por controles de Haze, Ground y Summit, el foco es visible; en Ground, el botón de eliminar proyecto es accesible por teclado sin hover. |
 | **T5** (`overlays-escape-and-outside-click`) | R9 | El popover de tags en Haze `FiltersBar` y el modal `ProjectPicker` (`role="dialog"`, `aria-modal="true"`) se cierran con `Esc` y al hacer click fuera. |
