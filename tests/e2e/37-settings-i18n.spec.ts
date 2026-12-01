@@ -1,8 +1,9 @@
 import { expect, test } from "../helpers/db-fixture";
+import pkg from "../../package.json";
 
 /**
  * E2E — Path Settings & i18n (docs/product/spec/settings-i18n.md)
- * 1:1 with T1–T4.
+ * 1:1 with T1–T7.
  */
 test.describe("settings-i18n", () => {
   test("T1: open-settings-modal from AppSwitcher and close with Esc", async ({ page }) => {
@@ -78,5 +79,50 @@ test.describe("settings-i18n", () => {
     await page.getByRole("menuitem", { name: "Ajustes" }).click();
     const dialog = page.getByRole("dialog", { name: "Ajustes de Path" });
     await expect(dialog.locator('img[src="/logo.png"][alt="Path"]')).toHaveCount(1);
+  });
+
+  test.describe("version-and-update-check", () => {
+    test.use({ serviceWorkers: "block" });
+
+    test("T6: version-and-update-check shows current version and detects server update", async ({
+      page,
+    }) => {
+      await page.goto("/ground");
+      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
+      await page.getByRole("menuitem", { name: "Ajustes" }).click();
+
+      const dialog = page.getByRole("dialog", { name: "Ajustes de Path" });
+      await expect(dialog.getByTestId("settings-app-version")).toHaveText(`v${pkg.version}`);
+      await expect(dialog.getByText("Actualizada")).toBeVisible();
+
+      await page.route("**/api/health", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          headers: { "Cache-Control": "no-store" },
+          body: JSON.stringify({ ok: true, db: "connected", version: "99.0.0" }),
+        })
+      );
+
+      await dialog.getByRole("button", { name: "Comprobar actualización" }).click();
+      await expect(dialog.getByText("Nueva versión (v99.0.0)")).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Actualizar" })).toBeVisible();
+    });
+
+    test("T7: version-check-error shows discrete error state when health check fails", async ({
+      page,
+    }) => {
+      await page.goto("/ground");
+      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
+      await page.getByRole("menuitem", { name: "Ajustes" }).click();
+
+      const dialog = page.getByRole("dialog", { name: "Ajustes de Path" });
+
+      await page.route("**/api/health", (route) => route.fulfill({ status: 500, body: "{}" }));
+
+      await dialog.getByRole("button", { name: "Comprobar actualización" }).click();
+      await expect(dialog.getByText("No se pudo comprobar")).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Comprobar actualización" })).toBeVisible();
+    });
   });
 });

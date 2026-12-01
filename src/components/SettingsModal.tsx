@@ -1,8 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download, Minus, Plus, Upload, X } from "lucide-react";
+import { Download, Minus, Plus, RefreshCw, Upload, X } from "lucide-react";
+import {
+  CLIENT_VERSION,
+  checkServerVersion,
+  reloadWithAppUpdate,
+  type VersionCheckResult,
+} from "@/lib/appVersion";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Input";
@@ -37,12 +43,24 @@ export default function SettingsModal({
   const [themePref, setThemePref] = useThemePreference();
   const [editorFontSize, setEditorFontSize] = useEditorFontSize();
   const [homeApp, setHomeApp] = useState<HomeApp>(() => getStoredHomeApp());
+  const [checkingVersion, setCheckingVersion] = useState(false);
+  const [versionState, setVersionState] = useState<VersionCheckResult | null>(null);
+  const [reloadingApp, setReloadingApp] = useState(false);
+
+  const runVersionCheck = useCallback(async () => {
+    setCheckingVersion(true);
+    setVersionState(null);
+    const result = await checkServerVersion();
+    setVersionState(result);
+    setCheckingVersion(false);
+  }, []);
 
   useEffect(() => {
     if (open) {
       setHomeApp(getStoredHomeApp());
+      void runVersionCheck();
     }
-  }, [open]);
+  }, [open, runVersionCheck]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [exporting, setExporting] = useState(false);
@@ -145,6 +163,52 @@ export default function SettingsModal({
             <h2 className="text-base font-semibold text-ink-primary">
               {t("settings.title")}
             </h2>
+            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+              <span className="tabular-nums font-medium" data-testid="settings-app-version">
+                v{CLIENT_VERSION}
+              </span>
+              <span aria-hidden="true">·</span>
+              {checkingVersion ? (
+                <span>{t("settings.version.checking")}</span>
+              ) : versionState?.status === "update-available" ? (
+                <span className="inline-flex items-center gap-1.5 text-ink-primary">
+                  <span className="tabular-nums">
+                    {t("settings.version.updateAvailable").replace(
+                      "{version}",
+                      versionState.serverVersion
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReloadingApp(true);
+                      void reloadWithAppUpdate();
+                    }}
+                    disabled={reloadingApp}
+                    className="rounded bg-accent px-1.5 py-0.5 text-[11px] font-medium text-ink-inverse transition-opacity hover:opacity-90 disabled:opacity-60"
+                  >
+                    {t("app.updateAction")}
+                  </button>
+                </span>
+              ) : versionState?.status === "error" ? (
+                <span className="text-danger">{t("settings.version.checkError")}</span>
+              ) : versionState?.status === "up-to-date" ? (
+                <span>{t("settings.version.upToDate")}</span>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => void runVersionCheck()}
+                disabled={checkingVersion || reloadingApp}
+                aria-label={t("settings.version.checkAction")}
+                title={t("settings.version.checkAction")}
+                className="inline-flex items-center rounded p-0.5 text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`h-3 w-3 ${checkingVersion ? "animate-spin" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
           </div>
         </div>
         <Button
