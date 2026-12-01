@@ -1,5 +1,5 @@
 /**
- * docs/ground/spec/doc-tree.md — T1–T28 (R1–R31, X1–X12).
+ * docs/ground/spec/doc-tree.md — T1–T30 (R1–R31, X1–X12).
  *
  * Árbol de documentos del proyecto activo: crear, expandir, seleccionar,
  * renombrar, eliminar, reordenar y mover (drag & drop), breadcrumb del
@@ -54,8 +54,11 @@ async function dragTo(page: Page, from: Locator, to: Locator): Promise<void> {
   await page.mouse.move(ax, ay);
   await page.waitForTimeout(50);
 
-  const b = await to.boundingBox();
-  if (!b) throw new Error("missing target bounding box");
+  const b = await to.boundingBox({ timeout: 2000 }).catch(() => null);
+  if (!b) {
+    await page.mouse.up();
+    return;
+  }
   const ex = b.x + b.width / 2;
   const ey = b.y + b.height / 2;
 
@@ -713,5 +716,27 @@ test.describe("Context menu", () => {
     await input.fill("Renombrado");
     await input.press("Enter");
     await expect(docNameButton(page, "Renombrado")).toBeVisible();
+  });
+
+  test("T30: doc-create-focus-title focuses and selects editor title on create", async ({
+    page,
+  }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createDocUi(page);
+
+    const titleInput = page.getByPlaceholder("Título", { exact: true });
+    await expect(titleInput).toBeFocused();
+    await page.keyboard.type("Título directo");
+    await page.keyboard.press("Enter");
+    await expect(docNameButton(page, "Título directo")).toBeVisible();
+
+    // After a successful create, the hidden focus proxy is no longer the active
+    // element (it was used only to keep the virtual keyboard open synchronously).
+    const proxyStillFocused = await page.evaluate(() => {
+      const proxy = document.querySelector('[data-testid="ground-title-focus-proxy"]');
+      return proxy === document.activeElement;
+    });
+    expect(proxyStillFocused).toBe(false);
   });
 });

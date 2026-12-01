@@ -17,7 +17,8 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 - **R1:** El botón "+" de "Documentos" crea un documento raíz en el proyecto activo, titulado "Nuevo documento".
 - **R2:** El botón "+" en cada nodo crea un sub-documento (hijo) bajo ese nodo, titulado "Nuevo documento".
-- **R3:** El nuevo documento queda seleccionado y su editor se abre.
+- **R3:** El nuevo documento queda seleccionado, su editor se abre y el campo de título del editor recibe foco con el texto seleccionado para poder renombrarlo directamente al teclear.
+- **R4:** En móvil (`< 768 px`), crear un documento desde el drawer lo cierra y el foco se transfiere al título del editor (el teclado virtual se abre dentro del gesto que dispara la creación); si la creación falla, el proxy de foco se libera para que el teclado virtual se cierre.
 
 - **X1:** No hay importación de documentos ni carpetas (el árbol es de documentos).
 
@@ -25,6 +26,7 @@ Tests:
 
 - **T1** (doc-create): crear doc en proyecto activo → "Nuevo documento" en el árbol, editor abierto.
 - **T2** (subdoc-create): doc A con sub-doc B: `+` en A crea hijo bajo A, indentado.
+- **T30** (doc-create-focus-title): al crear un documento, el `<input>` de título del editor queda enfocado con el texto seleccionado; escribir y pulsar `Enter` renombra el documento en el árbol; tras la creación, el proxy de foco oculto no queda como elemento activo. (El comportamiento móvil de cerrar el drawer y transferir el foco está cubierto por T2 de `40-mobile-usability`.)
 
 ## §2 Árbol y orden
 

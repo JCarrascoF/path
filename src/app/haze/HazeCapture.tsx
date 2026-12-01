@@ -34,7 +34,10 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
   const [fullscreen, setFullscreen] = useState(false);
   const router = useRouter();
   const { t } = useI18n();
-  const topbarSwipe = useTopbarSwipe("haze");
+  // Swipe viewport: este `<main>` (mobile-usability.md R9). El backdrop
+  // permanece en su sitio durante el gesto.
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const topbarSwipe = useTopbarSwipe("haze", viewportRef);
   const hazesCount = useHazesCount();
 
   // R29: abrir un haze desde Overview (?haze=id) o desde un link directo.
@@ -131,7 +134,11 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
   }, [projectOpen, tagsOpen, goOverview]);
 
   return (
-    <main className="relative z-10 flex h-screen flex-col overflow-hidden bg-transparent">
+    <main
+      ref={viewportRef}
+      data-testid="haze-capture-viewport"
+      className="pointer-events-auto relative z-10 flex h-screen flex-col overflow-hidden bg-transparent"
+    >
       <div
         data-testid="haze-capture-overlay"
         aria-hidden="true"
