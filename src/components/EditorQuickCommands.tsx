@@ -286,14 +286,18 @@ function QuickCommandsPopover() {
     [executeSlashAction, menu, replaceTriggerText]
   );
 
-  const stateRef = useRef({ menu, selectedIndex, confirmSelection });
+  const stateRef = useRef<{
+    menu: MenuState | null;
+    selectedIndex: number;
+    confirmSelection: (index: number) => void;
+  }>({ menu, selectedIndex, confirmSelection });
   stateRef.current = { menu, selectedIndex, confirmSelection };
 
   useEffect(() => {
     if (!activeEditor) return;
 
     const unregisterUpdate = activeEditor.registerUpdateListener(({ editorState }) => {
-      let nextMenu: MenuState | null = null;
+      let nextMenu = null as MenuState | null;
       let autoReplace: { length: number; emoji: string } | null = null;
 
       editorState.read(() => {
@@ -358,8 +362,11 @@ function QuickCommandsPopover() {
         return;
       }
 
+      const prev = stateRef.current.menu;
       setMenu(nextMenu);
-      setSelectedIndex(0);
+      if (!prev || prev.kind !== nextMenu?.kind || prev.query !== nextMenu?.query) {
+        setSelectedIndex(0);
+      }
     });
 
     const unregisterDown = activeEditor.registerCommand(
