@@ -29,6 +29,9 @@
   --md-pre-bg: #f6f8fa;
   --md-quote-color: #57606a;
   --md-link: #0969da;
+  --motion-nav-duration: 0.42s;
+  --motion-nav-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --motion-nav-distance: 24px;
 }
 
 :root.dark {
@@ -289,4 +292,41 @@ body {
   overflow: hidden;
   border: 0;
   border-radius: 0;
+}
+
+@keyframes subappSwipeInFromRight {
+  0% {
+    opacity: var(--swipe-start-opacity, 0);
+    transform: translateX(var(--swipe-start-x, var(--motion-nav-distance)));
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes subappSwipeInFromLeft {
+  0% {
+    opacity: var(--swipe-start-opacity, 0);
+    transform: translateX(var(--swipe-start-x, calc(var(--motion-nav-distance) * -1)));
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.subapp-swipe-from-right {
+  animation: subappSwipeInFromRight var(--motion-nav-duration) var(--motion-nav-ease) backwards;
+}
+
+.subapp-swipe-from-left {
+  animation: subappSwipeInFromLeft var(--motion-nav-duration) var(--motion-nav-ease) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subapp-swipe-from-right,
+  .subapp-swipe-from-left {
+    animation: none;
+  }
 }
