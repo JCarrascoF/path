@@ -133,6 +133,8 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [docs, setDocs] = useState<Document[]>([]);
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  const pendingTitleFocusDocIdRef = useRef<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   useEffect(() => {
     if (window.innerWidth < 768) {
@@ -207,6 +209,18 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   }, [editorMode]);
 
   const selectedDoc = docs.find((d) => d.id === selectedDocId) ?? null;
+
+  useEffect(() => {
+    if (
+      selectedDoc &&
+      pendingTitleFocusDocIdRef.current === selectedDoc.id &&
+      titleInputRef.current
+    ) {
+      pendingTitleFocusDocIdRef.current = null;
+      titleInputRef.current.focus();
+      titleInputRef.current.select();
+    }
+  }, [selectedDoc]);
 
   // `refreshAfter` puede invocar un `load` capturado con un proyecto anterior
   // (p. ej. mover un doc a otro proyecto termina después del cambio de vista).
@@ -616,6 +630,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           onCreateChild={(parentId) =>
                             refreshAfter(async () => {
                               const doc = await api.createChildDoc(parentId);
+                              pendingTitleFocusDocIdRef.current = doc.id;
                               setSelectedDocId(doc.id);
                             })
                           }
@@ -648,6 +663,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           onClick={() =>
                             refreshAfter(async () => {
                               const doc = await api.createDoc(p.id);
+                              pendingTitleFocusDocIdRef.current = doc.id;
                               setSelectedDocId(doc.id);
                             })
                           }
@@ -781,6 +797,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                   <div className="flex h-full w-full flex-col">
                     <div className="mb-2 flex items-center gap-2">
                       <input
+                        ref={titleInputRef}
                         key={selectedDoc.id}
                         defaultValue={selectedDoc.title}
                         placeholder={t("ground.titlePlaceholder")}
@@ -993,6 +1010,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                 setActiveProjectId(projectMenu.projectId);
                 refreshAfter(async () => {
                   const doc = await api.createDoc(projectMenu.projectId);
+                  pendingTitleFocusDocIdRef.current = doc.id;
                   setSelectedDocId(doc.id);
                 });
               },
