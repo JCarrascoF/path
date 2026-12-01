@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw, X } from "lucide-react";
-import pkg from "../../package.json";
+import { checkServerVersion, reloadWithAppUpdate } from "@/lib/appVersion";
 import { useI18n } from "@/lib/i18n";
 
-const CLIENT_VERSION = pkg.version;
 const CHECK_COOLDOWN_MS = 60_000;
 
 /**
@@ -26,15 +25,9 @@ export default function AppUpdateBanner() {
     if (now - lastCheckRef.current < CHECK_COOLDOWN_MS) return;
     lastCheckRef.current = now;
 
-    try {
-      const res = await fetch("/api/health", { cache: "no-store" });
-      if (!res.ok) return;
-      const data = (await res.json()) as { version?: unknown };
-      if (typeof data.version === "string" && data.version !== CLIENT_VERSION) {
-        setServerVersion(data.version);
-      }
-    } catch {
-      /* ignore transient network errors */
+    const result = await checkServerVersion();
+    if (result.status === "update-available") {
+      setServerVersion(result.serverVersion);
     }
   }, [dismissed]);
 
@@ -57,19 +50,7 @@ export default function AppUpdateBanner() {
 
   const handleReload = async () => {
     setReloading(true);
-    try {
-      if ("caches" in window) {
-        const keys = await window.caches.keys();
-        await Promise.all(keys.map((k) => window.caches.delete(k)));
-      }
-      if ("serviceWorker" in navigator) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((r) => r.update()));
-      }
-    } catch {
-      /* ignore cache/SW errors and proceed with reload */
-    }
-    window.location.reload();
+    await reloadWithAppUpdate();
   };
 
   if (!serverVersion || dismissed) return null;
