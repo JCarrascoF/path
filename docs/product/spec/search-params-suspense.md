@@ -50,7 +50,7 @@ spec".
 
 ## §3 Migración de Haze
 
-- **R7:** `src/app/haze/page.tsx` usa `<SearchParams>` + `useSearchParam("haze")`
+- **R7:** `src/app/haze/capture/page.tsx` usa `<SearchParams>` + `useSearchParam("haze")`
   en lugar del wrapper manual y deja de importar `useSearchParams`.
 - **R8:** El comportamiento observable es: `/haze` muestra la vista Overview
   (landing de Haze) y `/haze/capture?haze=<id>` abre el haze existente con ese id.

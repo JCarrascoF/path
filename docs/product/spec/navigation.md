@@ -15,7 +15,7 @@ owner: TBD
 > `docs/product/spec/` (ver `docs/product/functional.md §1`).
 >
 > **Nota sobre el routing:** la decisión técnica del routing (paths,
-> `src/app/page.tsx` con `redirect("/haze")`, `src/app/ground/page.tsx`,
+> `src/app/page.tsx`, `src/app/ground/page.tsx`,
 > `src/app/haze/`) vive en [`docs/haze/technical.md §7`](../../haze/technical.md#7-routing).
 > Esta spec solo fija la capa de aceptación.
 
@@ -133,8 +133,8 @@ Tests:
 
 ## Reglas de integración
 
-- **I1:** La redirección `/` → `/haze` se implementa en
-  `src/app/page.tsx` (línea única: `redirect("/haze")`). Ver
+- **I1:** El render direct de `/` (HTTP 200, sin redirección; `homeApp` cookie) vive
+  en `src/app/page.tsx`. Ver
   [`capture.md` §Reglas de integración I1](../../haze/spec/capture.md).
 - **I2:** El menú de app-switcher es un componente compartido
   (`src/components/AppSwitcher.tsx`) que recibe la sub-app actual y se
