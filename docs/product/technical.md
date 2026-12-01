@@ -86,7 +86,7 @@ Entorno con la versión exacta vX.Y.Z deployada
 #### 4.2.2 Deploy (compose-only)
 
 - **Input:** `IMAGE_TAG=vX.Y.Z` + `docker-compose.<env>.yml`.
-- **Acciones:** `IMAGE_TAG=vX.Y.Z docker compose -f docker-compose.<env>.yml up -d --force-recreate app`. `docker compose up` hace `pull` de la imagen si no existe localmente. El entrypoint del container ejecuta `prisma migrate deploy` (idempotente) antes de `next start`.
+- **Acciones:** `IMAGE_TAG=vX.Y.Z docker compose -f docker-compose.<env>.yml up -d --force-recreate app`. `docker compose up` hace `pull` de la imagen si no existe localmente. El entrypoint del container ejecuta `prisma migrate deploy` (idempotente) antes de `node server.js` (servidor standalone de Next).
 - **Health-check:** el servicio `app` define un healthcheck contra `GET /api/health` en el compose file (ver §4.3).
 - **Envs conocidas:** `prod` (`docker-compose.prod.yml`), `test` (`docker-compose.test.yml`).
 
