@@ -714,4 +714,18 @@ test.describe("Context menu", () => {
     await input.press("Enter");
     await expect(docNameButton(page, "Renombrado")).toBeVisible();
   });
+
+  test("T30: doc-create-focus-title focuses and selects editor title on create", async ({
+    page,
+  }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createDocUi(page);
+
+    const titleInput = page.getByPlaceholder("Título", { exact: true });
+    await expect(titleInput).toBeFocused();
+    await page.keyboard.type("Título directo");
+    await page.keyboard.press("Enter");
+    await expect(docNameButton(page, "Título directo")).toBeVisible();
+  });
 });
