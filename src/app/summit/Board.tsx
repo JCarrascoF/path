@@ -16,6 +16,7 @@ import {
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import AppSwitcher from "@/components/AppSwitcher";
+import { CommandPaletteButton } from "@/components/CommandPalette";
 import ThemeToggle from "@/components/ThemeToggle";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import FilterBar from "./FilterBar";
@@ -95,6 +96,7 @@ export default function Board({
   const [isPending, setIsPending] = useState(false);
   const [selection, setSelection] = useState<string[]>([]);
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
+  const [activeMobileColId, setActiveMobileColId] = useState<string | null>(null);
   const [addingCardColId, setAddingCardColId] = useState<string | null>(null);
   const [newCardTitle, setNewCardTitle] = useState("");
   const addCardInputRef = useRef<HTMLInputElement>(null);
@@ -323,7 +325,7 @@ export default function Board({
     <div
       ref={rootRef}
       data-app="summit"
-      className="flex h-screen flex-col overflow-hidden bg-canvas"
+      className="flex h-dvh flex-col overflow-hidden bg-canvas"
     >
       <header
         {...topbarSwipe}
@@ -345,6 +347,7 @@ export default function Board({
         </div>
         <div className="flex items-center gap-2">
           {error && <AlertBanner>{error}</AlertBanner>}
+          <CommandPaletteButton />
           <ThemeToggle />
         </div>
       </header>
@@ -381,10 +384,57 @@ export default function Board({
         />
       )}
 
+      {board && visibleColumns.length > 0 && (
+        <div
+          data-testid="summit-mobile-column-tabs"
+          className="flex md:hidden items-center gap-1.5 overflow-x-auto border-b border-subtle bg-surface-subtle/50 px-3 py-1.5"
+        >
+          {visibleColumns.map((column, idx) => {
+            const isCurrent =
+              activeMobileColId ? activeMobileColId === column.id : idx === 0;
+            return (
+              <button
+                key={column.id}
+                type="button"
+                aria-pressed={isCurrent}
+                onClick={() => {
+                  setActiveMobileColId(column.id);
+                  const el = document.querySelector(`[data-column-id="${column.id}"]`);
+                  el?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+                }}
+                className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  isCurrent
+                    ? "border-transparent bg-surface-inverse text-text-inverse"
+                    : "border-subtle bg-surface text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+                }`}
+              >
+                {column.name} ({column.cards.length})
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {board && (
         <div
           data-testid="summit-canvas"
-          className="flex-1 overflow-x-auto overflow-y-hidden p-4"
+          onScroll={(e) => {
+            const container = e.currentTarget;
+            const center = container.scrollLeft + container.clientWidth / 2;
+            const cols = container.querySelectorAll<HTMLElement>("[data-column-id]");
+            let closestId: string | null = null;
+            let closestDist = Infinity;
+            cols.forEach((col) => {
+              const colCenter = col.offsetLeft + col.offsetWidth / 2;
+              const dist = Math.abs(colCenter - center);
+              if (dist < closestDist) {
+                closestDist = dist;
+                closestId = col.dataset.columnId ?? null;
+              }
+            });
+            if (closestId) setActiveMobileColId(closestId);
+          }}
+          className="flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden p-3 md:snap-none md:p-4"
         >
           {filtersActive && visibleCount === 0 && totalCount > 0 && (
             <div
@@ -419,7 +469,7 @@ export default function Board({
                 key={column.id}
                 columnId={column.id}
                 label={column.name}
-                className="group flex max-h-full w-72 shrink-0 flex-col overflow-hidden rounded-xl border border-subtle bg-surface shadow-sm"
+                className="group flex max-h-full w-[calc(100vw-1.5rem)] shrink-0 snap-center flex-col overflow-hidden rounded-xl border border-subtle bg-surface shadow-sm md:w-72 md:snap-align-none"
               >
                 <div className="flex items-center gap-2 border-b border-subtle bg-surface-subtle/50 px-3 py-2.5">
                   <ColumnDragHandle columnId={column.id}>
@@ -508,7 +558,14 @@ export default function Board({
                           title={card.title}
                           selected={selection.includes(card.id)}
                           disabled={isPending}
+                          columns={board.columns}
+                          currentColumnId={column.id}
                           onToggleSelect={() => toggleSelection(card.id)}
+                          onMoveToColumn={(targetColId) =>
+                            void run(() =>
+                              api.moveCard(card.id, { columnId: targetColId, position: 0 })
+                            )
+                          }
                           onArchive={() => void run(() => api.archiveCards([card.id]))}
                           onDelete={() => setPendingDeleteCard(card)}
                         />
