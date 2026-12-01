@@ -188,18 +188,6 @@ export function SubAppTransitionProvider({
 
   useEffect(() => {
     if (!transitionState) return;
-    const root = document.documentElement;
-    root.dataset.app = transitionState.target;
-    const topbarBg = getComputedStyle(root).getPropertyValue("--topbar-bg").trim();
-    if (topbarBg) {
-      document
-        .querySelectorAll('meta[name="theme-color"]')
-        .forEach((el) => el.setAttribute("content", topbarBg));
-    }
-  }, [transitionState]);
-
-  useEffect(() => {
-    if (!transitionState) return;
     const reachedTarget =
       pathname.startsWith(`/${transitionState.target}`) ||
       pathname !== transitionState.fromPath;

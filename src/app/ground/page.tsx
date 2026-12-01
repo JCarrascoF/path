@@ -138,6 +138,11 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   const mainRef = useRef<HTMLElement | null>(null);
   const topbarSwipe = useTopbarSwipe("ground", mainRef);
   const edgeSwipeRef = useRef<{ x: number; y: number } | null>(null);
+  // Umbrales del edge-swipe (mobile-usability.md R18): el gesto inicia en la
+  // franja de borde izquierdo (EDGE_SWIPE_START_X px) y se confirma al superar
+  // EDGE_SWIPE_COMMIT_X px con componente horizontal dominante.
+  const EDGE_SWIPE_START_X = 24;
+  const EDGE_SWIPE_COMMIT_X = 48;
   const pendingTitleFocusDocIdRef = useRef<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   useEffect(() => {
@@ -568,7 +573,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
           return;
         }
         const t0 = e.touches[0];
-        if (t0.clientX <= 24) {
+        if (t0.clientX <= EDGE_SWIPE_START_X) {
           edgeSwipeRef.current = { x: t0.clientX, y: t0.clientY };
         }
       }}
@@ -578,7 +583,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
         if (!start || e.changedTouches.length === 0) return;
         const dx = e.changedTouches[0].clientX - start.x;
         const dy = e.changedTouches[0].clientY - start.y;
-        if (dx >= 48 && dx > Math.abs(dy) * 1.2) {
+        if (dx >= EDGE_SWIPE_COMMIT_X && dx > Math.abs(dy) * 1.2) {
           setSidebarOpen(true);
         }
       }}

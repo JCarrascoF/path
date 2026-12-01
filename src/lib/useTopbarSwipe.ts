@@ -18,6 +18,9 @@ const KEY_TO_INDEX: Record<SubAppKey, number> = {
 };
 
 const COMMIT_RATIO = 0.26;
+// Offset mínimo de salida al commit: el main nunca recorre más de medio
+// viewport, sin importar cuánto más haya avanzado el dedo (mobile-usability.md R9).
+const EXIT_OFFSET_RATIO = 0.5;
 const DEADZONE_PX = 12;
 const EDGE_GUARD_PX = 24;
 const START_ANGLE_RATIO = 1.4;
@@ -228,8 +231,8 @@ export function useTopbarSwipe(
       if (el) {
         const exitX =
           dir === "next"
-            ? Math.min(visualDeltaX, -vw * 0.5)
-            : Math.max(visualDeltaX, vw * 0.5);
+            ? Math.min(visualDeltaX, -vw * EXIT_OFFSET_RATIO)
+            : Math.max(visualDeltaX, vw * EXIT_OFFSET_RATIO);
         el.style.transition =
           "transform 0.34s var(--motion-nav-ease, cubic-bezier(0.25, 0.1, 0.25, 1)), opacity 0.28s ease-out";
         el.style.transform = `translateX(${exitX}px)`;
