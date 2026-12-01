@@ -220,4 +220,70 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await expect(page.locator("table")).toBeVisible();
     await expect(page.locator("hr")).toBeVisible();
   });
+
+  test("T11: editor-emoji-command (R12, R15, X8)", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "EmojiProj");
+    await createDocUi(page);
+
+    const editor = editorPane(page);
+    await editor.click();
+    await page.keyboard.type("Hola :roc");
+
+    const emojiList = page.getByRole("listbox", { name: "Emojis" });
+    await expect(emojiList).toBeVisible();
+    await expect(emojiList).toContainText("🚀");
+
+    await page.keyboard.press("Enter");
+    await expect(emojiList).toBeHidden();
+    await expect(editor).toContainText("Hola 🚀");
+
+    // Auto-replace on closing colon
+    await page.keyboard.type(" :fire:");
+    await expect(editor).toContainText("Hola 🚀 🔥");
+
+    // X8: Split raw textarea does not show emoji popover
+    await modeToggle(page).click();
+    const raw = rawPane(page);
+    await expect(raw).toBeVisible();
+    await raw.click();
+    await page.keyboard.type(" :roc");
+    await expect(emojiList).toBeHidden();
+  });
+
+  test("T12: editor-slash-commands (R13, R14, R15, X8)", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "SlashProj");
+    await createDocUi(page);
+
+    const editor = editorPane(page);
+    await editor.click();
+
+    // /h2 -> Heading 2
+    await page.keyboard.type("/h2");
+    const cmdList = page.getByRole("listbox", { name: "Commands" });
+    await expect(cmdList).toBeVisible();
+    await expect(cmdList).toContainText("Título 2");
+    await page.keyboard.press("Enter");
+    await expect(cmdList).toBeHidden();
+    await page.keyboard.type("Sección");
+    await expect(editor.locator("h2")).toContainText("Sección");
+
+    // Escape closes popover without transforming
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/todo");
+    await expect(cmdList).toBeVisible();
+    await expect(cmdList).toContainText("Lista de tareas");
+    await page.keyboard.press("Escape");
+    await expect(cmdList).toBeHidden();
+
+    // Bilingual filter (ES + EN)
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/lista");
+    await expect(cmdList).toBeVisible();
+    await expect(cmdList).toContainText("Lista con viñetas");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("primer item");
+    await expect(editor.locator("ul")).toContainText("primer item");
+  });
 });

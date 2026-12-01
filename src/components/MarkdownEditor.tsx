@@ -22,6 +22,7 @@ import { useEditorFontSize, usePrefersDark } from "@/lib/theme";
 import { useI18n } from "@/lib/i18n";
 import TaskNode from "@/components/TaskNode";
 import SubdocsNode from "@/components/SubdocsNode";
+import { quickCommandsPlugin } from "@/components/EditorQuickCommands";
 
 export type SaveStatus = "idle" | "dirty" | "saving" | "saved" | "error";
 
@@ -248,6 +249,9 @@ export default function MarkdownEditor({
     };
   }, [docId]);
 
+  const onInsertTaskRef = useRef(onInsertTask);
+  onInsertTaskRef.current = onInsertTask;
+
   const plugins = useMemo(
     () => [
       headingsPlugin(),
@@ -262,6 +266,10 @@ export default function MarkdownEditor({
         jsxComponentDescriptors: withTaskComponent ? DOC_DESCRIPTORS : [],
       }),
       searchPlugin(),
+      quickCommandsPlugin({
+        withTaskComponent,
+        onInsertTask: (text) => onInsertTaskRef.current?.(text),
+      }),
       toolbarPlugin({
         // Barra vacía: la UI de Path no tiene toolbar fija (spec §1).
         toolbarContents: () => <></>,
