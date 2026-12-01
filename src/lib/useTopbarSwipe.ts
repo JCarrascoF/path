@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 import {
   useSubAppTransition,
@@ -38,7 +38,10 @@ function getTarget(current: SubAppKey, dir: "next" | "prev"): SubAppKey | null {
  * Tracks the active view with the finger, applies rubber-band at edges,
  * bounces back if cancelled, and hands off seamlessly on commit.
  */
-export function useTopbarSwipe(current: SubAppKey) {
+export function useTopbarSwipe(
+  current: SubAppKey,
+  viewportRef?: RefObject<HTMLElement | null>
+) {
   const router = useRouter();
   const { startTransition, setSwipePreview, cancelSwipePreview } =
     useSubAppTransition();
@@ -49,7 +52,7 @@ export function useTopbarSwipe(current: SubAppKey) {
     eligible: boolean;
     dragging: boolean;
     mainEl: HTMLElement | null;
-    prefetched: SubAppKey | null;
+    prefetchedDir: "next" | "prev" | null;
   }>({
     startX: 0,
     startY: 0,
@@ -57,7 +60,7 @@ export function useTopbarSwipe(current: SubAppKey) {
     eligible: false,
     dragging: false,
     mainEl: null,
-    prefetched: null,
+    prefetchedDir: null,
   });
   const bounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -106,7 +109,7 @@ export function useTopbarSwipe(current: SubAppKey) {
       }
       g.dragging = false;
       g.eligible = false;
-      g.prefetched = null;
+      g.prefetchedDir = null;
 
       if (e.touches.length !== 1) return;
       const t = e.touches[0];
@@ -135,9 +138,7 @@ export function useTopbarSwipe(current: SubAppKey) {
         ) {
           return;
         }
-        const mainEl = document.querySelector<HTMLElement>(
-          "main[data-app], div[data-app]:not([data-testid='subapp-transition-skeleton']):not([data-testid='subapp-swipe-preview'])"
-        );
+        const mainEl = viewportRef?.current;
         if (!mainEl) {
           g.eligible = false;
           return;
@@ -168,8 +169,8 @@ export function useTopbarSwipe(current: SubAppKey) {
       }
 
       if (target) {
-        if (g.prefetched !== target) {
-          g.prefetched = target;
+        if (g.prefetchedDir !== dir) {
+          g.prefetchedDir = dir;
           router.prefetch(`/${target}`);
         }
         const commitThreshold = vw * COMMIT_RATIO;

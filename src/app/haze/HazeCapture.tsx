@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 import { api, type Haze } from "@/lib/api";
 import AppSwitcher from "@/components/AppSwitcher";
@@ -27,14 +27,20 @@ import { AlertBanner } from "@/components/ui/EmptyState";
  * `useSearchParams()` dentro de un `<Suspense>` boundary — el patrón exigido
  * por Next 15 — y lo pasa aquí sin que este componente dependa del hook.
  */
-export default function HazeCapture({ openHazeId }: { openHazeId: string | null }) {
+export default function HazeCapture({
+  openHazeId,
+  viewportRef,
+}: {
+  openHazeId: string | null;
+  viewportRef?: RefObject<HTMLElement | null>;
+}) {
   const [haze, setHaze] = useState<Haze | null>(null);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [projectOpen, setProjectOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const router = useRouter();
   const { t } = useI18n();
-  const topbarSwipe = useTopbarSwipe("haze");
+  const topbarSwipe = useTopbarSwipe("haze", viewportRef);
   const hazesCount = useHazesCount();
 
   // R29: abrir un haze desde Overview (?haze=id) o desde un link directo.

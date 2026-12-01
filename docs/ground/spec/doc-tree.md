@@ -25,7 +25,7 @@ Tests:
 
 - **T1** (doc-create): crear doc en proyecto activo → "Nuevo documento" en el árbol, editor abierto.
 - **T2** (subdoc-create): doc A con sub-doc B: `+` en A crea hijo bajo A, indentado.
-- **T30** (doc-create-focus-title): al crear un documento, el `<input>` de título del editor queda enfocado con el texto seleccionado; escribir y pulsar `Enter` renombra el documento en el árbol.
+- **T30** (doc-create-focus-title): al crear un documento, el `<input>` de título del editor queda enfocado con el texto seleccionado; escribir y pulsar `Enter` renombra el documento en el árbol. En móvil, el foco pasa del proxy al título tras la creación y el drawer queda cerrado; tras cualquier creación, el proxy de foco nunca queda como elemento activo (si la creación falla, se `blur` para cerrar el teclado virtual).
 
 ## §2 Árbol y orden
 
@@ -172,6 +172,7 @@ Tests:
 - **R32:** Click derecho sobre la fila de un doc abre un menú contextual (`ui/ContextMenu`, portal sobre `body`, clamped al viewport) con las acciones: **Renombrar**, **Duplicar**, **Copiar enlace** y **Eliminar** (estilo `danger`). Se cierra con Escape, click fuera o al elegir una acción.
 - **R33:** *Duplicar* crea una copia del doc (mismo padre) titulada `«título»` + sufijo `" (copia)"`, con el `contentMdx` original, y la deja seleccionada.
 - **R34:** *Copiar enlace* copia `origin/ground?doc=<id>` al portapapeles; no navega.
+- **R35:** En móvil (`< 768 px`), crear un documento desde el drawer lo cierra y el foco se transfiere al título del editor (el teclado virtual se abre dentro del gesto que dispara la creación); si la creación falla, el proxy de foco se libera para que el teclado virtual se cierre.
 
 Tests:
 
