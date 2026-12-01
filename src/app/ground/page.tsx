@@ -686,7 +686,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                               y: rect.bottom,
                             });
                           }}
-                          className={`md:hidden rounded p-0.5 text-ink-muted hover:text-ink-primary ${FOCUS_RING}`}
+                          className={"md:hidden rounded p-0.5 text-ink-muted hover:text-ink-primary " + FOCUS_RING}
                           aria-label={t("ground.actions")}
                           data-testid={`project-actions-${p.id}`}
                         >

@@ -94,7 +94,7 @@ Tests:
 - **R19 (Summit móvil — `scroll-snap` / tabs de columna, filtros colapsables y movimiento rápido de cards):**
   - En `< 768 px`, el canvas de Summit aplica `scroll-snap` horizontal (`snap-x snap-mandatory`) con columnas a ancho útil (`calc(100vw - 1.5rem)`) para mostrar una columna completa por pantalla, junto a una barra superior compacta de tabs con estado activo sincronizado al scroll.
   - En `< 768 px`, `FilterBar` arranca colapsada bajo un botón compacto `Filtros` (con indicador si hay criterios activos) y se despliega al pulsarlo.
-  - En `CardPanel` (y en `CardMenu`), un selector rápido **«Mover a columna…»** permite mover la card a otra columna sin usar drag-and-drop; en `< 768 px`, `CardPanel` se muestra a pantalla completa con controles de altura táctil mínima (`44 px`).
+  - En `CardPanel` (y en `CardMenu`), un selector rápido **«Mover a columna…»** permite mover la card a otra columna sin usar drag-and-drop; la card se inserta al final de la columna destino (equivalente a `position: 0` del endpoint `/api/cards/:id/move`); en `< 768 px`, `CardPanel` se muestra a pantalla completa con controles de altura táctil mínima (`44 px`).
 
 Tests:
 
