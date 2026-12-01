@@ -1,5 +1,6 @@
 .env*
 Dockerfile
+opt/
 docker-compose.dev.yml
 docker-compose.prod.yml
 data/

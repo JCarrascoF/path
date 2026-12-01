@@ -86,7 +86,7 @@ Entorno con la versión exacta vX.Y.Z deployada
 #### 4.2.2 Deploy (compose-only)
 
 - **Input:** `IMAGE_TAG=vX.Y.Z` + `docker-compose.<env>.yml`.
-- **Acciones:** `IMAGE_TAG=vX.Y.Z docker compose -f docker-compose.<env>.yml up -d --force-recreate app`. `docker compose up` hace `pull` de la imagen si no existe localmente. El entrypoint del container ejecuta `prisma migrate deploy` (idempotente) antes de `next start`.
+- **Acciones:** `IMAGE_TAG=vX.Y.Z docker compose -f docker-compose.<env>.yml up -d --force-recreate app`. `docker compose up` hace `pull` de la imagen si no existe localmente. El entrypoint del container ejecuta `prisma migrate deploy` (idempotente) antes de `node server.js` (servidor standalone de Next).
 - **Health-check:** el servicio `app` define un healthcheck contra `GET /api/health` en el compose file (ver §4.3).
 - **Envs conocidas:** `prod` (`docker-compose.prod.yml`), `test` (`docker-compose.test.yml`).
 
@@ -139,9 +139,9 @@ Entorno con la versión exacta vX.Y.Z deployada
 
 ### 4.5 Dockerfile
 
-- Multi-stage: `node:26-alpine` (build) → `node:26-alpine` (runtime, Next `next start` no-standalone).
-- **Entrypoint:** `scripts/docker-entrypoint.sh` ejecuta `prisma migrate deploy` (idempotente) y luego `next start` (en el entrypoint, no en el CMD del compose; el compose solo levanta el container).
-- El build copia `src/`, `public/` y las configs de Next; el runtime propaga `.next/`, `public/`, `prisma/` y las configs desde el builder.
+- Multi-stage: `node:26-alpine` (build) → `node:26-alpine` (runtime, servidor standalone de Next: `node server.js`).
+- **Entrypoint:** `scripts/docker-entrypoint.sh` ejecuta `prisma migrate deploy` (idempotente, vía CLI de Prisma en `/opt/prisma`) y luego `node server.js` (en el entrypoint, no en el CMD del compose; el compose solo levanta el container).
+- El build usa `output: "standalone"` de Next; el build copia `src/`, `public/` y las configs de Next; el runtime propaga `.next/standalone` (con `server.js`), `.next/static`, `public/`, `prisma/`, las configs y la CLI de Prisma (`/opt/prisma`) desde el builder; no incluye `node_modules` de la app.
 - `.dockerignore` debe excluir `node_modules`, `.next`, `data`, `.git`, `.env*`.
 - **Regla:** el Dockerfile no cambia entre releases; el cambio es el código del repo.
 

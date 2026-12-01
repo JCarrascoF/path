@@ -5,10 +5,12 @@
  * 2. Runs a single `next build` before workers start (unless `PW_SKIP_BUILD=1`).
  *
  * Per-worker database provisioning (`path_test_<workerIndex>`) and
- * `next start` server lifecycle are handled by `tests/helpers/db-fixture.ts`.
+ * standalone server lifecycle are handled by `tests/helpers/db-fixture.ts`.
  * Container cleanup runs in `tests/global-teardown.ts`.
  */
 import { execFileSync, execSync } from "node:child_process";
+import { cpSync, existsSync } from "node:fs";
+import path from "node:path";
 
 import {
   DEFAULT_DATABASE_URL,
@@ -70,14 +72,31 @@ export default async function globalSetup(): Promise<void> {
       return;
     }
 
+    const distDir = process.env.NEXT_DIST_DIR || ".next-test";
     console.log("[globalSetup] building Next.js production bundle...");
     execSync("npm run build", {
       stdio: "inherit",
       env: {
         ...process.env,
-        NEXT_DIST_DIR: process.env.NEXT_DIST_DIR || ".next-test",
+        NEXT_DIST_DIR: distDir,
       },
     });
+
+    // Next.js `output: "standalone"` does not copy `static/` or `public/` into
+    // `<distDir>/standalone/`; mirror Dockerfile so the worker server serves assets.
+    const standaloneDir = path.join(process.cwd(), distDir, "standalone");
+    cpSync(
+      path.join(process.cwd(), distDir, "static"),
+      path.join(standaloneDir, distDir, "static"),
+      { recursive: true, force: true }
+    );
+    if (existsSync(path.join(process.cwd(), "public"))) {
+      cpSync(
+        path.join(process.cwd(), "public"),
+        path.join(standaloneDir, "public"),
+        { recursive: true, force: true }
+      );
+    }
   } catch (err) {
     if (startedEphemeral) {
       stopEphemeralDatabase();

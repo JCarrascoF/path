@@ -17,15 +17,16 @@ type ExtraServer = {
 };
 
 /**
- * Spawns an additional `next start` instance against the worker database with
- * extra environment variables (e.g. `PATH_MCP_TOKEN`). Centralizes the
- * spawn/wait/stop lifecycle so e2e suites do not duplicate it.
+ * Spawns an additional standalone `server.js` instance against the worker
+ * database with extra environment variables (e.g. `PATH_MCP_TOKEN`).
+ * Centralizes the spawn/wait/stop lifecycle so e2e suites do not duplicate
+ * it.
  */
 export async function startExtraWorkerServer(port: number, extraEnv?: Record<string, string>): Promise<ExtraServer> {
   const baseURL = `http://localhost:${port}`;
-  const nextBin = path.join(process.cwd(), "node_modules", ".bin", "next");
+  const serverPath = standaloneServerPath();
 
-  const child = spawn(nextBin, ["start", "-p", String(port)], {
+  const child = spawn(process.execPath, [serverPath], {
     env: {
       ...process.env,
       NEXT_DIST_DIR: process.env.NEXT_DIST_DIR || ".next-test",
@@ -36,8 +37,11 @@ export async function startExtraWorkerServer(port: number, extraEnv?: Record<str
   });
 
   let stderr = "";
-  child.stderr?.on("data", (chunk) => {
+  child.stderr?.on("data", (chunk: Buffer) => {
     stderr += chunk.toString();
+  });
+  child.stdout?.on("data", (chunk: Buffer) => {
+    process.stderr.write(`[worker-server:${port}] ${chunk}`);
   });
 
   try {
@@ -66,11 +70,20 @@ export async function startExtraWorkerServer(port: number, extraEnv?: Record<str
   };
 }
 
+function standaloneServerPath(): string {
+  return path.join(
+    process.cwd(),
+    process.env.NEXT_DIST_DIR || ".next-test",
+    "standalone",
+    "server.js"
+  );
+}
+
 async function waitForServer(url: string, child: ChildProcess, timeoutMs = 30_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (child.exitCode !== null) {
-      throw new Error(`next start exited early with code ${child.exitCode}`);
+      throw new Error(`standalone server exited early with code ${child.exitCode}`);
     }
     try {
       const res = await fetch(`${url}/api/projects`);
@@ -97,9 +110,9 @@ export const test = base.extend<
       const port = 3100 + workerInfo.workerIndex;
       const baseURL = `http://localhost:${port}`;
       process.env.BASE_URL = baseURL;
-      const nextBin = path.join(process.cwd(), "node_modules", ".bin", "next");
+      const serverPath = standaloneServerPath();
 
-      const child = spawn(nextBin, ["start", "-p", String(port)], {
+      const child = spawn(process.execPath, [serverPath], {
         env: {
           ...process.env,
           NEXT_DIST_DIR: process.env.NEXT_DIST_DIR || ".next-test",
@@ -110,8 +123,11 @@ export const test = base.extend<
       });
 
       let stderr = "";
-      child.stderr?.on("data", (chunk) => {
+      child.stderr?.on("data", (chunk: Buffer) => {
         stderr += chunk.toString();
+      });
+      child.stdout?.on("data", (chunk: Buffer) => {
+        process.stderr.write(`[worker-server:${port}] ${chunk}`);
       });
 
       try {

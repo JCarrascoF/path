@@ -40,7 +40,7 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
 - **R5:** La imagen se construye desde el tag `v*` (no desde `main`). No hay
   imágenes `main` en el registry.
 - **R6:** El Dockerfile es multi-stage (build → runtime). El entrypoint
-  ejecuta `prisma migrate deploy` antes de `next start`.
+  ejecuta `prisma migrate deploy` antes de `node server.js` (servidor standalone de Next).
 - **R6b:** El Dockerfile copia `public/` en la etapa de build y la propaga a
   la etapa de runtime (los assets estáticos deben servir en producción).
 
@@ -73,7 +73,7 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
   modo merge. `scripts/backup.sh` (pg_dump) es un backup puntual de la BD, no
   el flujo preferido.
 - **R12:** El entrypoint del container de la app ejecuta `prisma migrate
-  deploy` antes de `next start` (sin cambios respecto a la versión anterior).
+  deploy` antes de `node server.js` (servidor standalone de Next).
 - **R13:** Cada compose file (`dev`, `test`, `prod`) define un healthcheck en
   el servicio `app` contra `GET /api/health` (endpoint que responde 200 con
   `{ ok: true }` cuando la BD responde, 500 en caso contrario). El
