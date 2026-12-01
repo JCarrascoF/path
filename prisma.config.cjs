@@ -1,6 +1,10 @@
 const { spawn } = require('node:child_process')
 const path = require('node:path')
-require('dotenv').config()
+// Native .env loader (Node >= 20.6): avoids an undeclared dotenv dependency in the prod runtime.
+// In prod, DATABASE_URL is injected by docker-compose; .env does not exist -> catch is expected.
+try {
+  process.loadEnvFile()
+} catch {}
 
 const schema = path.resolve(__dirname, 'prisma', 'schema.prisma')
 
