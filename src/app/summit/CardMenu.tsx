@@ -19,12 +19,14 @@ export default function CardMenu({
   disabled,
   onToggleSelect,
   onArchive,
+  onDelete,
 }: {
   title: string;
   selected: boolean;
   disabled?: boolean;
   onToggleSelect: () => void;
   onArchive: () => void;
+  onDelete: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; right: number }>({ top: 0, right: 0 });
@@ -62,7 +64,8 @@ export default function CardMenu({
   const toggle = () => {
     if (!open && btnRef.current) {
       const rect = btnRef.current.getBoundingClientRect();
-      const menuHeight = 76;
+      // Aproximado: 3 menu items (px-3 py-1.5, text-xs) + contenedor py-1.
+      const menuHeight = 104;
       const openUp = rect.bottom + menuHeight > window.innerHeight - 12;
       setPos({
         top: openUp ? rect.top - menuHeight : rect.bottom + 4,
@@ -124,6 +127,18 @@ export default function CardMenu({
               className={`block w-full px-3 py-1.5 text-left text-xs text-ink-primary hover:bg-surface-hover disabled:opacity-40 ${FOCUS_RING}`}
             >
               {t("summit.archive")}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={disabled}
+              onClick={() => {
+                setOpen(false);
+                onDelete();
+              }}
+              className={`block w-full px-3 py-1.5 text-left text-xs text-danger hover:bg-surface-hover disabled:opacity-40 ${FOCUS_RING}`}
+            >
+              {t("summit.deleteCard")}
             </button>
           </Popover>,
           document.body

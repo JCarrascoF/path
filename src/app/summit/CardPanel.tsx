@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Maximize2, Minimize2, X } from "lucide-react";
+import { ArrowUpRight, Maximize2, Minimize2, Trash2, X } from "lucide-react";
 import MarkdownEditor, { type EditorSaveState } from "@/components/MarkdownEditor";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import TagPicker from "@/components/TagPicker";
 import CardComments from "./CardComments";
 import { api, type CardComment, type SummitPriority, type SummitTag } from "@/lib/api";
@@ -79,6 +80,8 @@ export default function CardPanel({
   const [sourceDoc, setSourceDoc] = useState(card?.sourceDocument ?? null);
   const [editingSource, setEditingSource] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const { t } = useI18n();
 
   /**
@@ -115,8 +118,12 @@ export default function CardPanel({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        // Con el selector de tags abierto, Esc lo cierra a él, no al panel.
+        // Con el selector de tags o el diálogo de borrado abiertos, Esc los cierra a ellos, no al panel.
         if (tagsOpen) return;
+        if (confirmDelete) {
+          setConfirmDelete(false);
+          return;
+        }
         e.preventDefault();
         close();
       }
@@ -212,10 +219,22 @@ export default function CardPanel({
           </Button>
         </header>
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
-          <p className="text-xs text-ink-muted">
-            {card.completedAt ? t("summit.statusDone") : t("summit.statusOpen")}
-            {card.archived ? t("summit.statusArchivedSuffix") : ""}
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-ink-muted">
+              {card.completedAt ? t("summit.statusDone") : t("summit.statusOpen")}
+              {card.archived ? t("summit.statusArchivedSuffix") : ""}
+            </p>
+            <Button
+              variant="ghost"
+              size="xs"
+              disabled={deleting}
+              onClick={() => setConfirmDelete(true)}
+              className="text-danger hover:bg-danger/10 hover:text-danger"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("summit.deleteCard")}
+            </Button>
+          </div>
 
           {fieldError && <AlertBanner>{fieldError}</AlertBanner>}
 
@@ -389,6 +408,33 @@ export default function CardPanel({
           <CardComments cardId={card.id} initialComments={card.comments} />
         </div>
       </aside>
+      {confirmDelete && (
+        <ConfirmDialog
+          title={t("summit.deleteCardTitle").replace(
+            "{title}",
+            title.trim() || t("summit.cardUntitled")
+          )}
+          body={t("summit.deleteCardBody")}
+          confirmLabel={t("haze.confirm")}
+          isPending={deleting}
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={async () => {
+            setDeleting(true);
+            setFieldError(null);
+            try {
+              await api.deleteCard(card.id);
+              setConfirmDelete(false);
+              notifyBoardChanged();
+              close();
+            } catch (e) {
+              setFieldError(e instanceof Error ? e.message : t("summit.saveError"));
+              setConfirmDelete(false);
+            } finally {
+              setDeleting(false);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -331,4 +331,37 @@ test.describe("Card detail — §3 comentarios", () => {
     await page.getByRole("button", { name: "Contraer panel" }).click();
     await expect(dialog).toHaveClass(/max-w-lg/);
   });
+
+  test("T14: detail-delete deletes card with confirmation and returns to board", async ({
+    page,
+  }) => {
+    const columnId = await openBoard(page);
+    const card = await createCard(page, columnId, "Para borrar en detalle");
+
+    await page.goto("/summit");
+    await page.getByText("Para borrar en detalle").click();
+    const panel = page.getByRole("dialog", { name: "Detalle de la card" });
+    await expect(panel).toBeVisible();
+
+    await panel.getByRole("button", { name: "Borrar", exact: true }).click();
+    const confirm = page.getByRole("dialog").filter({ hasText: "Borrar card" });
+    await expect(confirm).toBeVisible();
+
+    // Esc cierra la confirmación sin borrar la card ni cerrar el panel.
+    await page.keyboard.press("Escape");
+    await expect(confirm).toHaveCount(0);
+    await expect(panel).toBeVisible();
+    await expect(page.getByText("Para borrar en detalle")).toHaveCount(1);
+
+    await panel.getByRole("button", { name: "Borrar", exact: true }).click();
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole("button", { name: "Borrar" }).click();
+
+    await expect(panel).toHaveCount(0);
+    await expect(page).toHaveURL(/\/summit$/);
+    await expect(page.getByText("Para borrar en detalle")).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByText("Para borrar en detalle")).toHaveCount(0);
+  });
 });

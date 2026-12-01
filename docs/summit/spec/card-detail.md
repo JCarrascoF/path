@@ -1,5 +1,5 @@
 ---
-status: defined
+status: done
 owner: TBD
 ---
 
@@ -56,6 +56,7 @@ Tests:
   color) y de fecha límite; una fecha pasada se muestra como vencida.
 - **R12:** Los errores de guardado se muestran en el panel y no descartan lo
   escrito.
+- **R18:** El panel de detalle ofrece la acción `Borrar` con confirmación explícita; al confirmar, la card se elimina definitivamente, se cierra el panel volviendo a `/summit` y desaparece del tablero.
 
 - **X2:** No hay adjuntos ni imágenes.
 - **X3:** No hay campos de estimación, asignado ni etiqueta de estado manual.
@@ -73,6 +74,7 @@ Tests:
   selector; quitar un tag desde el chip → persiste tras recargar.
 - **T10** (detail-source-doc): elegir documento de origen → enlaza a Ground; cambiarlo a otro documento y luego desvincularlo (`Sin documento de origen`) persiste tras recargar.
 - **T13** (detail-panel-expand): pulsar el botón de expandir amplía el ancho del panel; volver a pulsarlo lo restaura.
+- **T14** (detail-delete): desde el panel de detalle de una card, pulsar `Borrar` pide confirmación; al confirmar, cierra el panel hacia `/summit` y la card ya no existe en el tablero ni tras recargar.
 
 ## §3 Comentarios
 
