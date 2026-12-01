@@ -73,6 +73,53 @@ function docPathItems(
   return items;
 }
 
+/** Smoothly expands and collapses a project's document tree without keeping inactive trees mounted. */
+function AccordionTree({
+  open,
+  children,
+}: {
+  open: boolean;
+  children: React.ReactNode;
+}) {
+  const [mounted, setMounted] = useState(open);
+  const [expanded, setExpanded] = useState(open);
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      let innerRaf = 0;
+      const raf = requestAnimationFrame(() => {
+        innerRaf = requestAnimationFrame(() => setExpanded(true));
+      });
+      return () => {
+        cancelAnimationFrame(raf);
+        cancelAnimationFrame(innerRaf);
+      };
+    }
+    setExpanded(false);
+    const timer = setTimeout(() => setMounted(false), 180);
+    return () => clearTimeout(timer);
+  }, [open]);
+
+  if (!mounted) return null;
+
+  return (
+    <div
+      aria-hidden={!open}
+      onTransitionEnd={(e) => {
+        if (!open && e.target === e.currentTarget && e.propertyName === "grid-template-rows") {
+          setMounted(false);
+        }
+      }}
+      className={`grid transition-[grid-template-rows] duration-150 ease-out motion-reduce:transition-none ${
+        expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+      } ${open ? "" : "pointer-events-none"}`}
+    >
+      <div className="min-h-0 overflow-hidden">{children}</div>
+    </div>
+  );
+}
+
 /**
  * Enlace profundo `?doc=<id>` (navigation.md R7): la URL selecciona el proyecto
  * y el documento. El resto de la app lee el parámetro a través del wrapper.
@@ -81,11 +128,15 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   const router = useRouter();
   const pathname = usePathname();
   const { t } = useI18n();
-  const topbarSwipe = useTopbarSwipe("ground");
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [docs, setDocs] = useState<Document[]>([]);
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  const titleFocusProxyRef = useRef<HTMLInputElement>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const topbarSwipe = useTopbarSwipe("ground", mainRef);
+  const pendingTitleFocusDocIdRef = useRef<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   useEffect(() => {
     if (window.innerWidth < 768) {
@@ -160,6 +211,18 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   }, [editorMode]);
 
   const selectedDoc = docs.find((d) => d.id === selectedDocId) ?? null;
+
+  useEffect(() => {
+    if (
+      selectedDoc &&
+      pendingTitleFocusDocIdRef.current === selectedDoc.id &&
+      titleInputRef.current
+    ) {
+      pendingTitleFocusDocIdRef.current = null;
+      titleInputRef.current.focus();
+      titleInputRef.current.select();
+    }
+  }, [selectedDoc]);
 
   // `refreshAfter` puede invocar un `load` capturado con un proyecto anterior
   // (p. ej. mover un doc a otro proyecto termina después del cambio de vista).
@@ -413,8 +476,30 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     }
   };
 
+  const createDocAndFocusTitle = (createFn: () => Promise<Document>) => {
+    // Synchronous focus inside the user gesture opens the virtual keyboard on iOS/Android
+    // before the async POST resolves, then focus transfers to titleInputRef.
+    titleFocusProxyRef.current?.focus({ preventScroll: true });
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
+    refreshAfter(async () => {
+      try {
+        const doc = await createFn();
+        pendingTitleFocusDocIdRef.current = doc.id;
+        openDoc(doc.id);
+      } catch (e) {
+        titleFocusProxyRef.current?.blur();
+        throw e;
+      }
+    });
+  };
+
   const switchProject = (projectId: string) => {
     if (projectId === activeProjectIdRef.current) return;
+    if (activeProjectIdRef.current) {
+      docsCacheRef.current.set(activeProjectIdRef.current, docs);
+    }
     const cached = docsCacheRef.current.get(projectId) ?? [];
     const nextDocId = noAutoSelectRef.current ? null : cached[0]?.id ?? null;
     setActiveProjectId(projectId);
@@ -472,7 +557,19 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   };
 
   return (
-    <main data-app="ground" className="relative flex h-screen overflow-hidden bg-canvas">
+    <main
+      ref={mainRef}
+      data-app="ground"
+      className="relative flex h-screen overflow-hidden bg-canvas"
+    >
+      <input
+        ref={titleFocusProxyRef}
+        type="text"
+        aria-hidden="true"
+        tabIndex={-1}
+        data-testid="ground-title-focus-proxy"
+        className="pointer-events-none fixed left-0 top-0 h-px w-px text-base opacity-0"
+      />
       {sidebarOpen && (
         <div
           data-testid="ground-sidebar-backdrop"
@@ -502,6 +599,9 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               {projects.map((p) => {
                 const isActive = p.id === activeProjectId;
                 const isEditingProj = editingProjectId === p.id;
+                const projectNodes = isActive
+                  ? nodes
+                  : buildDocTree(docsCacheRef.current.get(p.id) ?? []);
                 return (
                   <div key={p.id}>
                     <div
@@ -515,7 +615,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           y: e.clientY,
                         });
                       }}
-                      className={`group flex items-center justify-between rounded-md px-3 py-1.5 transition-colors ${
+                      className={`group flex items-center justify-between rounded-md px-3 py-1.5 ${
                         isActive
                           ? "bg-accent-soft text-accent-ink"
                           : "text-ink-primary hover:bg-surface-hover"
@@ -554,17 +654,14 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </div>
-                    {isActive && (
+                    <AccordionTree open={isActive}>
                       <div className="ml-3 mt-1 border-l border-subtle pl-1.5">
                         <DocTree
-                          nodes={nodes}
-                          selectedId={selectedDocId}
+                          nodes={projectNodes}
+                          selectedId={isActive ? selectedDocId : null}
                           onSelect={openDoc}
                           onCreateChild={(parentId) =>
-                            refreshAfter(async () => {
-                              const doc = await api.createChildDoc(parentId);
-                              setSelectedDocId(doc.id);
-                            })
+                            createDocAndFocusTitle(() => api.createChildDoc(parentId))
                           }
                           onDelete={(docId, descendants) => {
                             const d = docs.find((x) => x.id === docId);
@@ -593,10 +690,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                         />
                         <button
                           onClick={() =>
-                            refreshAfter(async () => {
-                              const doc = await api.createDoc(p.id);
-                              setSelectedDocId(doc.id);
-                            })
+                            createDocAndFocusTitle(() => api.createDoc(p.id))
                           }
                           className={`mt-0.5 flex w-full items-center gap-1 rounded-md px-2.5 py-1 text-left text-xs text-ink-muted hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
                         >
@@ -604,7 +698,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           <span>{t("ground.newDoc")}</span>
                         </button>
                       </div>
-                    )}
+                    </AccordionTree>
                   </div>
                 );
               })}
@@ -728,6 +822,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                   <div className="flex h-full w-full flex-col">
                     <div className="mb-2 flex items-center gap-2">
                       <input
+                        ref={titleInputRef}
                         key={selectedDoc.id}
                         defaultValue={selectedDoc.title}
                         placeholder={t("ground.titlePlaceholder")}
@@ -938,10 +1033,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               icon: <Plus className="h-3.5 w-3.5" aria-hidden="true" />,
               onSelect: () => {
                 setActiveProjectId(projectMenu.projectId);
-                refreshAfter(async () => {
-                  const doc = await api.createDoc(projectMenu.projectId);
-                  setSelectedDocId(doc.id);
-                });
+                createDocAndFocusTitle(() => api.createDoc(projectMenu.projectId));
               },
             },
             {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 import {
   useSubAppTransition,
@@ -17,77 +17,230 @@ const KEY_TO_INDEX: Record<SubAppKey, number> = {
   summit: 2,
 };
 
-const SWIPE_MIN_DISTANCE_PX = 48;
-const SWIPE_HORIZONTAL_RATIO = 1.5;
+const COMMIT_RATIO = 0.26;
+const DEADZONE_PX = 12;
+const EDGE_GUARD_PX = 24;
+const START_ANGLE_RATIO = 1.4;
+const COMMIT_ANGLE_RATIO = 1.2;
+const BOUNCE_MS = 360;
+
+function getTarget(current: SubAppKey, dir: "next" | "prev"): SubAppKey | null {
+  const idx = KEY_TO_INDEX[current];
+  const nextIdx = dir === "next" ? idx + 1 : idx - 1;
+  return nextIdx >= 0 && nextIdx < SUB_APP_ORDER.length
+    ? SUB_APP_ORDER[nextIdx]
+    : null;
+}
 
 /**
  * Horizontal touch swipe on the topbar to switch between sub-apps
  * in `Haze ↔ Ground ↔ Summit` order, stopping at the ends.
- * Provides live topbar color preview on drag and a destination skeleton on release.
+ * Tracks the active view with the finger, applies rubber-band at edges,
+ * bounces back if cancelled, and hands off seamlessly on commit.
  */
-export function useTopbarSwipe(current: SubAppKey) {
+export function useTopbarSwipe(
+  current: SubAppKey,
+  viewportRef?: RefObject<HTMLElement | null>
+) {
   const router = useRouter();
-  const { startTransition, setSwipePreview } = useSubAppTransition();
-  const startRef = useRef<{ x: number; y: number } | null>(null);
+  const { startTransition, setSwipePreview, cancelSwipePreview } =
+    useSubAppTransition();
+  const gestureRef = useRef<{
+    startX: number;
+    startY: number;
+    dragOriginX: number;
+    eligible: boolean;
+    dragging: boolean;
+    mainEl: HTMLElement | null;
+    prefetchedDir: "next" | "prev" | null;
+    lastDir: "next" | "prev";
+  }>({
+    startX: 0,
+    startY: 0,
+    dragOriginX: 0,
+    eligible: false,
+    dragging: false,
+    mainEl: null,
+    prefetchedDir: null,
+    lastDir: "next",
+  });
+  const bounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearBounceTimer = () => {
+    if (bounceTimerRef.current) {
+      clearTimeout(bounceTimerRef.current);
+      bounceTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => clearBounceTimer();
+  }, []);
+
+  const resetMain = (animateBack: boolean, dir: "next" | "prev" = "next") => {
+    const g = gestureRef.current;
+    const el = g.mainEl;
+    g.mainEl = null;
+    if (!el) return;
+
+    if (animateBack) {
+      el.style.transition =
+        "transform 0.34s var(--motion-nav-ease, cubic-bezier(0.25, 0.1, 0.25, 1)), opacity 0.34s ease-out";
+      el.style.transform = "";
+      el.style.opacity = "";
+      cancelSwipePreview(dir);
+      clearBounceTimer();
+      bounceTimerRef.current = setTimeout(() => {
+        el.style.transition = "";
+        bounceTimerRef.current = null;
+      }, BOUNCE_MS);
+    } else {
+      el.style.transition = "";
+      el.style.transform = "";
+      el.style.opacity = "";
+      setSwipePreview(null);
+    }
+  };
 
   return {
     onTouchStart: (e: React.TouchEvent) => {
-      if (e.touches.length !== 1) {
-        startRef.current = null;
-        setSwipePreview(null);
-        return;
+      clearBounceTimer();
+      const g = gestureRef.current;
+      if (g.dragging) {
+        resetMain(false);
       }
-      startRef.current = {
-        x: e.touches[0].clientX,
-        y: e.touches[0].clientY,
-      };
+      g.dragging = false;
+      g.eligible = false;
+      g.prefetchedDir = null;
+
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const vw = window.innerWidth || 375;
+      if (t.clientX < EDGE_GUARD_PX || t.clientX > vw - EDGE_GUARD_PX) return;
+
+      g.startX = t.clientX;
+      g.startY = t.clientY;
+      g.dragOriginX = t.clientX;
+      g.lastDir = "next";
+      g.eligible = true;
     },
     onTouchMove: (e: React.TouchEvent) => {
-      const start = startRef.current;
-      if (!start || e.touches.length !== 1) return;
-      const dx = e.touches[0].clientX - start.x;
-      const dy = e.touches[0].clientY - start.y;
-      if (Math.abs(dx) < 12 || Math.abs(dx) <= Math.abs(dy)) {
-        setSwipePreview(null);
-        return;
+      const g = gestureRef.current;
+      if (!g.eligible || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dx = t.clientX - g.startX;
+      const dy = t.clientY - g.startY;
+
+      if (!g.dragging) {
+        if (Math.abs(dy) > 16 && Math.abs(dy) >= Math.abs(dx)) {
+          g.eligible = false;
+          return;
+        }
+        if (
+          Math.abs(dx) < DEADZONE_PX ||
+          Math.abs(dx) <= Math.abs(dy) * START_ANGLE_RATIO
+        ) {
+          return;
+        }
+        const mainEl = viewportRef?.current;
+        if (!mainEl) {
+          g.eligible = false;
+          return;
+        }
+        g.mainEl = mainEl;
+        g.dragOriginX = t.clientX;
+        g.dragging = true;
       }
-      const idx = KEY_TO_INDEX[current];
-      const targetIdx = dx < 0 ? idx + 1 : idx - 1;
-      if (targetIdx < 0 || targetIdx >= SUB_APP_ORDER.length) {
-        setSwipePreview(null);
-        return;
+
+      const visualDeltaX = t.clientX - g.dragOriginX;
+      const dir: "next" | "prev" = dx < 0 ? "next" : "prev";
+      g.lastDir = dir;
+      const target = getTarget(current, dir);
+      const vw = window.innerWidth || 375;
+      const el = g.mainEl;
+
+      if (el) {
+        el.style.transition = "none";
+        if (target) {
+          const progress = Math.min(1, Math.abs(visualDeltaX) / (vw * 0.85));
+          el.style.transform = `translateX(${visualDeltaX}px)`;
+          el.style.opacity = String(
+            Math.max(0.18, 1 - progress * 0.82).toFixed(3)
+          );
+        } else {
+          el.style.transform = `translateX(${visualDeltaX * 0.25}px)`;
+          el.style.opacity = "";
+        }
       }
-      setSwipePreview({
-        target: SUB_APP_ORDER[targetIdx],
-        progress: Math.min(1, Math.abs(dx) / SWIPE_MIN_DISTANCE_PX),
-      });
+
+      if (target) {
+        if (g.prefetchedDir !== dir) {
+          g.prefetchedDir = dir;
+          router.prefetch(`/${target}`);
+        }
+        const commitThreshold = vw * COMMIT_RATIO;
+        setSwipePreview({
+          target,
+          dir,
+          progress: Math.min(1, Math.abs(visualDeltaX) / commitThreshold),
+          offsetX: visualDeltaX + (dir === "next" ? vw : -vw),
+          opacity: 1,
+        });
+      } else {
+        setSwipePreview(null);
+      }
     },
     onTouchEnd: (e: React.TouchEvent) => {
-      const start = startRef.current;
-      startRef.current = null;
-      setSwipePreview(null);
-      if (!start || e.changedTouches.length === 0) return;
-
-      const dx = e.changedTouches[0].clientX - start.x;
-      const dy = e.changedTouches[0].clientY - start.y;
-
-      if (Math.abs(dx) < SWIPE_MIN_DISTANCE_PX) return;
-      if (Math.abs(dx) <= Math.abs(dy) * SWIPE_HORIZONTAL_RATIO) return;
-
-      const idx = KEY_TO_INDEX[current];
-      if (dx < 0 && idx < SUB_APP_ORDER.length - 1) {
-        const target = SUB_APP_ORDER[idx + 1];
-        startTransition(target);
-        router.push(`/${target}`);
-      } else if (dx > 0 && idx > 0) {
-        const target = SUB_APP_ORDER[idx - 1];
-        startTransition(target);
-        router.push(`/${target}`);
+      const g = gestureRef.current;
+      const wasDragging = g.dragging;
+      g.dragging = false;
+      if (!g.eligible || e.changedTouches.length === 0) {
+        if (wasDragging) resetMain(true, g.lastDir);
+        return;
       }
+      g.eligible = false;
+
+      const t = e.changedTouches[0];
+      const dx = t.clientX - g.startX;
+      const dy = t.clientY - g.startY;
+      const dir: "next" | "prev" = dx < 0 ? "next" : "prev";
+      const target = getTarget(current, dir);
+      const vw = window.innerWidth || 375;
+
+      const isValidSwipe =
+        Math.abs(dx) >= vw * COMMIT_RATIO &&
+        Math.abs(dx) > Math.abs(dy) * COMMIT_ANGLE_RATIO;
+
+      if (!isValidSwipe || !target) {
+        if (wasDragging) resetMain(true, dir);
+        return;
+      }
+
+      const visualDeltaX = t.clientX - g.dragOriginX;
+      const commitState = {
+        dir,
+        offset: visualDeltaX + (dir === "next" ? vw : -vw),
+        opacity: 1,
+      };
+
+      const el = g.mainEl;
+      g.mainEl = null;
+      if (el) {
+        el.style.transition =
+          "transform 0.34s var(--motion-nav-ease, cubic-bezier(0.25, 0.1, 0.25, 1)), opacity 0.28s ease-out";
+        el.style.transform = `translateX(${dir === "next" ? -vw * 0.35 : vw * 0.35}px)`;
+        el.style.opacity = "0";
+      }
+
+      startTransition(target, commitState);
+      router.push(`/${target}`);
     },
     onTouchCancel: () => {
-      startRef.current = null;
-      setSwipePreview(null);
+      const g = gestureRef.current;
+      const wasDragging = g.dragging;
+      g.eligible = false;
+      g.dragging = false;
+      if (wasDragging) resetMain(true, g.lastDir);
     },
   };
 }

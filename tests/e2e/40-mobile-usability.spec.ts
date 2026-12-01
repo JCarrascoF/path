@@ -107,6 +107,13 @@ test.describe("mobile-usability", () => {
     await page.locator(`button[title="${doc.title}"]`).tap();
     await expect(toggleBtn).toHaveAttribute("aria-pressed", "false");
     await expect(page.locator(`input[value="${doc.title}"]`).or(page.locator("input[placeholder]").first())).toBeVisible();
+
+    // Creating a new doc from the mobile drawer also closes it and focuses the title.
+    await toggleBtn.tap();
+    await expect(toggleBtn).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Nuevo documento" }).tap();
+    await expect(toggleBtn).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByPlaceholder("Título", { exact: true })).toBeFocused();
     await expectNoHorizontalOverflow(page);
   });
 
