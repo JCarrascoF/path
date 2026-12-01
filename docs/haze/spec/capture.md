@@ -1,5 +1,5 @@
 ---
-status: defined
+status: done
 owner: TBD
 ---
 
@@ -23,7 +23,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 - **R5:** El autosave persiste en `Haze.contentMdx`. El indicador de guardado no es observable en E2E (`X17`): los tests asumen que el contenido persiste tras el debounce.
 
 - **X1:** No hay toolbar visible; el contenido es MDX completo (mismo set de plugins que Ground).
-- **X2:** No hay atajos de formato. `Enter` en el editor = guardar; `Esc` = a `/haze/overview`.
+- **X2:** No hay atajos de formato. `Enter` en el editor inserta un salto de línea (comportamiento estándar del editor); `Cmd/Ctrl+Enter` = guardar y navegar a `/haze/overview`; `Esc` = a `/haze/overview` (con flush automático si hay cambios sin guardar).
 - **X3:** No hay modo Split en Haze (solo WYSIWYG).
 - **X4:** No hay modo "draft" aparte del haze.
 - **X5:** No hay recovery de haze no guardado tras reabrir la app.
@@ -31,7 +31,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 Tests:
 
 - **T1** (capture-landing): navegar a `/haze` → el editor (`.mdxeditor [contenteditable]`) tiene el foco; no hay hazes anteriores cargados.
-- **T2** (capture-autosave): escribir "hola" + `Enter` → tras el debounce el haze aparece en `GET /api/hazes` con `contentMdx = "hola"`.
+- **T2** (capture-autosave): escribir "hola" + `Enter` + "mundo" → tras el debounce el haze aparece en `GET /api/hazes` con el contenido multilínea (el `Enter` inserta un salto de línea, no intercepta el guardado).
 - **T3** (capture-mdx): `# Título` renderiza `h1` "Título"; `` `code` `` renderiza inline code; el slash-command muestra el menú de inserción.
 
 ## §2 Tag picker
@@ -89,7 +89,7 @@ Tests:
 - **R18:** Tema light/dark con la misma paleta y mechanism que Ground (`usePrefersDark` + `.dark` en `<html>`), sin FOUC.
 - **R19:** Haze en `/haze`, Ground en `/ground`, redirect `/` → `/haze`. El menú del nombre de la app es el mecanismo de navegación entre sub-apps (`navigation.md` R3) y es operable también durante la captura (§6).
 - **R20:** Con un haze existente, el botón **Save** persiste el contenido actual en `Haze.contentMdx`.
-- **R21:** Con un haze existente, escribir un carácter + `Enter` persiste el contenido.
+- **R21:** En Capture (haze nuevo o existente), `Cmd/Ctrl+Enter` (salvo con un picker abierto) hace flush inmediato si hay cambios sin guardar y navega a `/haze/overview`. Si el haze está vacío, navega a `/haze/overview` sin crear registro en BD. Si el guardado falla, permanece en Capture mostrando el error. `Enter` sin modificador inserta un salto de línea.
 
 - **X15:** No hay multiusuario ni sharing.
 - **X16:** No hay búsqueda semántica / IA.
@@ -101,7 +101,7 @@ Tests:
 - **T12** (theme): con `prefers-color-scheme: dark`, Capture y Overview renderizan con los estilos dark (mismo mechanism que Ground).
 - **T13** (routing): `/` → `/haze`; el menú de sub-apps lleva a `/ground` y, desde Ground, elegir "Haze" (sub-app actual) cierra el menú sin navegar.
 - **T14** (capture-save-button): haze existente → modificar contenido → "Save" → persiste en `GET /api/hazes`.
-- **T15** (capture-enter-saves): haze existente → carácter + `Enter` → persiste en `GET /api/hazes`.
+- **T15** (capture-cmd-enter-saves-and-exits): escribir contenido + `Enter` inserta salto de línea y permanece en Capture; `Cmd/Ctrl+Enter` persiste el contenido en `GET /api/hazes` y navega a `/haze/overview`.
 
 ## §6 Overlay de captura y botón "Nuevo haze"
 

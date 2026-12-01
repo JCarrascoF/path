@@ -35,18 +35,22 @@ test.describe("Haze — Capture", () => {
     await expect(page.locator("div[data-haze-id]")).toHaveCount(0);
   });
 
-  test("T2: capture-autosave — typing + Enter creates the haze in the DB after debounce", async ({ page }) => {
+  test("T2: capture-autosave — typing + Enter inserts newline and creates the haze after debounce", async ({ page }) => {
     await gotoHazeCapture(page);
-    await typeInHazeEditor(page, "hola");
-    // Enter = Save (R3, X2): persists immediately.
     const createRes = page.waitForResponse(
       (r) => r.url().endsWith("/api/hazes") && r.request().method() === "POST" && r.ok()
     );
+    await typeInHazeEditor(page, "hola");
     await page.keyboard.press("Enter");
+    await typeInHazeEditor(page, "mundo");
+    // Enter inserts a newline and stays in Capture; debounce (1s) persists.
+    await expect(page).toHaveURL(/\/haze$/);
     await createRes;
     const hazes = await getHazesApi(getBaseUrl());
     expect(hazes).toHaveLength(1);
-    expect(hazes[0].contentMdx).toBe("hola");
+    expect(hazes[0].contentMdx).toContain("hola");
+    expect(hazes[0].contentMdx).toContain("mundo");
+    expect(hazes[0].contentMdx).toContain("\n");
   });
 
   test("T3: capture-mdx — `# Título` renders h1, backticks render inline code", async ({ page }) => {
@@ -356,26 +360,34 @@ test.describe("Haze — §5 Overview", () => {
     expect(hazes[0].contentMdx).toBe("save test edited");
   });
 
-  test("T15: capture-enter-saves — typing a character + Enter persists the content", async ({ page }) => {
+  test("T15: capture-cmd-enter-saves-and-exits — Enter inserts newline; Cmd/Ctrl+Enter saves and navigates to Overview", async ({ page }) => {
     const haze = await createHazeApi(getBaseUrl(), "enter save");
 
     await gotoHazeCapture(page);
     await page.goto(`/haze?haze=${haze.id}`);
     await expect(page.locator(".mdxeditor [contenteditable]")).toContainText("enter save");
 
-    // Type a character and press Enter = Save.
-    await typeInHazeEditor(page, " x");
+    // Enter inserts a newline and stays in Capture.
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await typeInHazeEditor(page, "line 2");
+    await expect(page).toHaveURL(new RegExp(`/haze\\?haze=${haze.id}$`));
+
+    // Cmd/Ctrl+Enter saves immediately and navigates to /haze/overview.
+    const modifier = process.platform === "darwin" ? "Meta" : "Control";
     const saveRes = page.waitForResponse(
       (r) =>
         r.url().includes("/api/hazes/") &&
         (r.request().method() === "PUT" || r.request().method() === "PATCH") &&
         r.ok()
     );
-    await page.keyboard.press("Enter");
+    await page.keyboard.press(`${modifier}+Enter`);
     await saveRes;
+    await expect(page).toHaveURL(/\/haze\/overview$/);
 
     const hazes = await getHazesApi(getBaseUrl());
-    expect(hazes[0].contentMdx).toBe("enter save x");
+    expect(hazes[0].contentMdx).toContain("enter save");
+    expect(hazes[0].contentMdx).toContain("line 2");
   });
 
   test("T16: capture-overlay-always-on — haze nuevo: overlay presente, pointer-events auto, + disabled", async ({ page }) => {

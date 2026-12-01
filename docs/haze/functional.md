@@ -47,7 +47,7 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 - Shift-click para rango de selección (C5).
 - Undo de merge / batch ground / grounding (A5 E2, B6).
 - Recovery de haze no-guardado tras re-abrir la app (B2 E11: se pierde si no está en localStorage/sessionStorage).
-- Atajos de teclado en Haze (B2 E12).
+- Atajos de teclado de formato en Haze (B2 E12). Los atajos de flujo son `Cmd/Ctrl+Enter` (guardar y volver a Overview) y `Esc` (flush y volver a Overview).
 - Filtro "grounded/ungrounded" (no aplica: al groundear el haze se borra, ver A3).
 - Paginación en Overview (D3).
 - Persistencia de filtros de Overview entre sesiones.
@@ -83,7 +83,7 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 
 ### 3.2. Al abrir la app
 
-- Siempre haze nuevo; el usuario encuentra sus antiguos en Overview. No hay atajos de teclado (B2 E12).
+- Siempre haze nuevo; el usuario encuentra sus antiguos en Overview. Sin atajos de formato (B2 E12); `Enter` inserta salto de línea, `Cmd/Ctrl+Enter` guarda y vuelve a Overview, y `Esc` hace flush y vuelve a Overview.
 - Si un haze anterior tenía contenido no-guardado, se pierde si no está en localStorage/sessionStorage — el autosave con debounce + flush on unload minimiza esa ventana (B2 E11).
 
 ### 3.3. Fullscreen
