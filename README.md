@@ -138,7 +138,9 @@ git commit -m "chore(version): bump to v0.1.5"
 # 2. Al hacer merge a main, GitHub Actions (main.yml → release.yml):
 #    - ejecuta tsc --noEmit + npm run lint
 #    - crea el tag v0.1.5 en main si no existe
-#    - construye y publica ghcr.io/<user>/path:v0.1.5 + :latest
+#    - construye la imagen, la arranca contra Postgres efímero y verifica
+#      GET /api/health (scripts/smoke.sh) — si falla, no se publica
+#    - publica ghcr.io/<user>/path:v0.1.5 + :latest
 
 # 3. Despliegue (manual, en el destino)
 IMAGE_TAG=v0.1.5 GITHUB_USER=<user> \

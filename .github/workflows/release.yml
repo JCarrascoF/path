@@ -1,6 +1,6 @@
 name: release
 
-# Every v* tag on main -> build + push immutable image + re-tag :latest (stable only).
+# Every v* tag on main -> build + smoke runtime + push immutable image + re-tag :latest (stable only).
 # Also callable via workflow_call from main.yml after auto-tag.
 # No main -> latest images (X5), single app version (X7).
 
@@ -33,16 +33,16 @@ jobs:
         run: |
           TAG="${INPUT_TAG:-$REF_NAME}"
           OWNER_LC=$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')
-          TAGS="ghcr.io/${OWNER_LC}/path:${TAG}"
-          if [[ "$TAG" != *-* ]]; then
-            TAGS="${TAGS}"$'\n'"ghcr.io/${OWNER_LC}/path:latest"
-          fi
+          IMAGE_TAG="ghcr.io/${OWNER_LC}/path:${TAG}"
           {
             echo "tag=${TAG}"
-            echo "tags<<EOF"
-            echo "${TAGS}"
-            echo "EOF"
+            echo "image_tag=${IMAGE_TAG}"
           } >> "$GITHUB_OUTPUT"
+          if [[ "$TAG" != *-* ]]; then
+            echo "latest_tag=ghcr.io/${OWNER_LC}/path:latest" >> "$GITHUB_OUTPUT"
+          else
+            echo "latest_tag=" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: docker/setup-buildx-action@v3
 
@@ -52,10 +52,25 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Build locally only — nothing is pushed before the smoke test passes.
       - uses: docker/build-push-action@v6
         with:
-          push: true
+          push: false
+          load: true
           context: .
-          tags: ${{ steps.image-tags.outputs.tags }}
+          tags: ${{ steps.image-tags.outputs.image_tag }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Runtime smoke: boot the built image against an ephemeral Postgres and
+      # wait for /api/health (entrypoint runs prisma migrate deploy first).
+      # If it fails, the job fails and the image is never pushed.
+      - name: Smoke test (runtime)
+        run: bash scripts/smoke.sh "${{ steps.image-tags.outputs.image_tag }}"
+
+      - name: Push image(s)
+        run: |
+          docker push "${{ steps.image-tags.outputs.image_tag }}"
+          if [ -n "${{ steps.image-tags.outputs.latest_tag }}" ]; then
+            docker push "${{ steps.image-tags.outputs.latest_tag }}"
+          fi

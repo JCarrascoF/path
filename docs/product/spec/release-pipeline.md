@@ -43,14 +43,19 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
   ejecuta `prisma migrate deploy` antes de `node server.js` (servidor standalone de Next).
 - **R6b:** El Dockerfile copia `public/` en la etapa de build y la propaga a
   la etapa de runtime (los assets estáticos deben servir en producción).
+- **R18:** La imagen no se publica sin smoke del runtime. El workflow de
+  release construye la imagen **sin pushearla**, levanta un Postgres efímero y
+  la imagen contra él (`scripts/smoke.sh`), y espera a que `GET /api/health`
+  responda 200. Si el smoke falla (entrypoint o app sin respuesta en el
+  timeout), el job falla y la imagen **no se pushea**.
 
 ## §3 CI
 
 - **R7:** `.github/workflows/release.yml` se dispara por `push tags: ['v*']`
   y por `workflow_call` (con input `tag`, por defecto `github.ref_name`).
-  Ejecuta `docker build` + `docker push` de `ghcr.io/<owner>/path:<tag>`, y
-  re-etiqueta `ghcr.io/<owner>/path:latest` solo si `<tag>` no es prerelease
-  (no contiene `-`).
+  Ejecuta `docker build` → smoke del runtime → `docker push` de
+  `ghcr.io/<owner>/path:<tag>`, y re-etiqueta `ghcr.io/<owner>/path:latest`
+  solo si `<tag>` no es prerelease (no contiene `-`).
 - **R8:** `.github/workflows/main.yml` se dispara por `push branches: [main]`
   y ejecuta:
   1. Job `quality`: `tsc --noEmit` + `npm run lint` (sin Playwright).
@@ -144,6 +149,12 @@ Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
   existen y definen `GET` / `POST`. `scripts/export-data.sh` y
   `scripts/import-data.sh` existen (wrappers `curl` de la app). `scripts/backup.sh`
   existe (pg_dump, backup puntual).
+- **T11:** `.github/workflows/release.yml` contiene un paso de smoke que,
+  antes del push de la imagen, construye la imagen localmente (sin push),
+  levanta un Postgres efímero y la imagen contra él (`scripts/smoke.sh`) y
+  falla si `GET /api/health` no responde 200. Verificar por string matching
+  sobre el YAML (igual que T3/T4); la ejecución real del smoke se verifica
+  manualmente al primer release.
 
 ## §8 Notas
 
