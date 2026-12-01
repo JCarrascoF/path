@@ -225,6 +225,8 @@ export const api = {
   ) => request<SummitCard>(`/api/cards/${id}`, patch(data)),
   archiveCards: (ids: string[]) =>
     request<{ ok: boolean; count: number }>("/api/cards/batch", post({ ids, action: "archive" })),
+  deleteCard: (id: string) =>
+    request<{ ok: boolean }>(`/api/cards/${id}`, { method: "DELETE" }),
   deleteCards: (ids: string[]) =>
     request<{ ok: boolean; count: number }>("/api/cards/batch", post({ ids, action: "delete" })),
   unarchiveCard: (id: string) =>

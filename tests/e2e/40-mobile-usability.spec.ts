@@ -1,6 +1,6 @@
 /**
  * Mobile Usability, PWA & Touch Navigation — E2E tests
- * Spec: docs/product/spec/mobile-usability.md (T1–T10, 1:1).
+ * Spec: docs/product/spec/mobile-usability.md (T1–T11, 1:1).
  */
 import { expect, test } from "../helpers/db-fixture";
 import { createDoc, createProject, getBaseUrl } from "../helpers/api";
@@ -334,5 +334,19 @@ test.describe("mobile-usability", () => {
       ]);
       await expect(banner).toBeHidden();
     });
+  });
+
+  test("T11: mobile-no-input-zoom", async ({ page }) => {
+    await page.goto(`${getBaseUrl()}/summit`);
+    const viewportContent = await page
+      .locator('meta[name="viewport"]')
+      .getAttribute("content");
+    expect(viewportContent).toContain("maximum-scale=1");
+
+    const searchInput = page.getByPlaceholder(/Buscar/i);
+    await searchInput.tap();
+    await expect(searchInput).toBeFocused();
+    const scale = await page.evaluate(() => window.visualViewport?.scale ?? 1);
+    expect(scale).toBe(1);
   });
 });

@@ -374,4 +374,31 @@ test.describe("Summit board — §2 cards", () => {
     await page.keyboard.press("Enter");
     await expect(page.getByText("Card inline")).toBeVisible();
   });
+
+  test("T15: card-delete-active — deleting an active card from menu requires confirmation", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    const card = await createCard(page, backlog.id, "borrable-activa");
+    await reloadBoard(page);
+
+    await column(page, "Backlog")
+      .getByRole("button", { name: "Acciones de la card borrable-activa", exact: true })
+      .click();
+    await page.getByRole("menuitem", { name: "Borrar" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Borrar" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await expect(column(page, "Backlog").getByText("borrable-activa")).toHaveCount(0);
+    await reloadBoard(page);
+    await expect(column(page, "Backlog").getByText("borrable-activa")).toHaveCount(0);
+    const after = await getBoard(page);
+    expect(after.columns.flatMap((c) => c.cards).some((c) => c.id === card.id)).toBe(false);
+    expect(after.archived?.some((c) => c.id === card.id)).toBe(false);
+  });
 });
