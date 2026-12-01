@@ -48,7 +48,7 @@ Tests:
 
 ## §3 Swipe en topbar y gestos móviles
 
-- **R9 (Swipe en la topbar entre sub-apps):** en dispositivos táctiles (`hasTouch` / eventos `touch` o `pointerType === "touch"`), deslizar horizontalmente sobre el `<header>` superior de cualquiera de las tres sub-apps navega en el orden `Haze ↔ Ground ↔ Summit`:
+- **R9 (Swipe en la topbar entre sub-apps):** en dispositivos táctiles (`hasTouch` / eventos `touch` o `pointerType === "touch"`), deslizar horizontalmente sobre el `<header>` superior de cualquiera de las tres sub-apps (y desde cualquier punto de la vista de captura `/haze`, incluyendo el área de edición) navega en el orden `Haze ↔ Ground ↔ Summit`:
   - Umbral dinámico: `|dx|` debe superar un `26%` del ancho del viewport **y** `|dx| > |dy| * 1.2` para commit; el gesto no se registra si `|dx| <= 12 px` (deadzone de entrada para distinguir taps de swipes).
   - Swipe izquierda (`dx < 0`) avanza (`Haze → Ground`, `Ground → Summit`). En `Summit` se detiene (no hace wrap-around).
   - Swipe derecha (`dx > 0`) retrocede (`Summit → Ground`, `Ground → Haze`). En `Haze` se detiene (no hace wrap-around).
@@ -76,11 +76,39 @@ Tests:
 
 ---
 
-## §5 Exclusiones (Out of Scope)
+## §5 Ergonomía táctil y mejoras específicas en móvil (`< 768 px`)
+
+- **R15 (Viewport dinámico `100dvh` y *safe-area* inferior):** los contenedores raíz de `/haze`, `/haze/overview`, `/ground` y `/summit` usan `100dvh` (`h-dvh`) en lugar de `100vh` para evitar desbordamientos con la barra del navegador o el teclado virtual. La cabecera del `<aside>` (drawer) de Ground aplica `.topbar-safe` (`env(safe-area-inset-top)`), y las barras de acción inferiores / FABs en móvil respetan `env(safe-area-inset-bottom)`.
+- **R16 (Acceso móvil a `CommandPalette` y `AppSwitcher` en Ground):**
+  - En `< 768 px`, el `<header>` principal de las tres sub-apps incluye un botón visible de búsqueda (`Search`) que abre `CommandPalette` sin requerir teclado físico (`⌘K` / `Ctrl+K`).
+  - En `< 768 px`, el `<header>` principal de Ground muestra `AppSwitcher` aunque el drawer lateral esté cerrado, de modo que cambiar de sub-app no requiera abrir primero el árbol de documentos.
+- **R17 (Haze móvil — captura adaptada al teclado, salida explícita y FAB en Overview):**
+  - En `< 768 px`, `HazeCapture` ocupa el alto útil disponible (anclado arriba, sin comprimirse por centrado vertical) y muestra en el header un botón explícito para volver a `/haze/overview` (con flush de cambios pendientes), ocultando `NewHazeButton` cuando está deshabilitado.
+  - En `< 768 px`, `/haze/overview` muestra un botón flotante (FAB `+`) en la esquina inferior derecha para crear un nuevo haze en un toque desde la zona del pulgar.
+- **R18 (Ground móvil — breadcrumb compacto, swipe de drawer y menú `⋮` en árbol):**
+  - En `< 768 px`, el breadcrumb de Ground muestra únicamente un control compacto de retorno (al documento padre o para abrir el drawer si es raíz) y el título del documento actual.
+  - En `< 768 px` (dispositivos táctiles), un swipe horizontal desde el borde izquierdo (`≤ 24 px`) abre el drawer lateral de Ground.
+  - En `< 768 px`, cada proyecto y documento del árbol de Ground muestra un botón visible `⋮` que abre el mismo menú de acciones que el clic derecho (`onContextMenu`).
+- **R19 (Summit móvil — `scroll-snap` / tabs de columna, filtros colapsables y movimiento rápido de cards):**
+  - En `< 768 px`, el canvas de Summit aplica `scroll-snap` horizontal (`snap-x snap-mandatory`) con columnas a ancho útil (`calc(100vw - 1.5rem)`) para mostrar una columna completa por pantalla, junto a una barra superior compacta de tabs con estado activo sincronizado al scroll.
+  - En `< 768 px`, `FilterBar` arranca colapsada bajo un botón compacto `Filtros` (con indicador si hay criterios activos) y se despliega al pulsarlo.
+  - En `CardPanel` (y en `CardMenu`), un selector rápido **«Mover a columna…»** permite mover la card a otra columna sin usar drag-and-drop; en `< 768 px`, `CardPanel` se muestra a pantalla completa con controles de altura táctil mínima (`44 px`).
+
+Tests:
+
+- **T12** (`mobile-command-palette-and-ground-switcher`): en `390×844`, el botón de búsqueda del header abre `CommandPalette` en `/haze`, `/ground` y `/summit`; en `/ground` con el drawer cerrado, `AppSwitcher` es visible y permite navegar a `/summit`.
+- **T13** (`mobile-haze-capture-and-overview-fab`): en `/haze` (`390×844` y en viewport corto `390×480` simulando teclado abierto), el editor y los botones del footer (`Save`, `Add to Ground`) permanecen visibles sin overflow y el botón explícito de retorno guarda y navega a `/haze/overview`; en `/haze/overview`, pulsar el FAB `+` inferior derecho abre `/haze`.
+- **T14** (`mobile-ground-tree-action-button`): en `/ground` (`390×844`), el breadcrumb muestra el retorno compacto sin truncar el header; hacer swipe desde el borde izquierdo abre el drawer, donde los proyectos y documentos muestran el botón `⋮` que abre su menú de acciones.
+- **T15** (`mobile-summit-collapsible-filters-and-column-tabs`): en `/summit` (`390×844`), `FilterBar` arranca colapsada bajo el botón `Filtros` y se despliega al pulsarlo; los tabs de columna permiten saltar a otra columna.
+- **T16** (`mobile-summit-move-card-without-drag`): en `/summit` (`390×844`), abrir una card y cambiar su columna mediante el selector **«Mover a columna…»** en `CardPanel` mueve la card a la columna destino y persiste tras recargar.
+
+---
+
+## §6 Exclusiones (Out of Scope)
 
 - **X1:** No hay modo offline ni cola de sincronización de mutaciones: la app requiere conexión con el servidor PostgreSQL.
-- **X2:** No hay barra de navegación inferior (bottom tab bar) persistente en móvil; la navegación móvil usa `AppSwitcher` y swipe en la topbar.
-- **X3:** El swipe entre sub-apps no es circular (se detiene en `Haze` y `Summit`) y solo aplica sobre la topbar (`<header>`), nunca sobre el canvas de contenido (para no interferir con el scroll horizontal de Summit ni con el editor).
-- **X4:** No se añade alternativa táctil específica al drag-and-drop de Summit más allá de `CardMenu` (pendiente P5 en `docs/product/functional.md`).
+- **X2:** No hay barra de navegación inferior (bottom tab bar) persistente en móvil; la navegación móvil usa `AppSwitcher`, el botón de búsqueda de `CommandPalette` y swipe en la topbar.
+- **X3:** El swipe entre sub-apps no es circular (se detiene en `Haze` y `Summit`) y en Ground y Summit solo aplica sobre la topbar (`<header>`), nunca sobre el canvas de contenido (para no interferir con el scroll horizontal de Summit ni con el editor de Ground); en `/haze` (Haze Capture) sí aplica desde cualquier punto de la vista.
+- **X4:** No se sustituye el drag-and-drop de escritorio ni se añade reordenación posicional fina dentro de la misma columna por botones; la alternativa táctil en móvil se limita al selector rápido «Mover a columna…» en `CardPanel`/`CardMenu`.
 - **X5:** No se fuerza una recarga automática silenciosa al detectar nueva versión; la recarga siempre requiere confirmación del usuario para evitar pérdida de cambios en curso en el editor.
 - **X6:** El escalado fijo (`maximum-scale=1`) prioriza evitar el *auto-zoom* en inputs preservando el `font-size` configurado, asumiendo que los navegadores/PWAs que lo respetan deshabilitan el *pinch-to-zoom* manual.
