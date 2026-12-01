@@ -53,6 +53,7 @@ export function useTopbarSwipe(
     dragging: boolean;
     mainEl: HTMLElement | null;
     prefetchedDir: "next" | "prev" | null;
+    lastDir: "next" | "prev";
   }>({
     startX: 0,
     startY: 0,
@@ -61,6 +62,7 @@ export function useTopbarSwipe(
     dragging: false,
     mainEl: null,
     prefetchedDir: null,
+    lastDir: "next",
   });
   const bounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -118,6 +120,8 @@ export function useTopbarSwipe(
 
       g.startX = t.clientX;
       g.startY = t.clientY;
+      g.dragOriginX = t.clientX;
+      g.lastDir = "next";
       g.eligible = true;
     },
     onTouchMove: (e: React.TouchEvent) => {
@@ -150,6 +154,7 @@ export function useTopbarSwipe(
 
       const visualDeltaX = t.clientX - g.dragOriginX;
       const dir: "next" | "prev" = dx < 0 ? "next" : "prev";
+      g.lastDir = dir;
       const target = getTarget(current, dir);
       const vw = window.innerWidth || 375;
       const el = g.mainEl;
@@ -190,7 +195,7 @@ export function useTopbarSwipe(
       const wasDragging = g.dragging;
       g.dragging = false;
       if (!g.eligible || e.changedTouches.length === 0) {
-        if (wasDragging) resetMain(true);
+        if (wasDragging) resetMain(true, g.lastDir);
         return;
       }
       g.eligible = false;
@@ -235,7 +240,7 @@ export function useTopbarSwipe(
       const wasDragging = g.dragging;
       g.eligible = false;
       g.dragging = false;
-      if (wasDragging) resetMain(true);
+      if (wasDragging) resetMain(true, g.lastDir);
     },
   };
 }

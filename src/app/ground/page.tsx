@@ -480,6 +480,9 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     // Synchronous focus inside the user gesture opens the virtual keyboard on iOS/Android
     // before the async POST resolves, then focus transfers to titleInputRef.
     titleFocusProxyRef.current?.focus({ preventScroll: true });
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
     refreshAfter(async () => {
       try {
         const doc = await createFn();
