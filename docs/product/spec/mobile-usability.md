@@ -86,7 +86,7 @@ Tests:
 - **R17 (Haze móvil — captura adaptada al teclado, salida explícita y FAB en Overview):**
   - En `< 768 px`, `HazeCapture` ocupa el alto útil disponible (anclado arriba, sin comprimirse por centrado vertical) y muestra en el header un botón explícito para volver a `/haze` (con flush de cambios pendientes), ocultando `NewHazeButton` cuando está deshabilitado.
   - Si el flush del retorno (o del tap fuera en R10, equivalente a `Esc`) falla, `HazeCapture` no navega a `/haze`: el usuario se queda en captura con el estado `error` visible para reintentar.
-  - En `< 768 px`, `/haze` (Overview) muestra un botón flotante (FAB `+`) en la esquina inferior derecha para crear un nuevo haze en un toque desde la zona del pulgar.
+  - En `< 768 px`, `/haze` (Overview) muestra un botón flotante (FAB `+`) en la esquina inferior derecha como entrada principal para crear un nuevo haze en un toque desde la zona del pulgar; el botón del header permanece solo con icono (sin etiqueta).
 - **R18 (Ground móvil — breadcrumb compacto, swipe de drawer y menú `⋮` en árbol):**
   - En `< 768 px`, el breadcrumb de Ground muestra únicamente un control compacto de retorno (al documento padre o para abrir el drawer si es raíz) y el título del documento actual.
   - En `< 768 px` (dispositivos táctiles), un swipe horizontal desde el borde izquierdo (inicio en `EDGE_SWIPE_START_X = 24 px` desde el borde, commit al superar `EDGE_SWIPE_COMMIT_X = 48 px` con componente horizontal dominante) abre el drawer lateral de Ground.
