@@ -60,9 +60,9 @@ Decisión de producto: **un único sistema visual y de interacción** compartido
 
 ### 2.6 Ajustes e idioma (`ES` / `EN`)
 
-**Estado:** `defined` — [`spec/settings-i18n.md`](spec/settings-i18n.md).
+**Estado:** `done` — [`spec/settings-i18n.md`](spec/settings-i18n.md).
 
-Modal global de Ajustes accesible desde el menú de `AppSwitcher` y desde `⌘K` / `Ctrl+K`. Centraliza las preferencias de usuario: **idioma de interfaz** (`es` por defecto o `en`, manteniendo los nombres propios *Haze*, *Ground* y *Summit*), **tema** (`system` / `light` / `dark`), tamaño de fuente del editor y **app de inicio** (`Haze` por defecto, `Ground` o `Summit` para la redirección de `/` y apertura de PWA).
+Modal global de Ajustes accesible desde el menú de `AppSwitcher` y desde `⌘K` / `Ctrl+K`. Centraliza las preferencias de usuario: **idioma de interfaz** (`es` por defecto o `en`, manteniendo los nombres propios *Haze*, *Ground* y *Summit*), **tema** (`system` / `light` / `dark`), tamaño de fuente del editor y **app de inicio** (`Haze` por defecto, `Ground` o `Summit` para la redirección de `/` y apertura de PWA). El header del modal muestra además la versión actual de la app y permite comprobar/aplicar actualizaciones frente al servidor.
 
 ### 2.7 Portabilidad de datos (export / import JSON)
 
