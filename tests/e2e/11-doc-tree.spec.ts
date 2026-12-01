@@ -728,11 +728,10 @@ test.describe("Context menu", () => {
     await page.keyboard.press("Enter");
     await expect(docNameButton(page, "Título directo")).toBeVisible();
 
-    // API-level: a failed create releases the focus proxy so the virtual keyboard closes.
+    // After a successful create, the hidden focus proxy is no longer the active
+    // element (it was used only to keep the virtual keyboard open synchronously).
     const proxyStillFocused = await page.evaluate(() => {
-      const proxy = document.querySelector(
-        'input[aria-hidden="true"][tabindex="-1"].pointer-events-none'
-      );
+      const proxy = document.querySelector('[data-testid="ground-title-focus-proxy"]');
       return proxy === document.activeElement;
     });
     expect(proxyStillFocused).toBe(false);
