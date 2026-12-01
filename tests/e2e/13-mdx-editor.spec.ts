@@ -1,5 +1,5 @@
 /**
- * docs/ground/spec/mdx-editor.md — T1–T8 (R1–R8, X1–X7).
+ * docs/ground/spec/mdx-editor.md — T1–T12 (R1–R15, X1–X10).
  *
  * Superficie de edición WYSIWYG (MDXEditor) + Split toggleable + componente
  * embebido `<Task>`. El estado de guardado (autosave, Ctrl+Enter, Ctrl+K,
@@ -242,6 +242,13 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await page.keyboard.type(" :fire:");
     await expect(editor).toContainText("Hola 🚀 🔥");
 
+    // No popover inside a code block (R12)
+    await page.keyboard.type(" /code");
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".mdxeditor textarea")).toBeFocused();
+    await page.keyboard.type(":roc");
+    await expect(emojiList).toBeHidden();
+
     // X8: Split raw textarea does not show emoji popover
     await modeToggle(page).click();
     const raw = rawPane(page);
@@ -285,5 +292,13 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.type("primer item");
     await expect(editor.locator("ul")).toContainText("primer item");
+
+    // /subdocs inserts the <Subdocs /> block (R13)
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/subdocs");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(cmdList).toBeHidden();
+    await expect(page.locator('[data-subdocs-empty="true"]')).toBeVisible();
   });
 });

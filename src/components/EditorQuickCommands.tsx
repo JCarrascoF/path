@@ -88,7 +88,7 @@ const SLASH_COMMANDS: SlashCommandDef[] = [
   { id: "code", labelKey: "ground.slash.code", aliases: ["code", "codeblock", "codigo"], icon: Code },
   { id: "table", labelKey: "ground.slash.table", aliases: ["table", "tabla"], icon: Table },
   { id: "divider", labelKey: "ground.slash.divider", aliases: ["divider", "hr", "separator", "separador"], icon: Minus },
-  { id: "task", labelKey: "ground.slash.task", aliases: ["task", "card", "tarea"], icon: PlusSquare, requiresTask: true },
+  { id: "task", labelKey: "ground.slash.task", aliases: ["task", "card"], icon: PlusSquare, requiresTask: true },
   { id: "subdocs", labelKey: "ground.slash.subdocs", aliases: ["subdocs", "subdocuments", "subdocumentos"], icon: Subtitles, requiresSubdocs: true },
 ];
 

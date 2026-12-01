@@ -23,6 +23,7 @@ import { useI18n } from "@/lib/i18n";
 import TaskNode from "@/components/TaskNode";
 import SubdocsNode from "@/components/SubdocsNode";
 import { quickCommandsPlugin } from "@/components/EditorQuickCommands";
+import { MinimalCodeBlockEditor } from "@/components/MinimalCodeBlockEditor";
 
 export type SaveStatus = "idle" | "dirty" | "saving" | "saved" | "error";
 
@@ -256,7 +257,16 @@ export default function MarkdownEditor({
     () => [
       headingsPlugin(),
       listsPlugin(),
-      codeBlockPlugin({ defaultCodeBlockLanguage: "txt" }),
+      codeBlockPlugin({
+        defaultCodeBlockLanguage: "txt",
+        codeBlockEditorDescriptors: [
+          {
+            priority: 0,
+            match: () => true,
+            Editor: MinimalCodeBlockEditor,
+          },
+        ],
+      }),
       linkPlugin(),
       markdownShortcutPlugin(),
       quotePlugin(),
