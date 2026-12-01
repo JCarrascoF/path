@@ -163,7 +163,7 @@ function QuickCommandsPopover() {
 
   const availableSlashCommands = useMemo(() => {
     return SLASH_COMMANDS.filter((cmd) => {
-      if (cmd.requiresTask && (!options.withTaskComponent || !options.onInsertTask)) {
+      if (cmd.requiresTask && !options.withTaskComponent) {
         return false;
       }
       if (cmd.requiresSubdocs && !options.withSubdocsComponent) {
@@ -171,7 +171,7 @@ function QuickCommandsPopover() {
       }
       return true;
     }).map((cmd) => ({ ...cmd, label: t(cmd.labelKey) }));
-  }, [options.withTaskComponent, options.withSubdocsComponent, options.onInsertTask, t]);
+  }, [options.withTaskComponent, options.withSubdocsComponent, t]);
 
   const filterSlash = useCallback(
     (query: string) => {
