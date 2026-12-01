@@ -61,7 +61,7 @@ test.describe("mobile-usability", () => {
   test("T1: mobile-no-overflow-all-subapps", async ({ page }) => {
     const cases: Array<{ path: string; app: string }> = [
       { path: "/haze", app: "haze" },
-      { path: "/haze/overview", app: "haze" },
+      { path: "/haze/capture", app: "haze" },
       { path: "/ground", app: "ground" },
       { path: "/summit", app: "summit" },
     ];
@@ -126,7 +126,7 @@ test.describe("mobile-usability", () => {
       data: { contentMdx: "Second mobile haze" },
     });
 
-    await page.goto(`${getBaseUrl()}/haze/overview`);
+    await page.goto(`${getBaseUrl()}/haze`);
     await expectNoHorizontalOverflow(page);
 
     const cards = page.locator("[data-haze-id]");
@@ -213,6 +213,7 @@ test.describe("mobile-usability", () => {
     await expect(page).toHaveURL(/\/haze$/);
 
     // Swipe from Haze Capture content area (not just header) also navigates to Ground
+    await page.goto(`${getBaseUrl()}/haze/capture`);
     await page.evaluate(() => {
       const card = document.querySelector("[data-testid='haze-capture-card']");
       if (!card) throw new Error("No capture card");
@@ -241,14 +242,14 @@ test.describe("mobile-usability", () => {
   });
 
   test("T7: mobile-haze-backdrop-exits-capture", async ({ page }) => {
-    await page.goto(`${getBaseUrl()}/haze`);
+    await page.goto(`${getBaseUrl()}/haze/capture`);
     const editor = page.locator(".mdxeditor [contenteditable]");
     await editor.tap();
     await page.keyboard.type("Mobile backdrop flush");
 
     // Tap near bottom-left of viewport outside the centered capture card
     await page.touchscreen.tap(10, 820);
-    await expect(page).toHaveURL(/\/haze\/overview$/);
+    await expect(page).toHaveURL(/\/haze$/);
     await expect(page.getByText("Mobile backdrop flush")).toBeVisible();
   });
 
@@ -298,7 +299,7 @@ test.describe("mobile-usability", () => {
     });
     const created = (await res.json()) as { id: string };
 
-    await page.goto(`${baseUrl}/haze/overview`);
+    await page.goto(`${baseUrl}/haze`);
     const card = page.locator(`[data-haze-id="${created.id}"]`);
     const checkbox = card.getByRole("checkbox");
     const deleteBtn = card.getByRole("button", { name: "Borrar haze" });
@@ -308,13 +309,13 @@ test.describe("mobile-usability", () => {
 
     // 1st tap reveals hover actions without opening Capture
     await card.tap();
-    await expect(page).toHaveURL(/\/haze\/overview$/);
+    await expect(page).toHaveURL(/\/haze$/);
     await expect(checkbox).toHaveCSS("opacity", "1");
     await expect(deleteBtn).toHaveCSS("opacity", "1");
 
     // 2nd tap opens Capture
     await card.tap();
-    await expect(page).toHaveURL(new RegExp(`/haze\\?haze=${created.id}$`));
+    await expect(page).toHaveURL(new RegExp(`/haze/capture\\?haze=${created.id}$`));
   });
 
   test.describe("pwa-update-banner", () => {
@@ -409,7 +410,7 @@ test.describe("mobile-usability", () => {
   test("T13: mobile-haze-capture-and-overview-fab", async ({ page }) => {
     // Short viewport simulating open virtual keyboard (390x480)
     await page.setViewportSize({ width: 390, height: 480 });
-    await page.goto(`${getBaseUrl()}/haze`);
+    await page.goto(`${getBaseUrl()}/haze/capture`);
     const editor = page.locator(".mdxeditor [contenteditable]").first();
     await expect(editor).toBeVisible();
     await editor.tap();
@@ -425,15 +426,15 @@ test.describe("mobile-usability", () => {
 
     // Explicit back button flushes and navigates to Overview
     await page.getByTestId("haze-capture-back").tap();
-    await expect(page).toHaveURL(/\/haze\/overview/);
+    await expect(page).toHaveURL(/\/haze$/);
     await expect(page.getByText("Idea mobile viewport").first()).toBeVisible();
 
-    // FAB in Overview opens /haze
+    // FAB in Overview opens /haze/capture
     await page.setViewportSize({ width: 390, height: 844 });
     const fab = page.getByTestId("haze-overview-fab");
     await expect(fab).toBeVisible();
     await fab.tap();
-    await expect(page).toHaveURL(/\/haze$/);
+    await expect(page).toHaveURL(/\/haze\/capture$/);
   });
 
   test("T14: mobile-ground-tree-action-button", async ({ page, request }) => {

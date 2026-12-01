@@ -167,7 +167,7 @@ export default function CommandPalette() {
         id: "action-new-haze",
         group: "actions",
         label: t("cmd.action.newHaze"),
-        onSelect: closeAnd(() => router.push("/haze")),
+        onSelect: closeAnd(() => router.push("/haze/capture")),
       },
       {
         id: "action-theme",
@@ -192,7 +192,7 @@ export default function CommandPalette() {
         id: `haze-${h.id}`,
         group: "hazes" as const,
         label: h.title,
-        onSelect: closeAnd(() => router.push(`/haze?haze=${h.id}`)),
+        onSelect: closeAnd(() => router.push(`/haze/capture?haze=${h.id}`)),
       })),
       ...cards.map((c) => ({
         id: `card-${c.id}`,

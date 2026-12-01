@@ -280,17 +280,17 @@ test.describe("Haze — §6 Batch", () => {
 
 test.describe("Haze — §7 Cross-cutting", () => {
 
-  test("T11: overview-plus-button-opens-new-haze — "+" interable en Overview → /haze", async ({ page }) => {
+  test("T11: overview-plus-button-opens-new-haze — nuevo haze interable en Overview → /haze/capture", async ({ page }) => {
     await createHazeApi(getBaseUrl(), "foo");
     await gotoHazeOverview(page);
 
-    // "+" interactuable en Overview (R38).
+    // Botón de nuevo haze interactuable en Overview (R10).
     const plus = page.locator(PLUS_BUTTON);
     await expect(plus).toBeVisible();
     await expect(plus).toBeEnabled();
 
     await plus.click();
-    await expect(page).toHaveURL(/\/haze$/);
+    await expect(page).toHaveURL(/\/haze\/capture$/);
 
     // Editor focalizado al llegar a Capture.
     const editor = page.locator(".mdxeditor [contenteditable]");
@@ -301,7 +301,7 @@ test.describe("Haze — §7 Cross-cutting", () => {
     await page.request.post("/api/hazes", {
       data: { contentMdx: "Titulo destacado\nCuerpo secundario" },
     });
-    await page.goto("/haze/overview");
+    await page.goto("/haze");
 
     const card = page.locator("[data-haze-id]").filter({ hasText: "Titulo destacado" }).first();
     await expect(card).toBeVisible();

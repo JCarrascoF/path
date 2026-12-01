@@ -26,7 +26,7 @@ const PLUS_BUTTON = 'button[aria-label="Nuevo haze"]';
 
 test.describe("Haze — Capture", () => {
 
-  test("T1: capture-landing — editor is focused on /haze, no prior hazes loaded", async ({ page }) => {
+  test("T1: capture-landing — editor is focused on /haze/capture, no prior hazes loaded", async ({ page }) => {
     await gotoHazeCapture(page);
     const editor = page.locator(".mdxeditor [contenteditable]");
     await expect(editor).toBeVisible();
@@ -35,18 +35,22 @@ test.describe("Haze — Capture", () => {
     await expect(page.locator("div[data-haze-id]")).toHaveCount(0);
   });
 
-  test("T2: capture-autosave — typing + Enter creates the haze in the DB after debounce", async ({ page }) => {
+  test("T2: capture-autosave — typing + Enter inserts newline and creates the haze after debounce", async ({ page }) => {
     await gotoHazeCapture(page);
-    await typeInHazeEditor(page, "hola");
-    // Enter = Save (R3, X2): persists immediately.
     const createRes = page.waitForResponse(
       (r) => r.url().endsWith("/api/hazes") && r.request().method() === "POST" && r.ok()
     );
+    await typeInHazeEditor(page, "hola");
     await page.keyboard.press("Enter");
+    await typeInHazeEditor(page, "mundo");
+    // Enter inserts a newline and stays in Capture; debounce (1s) persists.
+    await expect(page).toHaveURL(/\/haze\/capture$/);
     await createRes;
     const hazes = await getHazesApi(getBaseUrl());
     expect(hazes).toHaveLength(1);
-    expect(hazes[0].contentMdx).toBe("hola");
+    expect(hazes[0].contentMdx).toContain("hola");
+    expect(hazes[0].contentMdx).toContain("mundo");
+    expect(hazes[0].contentMdx).toContain("\n");
   });
 
   test("T3: capture-mdx — `# Título` renders h1, backticks render inline code", async ({ page }) => {
@@ -215,7 +219,7 @@ test.describe("Haze — §4 Grounding", () => {
 
     await gotoHazeCapture(page);
     // Open the haze from its id (same path as Overview card click, R29).
-    await page.goto(`/haze?haze=${haze.id}`);
+    await page.goto(`/haze/capture?haze=${haze.id}`);
     await expect(page.locator(".mdxeditor [contenteditable]")).toContainText("hola");
 
     await groundProjectButton(page).click();
@@ -245,7 +249,7 @@ test.describe("Haze — §4 Grounding", () => {
     const haze = await createHazeApi(getBaseUrl(), "hola");
 
     await gotoHazeCapture(page);
-    await page.goto(`/haze?haze=${haze.id}`);
+    await page.goto(`/haze/capture?haze=${haze.id}`);
     await groundProjectButton(page).click();
     const input = page.locator('input[aria-label="Buscar proyecto"]');
     await input.waitFor({ state: "visible", timeout: 5000 });
@@ -275,7 +279,7 @@ test.describe("Haze — §4 Grounding", () => {
     const haze = await createHazeApi(getBaseUrl(), "hola");
 
     await gotoHazeCapture(page);
-    await page.goto(`/haze?haze=${haze.id}`);
+    await page.goto(`/haze/capture?haze=${haze.id}`);
     await groundProjectButton(page).click();
     const input = page.locator('input[aria-label="Buscar proyecto"]');
     await input.waitFor({ state: "visible", timeout: 5000 });
@@ -338,7 +342,7 @@ test.describe("Haze — §5 Overview", () => {
     const haze = await createHazeApi(getBaseUrl(), "save test");
 
     await gotoHazeCapture(page);
-    await page.goto(`/haze?haze=${haze.id}`);
+    await page.goto(`/haze/capture?haze=${haze.id}`);
     await expect(page.locator(".mdxeditor [contenteditable]")).toContainText("save test");
 
     // Modify the content and click Save.
@@ -356,26 +360,34 @@ test.describe("Haze — §5 Overview", () => {
     expect(hazes[0].contentMdx).toBe("save test edited");
   });
 
-  test("T15: capture-enter-saves — typing a character + Enter persists the content", async ({ page }) => {
+  test("T15: capture-cmd-enter-saves-and-exits — Enter inserts newline; Cmd/Ctrl+Enter saves and navigates to Overview", async ({ page }) => {
     const haze = await createHazeApi(getBaseUrl(), "enter save");
 
     await gotoHazeCapture(page);
-    await page.goto(`/haze?haze=${haze.id}`);
+    await page.goto(`/haze/capture?haze=${haze.id}`);
     await expect(page.locator(".mdxeditor [contenteditable]")).toContainText("enter save");
 
-    // Type a character and press Enter = Save.
-    await typeInHazeEditor(page, " x");
+    // Enter inserts a newline and stays in Capture.
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await typeInHazeEditor(page, "line 2");
+    await expect(page).toHaveURL(new RegExp(`/haze/capture\\?haze=${haze.id}$`));
+
+    // Cmd/Ctrl+Enter saves immediately and navigates to /haze.
+    const modifier = process.platform === "darwin" ? "Meta" : "Control";
     const saveRes = page.waitForResponse(
       (r) =>
         r.url().includes("/api/hazes/") &&
         (r.request().method() === "PUT" || r.request().method() === "PATCH") &&
         r.ok()
     );
-    await page.keyboard.press("Enter");
+    await page.keyboard.press(`${modifier}+Enter`);
     await saveRes;
+    await expect(page).toHaveURL(/\/haze$/);
 
     const hazes = await getHazesApi(getBaseUrl());
-    expect(hazes[0].contentMdx).toBe("enter save x");
+    expect(hazes[0].contentMdx).toContain("enter save");
+    expect(hazes[0].contentMdx).toContain("line 2");
   });
 
   test("T16: capture-overlay-always-on — haze nuevo: overlay presente, pointer-events auto, + disabled", async ({ page }) => {
@@ -404,7 +416,7 @@ test.describe("Haze — §5 Overview", () => {
 
   test("T17: capture-overlay-on-existing-haze — haze existente: overlay SÍ presente, + SÍ disabled", async ({ page }) => {
     const haze = await createHazeApi(getBaseUrl(), "foo");
-    await page.goto(`/haze?haze=${haze.id}`);
+    await page.goto(`/haze/capture?haze=${haze.id}`);
 
     // (a) overlay presente en haze existente (R33: overlay siempre activo en Capture).
     const overlay = page.locator(OVERLAY);
@@ -435,14 +447,14 @@ test.describe("Haze — §5 Overview", () => {
 
     // Navegar a Capture vía "+".
     await page.locator(PLUS_BUTTON).click();
-    await expect(page).toHaveURL(/\/haze$/);
+    await expect(page).toHaveURL(/\/haze\/capture$/);
 
     // (a) overlay cubre la app completa (header + canvas) (R30).
     const overlay = page.locator(OVERLAY);
     await expect(overlay).toBeVisible();
     await expect(overlay).toHaveClass(/bg-black\/45/);
 
-    // (b) click sobre una HazeCard visible bajo el overlay → sale a /haze/overview (R26)
+    // (b) click sobre una HazeCard visible bajo el overlay → sale a /haze (R26)
     // sin seleccionar la card ni abrir ?haze=<id>; GET /api/hazes invariante.
     const selectionBefore = await page.evaluate(() => sessionStorage.getItem("haze.overview.selection"));
     const hazesBefore = JSON.stringify((await getHazesApi(getBaseUrl())).map((h) => ({ id: h.id, c: h.contentMdx })));
@@ -452,35 +464,35 @@ test.describe("Haze — §5 Overview", () => {
     const cardBox = await card.boundingBox();
     expect(cardBox, "la HazeCard debe ser visible bajo el overlay").not.toBeNull();
     await page.mouse.click(cardBox!.x + 10, cardBox!.y + 10);
-    await expect(page).toHaveURL(/\/haze\/overview$/);
+    await expect(page).toHaveURL(/\/haze$/);
 
     const hazesAfter = JSON.stringify((await getHazesApi(getBaseUrl())).map((h) => ({ id: h.id, c: h.contentMdx })));
     expect(hazesAfter).toBe(hazesBefore);
     await expect.poll(() => page.evaluate(() => sessionStorage.getItem("haze.overview.selection"))).toBe(selectionBefore);
 
-    // (c) volver a Capture y click en el FiltersBar bajo el overlay → sale a /haze/overview (R26),
+    // (c) volver a Capture y click en el FiltersBar bajo el overlay → sale a /haze (R26),
     // filtros invariantes en sessionStorage.
     await page.locator(PLUS_BUTTON).click();
-    await expect(page).toHaveURL(/\/haze$/);
+    await expect(page).toHaveURL(/\/haze\/capture$/);
     const filtersBefore = await page.evaluate(() => sessionStorage.getItem("haze.overview.filters"));
     const last24h = page.getByRole("button", { name: "Últimas 24 h" });
     await expect(last24h).toBeVisible();
     const btnBox = await last24h.boundingBox();
     expect(btnBox, "el botón Últimas 24 h debe ser visible bajo el overlay").not.toBeNull();
     await page.mouse.click(btnBox!.x + btnBox!.width / 2, btnBox!.y + btnBox!.height / 2);
-    await expect(page).toHaveURL(/\/haze\/overview$/);
+    await expect(page).toHaveURL(/\/haze$/);
     await expect.poll(() => page.evaluate(() => sessionStorage.getItem("haze.overview.filters"))).toBe(filtersBefore);
 
     // (d) el chrome del header NO está bajo el overlay: R24/R30 (su uso desde
     // Capture lo cubren T7 y T13 de capture.md).
 
-    // (e) volver a Capture y Esc → /haze/overview (R26). Mover el focus fuera del editor
+    // (e) volver a Capture y Esc → /haze (R26). Mover el focus fuera del editor
     // antes de presionar Esc (el editor lo maneja él solo).
     await page.locator(PLUS_BUTTON).click();
-    await expect(page).toHaveURL(/\/haze$/);
+    await expect(page).toHaveURL(/\/haze\/capture$/);
     await page.locator("button[aria-label='Cambiar de sub-app']").focus();
     await page.keyboard.press("Escape");
-    await expect(page).toHaveURL(/\/haze\/overview$/);
+    await expect(page).toHaveURL(/\/haze$/);
 
     // (f) scrollTop de Overview es el mismo (R27, overview.md R7).
     await expect(page.locator("section.overflow-y-auto").first()).toHaveJSProperty("scrollTop", scrollTopBefore);
@@ -530,13 +542,13 @@ test.describe("Haze — §5 Overview", () => {
     await page.keyboard.press("Escape");
     await flushRes;
 
-    await expect(page).toHaveURL(/\/haze\/overview/);
+    await expect(page).toHaveURL(/\/haze$/);
     await expect(page.getByText("Haze con flush en Esc")).toBeVisible();
 
     await gotoHazeCapture(page);
     const overviewBtn = page.getByRole("button", { name: /Overview \(\d+\)/ });
     await expect(overviewBtn).toBeVisible();
     await overviewBtn.click();
-    await expect(page).toHaveURL(/\/haze\/overview/);
+    await expect(page).toHaveURL(/\/haze$/);
   });
 });
