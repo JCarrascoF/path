@@ -1,11 +1,16 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { Plus } from "lucide-react";
 import AppSwitcher from "@/components/AppSwitcher";
+import { CommandPaletteButton } from "@/components/CommandPalette";
 import ThemeToggle from "@/components/ThemeToggle";
 import NewHazeButton from "../NewHazeButton";
 import { useHazesCount } from "./OverviewView";
 import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
+import { useI18n } from "@/lib/i18n";
+import { FOCUS_RING } from "@/components/ui/Button";
 
 /**
  * Haze Overview — página: solo el header; el cuerpo `OverviewView` vive en
@@ -16,6 +21,8 @@ import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
  * que contiene `OverviewView` y el cuerpo de esta ruta.
  */
 export default function HazeOverview() {
+  const router = useRouter();
+  const { t } = useI18n();
   const hazesCount = useHazesCount();
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const topbarSwipe = useTopbarSwipe("haze", viewportRef);
@@ -33,12 +40,22 @@ export default function HazeOverview() {
         className="topbar-safe fixed inset-x-0 top-0 z-10 flex items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"
       >
         <AppSwitcher current={{ label: "Haze", path: "/haze" }} />
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 md:gap-3">
           <span className="text-xs text-ink-muted">{hazesCount} hazes</span>
+          <CommandPaletteButton />
           <NewHazeButton />
           <ThemeToggle />
         </div>
       </header>
+      <button
+        type="button"
+        onClick={() => router.push("/haze")}
+        aria-label={t("haze.newFab")}
+        data-testid="haze-overview-fab"
+        className={`md:hidden fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 flex h-12 w-12 items-center justify-center rounded-full bg-surface-inverse text-text-inverse shadow-lg transition-transform active:scale-95 ${FOCUS_RING}`}
+      >
+        <Plus className="h-5 w-5" aria-hidden="true" />
+      </button>
     </>
   );
 }
