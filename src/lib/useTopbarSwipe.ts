@@ -226,9 +226,13 @@ export function useTopbarSwipe(
       const el = g.mainEl;
       g.mainEl = null;
       if (el) {
+        const exitX =
+          dir === "next"
+            ? Math.min(visualDeltaX, -vw * 0.5)
+            : Math.max(visualDeltaX, vw * 0.5);
         el.style.transition =
           "transform 0.34s var(--motion-nav-ease, cubic-bezier(0.25, 0.1, 0.25, 1)), opacity 0.28s ease-out";
-        el.style.transform = `translateX(${dir === "next" ? -vw * 0.35 : vw * 0.35}px)`;
+        el.style.transform = `translateX(${exitX}px)`;
         el.style.opacity = "0";
       }
 

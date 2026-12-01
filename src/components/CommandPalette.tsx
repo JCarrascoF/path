@@ -25,6 +25,31 @@ type PaletteItem = {
   onSelect: () => void;
 };
 
+const OPEN_PALETTE_EVENT = "path:open-command-palette";
+
+export function openCommandPalette() {
+  window.dispatchEvent(new Event(OPEN_PALETTE_EVENT));
+}
+
+/**
+ * Botón móvil para abrir CommandPalette sin depender de `⌘K` / `Ctrl+K`
+ * (mobile-usability.md R16).
+ */
+export function CommandPaletteButton() {
+  const { t } = useI18n();
+  return (
+    <button
+      type="button"
+      onClick={openCommandPalette}
+      aria-label={t("cmd.openSearch")}
+      data-testid="mobile-search-button"
+      className={`md:hidden inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
+    >
+      <Search className="h-4 w-4" aria-hidden="true" />
+    </button>
+  );
+}
+
 /**
  * Paleta global de comandos y búsqueda (`⌘K` / `Ctrl+K`, navigation.md §4).
  */
@@ -47,8 +72,13 @@ export default function CommandPalette() {
         setOpen((v) => !v);
       }
     };
+    const onOpen = () => setOpen(true);
     document.addEventListener("keydown", onKey, true);
-    return () => document.removeEventListener("keydown", onKey, true);
+    window.addEventListener(OPEN_PALETTE_EVENT, onOpen);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      window.removeEventListener(OPEN_PALETTE_EVENT, onOpen);
+    };
   }, []);
 
   useEffect(() => {
