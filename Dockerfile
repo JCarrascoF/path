@@ -21,7 +21,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 # Minimal Prisma CLI + dotenv for `prisma migrate deploy` in the standalone runtime
-RUN mkdir -p /opt/prisma && npm install --prefix /opt/prisma --no-save prisma@7.10.1 dotenv
+RUN mkdir -p /opt/prisma && npm install --prefix /opt/prisma --no-save prisma@7.10.1 dotenv@16
 
 # --- Runtime ---
 FROM node:26-alpine
