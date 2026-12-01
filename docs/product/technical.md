@@ -54,7 +54,8 @@ git push && git push origin vX.Y.Z
   │  GitHub: tag → "Releases" (auto, desde tag)
   ▼
 CI (release.yml, on: push tags v*)
-  │  docker build → push ghcr.io:latest + ghcr.io:vX.Y.Z
+  │  docker build → smoke del runtime (scripts/smoke.sh) → push ghcr.io:latest + ghcr.io:vX.Y.Z
+  │  (si el smoke falla, la imagen no se pushea)
   ▼
 Despliegue manual: IMAGE_TAG=vX.Y.Z docker compose -f docker-compose.<env>.yml up -d --force-recreate app
   │  docker compose pull → prisma migrate deploy (entrypoint) → up
