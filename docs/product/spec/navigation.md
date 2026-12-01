@@ -59,7 +59,7 @@ Tests:
 
 ## §2 Navegación de segundo nivel (dentro de una sub-app)
 
-- **R6:** La navegación interna de cada sub-app (p. ej. `/haze/overview`,
+- **R6:** La navegación interna de cada sub-app (p. ej. `/haze/capture`,
   `/ground` con doc seleccionado) es responsabilidad de esa sub-app y queda
   fuera del alcance de esta spec. Ver
   [`docs/haze/spec/capture.md`](../../haze/spec/capture.md) y
@@ -121,7 +121,7 @@ Tests:
 
 ## §5 Paleta global (`⌘K` / `Ctrl+K`)
 
-- **R10:** Pulsar `⌘K` (macOS) o `Ctrl+K` (Windows/Linux) en cualquier sub-app (`/haze`, `/haze/overview`, `/ground`, `/summit`) abre una paleta modal centrada con foco inmediato en el campo de búsqueda. `Esc` o click fuera la cierra sin navegar.
+- **R10:** Pulsar `⌘K` (macOS) o `Ctrl+K` (Windows/Linux) en cualquier sub-app (`/haze`, `/haze/capture`, `/ground`, `/summit`) abre una paleta modal centrada con foco inmediato en el campo de búsqueda. `Esc` o click fuera la cierra sin navegar.
 - **R11:** La paleta permite buscar en tiempo real sobre: documentos de Ground, hazes de Haze y cards de Summit, además de listar las sub-apps (`Haze`, `Ground`, `Summit`) y acciones rápidas (`Nuevo haze`, `Nuevo documento`, `Cambiar tema`, `Abrir Ajustes`).
 - **R12:** Seleccionar un resultado con `Enter` o click navega al recurso correspondiente (o ejecuta la acción) y cierra la paleta. Los resultados de la sub-app actual aparecen priorizados cuando no hay consulta o en empate.
 - **X8:** No hay atajos numéricos (`⌘1`/`⌘2`/`⌘3` ni `Alt+1/2/3`) para cambiar de sub-app.
@@ -139,8 +139,8 @@ Tests:
 - **I2:** El menú de app-switcher es un componente compartido
   (`src/components/AppSwitcher.tsx`) que recibe la sub-app actual y se
   renderiza en el header de `/ground` (`src/app/ground/page.tsx`), en los
-  headers de `/haze` y `/haze/overview` (`src/app/haze/HazeCapture.tsx`,
-  `src/app/haze/overview/page.tsx`) y en el header de Summit
+  headers de `/haze` y `/haze/capture` (`src/app/haze/page.tsx`,
+  `src/app/haze/HazeCapture.tsx`) y en el header de Summit
   (`src/app/summit/Board.tsx`).
 - **I3:** Los tests de esta spec viven en `tests/e2e/28-navigation.spec.ts`
   (T1–T10, 1:1 con la spec). No hay helpers nuevos: se reutilizan

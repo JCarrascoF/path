@@ -16,21 +16,21 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 ## §1 Editor de captura
 
-- **R1:** Al abrir `/haze` (haze nuevo) el editor está **pre-focalizado** y no hay haze anterior cargado. La vista Overview se muestra detrás, bajo el overlay de captura (§6).
+- **R1:** Al abrir `/haze/capture` (haze nuevo) el editor está **pre-focalizado** y no hay haze anterior cargado. La vista Overview se muestra detrás, bajo el overlay de captura (§6).
 - **R2:** El editor es **WYSIWYG**, reutilizando `@mdxeditor/editor` de Ground: mismo set de plugins, sin toolbar visible.
 - **R3:** El haze se crea en la DB en el primer guardado (`POST /api/hazes`). El autosave es por keystroke con debounce (1 s) + flush on unload, y solo aplica a hazes ya creados: un haze sin guardar **no existe** en la DB.
 - **R4:** El contenido es **MDX** (`Haze.contentMdx`). Al groundear, `contentMdx` pasa tal cual a `Document.contentMdx`, sin conversión.
 - **R5:** El autosave persiste en `Haze.contentMdx`. El indicador de guardado no es observable en E2E (`X17`): los tests asumen que el contenido persiste tras el debounce.
 
 - **X1:** No hay toolbar visible; el contenido es MDX completo (mismo set de plugins que Ground).
-- **X2:** No hay atajos de formato. `Enter` en el editor inserta un salto de línea (comportamiento estándar del editor); `Cmd/Ctrl+Enter` = guardar y navegar a `/haze/overview`; `Esc` = a `/haze/overview` (con flush automático si hay cambios sin guardar).
+- **X2:** No hay atajos de formato. `Enter` en el editor inserta un salto de línea (comportamiento estándar del editor); `Cmd/Ctrl+Enter` = guardar y navegar a `/haze`; `Esc` = a `/haze` (con flush automático si hay cambios sin guardar).
 - **X3:** No hay modo Split en Haze (solo WYSIWYG).
 - **X4:** No hay modo "draft" aparte del haze.
 - **X5:** No hay recovery de haze no guardado tras reabrir la app.
 
 Tests:
 
-- **T1** (capture-landing): navegar a `/haze` → el editor (`.mdxeditor [contenteditable]`) tiene el foco; no hay hazes anteriores cargados.
+- **T1** (capture-landing): navegar a `/haze/capture` → el editor (`.mdxeditor [contenteditable]`) tiene el foco; no hay hazes anteriores cargados.
 - **T2** (capture-autosave): escribir "hola" + `Enter` + "mundo" → tras el debounce el haze aparece en `GET /api/hazes` con el contenido multilínea (el `Enter` inserta un salto de línea, no intercepta el guardado).
 - **T3** (capture-mdx): `# Título` renderiza `h1` "Título"; `` `code` `` renderiza inline code; el slash-command muestra el menú de inserción.
 
@@ -87,9 +87,9 @@ Tests:
 ## §5 Tema, rutas y guardado explícito
 
 - **R18:** Tema light/dark con la misma paleta y mechanism que Ground (`usePrefersDark` + `.dark` en `<html>`), sin FOUC.
-- **R19:** Haze en `/haze`, Ground en `/ground`, redirect `/` → `/haze`. El menú del nombre de la app es el mecanismo de navegación entre sub-apps (`navigation.md` R3) y es operable también durante la captura (§6).
+- **R19:** Haze (Overview) en `/haze`, Capture en `/haze/capture`, Ground en `/ground`, `/` renderiza la sub-app de inicio configurada (Haze Overview por defecto). El menú del nombre de la app es el mecanismo de navegación entre sub-apps (`navigation.md` R3) y es operable también durante la captura (§6).
 - **R20:** Con un haze existente, el botón **Save** persiste el contenido actual en `Haze.contentMdx`.
-- **R21:** En Capture (haze nuevo o existente), `Cmd/Ctrl+Enter` (salvo con un picker abierto) hace flush inmediato si hay cambios sin guardar y navega a `/haze/overview`. Si el haze está vacío, navega a `/haze/overview` sin crear registro en BD. Si el guardado falla, permanece en Capture mostrando el error. `Enter` sin modificador inserta un salto de línea.
+- **R21:** En Capture (haze nuevo o existente), `Cmd/Ctrl+Enter` (salvo con un picker abierto) hace flush inmediato si hay cambios sin guardar y navega a `/haze`. Si el haze está vacío, navega a `/haze` sin crear registro en BD. Si el guardado falla, permanece en Capture mostrando el error. `Enter` sin modificador inserta un salto de línea.
 
 - **X15:** No hay multiusuario ni sharing.
 - **X16:** No hay búsqueda semántica / IA.
@@ -99,18 +99,18 @@ Tests:
 Tests:
 
 - **T12** (theme): con `prefers-color-scheme: dark`, Capture y Overview renderizan con los estilos dark (mismo mechanism que Ground).
-- **T13** (routing): `/` → `/haze`; el menú de sub-apps lleva a `/ground` y, desde Ground, elegir "Haze" (sub-app actual) cierra el menú sin navegar.
+- **T13** (routing): `/` renderiza Overview de Haze; el menú de sub-apps lleva a `/ground` y, desde Ground, elegir "Haze" (sub-app actual al volver) navega a `/haze` y elegir la sub-app actual cierra el menú sin navegar.
 - **T14** (capture-save-button): haze existente → modificar contenido → "Save" → persiste en `GET /api/hazes`.
-- **T15** (capture-cmd-enter-saves-and-exits): escribir contenido + `Enter` inserta salto de línea y permanece en Capture; `Cmd/Ctrl+Enter` persiste el contenido en `GET /api/hazes` y navega a `/haze/overview`.
+- **T15** (capture-cmd-enter-saves-and-exits): escribir contenido + `Enter` inserta salto de línea y permanece en Capture; `Cmd/Ctrl+Enter` persiste el contenido en `GET /api/hazes` y navega a `/haze`.
 
 ## §6 Overlay de captura y botón "Nuevo haze"
 
-- **R22:** En `/haze` (haze nuevo) **y** en `/haze?haze=<id>` (haze existente) la vista Capture se muestra **encima** de la vista Overview real (mismo componente, con sus filtros/scroll/selection en `sessionStorage`). La superficie de Overview queda detrás de un cristal: un overlay que (a) la oscurece y desenfoca (`bg-black/45 backdrop-blur-sm` en claro, `bg-black/55` en oscuro) y (b) **bloquea `pointer-events` en toda la superficie de Overview** (filtros, cards, batch bar, scroll). Quedan fuera del bloque el chrome del header (`AppSwitcher`, `+`, `FullscreenButton`), la card de haze y el `ProjectPicker`: el foco y la usabilidad pertenecen al haze de captura y a ese chrome.
+- **R22:** En `/haze/capture` (haze nuevo) **y** en `/haze/capture?haze=<id>` (haze existente) la vista Capture se muestra **encima** de la vista Overview real (mismo componente, con sus filtros/scroll/selection en `sessionStorage`). La superficie de Overview queda detrás de un cristal: un overlay que (a) la oscurece y desenfoca (`bg-black/45 backdrop-blur-sm` en claro, `bg-black/55` en oscuro) y (b) **bloquea `pointer-events` en toda la superficie de Overview** (filtros, cards, batch bar, scroll). Quedan fuera del bloque el chrome del header (`AppSwitcher`, `+`, `FullscreenButton`), la card de haze y el `ProjectPicker`: el foco y la usabilidad pertenecen al haze de captura y a ese chrome.
 - **R23:** El overlay se aplica **siempre** en Capture, sin diferencia entre haze nuevo y existente, y también en fullscreen (queda debajo de la card, invisible pero activo).
-- **R24:** El header es **operable** durante Capture: `AppSwitcher` (menú) y `FullscreenButton`. El `+` queda `disabled` (R25).
-- **R25:** El botón `+` (`aria-label="Nuevo haze"`) se muestra siempre en el header, a la derecha del `AppSwitcher`, como botón independiente. En Capture está `disabled` + `aria-disabled="true"`; en Overview es interactuable y hace `router.push("/haze")`.
-- **R26:** `Esc` en Capture (incluso cuando el foco está dentro del editor `contenteditable`, salvo que haya un picker abierto) o hacer click/tap en el backdrop oscurecido fuera de la card (salvo con picker abierto) hace **flush** automático si hay contenido sin guardar y navega a `/haze/overview`.
-- **R32:** El header de Capture muestra un enlace/botón `"Overview (N)"` con el contador actual de hazes; al pulsarlo hace flush si hay cambios sin guardar y navega a `/haze/overview`.
+- **R24:** El header es **operable** durante Capture: `AppSwitcher` (menú) y `FullscreenButton`. El botón de nuevo haze queda `disabled` (R25).
+- **R25:** El botón de nuevo haze (`aria-label="Nuevo haze"`) se muestra en el header, como botón independiente (`NewHazeButton`). En Capture está `disabled` + `aria-disabled="true"` (oculto en `< 768 px`); en Overview (`/haze`) es interactuable (`variant="primary"`, con etiqueta visible en `≥ 768 px`) y hace `router.push("/haze/capture")`.
+- **R26:** `Esc` en Capture (incluso cuando el foco está dentro del editor `contenteditable`, salvo que haya un picker abierto) o hacer click/tap en el backdrop oscurecido fuera de la card (salvo con picker abierto) hace **flush** automático si hay contenido sin guardar y navega a `/haze`.
+- **R32:** El header de Capture muestra un enlace/botón `"Overview (N)"` con el contador actual de hazes; al pulsarlo hace flush si hay cambios sin guardar y navega a `/haze`.
 - **R27:** El overlay no descarta el estado de Overview: al volver, los filtros y el scroll son los que había al entrar (se conservan en `sessionStorage`, ver `overview.md` R7).
 - **R28:** `+` es el componente `src/app/haze/NewHazeButton.tsx`, con prop `disabled?: boolean`; no modifica el `AppSwitcher` (`navigation.md` R3 intacto).
 - **R29:** El overlay no afecta al tema: `bg-black/45 backdrop-blur-sm` en claro y `bg-black/55` en oscuro.
@@ -125,18 +125,18 @@ Tests:
 
 Tests:
 
-- **T16** (capture-overlay-always-on): en `/haze` el editor está focalizado; el overlay (`data-testid="haze-capture-overlay"`) es visible, con `bg-black/45` y `pointer-events: auto`; el `+` está `disabled` + `aria-disabled="true"`.
-- **T17** (capture-overlay-on-existing-haze): en `/haze?haze=<id>` el overlay está presente y el `+` sigue `disabled`.
-- **T18** (overlay-blocks-overview): el click sobre una `HazeCard` o `FiltersBar` bajo el overlay sale a `/haze/overview` (por R26) sin seleccionar la card, sin cambiar filtros ni alterar `sessionStorage`; `Esc` → `/haze/overview`; el `scrollTop` de Overview se conserva.
-- **T19** (plus-button-independent-of-app-switcher): el `AppSwitcher` tiene como texto exactamente "Haze"; el `+` es un `<button>` hermano, no hijo.
+- **T16** (capture-overlay-always-on): en `/haze/capture` el editor está focalizado; el overlay (`data-testid="haze-capture-overlay"`) es visible, con `bg-black/45` y `pointer-events: auto`; el botón de nuevo haze está `disabled` + `aria-disabled="true"`.
+- **T17** (capture-overlay-on-existing-haze): en `/haze/capture?haze=<id>` el overlay está presente y el botón de nuevo haze sigue `disabled`.
+- **T18** (overlay-blocks-overview): el click sobre una `HazeCard` o `FiltersBar` bajo el overlay sale a `/haze` (por R26) sin seleccionar la card, sin cambiar filtros ni alterar `sessionStorage`; `Esc` → `/haze`; el `scrollTop` de Overview se conserva.
+- **T19** (plus-button-independent-of-app-switcher): el `AppSwitcher` tiene como texto exactamente "Haze"; el botón de nuevo haze es un `<button>` independiente, no hijo.
 - **T20** (overlay-with-dark-theme): con `prefers-color-scheme: dark`, el overlay y la card de haze son visibles con los estilos dark aplicados.
-- **T21** (capture-esc-flushes-and-overview-link): escribir en el editor de `/haze` y pulsar `Esc` con el foco dentro del editor → persiste el haze y navega a `/haze/overview`; desde `/haze`, el botón `"Overview (N)"` del header muestra el contador y también navega a `/haze/overview`.
+- **T21** (capture-esc-flushes-and-overview-link): escribir en el editor de `/haze/capture` y pulsar `Esc` con el foco dentro del editor → persiste el haze y navega a `/haze`; desde `/haze/capture`, el botón `"Overview (N)"` del header muestra el contador y también navega a `/haze`.
 
 ## Reglas de integración
 
-- **I1:** Haze **no toca** la página de Ground: el redirect `/` → `/haze` vive en `src/app/page.tsx` y Ground en `src/app/ground/page.tsx`.
-- **I2:** Componentes de Haze en `src/app/haze/`: Capture (`page.tsx`, `HazeEditor.tsx`, `TagPicker.tsx`, `ProjectPicker.tsx`, `FullscreenButton.tsx`, `NewHazeButton.tsx`) y Overview (`overview/`). Sin paquete compartido: Haze reutiliza los mecanismos de Ground.
+- **I1:** Haze **no toca** la página de Ground: la selección de sub-app inicial en `/` vive en `src/app/page.tsx` y Ground en `src/app/ground/page.tsx`.
+- **I2:** Componentes de Haze en `src/app/haze/`: Overview (`page.tsx`, `overview/`), Capture (`capture/page.tsx`, `HazeCapture.tsx`, `HazeEditor.tsx`, `ProjectPicker.tsx`, `FullscreenButton.tsx`, `NewHazeButton.tsx`). Sin paquete compartido: Haze reutiliza los mecanismos de Ground.
 - **I3:** Endpoints propios (`/api/hazes/*`, `/api/tags/*`); sin cambios en los de Ground.
-- **I4:** `OverviewView` se monta una sola vez en `src/app/haze/layout.tsx` (superficie persistente compartida por `/haze` y `/haze/overview`), así que no se remonta al navegar; su estado vive además en `sessionStorage`.
+- **I4:** `OverviewView` se monta una sola vez en `src/app/haze/layout.tsx` (superficie persistente compartida por `/haze` y `/haze/capture`), así que no se remonta al navegar; su estado vive además en `sessionStorage`.
 - **I5:** El overlay vive en el `<main>` de `src/app/haze/HazeCapture.tsx` con `pointer-events: auto` y `bg-black/45 backdrop-blur-sm` (claro) / `bg-black/55` (oscuro); el chrome del header y la card van por encima por `z-index`.
 - **I6:** Los helpers E2E viven en `tests/helpers/haze.ts` (hazes/tags/proyectos) y `tests/helpers/project.ts` (proyectos de Ground).

@@ -123,7 +123,7 @@ export function OverviewView() {
   };
 
   const openCard = (id: string) => {
-    router.push(`/haze?haze=${id}`);
+    router.push(`/haze/capture?haze=${id}`);
   };
 
   // H8: fullscreen efímero por card (R19) y ground individual (R19, §3.6).

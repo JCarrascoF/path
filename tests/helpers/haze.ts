@@ -14,11 +14,11 @@ export type Haze = {
 export type HazeTag = { id: string; name: string };
 
 export async function gotoHazeCapture(page: Page) {
-  await page.goto("/haze");
+  await page.goto("/haze/capture");
 }
 
 export async function gotoHazeOverview(page: Page) {
-  await page.goto("/haze/overview");
+  await page.goto("/haze");
 }
 
 /** Type text into the Haze editor (WYSIWYG contenteditable). */

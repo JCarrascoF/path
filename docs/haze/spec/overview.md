@@ -26,7 +26,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 Tests:
 
-- **T1** (overview-grid): con 5 hazes, `/haze/overview` muestra 5 cards; la primera es la más reciente por `createdAt`.
+- **T1** (overview-grid): con 5 hazes, `/haze` muestra 5 cards; la primera es la más reciente por `createdAt`.
 - **T6** (card-fullscreen-and-ground): fullscreen de una card → ring y botón ✕; "Ground" → picker → confirmar → el haze se borra, aparece el doc y la UI sigue en Overview con el fullscreen reseteado.
 
 ## §2 Filtros
@@ -50,7 +50,7 @@ Tests:
 - **R7:** Al volver de Capture, Overview conserva scroll y filtros (se guardan en `sessionStorage`).
 - **R8:** La barra de batch aparece bajo la topbar al seleccionar hazes. Muestra los tags OR de la selección y un botón "tags" que abre el picker tri-state de R4 (sin crear tags) y aplica la selección a los filtros. El botón "Ground" aplica el ground de `capture.md` §4 a todos los hazes seleccionados con un solo proyecto; al terminar, la UI permanece en Overview y la selección se limpia.
 - **R9:** El botón "Merge" convierte los hazes seleccionados en uno: contenido unido en el orden de selección con separador `\n---\n`; hereda `createdAt` del más antiguo, `updatedAt` = ahora y los tags = unión sin duplicados; los originales se borran. Está deshabilitado si la selección es menor que 2.
-- **R10:** El botón `+` (`aria-label="Nuevo haze"`) está en el header de Overview, habilitado; al pulsarlo navega a `/haze` (haze nuevo) y el editor queda focalizado.
+- **R10:** El botón de nuevo haze (`aria-label="Nuevo haze"`, `variant="primary"`, con icono `+` y etiqueta visible en desktop) está en el header de Overview (`/haze`), habilitado; al pulsarlo navega a `/haze/capture` (haze nuevo) y el editor queda focalizado.
 
 - **X6:** No hay shift-click para seleccionar rangos.
 - **X7:** No hay undo de merge ni de batch ground.
@@ -63,13 +63,13 @@ Tests:
 - **T8** (merge): 2 hazes ("hola", "mundo") → "Merge" → un haze con `contentMdx = "hola\n---\nmundo"`, `createdAt` del más antiguo, `updatedAt` = ahora, tags unidos; los originales se borran.
 - **T9** (merge-disabled): con 1 seleccionado, "Merge" tiene `disabled`.
 - **T10** (ground-batch): 3 hazes con tags `["a","b","a"]` → "Ground" en la barra → proyecto → los 3 hazes se borran, aparecen 3 docs con los tags heredados y la UI permanece en Overview con la selección limpia.
-- **T11** (overview-plus-button-opens-new-haze): en `/haze/overview` el `+` está visible y habilitado → click → URL `/haze` y editor focalizado.
+- **T11** (overview-plus-button-opens-new-haze): en `/haze` el botón de nuevo haze está visible y habilitado → click → URL `/haze/capture` y editor focalizado.
 - **T12** (overview-card-title-relative-date-and-delete): una card con varias líneas destaca la primera línea, muestra fecha relativa con tooltip exacto, y al pulsar borrar en hover + confirmar desaparece de Overview y de `GET /api/hazes`.
 - **T13** (overview-checkbox-hover-and-selection): sin selección activa, el checkbox de `HazeCard` tiene `opacity: 0` en reposo, pasa a `opacity: 1` al hacer hover sobre la card y, tras marcar una card, los checkboxes de las demás cards permanecen visibles (`opacity: 1`) sin hover.
 
 ## Reglas de integración
 
-- **I1:** Componentes en `src/app/haze/overview/` (`OverviewView`, `HazeCard`, `FiltersBar`, `BatchBar`). `OverviewView` se monta una vez en `src/app/haze/layout.tsx`, compartido por `/haze` (bajo el overlay) y `/haze/overview`.
+- **I1:** Componentes en `src/app/haze/overview/` (`OverviewView`, `FiltersBar`, `BatchBar`) y `src/app/haze/HazeCard.tsx`. `OverviewView` se monta una vez en `src/app/haze/layout.tsx`, compartido por `/haze` (Overview) y `/haze/capture` (bajo el overlay).
 - **I2:** Estado de Overview (`filters`, `selected`, `fullscreenCardId`, `groundTarget`) es local al componente y se persiste en `sessionStorage` (`haze.overview.*`) para sobrevivir a montar/desmontar bajo el overlay.
 - **I3:** Los endpoints de filtrado/merge/batch son los de `capture.md` I3 (`/api/hazes/*`); el ground batch reutiliza `POST /api/hazes/ground-batch`.
 - **I4:** Helpers E2E compartidos con `capture.md` (`tests/helpers/haze.ts`).
