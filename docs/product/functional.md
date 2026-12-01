@@ -88,13 +88,14 @@ Decisión de producto: **la app expone un servidor MCP embebido y autocontenido*
 
 ### 2.10 Usabilidad móvil y PWA
 
-**Estado:** `defined` — [`spec/mobile-usability.md`](spec/mobile-usability.md).
+**Estado:** `done` — [`spec/mobile-usability.md`](spec/mobile-usability.md).
 
 Decisión de producto: **Path es usable en móvil como web responsive y PWA instalable online**.
 
-- **Responsive móvil (`< 768 px`):** todas las vistas operan sin scroll horizontal de documento; en Ground el sidebar actúa como drawer superpuesto cerrado por defecto; en Haze Capture tocar el backdrop fuera de la card guarda y vuelve a Overview.
+- **Responsive móvil (`< 768 px`):** todas las vistas operan con viewport dinámico (`100dvh`) y sin scroll horizontal de documento; en Ground el sidebar actúa como drawer superpuesto cerrado por defecto (con acceso visible a `AppSwitcher` en la topbar y botones `⋮` en el árbol); en Haze Capture la captura se adapta al teclado y ofrece salida explícita a Overview (con FAB `+` en Overview); en Summit el tablero ofrece tabs + `scroll-snap`, filtros colapsables y selector rápido «Mover a columna…».
+- **Acceso rápido en móvil:** botón visible en la topbar para abrir `CommandPalette` sin depender de teclado físico.
 - **PWA online:** manifest instalable (`start_url: "/"`, `display: "standalone"`), iconos, Service Worker mínimo *network-first* sin modo offline ni cola de mutaciones, y detección no bloqueante de nueva versión del servidor al recuperar foco para permitir recargar la app instalada con un toque.
-- **Swipe en topbar:** gesto táctil horizontal sobre `<header>` para alternar entre `Haze ↔ Ground ↔ Summit` deteniéndose en los extremos.
+- **Swipe en topbar:** gesto táctil horizontal sobre `<header>` para alternar entre `Haze ↔ Ground ↔ Summit` deteniéndose en los extremos (sin barra de navegación inferior fija).
 
 ## 3. Decisiones pendientes
 
