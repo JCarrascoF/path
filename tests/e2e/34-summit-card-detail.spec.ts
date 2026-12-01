@@ -346,6 +346,15 @@ test.describe("Card detail — §3 comentarios", () => {
     await panel.getByRole("button", { name: "Borrar", exact: true }).click();
     const confirm = page.getByRole("dialog").filter({ hasText: "Borrar card" });
     await expect(confirm).toBeVisible();
+
+    // Esc cierra la confirmación sin borrar la card ni cerrar el panel.
+    await page.keyboard.press("Escape");
+    await expect(confirm).toHaveCount(0);
+    await expect(panel).toBeVisible();
+    await expect(page.getByText("Para borrar en detalle")).toHaveCount(1);
+
+    await panel.getByRole("button", { name: "Borrar", exact: true }).click();
+    await expect(confirm).toBeVisible();
     await confirm.getByRole("button", { name: "Borrar" }).click();
 
     await expect(panel).toHaveCount(0);

@@ -64,6 +64,7 @@ export default function CardMenu({
   const toggle = () => {
     if (!open && btnRef.current) {
       const rect = btnRef.current.getBoundingClientRect();
+      // Aproximado: 3 menu items (px-3 py-1.5, text-xs) + contenedor py-1.
       const menuHeight = 104;
       const openUp = rect.bottom + menuHeight > window.innerHeight - 12;
       setPos({
