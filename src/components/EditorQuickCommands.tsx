@@ -56,11 +56,13 @@ import {
 
 export type QuickCommandsOptions = {
   withTaskComponent: boolean;
+  withSubdocsComponent: boolean;
   onInsertTask?: (selectedText: string) => void;
 };
 
 const quickCommandsOptions$ = Cell<QuickCommandsOptions>({
   withTaskComponent: true,
+  withSubdocsComponent: true,
 });
 
 const EMOJI_EXACT_RE = /(?:^|\s):([a-zA-Z0-9_+-]{2,32}):$/;
@@ -164,12 +166,12 @@ function QuickCommandsPopover() {
       if (cmd.requiresTask && (!options.withTaskComponent || !options.onInsertTask)) {
         return false;
       }
-      if (cmd.requiresSubdocs && !options.withTaskComponent) {
+      if (cmd.requiresSubdocs && !options.withSubdocsComponent) {
         return false;
       }
       return true;
     }).map((cmd) => ({ ...cmd, label: t(cmd.labelKey) }));
-  }, [options.withTaskComponent, options.onInsertTask, t]);
+  }, [options.withTaskComponent, options.withSubdocsComponent, options.onInsertTask, t]);
 
   const filterSlash = useCallback(
     (query: string) => {
