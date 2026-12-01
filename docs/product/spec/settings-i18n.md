@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 owner: TBD
 ---
 
@@ -20,6 +20,11 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 - **R2:** La paleta global `⌘K` / `Ctrl+K` también incluye una acción para abrir el modal de Ajustes.
 - **R3:** Al abrir Ajustes, se muestra un diálogo modal centrado (`role="dialog"`, `aria-modal="true"`) sobre la vista actual sin navegar ni desmontar el estado de la sub-app. `Esc`, el botón de cierre o click en el backdrop lo cierran.
 - **R10:** El header del modal de Ajustes muestra el logo de Path a la izquierda del título. El trigger del `AppSwitcher` muestra el logo (28 px) a la izquierda de la etiqueta de la sub-app actual. El logo es decorativo en el trigger (`alt=""`) y se etiqueta `alt="Path"` en el modal. El asset vive en `public/logo.png`.
+- **R12:** Debajo del título en el header del modal de Ajustes se muestra la versión del cliente (`v<version>`, leída de `package.json`) junto al estado respecto al servidor (`GET /api/health` con `Cache-Control: no-store`):
+  - Al abrir el modal y mediante un botón manual de «Comprobar actualización» / «Check for updates», consulta `GET /api/health`.
+  - Si la versión del servidor coincide con la del cliente, muestra el estado «Actualizada» / «Up to date».
+  - Si la versión del servidor difiere, muestra «Nueva versión (vX.Y.Z)» / «New version (vX.Y.Z)» y una acción «Actualizar» / «Reload» que limpia `window.caches`, ejecuta `registration.update()` si hay Service Worker registrado y recarga la página (`window.location.reload()`).
+  - Si la consulta falla (error de red o respuesta no-OK), muestra un estado discreto de error («No se pudo comprobar» / «Check failed») sin bloquear el resto del modal.
 
 ## §2 Selector de idioma (`es` / `en`) y cobertura de UI
 
@@ -42,6 +47,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 - **X1:** No hay ruta dedicada `/settings`.
 - **X2:** No hay i18n de URLs (las rutas `/haze`, `/ground`, `/summit` permanecen invariables).
 - **X3:** No hay idiomas adicionales fuera de `{es, en}`.
+- **X4:** No se muestra hash de commit ni enlace a repositorio externo en el modal (la instancia es self-hosted y `package.json` es la única fuente de versión).
 
 ## Tests
 
@@ -50,3 +56,4 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 - **T3** (locale-persists-reload): con `en` seleccionado, recargar la página mantiene la UI en inglés.
 - **T4** (settings-theme-sync): cambiar el tema a `dark` desde Ajustes aplica `html.dark` al instante y el botón de tema del header refleja el estado actualizado.
 - **T5** (logo-in-settings-and-switcher): el trigger del `AppSwitcher` contiene una `<img src="/logo.png">` decorativa; al abrir Ajustes, el header del modal contiene una `<img src="/logo.png">` con `alt="Path"`.
+- **T6** (version-and-update-check): al abrir Ajustes desde `/ground`, el header muestra `v<package.json.version>` bajo el título y el estado «Actualizada» cuando `GET /api/health` devuelve la misma versión; al simular una versión distinta en `/api/health` y pulsar «Comprobar actualización», muestra la nueva versión y el botón «Actualizar».
