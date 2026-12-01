@@ -54,7 +54,7 @@ Tests:
   - Swipe derecha (`dx > 0`) retrocede (`Summit → Ground`, `Ground → Haze`). En `Haze` se detiene (no hace wrap-around).
   - Durante el gesto, el contenido de la sub-app actual se desplaza suavemente con el dedo (drag preview) y, al soltar antes de alcanzar el umbral, rebota a su posición original sin navegar.
   - Un tap normal sobre botones del header (`AppSwitcher`, `ThemeToggle`, `≡`, etc.) no dispara navegación por swipe.
-  - El viewport que se desplaza durante el gesto es la superficie propia de cada ruta (el `<main>` de Ground y Summit, y el contenedor de la página de Haze dentro de su layout persistente); nunca se mueve contenido que pertenezca a otras vistas de la misma sub-app.
+  - El viewport que se desplaza durante el gesto es la superficie propia de cada ruta; nunca se mueve contenido que pertenezca a otras vistas de la misma sub-app: en Ground y Summit es el `<main>` de la vista; en `/haze` (Capture) es el `<main>` de la captura, de modo que el backdrop y el grid de Overview que hay detrás permanecen en su sitio durante el drag; en `/haze/overview` es la raíz del layout persistente, que contiene `OverviewView` y la página (que solo aporta el header, renderizado fijo).
 - **R10 (Tap fuera en Haze Capture):** tocar o hacer click fuera de la card de captura (sobre el backdrop oscurecido de `/haze`) guarda cambios pendientes si los hay (flush) y navega a `/haze/overview`, equivalente a `Esc`.
 - **R11 (Two-tap en `HazeCard` en móvil):** en dispositivos táctiles, el primer tap sobre una `HazeCard` (cuando no está en estado activo ni hay selección) revela sus acciones de hover (checkbox y botón de borrar) sin abrir Capture; el segundo tap sobre esa card abre Capture (`/haze?haze=<id>`).
 
