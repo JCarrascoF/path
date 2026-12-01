@@ -437,7 +437,7 @@ function QuickCommandsPopover() {
   return (
     <div
       role="listbox"
-      aria-label={menu.kind === "emoji" ? "Emojis" : "Commands"}
+      aria-label={menu.kind === "emoji" ? t("ground.emoji.listLabel") : t("ground.slash.listLabel")}
       style={{ top: menu.top, left: menu.left }}
       onMouseDown={(e) => e.preventDefault()}
       className="fixed z-40 w-60 max-h-64 overflow-y-auto rounded-lg border border-default bg-surface p-1 shadow-lg"
