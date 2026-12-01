@@ -564,6 +564,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
         type="text"
         aria-hidden="true"
         tabIndex={-1}
+        data-testid="ground-title-focus-proxy"
         className="pointer-events-none fixed left-0 top-0 h-px w-px text-base opacity-0"
       />
       {sidebarOpen && (

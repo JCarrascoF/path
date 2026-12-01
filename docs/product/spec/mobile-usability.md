@@ -49,7 +49,7 @@ Tests:
 ## §3 Swipe en topbar y gestos móviles
 
 - **R9 (Swipe en la topbar entre sub-apps):** en dispositivos táctiles (`hasTouch` / eventos `touch` o `pointerType === "touch"`), deslizar horizontalmente sobre el `<header>` superior de cualquiera de las tres sub-apps navega en el orden `Haze ↔ Ground ↔ Summit`:
-  - Umbral dinámico: `|dx|` debe superar un `26%` del ancho del viewport **y** `|dx| > |dy| * 1.2`, con un mínimo absoluto de `20 px` para que el gesto quede registrado como swipe.
+  - Umbral dinámico: `|dx|` debe superar un `26%` del ancho del viewport **y** `|dx| > |dy| * 1.2` para commit; el gesto no se registra si `|dx| <= 12 px` (deadzone de entrada para distinguir taps de swipes).
   - Swipe izquierda (`dx < 0`) avanza (`Haze → Ground`, `Ground → Summit`). En `Summit` se detiene (no hace wrap-around).
   - Swipe derecha (`dx > 0`) retrocede (`Summit → Ground`, `Ground → Haze`). En `Haze` se detiene (no hace wrap-around).
   - Durante el gesto, el contenido de la sub-app actual se desplaza suavemente con el dedo (drag preview) y, al soltar antes de alcanzar el umbral, rebota a su posición original sin navegar.
