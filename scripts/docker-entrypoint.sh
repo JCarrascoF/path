@@ -7,7 +7,15 @@
 set -e
 
 echo "→ prisma migrate deploy ..."
-npx prisma migrate deploy
+if [ -x /opt/prisma/node_modules/.bin/prisma ]; then
+  /opt/prisma/node_modules/.bin/prisma migrate deploy
+else
+  npx prisma migrate deploy
+fi
 
-echo "→ next start ..."
-exec npx next start -H 0.0.0.0 -p 3000
+echo "→ starting server ..."
+if [ -f ./server.js ]; then
+  exec node server.js
+else
+  exec npx next start -H 0.0.0.0 -p 3000
+fi
