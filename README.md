@@ -100,7 +100,7 @@ docker compose -f docker-compose.dev.yml up -d    # si está apagado
 npx playwright test
 ```
 
-La suite corre en paralelo: `globalSetup` levanta automáticamente un contenedor Postgres efímero (`path-pw-db` en el puerto `5435`, salvo que `PW_BASE_DATABASE_URL` esté definida) y ejecuta un único `next build` compartido. Cada worker de Playwright obtiene su propia base de datos (`path_test_<workerIndex>`) y su propio servidor `next start` en el puerto `3100 + workerIndex`. Al finalizar, `globalTeardown` elimina el contenedor efímero. La BD dev no se toca — no hace falta apagar ni levantar el stack de desarrollo.
+La suite corre en paralelo: `globalSetup` levanta automáticamente un contenedor Postgres efímero (`path-pw-db` en el puerto `5435`, salvo que `PW_BASE_DATABASE_URL` esté definida) y ejecuta un único `next build` compartido. Cada worker de Playwright obtiene su propia base de datos (`path_test_<workerIndex>`) y su propio servidor standalone (`node .next-test/standalone/server.js`) en el puerto `3100 + workerIndex`. Al finalizar, `globalTeardown` elimina el contenedor efímero. La BD dev no se toca — no hace falta apagar ni levantar el stack de desarrollo.
 
 Variables de entorno opcionales:
 
@@ -200,7 +200,7 @@ docker compose -f docker-compose.test.yml up -d
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-El container de la app ejecuta `prisma migrate deploy` en el arranque (entrypoint) antes de `next start`. Las migraciones se aplican sobre el volumen persistente; los datos no se pierden.
+El container de la app ejecuta `prisma migrate deploy` en el arranque (entrypoint) antes de `node server.js` (servidor standalone de Next). Las migraciones se aplican sobre el volumen persistente; los datos no se pierden.
 
 ### Health-check
 
@@ -320,7 +320,7 @@ docker compose -f docker-compose.prod.yml down -v
 
 - **Prisma 7**: la URL de conexión vive en `prisma.config.cjs`, no en `schema.prisma`. Hay un fallback para `prisma generate` en entornos sin base de datos (Docker build, CI).
 - **`src/generated/prisma/`**: contiene el client generado por Prisma 7.
-- **`Dockerfile`** multi-stage (`node:26-alpine`): builder (node_modules + prisma + next build) → runtime (`.next` + `node_modules`). Entrypoint: `prisma migrate deploy && next start`.
+- **`Dockerfile`** multi-stage (`node:26-alpine`): builder (node_modules + prisma + next build standalone) → runtime (`.next/standalone` + CLI de Prisma en `/opt/prisma`, sin `node_modules` de la app). Entrypoint: `prisma migrate deploy && node server.js`.
 - **`docker-compose.dev.yml`** usa `node:22-alpine` + bind-mounts directos (workaround de un bug de Docker Desktop 29.x en macOS con el Dockerfile multi-stage).
 - **`.env`**: `IMAGE_TAG`, `GITHUB_USER`, `APP_PORT`, `APP_BIND`, `POSTGRES_PASSWORD`, `DATABASE_URL`, `PATH_MCP_TOKEN` (opcional). Ver `.env.example`.
 - **`data/`**: backups `.sql.gz` y paquetes de export. Está en `.dockerignore` y `.gitignore`.

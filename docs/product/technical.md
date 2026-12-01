@@ -139,9 +139,9 @@ Entorno con la versión exacta vX.Y.Z deployada
 
 ### 4.5 Dockerfile
 
-- Multi-stage: `node:26-alpine` (build) → `node:26-alpine` (runtime, Next `next start` no-standalone).
-- **Entrypoint:** `scripts/docker-entrypoint.sh` ejecuta `prisma migrate deploy` (idempotente) y luego `next start` (en el entrypoint, no en el CMD del compose; el compose solo levanta el container).
-- El build copia `src/`, `public/` y las configs de Next; el runtime propaga `.next/`, `public/`, `prisma/` y las configs desde el builder.
+- Multi-stage: `node:26-alpine` (build) → `node:26-alpine` (runtime, servidor standalone de Next: `node server.js`).
+- **Entrypoint:** `scripts/docker-entrypoint.sh` ejecuta `prisma migrate deploy` (idempotente, vía CLI de Prisma en `/opt/prisma`) y luego `node server.js` (en el entrypoint, no en el CMD del compose; el compose solo levanta el container).
+- El build usa `output: "standalone"` de Next; el build copia `src/`, `public/` y las configs de Next; el runtime propaga `.next/standalone` (con `server.js`), `.next/static`, `public/`, `prisma/`, las configs y la CLI de Prisma (`/opt/prisma`) desde el builder; no incluye `node_modules` de la app.
 - `.dockerignore` debe excluir `node_modules`, `.next`, `data`, `.git`, `.env*`.
 - **Regla:** el Dockerfile no cambia entre releases; el cambio es el código del repo.
 
