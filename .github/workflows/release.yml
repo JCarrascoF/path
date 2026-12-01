@@ -72,5 +72,6 @@ jobs:
         run: |
           docker push "${{ steps.image-tags.outputs.image_tag }}"
           if [ -n "${{ steps.image-tags.outputs.latest_tag }}" ]; then
+            docker tag "${{ steps.image-tags.outputs.image_tag }}" "${{ steps.image-tags.outputs.latest_tag }}"
             docker push "${{ steps.image-tags.outputs.latest_tag }}"
           fi
