@@ -297,10 +297,12 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await page.keyboard.type("TituloUno");
     await expect(editor.locator("h1")).toContainText("TituloUno");
 
+    // Confirm /h3 with Tab (R15: confirms without inserting tab)
     await page.keyboard.press("Enter");
     await page.keyboard.type("/h3");
     await expect(cmdList).toBeVisible();
-    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(cmdList).toBeHidden();
     await page.keyboard.type("TituloTres");
     await expect(editor.locator("h3")).toContainText("TituloTres");
 
@@ -389,20 +391,20 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await expect(cmdList).toBeHidden();
     await expect(page.locator('[data-subdocs-empty="true"]')).toBeVisible();
 
-    // /table inserts a table (R13) — last, since focus lands in a cell
-    await page.keyboard.press("Enter");
-    await page.keyboard.type("/table");
-    await expect(cmdList).toBeVisible();
-    await page.keyboard.press("Enter");
-    await expect(editor.locator("table")).toBeVisible();
-
-    // /code confirms by creating a code block (R13) — exit the table first
-    await page.keyboard.press("Enter");
+    // /code confirms by creating a code block (R13)
     await page.keyboard.press("Enter");
     await page.keyboard.type("/code");
     await expect(cmdList).toBeVisible();
     await page.keyboard.press("Enter");
     await expect(page.locator(".mdxeditor textarea")).toBeVisible();
+
+    // /table inserts a table (R13) — last, since focus lands asynchronously in a cell
+    await editor.locator("h3").click();
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/table");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(editor.locator("table")).toBeVisible();
 
     // X8: slash popover does not open in Split raw mode
     await modeToggle(page).click();
