@@ -128,13 +128,14 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   const router = useRouter();
   const pathname = usePathname();
   const { t } = useI18n();
-  const topbarSwipe = useTopbarSwipe("ground");
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [docs, setDocs] = useState<Document[]>([]);
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const titleFocusProxyRef = useRef<HTMLInputElement>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const topbarSwipe = useTopbarSwipe("ground", mainRef);
   const pendingTitleFocusDocIdRef = useRef<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   useEffect(() => {
@@ -479,9 +480,6 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     // Synchronous focus inside the user gesture opens the virtual keyboard on iOS/Android
     // before the async POST resolves, then focus transfers to titleInputRef.
     titleFocusProxyRef.current?.focus({ preventScroll: true });
-    if (typeof window !== "undefined" && window.innerWidth < 768) {
-      setSidebarOpen(false);
-    }
     refreshAfter(async () => {
       try {
         const doc = await createFn();
@@ -556,7 +554,11 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   };
 
   return (
-    <main data-app="ground" className="relative flex h-screen overflow-hidden bg-canvas">
+    <main
+      ref={mainRef}
+      data-app="ground"
+      className="relative flex h-screen overflow-hidden bg-canvas"
+    >
       <input
         ref={titleFocusProxyRef}
         type="text"

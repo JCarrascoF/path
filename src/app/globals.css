@@ -316,7 +316,8 @@ body {
   }
 }
 
-.subapp-swipe-from-right {
+.subapp-swipe-from-right,
+.subapp-transition-appear {
   animation: subappSwipeInFromRight var(--motion-nav-duration) var(--motion-nav-ease) backwards;
 }
 
@@ -327,6 +328,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .subapp-swipe-from-right,
   .subapp-swipe-from-left {
+    animation: none;
+  }
+
+  .subapp-transition-appear {
     animation: none;
   }
 }

@@ -101,7 +101,8 @@ export default function Board({
   const addInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { t } = useI18n();
-  const topbarSwipe = useTopbarSwipe("summit");
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const topbarSwipe = useTopbarSwipe("summit", rootRef);
 
   const showArchived = archived === "1";
   const sortOrder = isSummitOrder(order) ? order : "manual";
@@ -319,7 +320,11 @@ export default function Board({
   };
 
   return (
-    <div data-app="summit" className="flex h-screen flex-col overflow-hidden bg-canvas">
+    <div
+      ref={rootRef}
+      data-app="summit"
+      className="flex h-screen flex-col overflow-hidden bg-canvas"
+    >
       <header
         {...topbarSwipe}
         className="topbar-safe fixed inset-x-0 top-0 z-20 flex items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"

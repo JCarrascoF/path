@@ -1,5 +1,5 @@
 /**
- * docs/ground/spec/doc-tree.md — T1–T28 (R1–R31, X1–X12).
+ * docs/ground/spec/doc-tree.md — T1–T30 (R1–R31, X1–X12).
  *
  * Árbol de documentos del proyecto activo: crear, expandir, seleccionar,
  * renombrar, eliminar, reordenar y mover (drag & drop), breadcrumb del
@@ -727,5 +727,14 @@ test.describe("Context menu", () => {
     await page.keyboard.type("Título directo");
     await page.keyboard.press("Enter");
     await expect(docNameButton(page, "Título directo")).toBeVisible();
+
+    // API-level: a failed create releases the focus proxy so the virtual keyboard closes.
+    const proxyStillFocused = await page.evaluate(() => {
+      const proxy = document.querySelector(
+        'input[aria-hidden="true"][tabindex="-1"].pointer-events-none'
+      );
+      return proxy === document.activeElement;
+    });
+    expect(proxyStillFocused).toBe(false);
   });
 });

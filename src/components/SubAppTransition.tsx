@@ -124,6 +124,14 @@ export function SubAppTransitionProvider({
   const [swipePreview, setSwipePreviewState] = useState<SwipePreview | null>(
     null
   );
+  const [reducedMotion, setReducedMotion] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
   const bounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearBounceTimer = useCallback(() => {
@@ -210,7 +218,9 @@ export function SubAppTransitionProvider({
     ? commit.dir === "next"
       ? "subapp-swipe-from-right"
       : "subapp-swipe-from-left"
-    : "";
+    : reducedMotion
+      ? ""
+      : "subapp-transition-appear";
   const transitionStyle: CSSProperties | undefined = commit
     ? ({
         "--swipe-start-x": `${Math.round(commit.offset)}px`,
