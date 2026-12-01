@@ -351,7 +351,27 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await page.keyboard.press("Escape");
     await expect(cmdList).toBeHidden();
 
-    // Bilingual filter (ES + EN)
+    // R15: ArrowDown / ArrowUp move active selection in popover
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/h");
+    await expect(cmdList).toBeVisible();
+    const options = cmdList.getByRole("option");
+    await expect(options.nth(0)).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowDown");
+    await expect(options.nth(1)).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowUp");
+    await expect(options.nth(0)).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Escape");
+    await expect(cmdList).toBeHidden();
+
+    // Bilingual filter (ES + EN): /tarea and /lista
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/tarea");
+    await expect(cmdList).toBeVisible();
+    await expect(cmdList).toContainText("Lista de tareas");
+    await page.keyboard.press("Escape");
+    await expect(cmdList).toBeHidden();
+
     await page.keyboard.press("Enter");
     await page.keyboard.type("/lista");
     await expect(cmdList).toBeVisible();
