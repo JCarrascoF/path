@@ -273,10 +273,10 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
 
     const editor = editorPane(page);
     await editor.click();
+    const cmdList = page.getByRole("listbox", { name: "Commands" });
 
     // /h2 -> Heading 2
     await page.keyboard.type("/h2");
-    const cmdList = page.getByRole("listbox", { name: "Commands" });
     await expect(cmdList).toBeVisible();
     await expect(cmdList).toContainText("Título 2");
     await page.keyboard.press("Enter");
@@ -284,11 +284,65 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await page.keyboard.type("Sección");
     await expect(editor.locator("h2")).toContainText("Sección");
 
-    // Escape closes popover without transforming
+    // Confirm paths (R13): h1, h3, num
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/h1");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("TituloUno");
+    await expect(editor.locator("h1")).toContainText("TituloUno");
+
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/h3");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("TituloTres");
+    await expect(editor.locator("h3")).toContainText("TituloTres");
+
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/num");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("PasoUno");
+    await expect(editor.locator("ol")).toContainText("PasoUno");
+
+    // Confirm /todo (exits list with two Enters)
+    await page.keyboard.press("Enter");
     await page.keyboard.press("Enter");
     await page.keyboard.type("/todo");
     await expect(cmdList).toBeVisible();
     await expect(cmdList).toContainText("Lista de tareas");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("PasoCheck");
+    await expect(editor.locator("ul")).toContainText("PasoCheck");
+
+    // Confirm /quote (exits list with two Enters)
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/quote");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Cita");
+    await expect(editor.locator("blockquote")).toContainText("Cita");
+
+    // Confirm /divider
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/divider");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(editor.locator("hr")).toBeVisible();
+
+    // Confirm /task inserts a card block (R13)
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/task");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("[data-task-card]")).toBeVisible();
+
+    // Escape closes popover without transforming
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/todo");
+    await expect(cmdList).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(cmdList).toBeHidden();
 
@@ -299,14 +353,22 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await expect(cmdList).toContainText("Lista con viñetas");
     await page.keyboard.press("Enter");
     await page.keyboard.type("primer item");
-    await expect(editor.locator("ul")).toContainText("primer item");
+    await expect(editor.locator("ul", { hasText: "primer item" })).toContainText("primer item");
 
     // /subdocs inserts the <Subdocs /> block (R13)
+    await page.keyboard.press("Enter");
     await page.keyboard.press("Enter");
     await page.keyboard.type("/subdocs");
     await expect(cmdList).toBeVisible();
     await page.keyboard.press("Enter");
     await expect(cmdList).toBeHidden();
     await expect(page.locator('[data-subdocs-empty="true"]')).toBeVisible();
+
+    // /table inserts a table (R13) — last, since focus lands in a cell
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/table");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(editor.locator("table")).toBeVisible();
   });
 });
