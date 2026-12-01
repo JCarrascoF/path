@@ -73,13 +73,13 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
 
   // H13: Save = persistir el valor actual del editor. Si el haze no existe,
   // se crea con el contenido (R3); si existe, se actualiza solo si hay cambio.
-  const saveNow = useCallback(async () => {
+  const saveNow = useCallback(async (): Promise<boolean> => {
     const next = editorValueRef.current;
     const h = hazeRef.current;
     setError(null);
     try {
       if (h) {
-        if (next === h.contentMdx) return;
+        if (next === h.contentMdx) return true;
         setSaveState("saving");
         const updated = await api.updateHaze(h.id, { contentMdx: next });
         setHaze(updated);
@@ -92,10 +92,12 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
         dirtyRef.current = false;
         setSaveState("saved");
       }
+      return true;
     } catch (e) {
       console.error("[HazeCapture]", e);
       setSaveState("error");
       setError(t("haze.errorSave"));
+      return false;
     }
   }, [t]);
 
@@ -117,7 +119,10 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
 
   const goOverview = useCallback(async () => {
     if (dirtyRef.current) {
-      await saveNowRef.current();
+      // R17 (mobile-usability.md): si el flush falla, no se navega — el
+      // usuario se queda en captura con el error visible para reintentar.
+      const saved = await saveNowRef.current();
+      if (!saved) return;
     }
     router.push("/haze/overview");
   }, [router]);

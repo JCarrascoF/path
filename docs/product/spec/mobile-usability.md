@@ -53,6 +53,7 @@ Tests:
   - Swipe izquierda (`dx < 0`) avanza (`Haze → Ground`, `Ground → Summit`). En `Summit` se detiene (no hace wrap-around).
   - Swipe derecha (`dx > 0`) retrocede (`Summit → Ground`, `Ground → Haze`). En `Haze` se detiene (no hace wrap-around).
   - Durante el gesto, el contenido de la sub-app actual se desplaza suavemente con el dedo (drag preview) y, al soltar antes de alcanzar el umbral, rebota a su posición original sin navegar.
+  - Al commit, el viewport de salida nunca recorre más de medio viewport (`EXIT_OFFSET_RATIO = 0.5` del ancho, limitado al offset visual del drag) para mantener la transición corta y legible.
   - Un tap normal sobre botones del header (`AppSwitcher`, `ThemeToggle`, `≡`, etc.) no dispara navegación por swipe.
   - El viewport que se desplaza durante el gesto es la superficie propia de cada ruta; nunca se mueve contenido que pertenezca a otras vistas de la misma sub-app: en Ground y Summit es el `<main>` de la vista; en `/haze` (Capture) es el `<main>` de la captura, de modo que el backdrop y el grid de Overview que hay detrás permanecen en su sitio durante el drag; en `/haze/overview` es la raíz del layout persistente, que contiene `OverviewView` y la página (que solo aporta el header, renderizado fijo).
 - **R10 (Tap fuera en Haze Capture):** tocar o hacer click fuera de la card de captura (sobre el backdrop oscurecido de `/haze`) guarda cambios pendientes si los hay (flush) y navega a `/haze/overview`, equivalente a `Esc`.
@@ -84,10 +85,11 @@ Tests:
   - En `< 768 px`, el `<header>` principal de Ground muestra `AppSwitcher` aunque el drawer lateral esté cerrado, de modo que cambiar de sub-app no requiera abrir primero el árbol de documentos.
 - **R17 (Haze móvil — captura adaptada al teclado, salida explícita y FAB en Overview):**
   - En `< 768 px`, `HazeCapture` ocupa el alto útil disponible (anclado arriba, sin comprimirse por centrado vertical) y muestra en el header un botón explícito para volver a `/haze/overview` (con flush de cambios pendientes), ocultando `NewHazeButton` cuando está deshabilitado.
+  - Si el flush del retorno (o del tap fuera en R10, equivalente a `Esc`) falla, `HazeCapture` no navega a `/haze/overview`: el usuario se queda en captura con el estado `error` visible para reintentar.
   - En `< 768 px`, `/haze/overview` muestra un botón flotante (FAB `+`) en la esquina inferior derecha para crear un nuevo haze en un toque desde la zona del pulgar.
 - **R18 (Ground móvil — breadcrumb compacto, swipe de drawer y menú `⋮` en árbol):**
   - En `< 768 px`, el breadcrumb de Ground muestra únicamente un control compacto de retorno (al documento padre o para abrir el drawer si es raíz) y el título del documento actual.
-  - En `< 768 px` (dispositivos táctiles), un swipe horizontal desde el borde izquierdo (`≤ 24 px`) abre el drawer lateral de Ground.
+  - En `< 768 px` (dispositivos táctiles), un swipe horizontal desde el borde izquierdo (inicio en `EDGE_SWIPE_START_X = 24 px` desde el borde, commit al superar `EDGE_SWIPE_COMMIT_X = 48 px` con componente horizontal dominante) abre el drawer lateral de Ground.
   - En `< 768 px`, cada proyecto y documento del árbol de Ground muestra un botón visible `⋮` que abre el mismo menú de acciones que el clic derecho (`onContextMenu`).
 - **R19 (Summit móvil — `scroll-snap` / tabs de columna, filtros colapsables y movimiento rápido de cards):**
   - En `< 768 px`, el canvas de Summit aplica `scroll-snap` horizontal (`snap-x snap-mandatory`) con columnas a ancho útil (`calc(100vw - 1.5rem)`) para mostrar una columna completa por pantalla, junto a una barra superior compacta de tabs con estado activo sincronizado al scroll.
