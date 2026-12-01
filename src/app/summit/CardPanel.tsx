@@ -20,6 +20,7 @@ function toDateInput(iso: string | null): string {
 
 export type CardDetail = {
   id: string;
+  columnId: string;
   title: string;
   descriptionMdx: string;
   priority: "low" | "medium" | "high" | null;
@@ -48,12 +49,15 @@ export default function CardPanel({
   card,
   cardId,
   sourceOptions = [],
+  columns = [],
   intercepted = false,
 }: {
   card: CardDetail | null;
   cardId: string;
   /** Documentos de Ground para elegir origen (R10). */
   sourceOptions?: { id: string; title: string; projectName: string }[];
+  /** Columnas del tablero para mover la card sin drag-and-drop (mobile-usability.md R19). */
+  columns?: { id: string; name: string }[];
   /** `true` cuando viene de la ruta interceptora (panel abierto desde el tablero). */
   intercepted?: boolean;
 }) {
@@ -74,6 +78,7 @@ export default function CardPanel({
   const [priority, setPriority] = useState<SummitPriority | "">(
     card?.priority ?? ""
   );
+  const [columnId, setColumnId] = useState(card?.columnId ?? "");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [tagList, setTagList] = useState<SummitTag[]>(card?.tags ?? []);
   const [tagsOpen, setTagsOpen] = useState(false);
@@ -180,11 +185,11 @@ export default function CardPanel({
         role="dialog"
         aria-modal="true"
         aria-label={t("summit.cardDetail")}
-        className={`flex h-full w-full flex-col border-l border-subtle bg-surface shadow-lg transition-[max-width] ${
+        className={`flex h-full w-full flex-col border-l border-subtle bg-surface shadow-lg transition-[max-width] max-md:max-w-none max-md:border-l-0 safe-pb ${
           expanded ? "max-w-3xl" : "max-w-lg"
         }`}
       >
-        <header className="flex items-center gap-2 border-b border-subtle px-4 py-3">
+        <header className="flex items-center gap-2 border-b border-subtle px-4 py-3 max-md:pt-[calc(0.75rem+env(safe-area-inset-top))]">
           <input
             value={title}
             aria-label={t("summit.cardTitle")}
@@ -245,6 +250,7 @@ export default function CardPanel({
                 type="date"
                 value={dueDate}
                 aria-label={t("summit.dueDate")}
+                className="max-md:min-h-11"
                 onChange={(e) => {
                   const next = e.target.value;
                   setDueDate(next);
@@ -259,6 +265,7 @@ export default function CardPanel({
               <Select
                 value={priority}
                 aria-label={t("summit.priority")}
+                className="max-md:min-h-11"
                 onChange={(e) => {
                   const next = e.target.value as SummitPriority | "";
                   setPriority(next);
@@ -273,6 +280,37 @@ export default function CardPanel({
                 ))}
               </Select>
             </label>
+            {columns.length > 0 && (
+              <label className="flex flex-col gap-1 text-xs text-ink-secondary">
+                {t("summit.moveToColumn")}
+                <Select
+                  value={columnId}
+                  aria-label={t("summit.moveToColumn")}
+                  data-testid="card-panel-move-column"
+                  className="max-md:min-h-11"
+                  onChange={async (e) => {
+                    const nextColId = e.target.value;
+                    if (!nextColId || nextColId === columnId) return;
+                    setColumnId(nextColId);
+                    setFieldError(null);
+                    try {
+                      await api.moveCard(card.id, { columnId: nextColId, position: 0 });
+                      notifyBoardChanged();
+                    } catch (err) {
+                      setFieldError(
+                        err instanceof Error ? err.message : t("common.errorSave")
+                      );
+                    }
+                  }}
+                >
+                  {columns.map((col) => (
+                    <option key={col.id} value={col.id}>
+                      {col.name}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            )}
           </div>
 
           <div className="space-y-1">

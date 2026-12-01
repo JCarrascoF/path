@@ -211,6 +211,33 @@ test.describe("mobile-usability", () => {
     // Stops at Haze end
     await swipeHeader(page, "right");
     await expect(page).toHaveURL(/\/haze$/);
+
+    // Swipe from Haze Capture content area (not just header) also navigates to Ground
+    await page.evaluate(() => {
+      const card = document.querySelector("[data-testid='haze-capture-card']");
+      if (!card) throw new Error("No capture card");
+      const rect = card.getBoundingClientRect();
+      const y = rect.top + rect.height / 2;
+      const mkTouch = (x: number) =>
+        new Touch({ identifier: 1, target: card, clientX: x, clientY: y });
+      card.dispatchEvent(
+        new TouchEvent("touchstart", {
+          bubbles: true,
+          cancelable: true,
+          touches: [mkTouch(rect.left + rect.width * 0.8)],
+          changedTouches: [mkTouch(rect.left + rect.width * 0.8)],
+        })
+      );
+      card.dispatchEvent(
+        new TouchEvent("touchend", {
+          bubbles: true,
+          cancelable: true,
+          touches: [],
+          changedTouches: [mkTouch(rect.left + rect.width * 0.1)],
+        })
+      );
+    });
+    await expect(page).toHaveURL(/\/ground$/);
   });
 
   test("T7: mobile-haze-backdrop-exits-capture", async ({ page }) => {
@@ -350,10 +377,171 @@ test.describe("mobile-usability", () => {
       .getAttribute("content");
     expect(viewportContent).toContain("maximum-scale=1");
 
+    await page.getByTestId("summit-mobile-filters-toggle").tap();
     const searchInput = page.getByPlaceholder(/Buscar/i);
     await searchInput.tap();
     await expect(searchInput).toBeFocused();
     const scale = await page.evaluate(() => window.visualViewport?.scale ?? 1);
     expect(scale).toBe(1);
+  });
+
+  test("T12: mobile-command-palette-and-ground-switcher", async ({ page }) => {
+    for (const path of ["/haze", "/ground", "/summit"]) {
+      await page.goto(`${getBaseUrl()}${path}`);
+      const searchBtn = page.getByTestId("mobile-search-button");
+      await expect(searchBtn).toBeVisible();
+      await searchBtn.tap();
+      const paletteInput = page.getByPlaceholder(/Buscar documentos, hazes, cards/i);
+      await expect(paletteInput).toBeVisible();
+      await paletteInput.press("Escape");
+      await expect(paletteInput).toBeHidden();
+    }
+
+    // In Ground with drawer closed, AppSwitcher is visible in main header and navigates to Summit
+    await page.goto(`${getBaseUrl()}/ground`);
+    const switcher = page.locator("header").getByRole("button", { name: "Cambiar de sub-app" });
+    await expect(switcher).toBeVisible();
+    await switcher.tap();
+    await page.getByRole("menuitem", { name: "Summit" }).tap();
+    await expect(page).toHaveURL(/\/summit/);
+  });
+
+  test("T13: mobile-haze-capture-and-overview-fab", async ({ page }) => {
+    // Short viewport simulating open virtual keyboard (390x480)
+    await page.setViewportSize({ width: 390, height: 480 });
+    await page.goto(`${getBaseUrl()}/haze`);
+    const editor = page.locator(".mdxeditor [contenteditable]").first();
+    await expect(editor).toBeVisible();
+    await editor.tap();
+    await editor.fill("Idea mobile viewport");
+
+    const saveBtn = page.getByRole("button", { name: "Guardar" });
+    const groundBtn = page.getByRole("button", { name: "Enviar a Ground" });
+    await expect(saveBtn).toBeVisible();
+    await expect(groundBtn).toBeVisible();
+    const saveBox = await saveBtn.boundingBox();
+    expect(saveBox).not.toBeNull();
+    expect(saveBox!.y + saveBox!.height).toBeLessThanOrEqual(480);
+
+    // Explicit back button flushes and navigates to Overview
+    await page.getByTestId("haze-capture-back").tap();
+    await expect(page).toHaveURL(/\/haze\/overview/);
+    await expect(page.getByText("Idea mobile viewport").first()).toBeVisible();
+
+    // FAB in Overview opens /haze
+    await page.setViewportSize({ width: 390, height: 844 });
+    const fab = page.getByTestId("haze-overview-fab");
+    await expect(fab).toBeVisible();
+    await fab.tap();
+    await expect(page).toHaveURL(/\/haze$/);
+  });
+
+  test("T14: mobile-ground-tree-action-button", async ({ page, request }) => {
+    const proj = await request.post(`${getBaseUrl()}/api/projects`, {
+      data: { name: "MobProj" },
+    });
+    const project = await proj.json();
+    const docRes = await request.post(`${getBaseUrl()}/api/projects/${project.id}/docs`, {
+      data: { title: "MobParentDoc", contentMdx: "Hello" },
+    });
+    const doc = await docRes.json();
+
+    await page.goto(`${getBaseUrl()}/ground?doc=${doc.id}`);
+    const mobileBreadcrumb = page.getByTestId("ground-breadcrumb");
+    await expect(mobileBreadcrumb).toBeVisible();
+    await expect(mobileBreadcrumb).toContainText("MobParentDoc");
+    await expect(page.getByTestId("ground-mobile-breadcrumb-back")).toBeVisible();
+
+    // Edge swipe from left (x <= 24) opens drawer
+    await page.evaluate(() => {
+      const main = document.querySelector("main[data-app='ground']");
+      if (!main) throw new Error("No Ground <main> found");
+      const mkTouch = (x: number) =>
+        new Touch({ identifier: 1, target: main, clientX: x, clientY: 300 });
+      main.dispatchEvent(
+        new TouchEvent("touchstart", {
+          bubbles: true,
+          cancelable: true,
+          touches: [mkTouch(10)],
+          changedTouches: [mkTouch(10)],
+        })
+      );
+      main.dispatchEvent(
+        new TouchEvent("touchend", {
+          bubbles: true,
+          cancelable: true,
+          touches: [],
+          changedTouches: [mkTouch(120)],
+        })
+      );
+    });
+    await expect(page.getByTestId("ground-sidebar-backdrop")).toBeVisible();
+
+    // Action button ⋮ on project and document opens context menu
+    const projActions = page.getByTestId(`project-actions-${project.id}`);
+    await expect(projActions).toBeVisible();
+    await projActions.tap();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    const docRow = page.locator(`[data-doc-id="${doc.id}"]`);
+    const docActions = docRow.getByRole("button", { name: "Acciones" });
+    await expect(docActions).toBeVisible();
+    await docActions.tap();
+    await expect(page.getByRole("menu")).toBeVisible();
+  });
+
+  test("T15: mobile-summit-collapsible-filters-and-column-tabs", async ({ page }) => {
+    await page.goto(`${getBaseUrl()}/summit`);
+    const filterToggle = page.getByTestId("summit-mobile-filters-toggle");
+    await expect(filterToggle).toBeVisible();
+    await expect(filterToggle).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByPlaceholder(/Buscar/i)).toBeHidden();
+
+    await filterToggle.tap();
+    await expect(filterToggle).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByPlaceholder(/Buscar/i)).toBeVisible();
+
+    const tabs = page.getByTestId("summit-mobile-column-tabs");
+    await expect(tabs).toBeVisible();
+    const secondTab = tabs.getByRole("button").nth(1);
+    await secondTab.tap();
+    await expect(secondTab).toBeVisible();
+  });
+
+  test("T16: mobile-summit-move-card-without-drag", async ({ page, request }) => {
+    const boardRes = await request.get(`${getBaseUrl()}/api/summit/board`);
+    const board = await boardRes.json();
+    expect(board.columns.length).toBeGreaterThanOrEqual(2);
+    const colA = board.columns[0];
+    const colB = board.columns[1];
+
+    const cardRes = await request.post(`${getBaseUrl()}/api/cards`, {
+      data: { columnId: colA.id, title: "MobileMoveCard" },
+    });
+    const card = await cardRes.json();
+
+    await page.goto(`${getBaseUrl()}/summit/card/${card.id}`);
+    const moveSelect = page.getByTestId("card-panel-move-column");
+    await expect(moveSelect).toBeVisible();
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/move") && r.ok()),
+      moveSelect.selectOption(colB.id),
+    ]);
+
+    await page.reload();
+    await expect(page.getByTestId("card-panel-move-column")).toHaveValue(colB.id);
+
+    // Also move back to colA from CardMenu on the board without opening CardPanel
+    await page.goto(`${getBaseUrl()}/summit`);
+    await page.getByTestId("summit-mobile-column-tabs").getByRole("button").nth(1).tap();
+    await page.getByRole("button", { name: "Acciones de la card MobileMoveCard", exact: true }).tap();
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/move") && r.ok()),
+      page.getByRole("menuitem", { name: colA.name }).tap(),
+    ]);
+    await expect(
+      page.locator(`[data-column-id="${colA.id}"]`).getByText("MobileMoveCard")
+    ).toBeVisible();
   });
 });

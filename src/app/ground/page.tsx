@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Check, Eye, EyeOff, FileText, Link2, Menu, Pencil, Plus, Settings, Trash2, X } from "lucide-react";
+import { Check, ChevronLeft, Eye, EyeOff, FileText, Link2, Menu, MoreVertical, Pencil, Plus, Settings, Trash2, X } from "lucide-react";
 import {
   api,
   buildDocTree,
@@ -23,6 +23,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Popover } from "@/components/ui/Popover";
 import { SearchParams, useSearchParam } from "@/components/SearchParams";
 import AppSwitcher from "@/components/AppSwitcher";
+import { CommandPaletteButton } from "@/components/CommandPalette";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useI18n } from "@/lib/i18n";
 import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
@@ -136,6 +137,12 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   const titleFocusProxyRef = useRef<HTMLInputElement>(null);
   const mainRef = useRef<HTMLElement | null>(null);
   const topbarSwipe = useTopbarSwipe("ground", mainRef);
+  const edgeSwipeRef = useRef<{ x: number; y: number } | null>(null);
+  // Umbrales del edge-swipe (mobile-usability.md R18): el gesto inicia en la
+  // franja de borde izquierdo (EDGE_SWIPE_START_X px) y se confirma al superar
+  // EDGE_SWIPE_COMMIT_X px con componente horizontal dominante.
+  const EDGE_SWIPE_START_X = 24;
+  const EDGE_SWIPE_COMMIT_X = 48;
   const pendingTitleFocusDocIdRef = useRef<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   useEffect(() => {
@@ -560,7 +567,27 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     <main
       ref={mainRef}
       data-app="ground"
-      className="relative flex h-screen overflow-hidden bg-canvas"
+      onTouchStart={(e) => {
+        if (sidebarOpen || e.touches.length !== 1) {
+          edgeSwipeRef.current = null;
+          return;
+        }
+        const t0 = e.touches[0];
+        if (t0.clientX <= EDGE_SWIPE_START_X) {
+          edgeSwipeRef.current = { x: t0.clientX, y: t0.clientY };
+        }
+      }}
+      onTouchEnd={(e) => {
+        const start = edgeSwipeRef.current;
+        edgeSwipeRef.current = null;
+        if (!start || e.changedTouches.length === 0) return;
+        const dx = e.changedTouches[0].clientX - start.x;
+        const dy = e.changedTouches[0].clientY - start.y;
+        if (dx >= EDGE_SWIPE_COMMIT_X && dx > Math.abs(dy) * 1.2) {
+          setSidebarOpen(true);
+        }
+      }}
+      className="relative flex h-dvh overflow-hidden bg-canvas"
     >
       <input
         ref={titleFocusProxyRef}
@@ -646,13 +673,33 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           {p.name}
                         </button>
                       )}
-                      <button
-                        onClick={() => doDeleteProject(p.id, p.name)}
-                        className={`rounded p-0.5 text-ink-muted opacity-0 hover:text-danger group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100 ${FOCUS_RING}`}
-                        aria-label={t("ground.deleteProject").replace("{name}", p.name)}
-                      >
-                        <X className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            setProjectMenu({
+                              projectId: p.id,
+                              projectName: p.name,
+                              x: rect.left,
+                              y: rect.bottom,
+                            });
+                          }}
+                          className={"md:hidden rounded p-0.5 text-ink-muted hover:text-ink-primary " + FOCUS_RING}
+                          aria-label={t("ground.actions")}
+                          data-testid={`project-actions-${p.id}`}
+                        >
+                          <MoreVertical className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          onClick={() => doDeleteProject(p.id, p.name)}
+                          className={`rounded p-0.5 text-ink-muted opacity-0 hover:text-danger group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100 ${FOCUS_RING}`}
+                          aria-label={t("ground.deleteProject").replace("{name}", p.name)}
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                     <AccordionTree open={isActive}>
                       <div className="ml-3 mt-1 border-l border-subtle pl-1.5">
@@ -722,39 +769,72 @@ function Ground({ openDocId }: { openDocId: string | null }) {
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </Button>
+            {!sidebarOpen && (
+              <div className="shrink-0 md:hidden">
+                <AppSwitcher current={{ label: "Ground", path: "/ground" }} />
+              </div>
+            )}
             {selectedDoc && (
-              <nav aria-label="breadcrumb" className="flex min-w-0 items-center gap-1 truncate text-sm">
+              <nav
+                aria-label="breadcrumb"
+                data-testid="ground-breadcrumb"
+                className="flex min-w-0 items-center gap-1 truncate text-sm"
+              >
                 {(() => {
                   const active = projects.find((p) => p.id === activeProjectId);
                   const path = docPathItems(docs, selectedDocId, t("ground.untitled"));
+                  const parent = path.length > 1 ? path[path.length - 2] : null;
                   return (
                     <>
-                      <span className="truncate font-medium text-ink-primary">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (parent) openDoc(parent.id);
+                          else setSidebarOpen(true);
+                        }}
+                        aria-label={parent ? parent.title : t("ground.backToTree")}
+                        data-testid="ground-mobile-breadcrumb-back"
+                        className={`inline-flex md:hidden shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-ink-secondary hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <span className="hidden md:inline truncate font-medium text-ink-primary">
                         {active?.name ?? t("ground.noProject")}
                       </span>
-                      {path.map((item, i) => (
-                        <span key={item.id} className="flex min-w-0 items-center gap-1">
-                          <span className="shrink-0 text-ink-muted">/</span>
-                          {i < path.length - 1 ? (
-                            <button
-                              type="button"
-                              onClick={() => openDoc(item.id)}
-                              className={`truncate rounded px-1 text-ink-secondary hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
-                            >
-                              {item.title}
-                            </button>
-                          ) : (
-                            <span className="truncate text-ink-secondary">{item.title}</span>
-                          )}
-                        </span>
-                      ))}
+                      {path.map((item, i) => {
+                        const isLast = i === path.length - 1;
+                        return (
+                          <span
+                            key={item.id}
+                            className={`${
+                              isLast ? "flex" : "hidden md:flex"
+                            } min-w-0 items-center gap-1`}
+                          >
+                            <span className="hidden md:inline shrink-0 text-ink-muted">/</span>
+                            {!isLast ? (
+                              <button
+                                type="button"
+                                onClick={() => openDoc(item.id)}
+                                className={`truncate rounded px-1 text-ink-secondary hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
+                              >
+                                {item.title}
+                              </button>
+                            ) : (
+                              <span className="truncate font-medium md:font-normal text-ink-primary md:text-ink-secondary">
+                                {item.title}
+                              </span>
+                            )}
+                          </span>
+                        );
+                      })}
                     </>
                   );
                 })()}
               </nav>
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-2 md:gap-4">
+          <div className="flex shrink-0 items-center gap-1.5 md:gap-4">
+            <CommandPaletteButton />
             {selectedDoc && (
               <>
                 <span
@@ -816,8 +896,8 @@ function Ground({ openDocId }: { openDocId: string | null }) {
 
         <div className="flex flex-1 flex-col overflow-hidden">
           {selectedDoc ? (
-            <div className="flex-1 overflow-hidden p-2 md:p-4">
-              <div className="flex h-full flex-col overflow-hidden rounded-xl border border-subtle bg-surface shadow-sm">
+            <div className="flex-1 overflow-hidden p-0 md:p-4">
+              <div className="flex h-full flex-col overflow-hidden rounded-none border-0 bg-surface md:rounded-xl md:border md:border-subtle md:shadow-sm">
                 <div className="flex-1 overflow-y-auto px-3 py-3 md:px-6 md:py-4">
                   <div className="flex h-full w-full flex-col">
                     <div className="mb-2 flex items-center gap-2">
@@ -927,17 +1007,19 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                     </div>
                   </div>
                 </div>
-                <DocTasks
-                  docId={selectedDoc.id}
-                  contentMdx={selectedDoc.contentMdx}
-                  refreshKey={tasksNonce}
-                  onCreateTask={(selectedText) =>
-                    void createTask(selectedDoc.id, selectedText)
-                  }
-                  onInsertTask={(selectedText) =>
-                    void insertTask(selectedDoc.id, selectedText)
-                  }
-                />
+                <div className="max-md:px-2 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                  <DocTasks
+                    docId={selectedDoc.id}
+                    contentMdx={selectedDoc.contentMdx}
+                    refreshKey={tasksNonce}
+                    onCreateTask={(selectedText) =>
+                      void createTask(selectedDoc.id, selectedText)
+                    }
+                    onInsertTask={(selectedText) =>
+                      void insertTask(selectedDoc.id, selectedText)
+                    }
+                  />
+                </div>
               </div>
             </div>
           ) : (

@@ -13,7 +13,7 @@ export default function HazeLayout({ children }: { children: ReactNode }) {
     <div
       data-testid="haze-layout-root"
       data-app="haze"
-      className="relative h-screen overflow-hidden bg-canvas"
+      className="relative h-dvh overflow-hidden bg-canvas"
     >
       <div
         data-testid="haze-overview-persistent"
