@@ -134,6 +134,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   const [docs, setDocs] = useState<Document[]>([]);
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const titleFocusProxyRef = useRef<HTMLInputElement>(null);
   const pendingTitleFocusDocIdRef = useRef<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   useEffect(() => {
@@ -474,6 +475,25 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     }
   };
 
+  const createDocAndFocusTitle = (createFn: () => Promise<Document>) => {
+    // Synchronous focus inside the user gesture opens the virtual keyboard on iOS/Android
+    // before the async POST resolves, then focus transfers to titleInputRef.
+    titleFocusProxyRef.current?.focus({ preventScroll: true });
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
+    refreshAfter(async () => {
+      try {
+        const doc = await createFn();
+        pendingTitleFocusDocIdRef.current = doc.id;
+        openDoc(doc.id);
+      } catch (e) {
+        titleFocusProxyRef.current?.blur();
+        throw e;
+      }
+    });
+  };
+
   const switchProject = (projectId: string) => {
     if (projectId === activeProjectIdRef.current) return;
     if (activeProjectIdRef.current) {
@@ -537,6 +557,13 @@ function Ground({ openDocId }: { openDocId: string | null }) {
 
   return (
     <main data-app="ground" className="relative flex h-screen overflow-hidden bg-canvas">
+      <input
+        ref={titleFocusProxyRef}
+        type="text"
+        aria-hidden="true"
+        tabIndex={-1}
+        className="pointer-events-none fixed left-0 top-0 h-px w-px text-base opacity-0"
+      />
       {sidebarOpen && (
         <div
           data-testid="ground-sidebar-backdrop"
@@ -628,11 +655,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           selectedId={isActive ? selectedDocId : null}
                           onSelect={openDoc}
                           onCreateChild={(parentId) =>
-                            refreshAfter(async () => {
-                              const doc = await api.createChildDoc(parentId);
-                              pendingTitleFocusDocIdRef.current = doc.id;
-                              openDoc(doc.id);
-                            })
+                            createDocAndFocusTitle(() => api.createChildDoc(parentId))
                           }
                           onDelete={(docId, descendants) => {
                             const d = docs.find((x) => x.id === docId);
@@ -661,11 +684,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                         />
                         <button
                           onClick={() =>
-                            refreshAfter(async () => {
-                              const doc = await api.createDoc(p.id);
-                              pendingTitleFocusDocIdRef.current = doc.id;
-                              openDoc(doc.id);
-                            })
+                            createDocAndFocusTitle(() => api.createDoc(p.id))
                           }
                           className={`mt-0.5 flex w-full items-center gap-1 rounded-md px-2.5 py-1 text-left text-xs text-ink-muted hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
                         >
@@ -1008,11 +1027,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               icon: <Plus className="h-3.5 w-3.5" aria-hidden="true" />,
               onSelect: () => {
                 setActiveProjectId(projectMenu.projectId);
-                refreshAfter(async () => {
-                  const doc = await api.createDoc(projectMenu.projectId);
-                  pendingTitleFocusDocIdRef.current = doc.id;
-                  openDoc(doc.id);
-                });
+                createDocAndFocusTitle(() => api.createDoc(projectMenu.projectId));
               },
             },
             {
