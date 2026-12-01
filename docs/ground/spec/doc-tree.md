@@ -18,7 +18,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 - **R1:** El botón "+" de "Documentos" crea un documento raíz en el proyecto activo, titulado "Nuevo documento".
 - **R2:** El botón "+" en cada nodo crea un sub-documento (hijo) bajo ese nodo, titulado "Nuevo documento".
 - **R3:** El nuevo documento queda seleccionado, su editor se abre y el campo de título del editor recibe foco con el texto seleccionado para poder renombrarlo directamente al teclear.
-- **R35:** En móvil (`< 768 px`), crear un documento desde el drawer lo cierra y el foco se transfiere al título del editor (el teclado virtual se abre dentro del gesto que dispara la creación); si la creación falla, el proxy de foco se libera para que el teclado virtual se cierre.
+- **R4:** En móvil (`< 768 px`), crear un documento desde el drawer lo cierra y el foco se transfiere al título del editor (el teclado virtual se abre dentro del gesto que dispara la creación); si la creación falla, el proxy de foco se libera para que el teclado virtual se cierre.
 
 - **X1:** No hay importación de documentos ni carpetas (el árbol es de documentos).
 

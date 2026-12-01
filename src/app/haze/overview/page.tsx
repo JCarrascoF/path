@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import AppSwitcher from "@/components/AppSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
 import NewHazeButton from "../NewHazeButton";
@@ -11,11 +11,21 @@ import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
  * Haze Overview — página: solo el header; el cuerpo `OverviewView` vive en
  * `src/app/haze/layout.tsx` para no remontarse entre rutas
  * (overview.md §1–§3; capture.md §6 I4).
+ *
+ * Swipe viewport (mobile-usability.md R9): la raíz del layout persistente,
+ * que contiene `OverviewView` y el cuerpo de esta ruta.
  */
 export default function HazeOverview() {
   const hazesCount = useHazesCount();
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const topbarSwipe = useTopbarSwipe("haze", viewportRef);
+
+  useEffect(() => {
+    viewportRef.current = document.querySelector(
+      "[data-testid='haze-layout-root']"
+    );
+  });
+
   return (
     <>
       <header
@@ -29,11 +39,6 @@ export default function HazeOverview() {
           <ThemeToggle />
         </div>
       </header>
-      <div
-        ref={viewportRef}
-        data-testid="haze-overview-viewport"
-        className="pointer-events-none relative h-full"
-      />
     </>
   );
 }
