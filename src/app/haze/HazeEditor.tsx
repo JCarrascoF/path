@@ -168,17 +168,6 @@ export default function HazeEditor({ haze, onSaved, onValueChange }: Props) {
     []
   );
 
-  // H13: `Enter` en el editor = Save (R3, X2). Ctrl+K no funciona (X2).
-  const onKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
-        e.preventDefault();
-        void save();
-      }
-    },
-    [save]
-  );
-
   const onMdxChange = useCallback(
     (markdown: string) => {
       setValue(markdown);
@@ -197,7 +186,6 @@ export default function HazeEditor({ haze, onSaved, onValueChange }: Props) {
       className="h-full overflow-y-auto"
       onScroll={maybeAutoScroll}
       onKeyUp={maybeAutoScroll}
-      onKeyDown={onKeyDown}
     >
       <MDXEditor
         ref={editorRef}

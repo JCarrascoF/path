@@ -150,7 +150,7 @@ Reutiliza `@mdxeditor/editor` de Ground: mismo set de plugins que Ground, con la
 - Sin endpoint de rename/delete de tags (A6 sub-2/sub-3).
 - Sin endpoint de re-grounding (A3, B6 E15).
 - Sin undo de merge / ground / batch ground (A5 E2, B6).
-- Sin atajos de teclado de *formato* (B2 E12): Ctrl+K, Ctrl+Enter no funcionan. Hay dos atajos de *flujo*: `Enter` = Save, `Esc` = a `/haze/overview` con flush automático si hay contenido sin guardar (no hay prompt de confirmación).
+- Sin atajos de teclado de *formato* (B2 E12): Ctrl+K no funciona. Hay dos atajos de *flujo*: `Cmd/Ctrl+Enter` = guardar (flush si hay cambios) y navegar a `/haze/overview`, `Esc` = a `/haze/overview` con flush automático si hay contenido sin guardar (no hay prompt de confirmación). `Enter` en el editor inserta un salto de línea.
 - Sin shift-click / rango de selección (C5).
 - Sin persistencia de filtros entre sesiones (X# §1 functional).
 - Sin shared package para tags / tema / MDX: Haze consume los mismos mecanismos de Ground (`usePrefersDark`, `@mdxeditor/editor`, `Tag` en la misma BD) sin extraer a un paquete.

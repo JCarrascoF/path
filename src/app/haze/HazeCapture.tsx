@@ -23,7 +23,8 @@ import { AlertBanner } from "@/components/ui/EmptyState";
  * Layout: card centrada con editor + footer (tags a la izquierda, "Add to Ground project" a la derecha).
  * Fullscreen: botón arriba a la derecha, efímero de sesión.
  * H13: botón "Save" en el footer persiste el contenido del editor (R3, X2).
- *       `Enter` en el editor = Save. `Esc` = a `/haze/overview` (con flush si hay contenido no guardado).
+ *       `Enter` en el editor inserta salto de línea. `Cmd/Ctrl+Enter` y `Esc`
+ *       hacen flush si hay contenido no guardado y navegan a `/haze/overview`.
  *
  * `openHazeId` llega como prop desde `page.tsx` (R29): la página lo extrae de
  * `useSearchParams()` dentro de un `<Suspense>` boundary — el patrón exigido
@@ -127,17 +128,22 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
     router.push("/haze/overview");
   }, [router]);
 
-  // capture.md §6, R26: Esc en Capture (incluso con foco en el editor) hace
-  // flush si hay cambios sin guardar y vuelve a Overview.
+  // capture.md §5–§6, R21, R26: Esc o Cmd/Ctrl+Enter en Capture (incluso con
+  // foco en el editor, salvo con picker abierto) hace flush si hay cambios sin
+  // guardar y vuelve a Overview. Fase capture para interceptar Cmd/Ctrl+Enter
+  // antes que Lexical/MDXEditor.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (projectOpen || tagsOpen) return; // los pickers manejan su propio Esc
+      const isEsc = e.key === "Escape";
+      const isCmdEnter =
+        e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey;
+      if (!isEsc && !isCmdEnter) return;
+      if (projectOpen || tagsOpen) return; // los pickers manejan su propio teclado
       e.preventDefault();
       void goOverview();
     };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
   }, [projectOpen, tagsOpen, goOverview]);
 
   return (
