@@ -7,7 +7,7 @@ export type EmojiEntry = {
  * Curated English shortcode catalog for Ground WYSIWYG `:<text>` autocomplete (R12).
  * Inserted as standard Unicode characters so saved MDX stays portable.
  */
-export const EMOJI_CATALOG: EmojiEntry[] = [
+const EMOJI_CATALOG: EmojiEntry[] = [
   { shortcode: "rocket", emoji: "🚀" },
   { shortcode: "white_check_mark", emoji: "✅" },
   { shortcode: "check", emoji: "✔️" },
