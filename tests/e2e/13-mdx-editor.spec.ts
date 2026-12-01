@@ -250,6 +250,11 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await expect(editorAfterReload).toContainText("Hola 🚀 🔥");
     await editorAfterReload.click();
 
+    // No popover for times or URLs (R12)
+    await page.keyboard.type(" 10:30 https://x.com");
+    await expect(emojiList).toBeHidden();
+    await expect(page.getByRole("listbox", { name: "Comandos" })).toBeHidden();
+
     // No popover inside a code block (R12)
     await page.keyboard.type(" /code");
     await page.keyboard.press("Enter");
