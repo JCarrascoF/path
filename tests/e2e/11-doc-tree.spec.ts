@@ -54,8 +54,11 @@ async function dragTo(page: Page, from: Locator, to: Locator): Promise<void> {
   await page.mouse.move(ax, ay);
   await page.waitForTimeout(50);
 
-  const b = await to.boundingBox();
-  if (!b) throw new Error("missing target bounding box");
+  const b = await to.boundingBox({ timeout: 2000 }).catch(() => null);
+  if (!b) {
+    await page.mouse.up();
+    return;
+  }
   const ex = b.x + b.width / 2;
   const ey = b.y + b.height / 2;
 

@@ -21,7 +21,7 @@ function HazeCaptureRoute() {
     <div
       ref={viewportRef}
       data-testid="haze-capture-viewport"
-      className="pointer-events-none relative h-full [&_*]:pointer-events-auto"
+      className="pointer-events-none relative h-full"
     >
       <HazeCapture openHazeId={useSearchParam("haze")} viewportRef={viewportRef} />
     </div>

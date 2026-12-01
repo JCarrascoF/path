@@ -137,7 +137,7 @@ export default function HazeCapture({
   }, [projectOpen, tagsOpen, goOverview]);
 
   return (
-    <main className="relative z-10 flex h-screen flex-col overflow-hidden bg-transparent">
+    <main className="pointer-events-auto relative z-10 flex h-screen flex-col overflow-hidden bg-transparent">
       <div
         data-testid="haze-capture-overlay"
         aria-hidden="true"
