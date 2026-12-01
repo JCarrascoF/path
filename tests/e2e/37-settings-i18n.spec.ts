@@ -3,7 +3,7 @@ import pkg from "../../package.json";
 
 /**
  * E2E — Path Settings & i18n (docs/product/spec/settings-i18n.md)
- * 1:1 with T1–T6.
+ * 1:1 with T1–T7.
  */
 test.describe("settings-i18n", () => {
   test("T1: open-settings-modal from AppSwitcher and close with Esc", async ({ page }) => {
@@ -107,6 +107,22 @@ test.describe("settings-i18n", () => {
       await dialog.getByRole("button", { name: "Comprobar actualización" }).click();
       await expect(dialog.getByText("Nueva versión (v99.0.0)")).toBeVisible();
       await expect(dialog.getByRole("button", { name: "Actualizar" })).toBeVisible();
+    });
+
+    test("T7: version-check-error shows discrete error state when health check fails", async ({
+      page,
+    }) => {
+      await page.goto("/ground");
+      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
+      await page.getByRole("menuitem", { name: "Ajustes" }).click();
+
+      const dialog = page.getByRole("dialog", { name: "Ajustes de Path" });
+
+      await page.route("**/api/health", (route) => route.fulfill({ status: 500, body: "{}" }));
+
+      await dialog.getByRole("button", { name: "Comprobar actualización" }).click();
+      await expect(dialog.getByText("No se pudo comprobar")).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Comprobar actualización" })).toBeVisible();
     });
   });
 });

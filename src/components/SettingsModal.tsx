@@ -49,6 +49,7 @@ export default function SettingsModal({
 
   const runVersionCheck = useCallback(async () => {
     setCheckingVersion(true);
+    setVersionState(null);
     const result = await checkServerVersion();
     setVersionState(result);
     setCheckingVersion(false);
