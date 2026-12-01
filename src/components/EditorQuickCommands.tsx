@@ -54,7 +54,7 @@ import {
   type EmojiEntry,
 } from "@/lib/emojiCatalog";
 
-export type QuickCommandsOptions = {
+type QuickCommandsOptions = {
   withTaskComponent: boolean;
   withSubdocsComponent: boolean;
   onInsertTask?: (selectedText: string) => void;
