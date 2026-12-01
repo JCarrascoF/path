@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { SearchParams } from "@/components/SearchParams";
 import SummitBoardRoute from "../../SummitBoardRoute";
 import CardPanel from "../../CardPanel";
-import { loadCardDetail, loadSourceDocuments } from "../../loadCardDetail";
+import { loadBoardColumns, loadCardDetail, loadSourceDocuments } from "../../loadCardDetail";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -13,9 +13,10 @@ type Params = { params: Promise<{ id: string }> };
  */
 export default async function CardPage({ params }: Params) {
   const { id } = await params;
-  const [card, sourceOptions] = await Promise.all([
+  const [card, sourceOptions, columns] = await Promise.all([
     loadCardDetail(id),
     loadSourceDocuments(),
+    loadBoardColumns(),
   ]);
   const board: ReactNode = (
     <SearchParams>
@@ -25,7 +26,7 @@ export default async function CardPage({ params }: Params) {
   return (
     <>
       {board}
-      <CardPanel card={card} cardId={id} sourceOptions={sourceOptions} />
+      <CardPanel card={card} cardId={id} sourceOptions={sourceOptions} columns={columns} />
     </>
   );
 }

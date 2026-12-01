@@ -17,14 +17,20 @@ export default function CardMenu({
   title,
   selected,
   disabled,
+  columns = [],
+  currentColumnId,
   onToggleSelect,
+  onMoveToColumn,
   onArchive,
   onDelete,
 }: {
   title: string;
   selected: boolean;
   disabled?: boolean;
+  columns?: { id: string; name: string }[];
+  currentColumnId?: string;
   onToggleSelect: () => void;
+  onMoveToColumn?: (columnId: string) => void;
   onArchive: () => void;
   onDelete: () => void;
 }) {
@@ -34,6 +40,9 @@ export default function CardMenu({
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const { t } = useI18n();
+  const otherColumns = onMoveToColumn
+    ? columns.filter((col) => col.id !== currentColumnId)
+    : [];
 
   useEffect(() => {
     if (!open) return;
@@ -65,7 +74,8 @@ export default function CardMenu({
     if (!open && btnRef.current) {
       const rect = btnRef.current.getBoundingClientRect();
       // Aproximado: 3 menu items (px-3 py-1.5, text-xs) + contenedor py-1.
-      const menuHeight = 104;
+      const menuHeight =
+        104 + (otherColumns.length > 0 ? 32 + otherColumns.length * 28 : 0);
       const openUp = rect.bottom + menuHeight > window.innerHeight - 12;
       setPos({
         top: openUp ? rect.top - menuHeight : rect.bottom + 4,
@@ -116,6 +126,29 @@ export default function CardMenu({
             >
               {selected ? t("summit.cardDeselect") : t("summit.cardSelect")}
             </button>
+            {otherColumns.length > 0 && (
+              <>
+                <div className="my-1 border-t border-subtle" role="separator" />
+                <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
+                  {t("summit.moveToColumn")}
+                </div>
+                {otherColumns.map((col) => (
+                  <button
+                    key={col.id}
+                    type="button"
+                    role="menuitem"
+                    disabled={disabled}
+                    onClick={() => {
+                      setOpen(false);
+                      onMoveToColumn?.(col.id);
+                    }}
+                    className={`block w-full truncate px-3 py-1.5 text-left text-xs text-ink-primary hover:bg-surface-hover disabled:opacity-40 ${FOCUS_RING}`}
+                  >
+                    {col.name}
+                  </button>
+                ))}
+              </>
+            )}
             <button
               type="button"
               role="menuitem"

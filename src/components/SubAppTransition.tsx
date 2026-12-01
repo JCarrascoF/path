@@ -270,15 +270,22 @@ export function SubAppTransitionProvider({
       )}
 
       {transitionTarget && (
-        <div
-          data-app={transitionTarget}
-          data-testid="subapp-transition-skeleton"
-          aria-busy="true"
-          style={transitionStyle}
-          className={`fixed inset-0 z-50 flex flex-col bg-canvas shadow-2xl ${transitionAnimClass} ${
-            routeSettled ? "pointer-events-none" : ""
-          }`}
-        >
+        <>
+          {commit && (
+            <div
+              aria-hidden="true"
+              className="fixed inset-0 z-40 bg-canvas"
+            />
+          )}
+          <div
+            data-app={transitionTarget}
+            data-testid="subapp-transition-skeleton"
+            aria-busy="true"
+            style={transitionStyle}
+            className={`fixed inset-0 z-50 flex flex-col bg-canvas shadow-2xl ${transitionAnimClass} ${
+              routeSettled ? "pointer-events-none" : ""
+            }`}
+          >
           <header className="topbar-safe relative flex items-center justify-between border-b border-subtle bg-topbar px-3 md:px-4">
             <div className="flex items-center gap-1.5 px-2 py-1 text-sm font-semibold text-ink-primary">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -293,8 +300,9 @@ export function SubAppTransitionProvider({
             </div>
             <div className="h-1.5 w-16 animate-pulse rounded-full bg-accent/60" />
           </header>
-          <SubAppSkeleton target={transitionTarget} />
-        </div>
+            <SubAppSkeleton target={transitionTarget} />
+          </div>
+        </>
       )}
     </SubAppTransitionContext.Provider>
   );

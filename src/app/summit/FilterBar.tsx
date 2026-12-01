@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bookmark, ChevronDown, Tag as TagIcon, Trash2 } from "lucide-react";
+import { Bookmark, ChevronDown, SlidersHorizontal, Tag as TagIcon, Trash2 } from "lucide-react";
 import { api, type SavedView, type SummitOrder, type Tag } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -38,6 +38,7 @@ export default function FilterBar({
   const [confirmDeleteView, setConfirmDeleteView] = useState<SavedView | null>(null);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [viewsOpen, setViewsOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const tagsRef = useRef<HTMLDivElement>(null);
   const viewsRef = useRef<HTMLDivElement>(null);
@@ -107,13 +108,42 @@ export default function FilterBar({
   };
 
   const selectedCount = criteria.tagIds.length;
+  const activeFilterCount =
+    (criteria.text.trim().length > 0 ? 1 : 0) +
+    selectedCount +
+    (criteria.order !== "manual" ? 1 : 0);
 
   return (
     <div
       role="region"
       aria-label={t("summit.boardFilters")}
-      className="flex flex-wrap items-center gap-2 border-b border-subtle bg-surface px-4 py-2"
+      className="flex flex-col gap-2 border-b border-subtle bg-surface px-3 py-2 md:px-4"
     >
+      <div className="flex items-center justify-between md:hidden">
+        <Button
+          variant={activeFilterCount > 0 ? "primary" : "secondary"}
+          size="xs"
+          aria-expanded={mobileOpen}
+          data-testid="summit-mobile-filters-toggle"
+          onClick={() => setMobileOpen((v) => !v)}
+          className="inline-flex items-center gap-1.5"
+        >
+          <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
+          <span>
+            {t("summit.filters")}
+            {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+          </span>
+          <ChevronDown
+            className={`h-3 w-3 transition-transform ${mobileOpen ? "rotate-180" : ""}`}
+            aria-hidden="true"
+          />
+        </Button>
+      </div>
+      <div
+        className={`${
+          mobileOpen ? "flex" : "hidden md:flex"
+        } flex-wrap items-center gap-2`}
+      >
       <Input
         uiSize="xs"
         value={textDraft}
@@ -271,6 +301,7 @@ export default function FilterBar({
             </Popover>
           )}
         </div>
+      </div>
       </div>
 
       {confirmDeleteView && (

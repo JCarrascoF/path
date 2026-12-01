@@ -19,6 +19,15 @@ export async function loadSourceDocuments(): Promise<
   }));
 }
 
+export async function loadBoardColumns(): Promise<
+  { id: string; name: string }[]
+> {
+  return prisma.column.findMany({
+    select: { id: true, name: true },
+    orderBy: { sortOrder: "asc" },
+  });
+}
+
 /**
  * Carga la card del panel en servidor (technical.md §5). Devuelve `null` si no
  * existe: el panel muestra el estado "no encontrada" (card-detail.md R3).
@@ -28,6 +37,7 @@ export async function loadCardDetail(id: string): Promise<CardDetail | null> {
     where: { id },
     select: {
       id: true,
+      columnId: true,
       title: true,
       descriptionMdx: true,
       priority: true,
@@ -46,6 +56,7 @@ export async function loadCardDetail(id: string): Promise<CardDetail | null> {
 
   return {
     id: card.id,
+    columnId: card.columnId,
     title: card.title,
     descriptionMdx: card.descriptionMdx,
     priority: card.priority,
