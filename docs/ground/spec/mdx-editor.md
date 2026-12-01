@@ -41,12 +41,12 @@ Tests:
 
 ## §2 Componentes embebidos
 
-- **R6:** El componente `<Task cardId="…">` (único del MVP) se inserta en el doc y se renderiza como bloque de tarea con **título, columna, prioridad y vencimiento leídos de la card real** en Summit. El MDX no almacena ninguno de esos valores.
+- **R6:** El componente `<Task cardId="…">` se inserta en el doc y se renderiza como bloque de tarea con **título, columna, prioridad y vencimiento leídos de la card real** en Summit. El MDX no almacena ninguno de esos valores.
 - **R7:** El componente es una **referencia, no una copia**: el contenido guarda solo `cardId`; el estado se lee en el render. No existe doble fuente de verdad entre documento y card. Insertar el componente **crea la card** al final de la primera columna de Summit (ver `doc-tasks.md`).
 - **R8:** Los componentes se registran como **plugins** del editor MDXEditor; no hay soporte para componentes arbitrarios (ver `X1`).
 
 - **X5:** No hay edición in-place de propiedades del componente `<Task>`: el título, la columna, la prioridad y el vencimiento se editan en Summit. El componente solo permite crear la card (al insertarse) y eliminarse.
-- **X6:** No hay otros componentes embebidos en el MVP (solo `<Task>`).
+- **X6:** No hay otros componentes embebidos en el MVP (solo `<Task>` y `<Subdocs />`, ver `doc-subdocs.md`).
 - **X7:** No hay validación/autocomplete de componentes en el MDX crudo.
 
 Tests:
