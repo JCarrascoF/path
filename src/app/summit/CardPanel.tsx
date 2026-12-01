@@ -119,7 +119,11 @@ export default function CardPanel({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         // Con el selector de tags o el diálogo de borrado abiertos, Esc los cierra a ellos, no al panel.
-        if (tagsOpen || confirmDelete) return;
+        if (tagsOpen) return;
+        if (confirmDelete) {
+          setConfirmDelete(false);
+          return;
+        }
         e.preventDefault();
         close();
       }
