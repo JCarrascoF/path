@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { api, type Haze } from "@/lib/api";
 import AppSwitcher from "@/components/AppSwitcher";
+import { CommandPaletteButton } from "@/components/CommandPalette";
 import HazeEditor from "./HazeEditor";
 import TagPicker from "@/components/TagPicker";
 import ProjectPicker from "./ProjectPicker";
@@ -136,8 +138,9 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
   return (
     <main
       ref={viewportRef}
+      {...topbarSwipe}
       data-testid="haze-capture-viewport"
-      className="pointer-events-auto relative z-10 flex h-screen flex-col overflow-hidden bg-transparent"
+      className="pointer-events-auto relative z-10 flex h-dvh flex-col overflow-hidden bg-transparent"
     >
       <div
         data-testid="haze-capture-overlay"
@@ -151,10 +154,20 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
       {/* capture.md §6, R22, I5: el overlay bloquea solo la vista Overview
           (picker de captura y chrome del header quedan por encima). */}
       <header
-        {...topbarSwipe}
         className="topbar-safe fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-2 border-b border-subtle bg-topbar px-3 md:px-4"
       >
-        <AppSwitcher current={{ label: "Haze", path: "/haze" }} />
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => void goOverview()}
+            aria-label={t("haze.backToOverview")}
+            data-testid="haze-capture-back"
+            className={`md:hidden inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <AppSwitcher current={{ label: "Haze", path: "/haze" }} />
+        </div>
         <div className="flex items-center gap-1.5 md:gap-2">
           <span
             aria-live="polite"
@@ -174,6 +187,7 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
                   ? t("haze.error")
                   : ""}
           </span>
+          <CommandPaletteButton />
           <button
             type="button"
             onClick={() => void goOverview()}
@@ -181,7 +195,9 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
           >
             {t("haze.overview")} ({hazesCount})
           </button>
-          <NewHazeButton disabled />
+          <span className="hidden md:inline-flex">
+            <NewHazeButton disabled />
+          </span>
           <FullscreenButton fullscreen={fullscreen} onToggle={() => setFullscreen((v) => !v)} />
           <ThemeToggle />
         </div>
@@ -194,11 +210,14 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
             void goOverview();
           }
         }}
-        className={`relative z-30 flex flex-1 items-center justify-center overflow-hidden p-3 md:p-6 ${fullscreen ? "bg-surface-subtle" : ""}`}
+        className={`relative z-30 flex flex-1 items-start justify-center overflow-hidden p-3 md:items-center md:p-6 ${fullscreen ? "bg-surface-subtle" : ""}`}
       >
         <div
+          data-testid="haze-capture-card"
           className={`relative z-30 flex flex-col overflow-hidden rounded-xl border border-subtle bg-surface shadow-xl ${
-            fullscreen ? "h-full w-full" : "h-[min(70vh,600px)] w-[min(90vw,600px)]"
+            fullscreen
+              ? "h-full w-full"
+              : "max-h-full h-[min(65dvh,560px)] w-full md:h-[min(70vh,600px)] md:w-[min(90vw,600px)]"
           }`}
         >
           <div className="flex-1 overflow-hidden p-4">
