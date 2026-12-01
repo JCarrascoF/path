@@ -167,7 +167,7 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
             onClick={() => void goOverview()}
             aria-label={t("haze.backToOverview")}
             data-testid="haze-capture-back"
-            className={`md:hidden inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
+            className={"md:hidden inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary " + FOCUS_RING}
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
