@@ -20,8 +20,9 @@ COPY public ./public
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
-# Minimal Prisma CLI + dotenv for `prisma migrate deploy` in standalone runtime
+# Minimal Prisma CLI + dotenv for `prisma migrate deploy` in the standalone runtime
 RUN mkdir -p /opt/prisma && npm install --prefix /opt/prisma --no-save prisma@7.10.1 dotenv
+COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 
 # --- Runtime ---
 FROM node:26-alpine

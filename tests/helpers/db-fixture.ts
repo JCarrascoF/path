@@ -17,7 +17,7 @@ type ExtraServer = {
 };
 
 /**
- * Spawns an additional `next start` instance against the worker database with
+ * Spawns an additional standalone server instance against the worker database with
  * extra environment variables (e.g. `PATH_MCP_TOKEN`). Centralizes the
  * spawn/wait/stop lifecycle so e2e suites do not duplicate it.
  */
@@ -70,7 +70,7 @@ async function waitForServer(url: string, child: ChildProcess, timeoutMs = 30_00
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (child.exitCode !== null) {
-      throw new Error(`next start exited early with code ${child.exitCode}`);
+      throw new Error(`standalone server exited early with code ${child.exitCode}`);
     }
     try {
       const res = await fetch(`${url}/api/projects`);
