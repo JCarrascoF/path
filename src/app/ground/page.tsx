@@ -631,7 +631,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                             refreshAfter(async () => {
                               const doc = await api.createChildDoc(parentId);
                               pendingTitleFocusDocIdRef.current = doc.id;
-                              setSelectedDocId(doc.id);
+                              openDoc(doc.id);
                             })
                           }
                           onDelete={(docId, descendants) => {
@@ -664,7 +664,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                             refreshAfter(async () => {
                               const doc = await api.createDoc(p.id);
                               pendingTitleFocusDocIdRef.current = doc.id;
-                              setSelectedDocId(doc.id);
+                              openDoc(doc.id);
                             })
                           }
                           className={`mt-0.5 flex w-full items-center gap-1 rounded-md px-2.5 py-1 text-left text-xs text-ink-muted hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
@@ -1011,7 +1011,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                 refreshAfter(async () => {
                   const doc = await api.createDoc(projectMenu.projectId);
                   pendingTitleFocusDocIdRef.current = doc.id;
-                  setSelectedDocId(doc.id);
+                  openDoc(doc.id);
                 });
               },
             },
