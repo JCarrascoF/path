@@ -52,6 +52,7 @@ Tests:
 - **T4** (ground-home-project-shelf): click en una tarjeta de proyecto → expande el proyecto en el sidebar y abre su último documento editado; si está vacío, crea uno y abre el editor.
 - **T5** (ground-home-quick-new-doc): click en "+ Nuevo documento" con 2 proyectos → selector → elegir proyecto → crea y abre el nuevo documento.
 - **T6** (ground-home-empty-state): sin proyectos en la BD, `/ground` muestra el estado vacío con "+ Crear primer proyecto"; al crearlo, transiciona normalmente.
+- **T7** (ground-home-quick-new-doc-single-project): click en "+ Nuevo documento" con 1 proyecto → crea el documento directamente en ese proyecto (sin selector) y abre su editor.
 
 ## Reglas de integración
 
