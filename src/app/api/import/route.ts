@@ -77,6 +77,14 @@ export async function POST(req: Request) {
 
       try {
         const summary = await importMergeData(prisma, payload);
+        // Remove files for attachments that were skipped (no row created)
+        for (const key of writtenKeys) {
+          const row = await prisma.attachment.findUnique({
+            where: { storageKey: key },
+            select: { id: true },
+          });
+          if (!row) await deleteAttachmentFile(key).catch(() => {});
+        }
         return NextResponse.json({ ok: true, summary }, { status: 200 });
       } catch (err) {
         await Promise.all(writtenKeys.map((k) => deleteAttachmentFile(k).catch(() => {})));
