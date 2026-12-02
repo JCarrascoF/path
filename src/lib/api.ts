@@ -1,3 +1,7 @@
+import type { AttachmentEntityType, AttachmentItem } from "./attachment-types";
+
+export type { AttachmentEntityType, AttachmentItem };
+
 export type Project = {
   id: string;
   name: string;
@@ -32,20 +36,6 @@ export type Haze = {
   tags: HazeTag[];
   attachmentsCount?: number;
   previewImageUrl?: string | null;
-};
-
-export type AttachmentEntityType = "haze" | "document" | "card";
-
-export type AttachmentItem = {
-  id: string;
-  filename: string;
-  mimeType: string;
-  size: number;
-  url: string;
-  hazeId: string | null;
-  documentId: string | null;
-  cardId: string | null;
-  createdAt: string;
 };
 
 export type Tag = {

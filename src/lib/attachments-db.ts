@@ -1,19 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { deleteAttachmentFiles } from "@/lib/attachments";
+import type { AttachmentEntityType, AttachmentItem } from "@/lib/attachment-types";
 
-export type AttachmentEntityType = "haze" | "document" | "card";
-
-export type AttachmentDTO = {
-  id: string;
-  filename: string;
-  mimeType: string;
-  size: number;
-  url: string;
-  hazeId: string | null;
-  documentId: string | null;
-  cardId: string | null;
-  createdAt: string;
-};
+export type { AttachmentEntityType };
 
 export function serializeAttachment(att: {
   id: string;
@@ -24,7 +13,7 @@ export function serializeAttachment(att: {
   documentId: string | null;
   cardId: string | null;
   createdAt: Date;
-}): AttachmentDTO {
+}): AttachmentItem {
   return {
     id: att.id,
     filename: att.filename,
