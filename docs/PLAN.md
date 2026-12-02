@@ -34,7 +34,7 @@ pero todavía no tiene spec.
 | [`haze/spec/overview.md`](haze/spec/overview.md) | Título destacado, fechas relativas y borrado en hover en `HazeCard` (R11, T12) |
 | [`ground/spec/project-tree.md`](ground/spec/project-tree.md) | Rename de proyecto (R6/T5) y cobertura de error-states (R10/T8) |
 | [`ground/spec/editor-persistence.md`](ground/spec/editor-persistence.md) | Buscador Ctrl+K (R5/T3) |
-| [`ground/spec/mdx-editor.md`](ground/spec/mdx-editor.md) | `<Task cardId="…">` con datos vivos de Summit (R6/R7/X5, T7–T8) |
+| [`ground/spec/mdx-editor.md`](ground/spec/mdx-editor.md) | Emojis `:` y comandos `/` en WYSIWYG (R12–R15, T11–T12) |
 | [`ground/spec/doc-tasks.md`](ground/spec/doc-tasks.md) | Panel colapsable con contador e indicadores de tarea (R4, R13–R14, T5, T12) |
 | [`ground/spec/doc-subdocs.md`](ground/spec/doc-subdocs.md) | Sección derivada de subdocumentos y bloque `<Subdocs />` (R1–R12, T1–T5) |
 | [`summit/spec/filtering.md`](summit/spec/filtering.md) | Popovers de `Tags (N)` y `Vistas` en `FilterBar` (R16, T9) |
