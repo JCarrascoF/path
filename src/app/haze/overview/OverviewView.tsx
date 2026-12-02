@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { api, type Haze } from "@/lib/api";
 import FiltersBar, { type OverviewFilters } from "./FiltersBar";
@@ -88,7 +88,10 @@ export function OverviewView() {
     sessionStorage.setItem(SELECTION_KEY, JSON.stringify(selected));
   }, [selected]);
 
+  const loadSeqRef = useRef(0);
+
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     const params: NonNullable<Parameters<typeof api.getHazes>[0]> = {};
     if (filters.q.trim()) params.q = filters.q.trim();
     if (filters.tagsSelected.length) params.tagsSelected = [...filters.tagsSelected];
@@ -105,10 +108,12 @@ export function OverviewView() {
 
     try {
       const list = await api.getHazes(params);
+      if (seq !== loadSeqRef.current) return;
       setHazes(list);
       emitHazesCount(list.length);
       setError(null);
     } catch (e) {
+      if (seq !== loadSeqRef.current) return;
       console.error("[OverviewView]", e);
       setError(t("haze.errorLoad"));
     }
@@ -170,29 +175,30 @@ export function OverviewView() {
         }}
       >
         {error && <AlertBanner className="mb-3">{error}</AlertBanner>}
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {hazes.map((h) => (
-            <HazeCard
-              key={h.id}
-              haze={h}
-              selected={selected.includes(h.id)}
-              hasSelection={selected.length > 0}
-              touchHovered={touchHoveredId === h.id}
-              onToggleSelect={toggleSelect}
-              onTouchHover={() => setTouchHoveredId(h.id)}
-              onOpen={openCard}
-              onGround={(id) => setGroundTarget(id)}
-              onDelete={(id) => setDeleteTarget(id)}
-              fullscreen={fullscreenCardId === h.id}
-              onToggleFullscreen={(id) => setFullscreenCardId((prev) => (prev === id ? null : id))}
-            />
-          ))}
-          {hazes.length === 0 && (
-            <div className="col-span-full flex items-center justify-center py-12">
-              <EmptyState>{t("haze.empty")}</EmptyState>
-            </div>
-          )}
-        </div>
+        {hazes.length === 0 ? (
+          <div className="flex items-center justify-center py-12">
+            <EmptyState>{t("haze.empty")}</EmptyState>
+          </div>
+        ) : (
+          <div className="columns-1 gap-3.5 md:columns-2 lg:columns-3 xl:columns-4">
+            {hazes.map((h) => (
+              <HazeCard
+                key={h.id}
+                haze={h}
+                selected={selected.includes(h.id)}
+                hasSelection={selected.length > 0}
+                touchHovered={touchHoveredId === h.id}
+                onToggleSelect={toggleSelect}
+                onTouchHover={() => setTouchHoveredId(h.id)}
+                onOpen={openCard}
+                onGround={(id) => setGroundTarget(id)}
+                onDelete={(id) => setDeleteTarget(id)}
+                fullscreen={fullscreenCardId === h.id}
+                onToggleFullscreen={(id) => setFullscreenCardId((prev) => (prev === id ? null : id))}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* H8: ground individual desde card (R19, §3.6) */}

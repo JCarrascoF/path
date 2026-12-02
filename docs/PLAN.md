@@ -31,7 +31,7 @@ pero todavía no tiene spec.
 |---|---|
 | [`product/spec/navigation.md`](product/spec/navigation.md) | Paleta global `⌘K` / `Ctrl+K` (R10–R12, X8, T9–T10) |
 | [`ground/spec/theme.md`](ground/spec/theme.md) | Selector rápido de tema `system`/`light`/`dark` en header y Ajustes (R10–R12, T8–T9) |
-| [`haze/spec/overview.md`](haze/spec/overview.md) | Título destacado, fechas relativas y borrado en hover en `HazeCard` (R11, T12) |
+| [`ground/spec/ground-home.md`](ground/spec/ground-home.md) | Ground Home ("Resume Workspace"): recientes, estantería de proyectos, creación rápida y retorno desde docs (R1–R11, T1–T6) |
 | [`ground/spec/project-tree.md`](ground/spec/project-tree.md) | Rename de proyecto (R6/T5) y cobertura de error-states (R10/T8) |
 | [`ground/spec/editor-persistence.md`](ground/spec/editor-persistence.md) | Buscador Ctrl+K (R5/T3) |
 | [`ground/spec/mdx-editor.md`](ground/spec/mdx-editor.md) | Emojis `:` y comandos `/` en WYSIWYG (R12–R15, T11–T12); R6/R7/X5 pendientes de cobertura de datos vivos (T7/T8) |
