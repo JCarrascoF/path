@@ -1,18 +1,14 @@
-import { expect } from "@playwright/test";
-import { test } from "../helpers/git-fixture";
+import { test, expect } from "@playwright/test";
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * Release & Deployment Pipeline — T1–T11, incl. T1b (1:1 con docs/product/spec/release-pipeline.md).
+ * Release & Deployment Pipeline — T1–T11 (1:1 con docs/product/spec/release-pipeline.md).
  *
  * Verificación de artefactos del pipeline (ficheros, scripts, imágenes, tags).
  * No hay UI que testar — la "E2E" es el flujo bump → build → deploy.
  * Los tests inspeccionan el contenido, no ejecutan la CI ni despliegan.
- *
- * T1 requiere que el working tree esté limpio antes de empezar.
- * Si hay changes no commitados, T1 falla deliberadamente.
  */
 
 const RUN = (cmd: string) =>
@@ -20,53 +16,12 @@ const RUN = (cmd: string) =>
 
 const readFile = (p: string) => readFileSync(join(process.cwd(), p), "utf-8");
 
-// serial: los tests mutan el git index / working tree, no pueden correr en paralelo
-test.describe.configure({ mode: "serial" });
-
 test.describe("release-pipeline", () => {
-  test("T1: bump-version.sh (dry-run) produce package.json incrementado + tag, sin commit", () => {
-    const cleanBefore = RUN("git status --porcelain");
-    expect(cleanBefore).toBe("");
-
-    const headBefore = RUN("git rev-parse HEAD");
-    const before = JSON.parse(readFile("package.json")).version;
-    const expectedPatch = `${before.split(".")
-      .slice(0, 2)
-      .join(".")}.${parseInt(before.split(".")[2], 10) + 1}`;
-    const tag = `v${expectedPatch}`;
-
-    // dry-run: actualiza package.json y crea el tag, NO hace commit ni push
-    execSync("bash scripts/bump-version.sh --patch --dry-run", {
-      stdio: "pipe",
-    });
-
-    const after = JSON.parse(readFile("package.json")).version;
-    expect(after).toBe(expectedPatch);
-
-    const tags = RUN(`git tag -l 'v*'`).split("\n").filter(Boolean);
-    expect(tags).toContain(tag);
-
-    // No debe haber hecho commit: HEAD sin cambios
-    expect(RUN("git rev-parse HEAD")).toBe(headBefore);
-
-    // No debe haber hecho push: el tag no está en ningún remote
-    const remoteRefs = RUN("git ls-remote origin 2>/dev/null || true");
-    expect(remoteRefs).not.toContain(tag);
-
-    // Limpieza: borrar el tag local + restaurar package.json y package-lock.json
-    // (npm version --no-git-tag-version actualiza ambos)
-    execSync("git tag -d " + tag, { stdio: "pipe" });
-    execSync("git checkout -- package.json package-lock.json", { stdio: "pipe" });
-    expect(RUN("git status --porcelain")).toBe("");
-  });
-
-  test("T1b: bump-version.sh --pre=<suffix> produce tag vX.Y.Z-<suffix> (sufijo literal, sin numeración automática)", () => {
-    const script = readFile("scripts/bump-version.sh");
-    // La rama --pre construye el tag concatenando la base semver con el sufijo literal.
-    expect(script).toMatch(/git tag "\$\{TAG\}"/);
-    expect(script).toMatch(/base \+ '-' \+ '\$\{PRE\}'/);
-    // No hay numeración automática (próximo prerelease) en la construcción del tag.
-    expect(script).not.toMatch(/semver\.prereleaseIncrement/);
+  test("T1: package.json tiene version SemVer válida y no existe bump-version.sh", () => {
+    const pkg = JSON.parse(readFile("package.json"));
+    expect(pkg.version).toMatch(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/);
+    expect(pkg.scripts?.["bump-version"]).toBeUndefined();
+    expect(existsSync(join(process.cwd(), "scripts/bump-version.sh"))).toBe(false);
   });
 
   test("T2: Dockerfile es multi-stage + entrypoint con prisma migrate deploy + public en build y runtime", () => {

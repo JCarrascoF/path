@@ -21,13 +21,14 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
 
 ## §1 Versionado
 
-- **R1:** `bump-version.sh [major|minor|patch]` actualiza `package.json`
-  (versión semver), hace commit con mensaje `chore(release): vX.Y.Z` y crea
-  tag git `vX.Y.Z`. **No hace `git push`.**
-- **R1b:** `bump-version.sh --pre=<suffix>` crea una prerelease de la app:
-  el tag es `vX.Y.Z-<suffix>` (p. ej. `--pre=beta.1` → `v0.2.0-beta.1`;
-  el sufijo es literal, sin numeración automática).
-  Las prerelease son inmutables y no mueven `latest`.
+- **R1:** El bump de versión se realiza en una rama dedicada `chore/release-vX.Y.Z`
+  creada desde `main` ejecutando `npm version <major|minor|patch> --no-git-tag-version`
+  y commiteando `chore(version): bump to vX.Y.Z` (sin crear tag git en la rama).
+  Las ramas `feat/*`, `fix/*`, `docs/*` y `chore/*` (no-release) no modifican
+  `package.json` (`version`).
+- **R1b:** Las prereleases usan tag `vX.Y.Z-<suffix>` (p. ej. `v0.2.0-beta.0`,
+  creado en `main` con `npm version prerelease --preid=<suffix> --no-git-tag-version`
+  o tag manual sobre `main`). Las prereleases son inmutables y no mueven `latest`.
 - **R2:** El tag git `vX.Y.Z` es inmutable: nunca se borra ni se mueve.
 - **R3:** La versión en `package.json` es la única fuente de verdad y refleja
   la última release publicada (es decir, el tag más reciente en `main`).
@@ -114,13 +115,8 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
 Cada `T#` es un test en `tests/e2e/25-release-pipeline.spec.ts`.
 Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
 
-- **T1:** `bump-version.sh` (dry-run con `--dry-run` flag, o inspección del
-  script) produce: `package.json.version` incrementado y tag git creado,
-  **sin commit** (en dry-run no se commitan los ficheros bumpados).
-  Verificar con `git tag -l 'v*'` y que HEAD no cambie.
-- **T1b:** `bump-version.sh --pre=<suffix>` (inspección del script) produce
-  tag `vX.Y.Z-<suffix>`: el sufijo es el valor literal de `--pre` (sin
-  numeración automática). Verificar el formato con regex.
+- **T1:** `package.json` tiene una `version` SemVer válida, no define script
+  `bump-version`, y `scripts/bump-version.sh` no existe.
 - **T2:** `Dockerfile` es multi-stage (`FROM ... AS build` + `FROM ... AS
   runtime`). El entrypoint incluye `prisma migrate deploy`. Copia `public`
   en la etapa de build y `public` desde el builder en la etapa de runtime
@@ -158,9 +154,6 @@ Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
 
 ## §8 Notas
 
-- **Dry-run de `bump-version.sh`:** en modo `--dry-run` el script actualiza
-  la versión y crea el tag, pero **no hace commit ni push**; el test de T1
-  restaura los ficheros después.
 - **Verificación de CI (T3, T4):** los tests inspeccionan el YAML del workflow
   (string matching), no lo ejecutan. La ejecución de CI se verifica manualmente
   en GitHub tras el primer push.
