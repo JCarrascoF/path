@@ -249,9 +249,11 @@ function Ground({ openDocId }: { openDocId: string | null }) {
       current ? api.getProject(current).catch(() => null) : Promise.resolve(null),
     ]);
     setProjects(p);
-    const pid = current && p.some((x) => x.id === current) ? current : p[0]?.id ?? null;
-    if (pid && pid !== current) setActiveProjectId(pid);
+    // Sin selección explícita, no se activa ningún proyecto (ground-home.md R1):
+    // solo se conserva el vigente si sigue existiendo.
+    const pid = current && p.some((x) => x.id === current) ? current : null;
     if (!pid) {
+      if (current) setActiveProjectId(null);
       setDocs([]);
       setSelectedDocId(null);
       return;
