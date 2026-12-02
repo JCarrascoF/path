@@ -26,7 +26,7 @@ test.describe("Create project", () => {
     // selected the header shows no breadcrumb (doc-tree.md R15), so we
     // assert on the sidebar row instead.
     await projectRow(page, "P1").waitFor({ state: "visible" });
-    await expect(page.locator("text=Selecciona un documento")).toBeVisible();
+    await expect(page.getByTestId("ground-home")).toBeVisible();
   });
 
   test("T2: empty name does not create a project", async ({ page }) => {
@@ -64,7 +64,7 @@ test.describe("Select project", () => {
     await docNameButton(page, "Nuevo documento").click();
     await expect(page.locator("header nav")).toContainText("Nuevo documento");
     await selectProject(page, "P2");
-    await expect(page.locator("text=Selecciona un documento")).toBeVisible();
+    await expect(page.getByTestId("ground-home")).toBeVisible();
   });
 });
 
@@ -104,15 +104,15 @@ test.describe("Delete project", () => {
     await expect(page.locator("[role=dialog]")).toHaveCount(0);
 
     await expect(projectRow(page, "P1")).toHaveCount(0);
-    await expect(page.locator("text=Selecciona un documento")).toBeVisible();
+    await expect(page.getByTestId("ground-home")).toBeVisible();
     await expect(page.locator("btn[title='D1'], button[title='D1']")).toHaveCount(0);
   });
 });
 
 test.describe("Empty states", () => {
-  test("T7: no projects → placeholder", async ({ page }) => {
+  test("T7: no projects → Ground Home", async ({ page }) => {
     await gotoApp(page);
-    await expect(page.locator("text=Selecciona un documento")).toBeVisible();
+    await expect(page.getByTestId("ground-home")).toBeVisible();
   });
 
   // T8 aplazado: el requisito está implementado ("Error al cargar"), pero no

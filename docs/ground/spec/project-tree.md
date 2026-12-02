@@ -30,14 +30,14 @@ Tests:
 ## §2 Selección de proyecto
 
 - **R4:** Click en un proyecto lo activa y carga sus documentos en el árbol. Los demás proyectos permanecen en sus propias filas del panel y **no** se muestran dentro del árbol de documentos del proyecto activo (salvo como destino temporal durante un drag & drop de documento).
-- **R5:** Seleccionar un proyecto distinto limpia la selección de documento: el panel de contenido vuelve al placeholder "Selecciona un documento".
+- **R5:** Seleccionar un proyecto distinto limpia la selección de documento: el panel de contenido vuelve a Ground Home (`ground-home.md`).
 
 - **X3:** No hay "último proyecto" automático ni multi-selección.
 
 Tests:
 
 - **T3** (select-project): con P1 y P2 creados, click en P2 → P2 activo, header "P2", árbol de P2 visible (sin documentos de P1 ni el nombre de P1 duplicado dentro del árbol de P2).
-- **T4** (select-project): documento abierto en P1, click en P2 → placeholder "Selecciona un documento".
+- **T4** (select-project): documento abierto en P1, click en P2 → Ground Home (`ground-home.md`).
 
 ## §3 Renombrar proyecto
 
@@ -50,7 +50,7 @@ Tests:
 ## §4 Eliminar proyecto
 
 - **R7:** 🗑 abre diálogo "Borrar «nombre»" con aviso de borrado en cascada; confirmar elimina el proyecto y todo su contenido.
-- **R8:** Si el proyecto activo se borra, la app vuelve al estado "Selecciona un proyecto".
+- **R8:** Si el proyecto activo se borra, la app vuelve a Ground Home (`ground-home.md`).
 
 Tests:
 
@@ -58,12 +58,12 @@ Tests:
 
 ## §5 Estados vacíos y de error
 
-- **R9:** Sin proyectos, el panel muestra "Sin proyectos". Sin selección, muestra "Selecciona un proyecto".
+- **R9:** Sin proyectos o sin selección, el área de contenido muestra Ground Home (`ground-home.md`).
 - **R10:** Un fallo de carga de proyectos muestra "Error al cargar". **Estado: pendiente de cobertura E2E** — el requisito está implementado, pero no hay test que lo verifique; su test permanece `test.fixme`.
 
 Tests:
 
-- **T7** (empty-states): DB vacía → "Sin proyectos".
+- **T7** (empty-states): DB vacía → Ground Home (estado vacío, `ground-home.md`).
 - **T8** (error-states, `test.fixme`): con proyecto activo, fallo de API → "Error al cargar el proyecto".
 
 ## Pendiente

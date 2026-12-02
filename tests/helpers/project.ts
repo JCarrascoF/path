@@ -101,7 +101,7 @@ export async function expectRowVisible(page: Page, name: string): Promise<void> 
 
 /** The "Nuevo documento" button rendered under the active project. */
 export function newDocButton(page: Page): Locator {
-  return page.getByRole("button", { name: "Nuevo documento" });
+  return page.locator("aside nav").getByRole("button", { name: "Nuevo documento" });
 }
 
 /**

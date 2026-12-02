@@ -241,12 +241,12 @@ test.describe("Persistence", () => {
     expect(res.ok).toBeTruthy();
 
     await page.goto("/ground");
-    await expect(page.locator("text=Selecciona un documento")).toBeVisible({
+    await expect(page.getByTestId("ground-home")).toBeVisible({
       timeout: 10_000,
     });
   });
 
-  test("T7: project selected but no doc → placeholder", async ({ page }) => {
+  test("T7: project selected but no doc → Ground Home", async ({ page }) => {
     await gotoApp(page);
     const base = getBaseUrl();
     const res = await fetch(`${base}/api/projects`, {
@@ -256,9 +256,9 @@ test.describe("Persistence", () => {
     });
     expect(res.ok).toBeTruthy();
     await page.goto("/ground");
-    await expect(page.locator("text=Selecciona un documento")).toBeVisible();
+    await expect(page.getByTestId("ground-home")).toBeVisible();
     await projectRow(page, "Solo").getByRole("button").first().click();
-    await expect(page.locator("text=Selecciona un documento")).toBeVisible();
+    await expect(page.getByTestId("ground-home")).toBeVisible();
   });
 });
 
@@ -386,14 +386,14 @@ test.describe("Delete doc", () => {
     await expect(docNameButton(page, "H2")).toHaveCount(0);
   });
 
-  test("T16: deleting the selected doc back to placeholder", async ({ page }) => {
+  test("T16: deleting the selected doc returns to Ground Home", async ({ page }) => {
     await gotoApp(page);
     await createProjectUi(page, "P1");
     await createDocUi(page);
     await expect(page.getByRole("textbox", { name: "editable markdown" }).first()).toBeVisible();
     await openDocDeleteDialog(page, "Nuevo documento");
     await confirmDialogConfirm(page);
-    await expect(page.locator("text=Selecciona un documento")).toBeVisible();
+    await expect(page.getByTestId("ground-home")).toBeVisible();
   });
 });
 

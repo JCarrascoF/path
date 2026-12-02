@@ -104,6 +104,9 @@ test.describe("mobile-usability", () => {
     await expect(toggleBtn).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByTestId("ground-sidebar-backdrop")).toBeVisible();
 
+    // Ground Home no activa ningún proyecto por defecto (ground-home.md R1):
+    // se activa el proyecto del documento antes de seleccionarlo.
+    await page.locator("aside nav button.font-medium").filter({ hasText: "Mobile Project" }).tap();
     await page.locator(`button[title="${doc.title}"]`).tap();
     await expect(toggleBtn).toHaveAttribute("aria-pressed", "false");
     await expect(page.locator(`input[value="${doc.title}"]`).or(page.locator("input[placeholder]").first())).toBeVisible();
