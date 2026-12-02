@@ -49,9 +49,10 @@ test.describe("settings-i18n", () => {
     await expect(page.getByRole("button", { name: "Switch sub-app" })).toBeVisible();
   });
 
-  test("T4: settings-theme-sync updates html.dark and header toggle", async ({ page }) => {
+  test("T4: settings-theme-sync updates html.dark without header toggle", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/ground");
+    await expect(page.getByTestId("theme-toggle")).toHaveCount(0);
     await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
     await page.getByRole("menuitem", { name: "Ajustes" }).click();
 
@@ -62,9 +63,6 @@ test.describe("settings-i18n", () => {
 
     await themeSelect.selectOption("dark");
     await expect(page.locator("html")).toHaveClass(/dark/);
-    const toggle = page.getByTestId("theme-toggle");
-    await expect(toggle).toHaveAttribute("data-theme-pref", "dark");
-    await expect(toggle).toHaveAttribute("aria-label", /Tema: Oscuro/);
   });
 
   test("T5: logo-in-settings-and-switcher shows path logo in both surfaces", async ({ page }) => {

@@ -191,32 +191,36 @@ test.describe("Theme (claro/oscuro)", () => {
     expect(patched).toBe(false);
   });
 
-  test("T8: theme-header-cycle cycles system -> light -> dark", async ({ page }) => {
+  test("T8: theme-settings-selector switches system -> light -> dark", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/ground");
-    const toggle = page.getByTestId("theme-toggle");
-    await expect(toggle).toHaveAttribute("data-theme-pref", "system");
+    await expect(page.getByTestId("theme-toggle")).toHaveCount(0);
 
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("data-theme-pref", "light");
+    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
+    await page.getByRole("menuitem", { name: "Ajustes" }).click();
+    const themeSelect = page.getByLabel("Tema", { exact: true });
+    await expect(themeSelect).toHaveValue("system");
+
+    await themeSelect.selectOption("light");
     await expect(page.locator("html")).not.toHaveClass(/dark/);
 
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("data-theme-pref", "dark");
+    await themeSelect.selectOption("dark");
     await expect(page.locator("html")).toHaveClass(/dark/);
   });
 
   test("T9: theme-persists-reload keeps manual dark over light system", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/ground");
-    const toggle = page.getByTestId("theme-toggle");
-    await toggle.click(); // light
-    await toggle.click(); // dark
+    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
+    await page.getByRole("menuitem", { name: "Ajustes" }).click();
+    await page.getByLabel("Tema", { exact: true }).selectOption("dark");
     await expect(page.locator("html")).toHaveClass(/dark/);
 
     await page.reload();
     await expect(page.locator("html")).toHaveClass(/dark/);
-    await expect(page.getByTestId("theme-toggle")).toHaveAttribute("data-theme-pref", "dark");
+    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
+    await page.getByRole("menuitem", { name: "Ajustes" }).click();
+    await expect(page.getByLabel("Tema", { exact: true })).toHaveValue("dark");
   });
 
   test("T10: persisted preference wins over system scheme", async ({ page }) => {

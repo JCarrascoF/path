@@ -24,7 +24,6 @@ import { Popover } from "@/components/ui/Popover";
 import { SearchParams, useSearchParam } from "@/components/SearchParams";
 import AppSwitcher from "@/components/AppSwitcher";
 import { CommandPaletteButton } from "@/components/CommandPalette";
-import ThemeToggle from "@/components/ThemeToggle";
 import { useI18n } from "@/lib/i18n";
 import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
 import DocTree from "@/components/DocTree";
@@ -957,7 +956,6 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                 Split
               </span>
             </button>
-            <ThemeToggle />
           </div>
         </header>
         <div className="topbar-safe shrink-0 md:hidden" aria-hidden="true" />
