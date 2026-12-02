@@ -361,6 +361,14 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await page.keyboard.press("Enter");
     await expect(page.locator("[data-task-card]")).toBeVisible();
 
+    // Click-to-confirm /task (R13)
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/task");
+    await expect(cmdList).toBeVisible();
+    await cmdList.getByRole("option", { name: /Insertar tarea/ }).click();
+    await expect(cmdList).toBeHidden();
+    await expect(page.locator("[data-task-card]").nth(1)).toBeVisible();
+
     // Escape closes popover without transforming
     await page.keyboard.press("Enter");
     await page.keyboard.type("/todo");
