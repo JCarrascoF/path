@@ -33,11 +33,13 @@
    - Elegir documento de origen desde el detalle de la card en Summit.
    - Ver en el documento la lista de tareas que produjo, con su estado real.
    - Insertar en el documento el componente `<Task />`, que crea la card y muestra su estado en vivo.
+7. **Adjuntos (imágenes y archivos).**
+   - Adjuntar imágenes inline y archivos en las cards siguiendo [`docs/product/spec/attachments.md`](../product/spec/attachments.md).
 
 ### ❌ Qué NO incluye (Out of Scope para Fase 3)
 
 - Subtareas o checklists dentro de la card; dependencias entre cards; recurrencia; calendario.
-- Adjuntos e imágenes; plantillas de card.
+- Plantillas de card.
 - Colaboración, asignados, menciones y notificaciones (producto single-user).
 - Métricas e historial: tiempo por columna, WIP limits, burndown, registro de actividad.
 - Búsqueda full-text con ranking; búsqueda dentro de comentarios.

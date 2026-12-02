@@ -19,6 +19,9 @@ services:
     container_name: path-test-app
     environment:
       DATABASE_URL: postgresql://path:path@db:5432/path?schema=public
+      ATTACHMENTS_DIR: /app/data/uploads
+    volumes:
+      - uploads-test:/app/data/uploads
     ports:
       - "3002:3000"
     depends_on:
@@ -50,3 +53,4 @@ services:
 
 volumes:
   pgdata-test:
+  uploads-test:

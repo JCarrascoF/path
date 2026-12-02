@@ -94,7 +94,7 @@ Tests:
 - **X15:** No hay multiusuario ni sharing.
 - **X16:** No hay búsqueda semántica / IA.
 - **X17:** No hay indicador de estado de guardado observable en E2E.
-- **X18:** No hay export de hazes ni attachments/links dentro del haze.
+- **X18:** No hay export de hazes.
 
 Tests:
 

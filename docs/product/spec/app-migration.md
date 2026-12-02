@@ -102,8 +102,11 @@ entorno de pruebas).
 - **X3:** La implementación offline actual no cifra el paquete. Esta
   decisión de transporte es específica de esa variante; no define el
   requisito general de export/import.
-- **X4:** No hay archivos fuera de la BD (no hay uploads/volumen de
-  content). Si en una fase futura se añade, esta spec debe revisarse.
+- **X4:** No hay archivos fuera de la BD para contenido (el esquema es
+  solo BD). **Aclaración:** los adjuntos (`spec/attachments.md` R11/R13) sí
+  añaden binarios en `ATTACHMENTS_DIR` respaldados por volumen persistente;
+  los scripts de backup/sync (`backup.sh`, `sync-data.sh`) incluyen ese
+  directorio junto al dump de Postgres.
 - **X5:** No hay HA / failover / multi-nodo.
 - **X6:** No hay UI para export/import: solo scripts de shell.
 - **X7:** Export/import no sustituye el despliegue de versiones (`docker compose up -d --force-recreate app` con `IMAGE_TAG`). La variante offline actual es una forma de implementar la migración, no un camino alternativo de despliegue.

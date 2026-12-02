@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { cleanupStorageKeysBestEffort } from "@/lib/attachments-db";
 import { parseOptionalDueDate } from "@/lib/domain";
 import { serializeCard } from "../lib";
 
@@ -168,6 +169,11 @@ export async function DELETE(_req: Request, { params }: Params) {
     return Response.json({ error: "Card not found" }, { status: 404 });
   }
 
+  const atts = await prisma.attachment.findMany({
+    where: { cardId: card.id },
+    select: { storageKey: true },
+  });
   await prisma.card.delete({ where: { id: card.id } });
+  await cleanupStorageKeysBestEffort(atts.map((a) => a.storageKey));
   return Response.json({ ok: true });
 }

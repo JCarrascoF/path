@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { cleanupStorageKeysBestEffort } from "@/lib/attachments-db";
 
 function toRow(h: {
   id: string;
@@ -85,6 +86,11 @@ export async function DELETE(
   const { id } = await params;
   const existing = await prisma.haze.findUnique({ where: { id } });
   if (!existing) return Response.json({ error: "Not found" }, { status: 404 });
+  const atts = await prisma.attachment.findMany({
+    where: { hazeId: id },
+    select: { storageKey: true },
+  });
   await prisma.haze.delete({ where: { id } });
+  await cleanupStorageKeysBestEffort(atts.map((a) => a.storageKey));
   return Response.json({ ok: true });
 }

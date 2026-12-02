@@ -27,6 +27,10 @@ services:
     environment:
       DATABASE_URL: postgresql://path:${POSTGRES_PASSWORD:-path}@db:5432/path?schema=public
       PATH_MCP_TOKEN: ${PATH_MCP_TOKEN:-}
+      ATTACHMENTS_DIR: /app/data/uploads
+      MAX_ATTACHMENT_SIZE_MB: ${MAX_ATTACHMENT_SIZE_MB:-25}
+    volumes:
+      - uploads-prod:/app/data/uploads
     ports:
       - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3001}:3000"
     depends_on:
@@ -58,3 +62,4 @@ services:
 
 volumes:
   pgdata-prod:
+  uploads-prod:

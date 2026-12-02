@@ -1,3 +1,7 @@
+import type { AttachmentEntityType, AttachmentItem } from "./attachment-types";
+
+export type { AttachmentEntityType, AttachmentItem };
+
 export type Project = {
   id: string;
   name: string;
@@ -30,6 +34,8 @@ export type Haze = {
   createdAt: string;
   updatedAt: string;
   tags: HazeTag[];
+  attachmentsCount?: number;
+  previewImageUrl?: string | null;
 };
 
 export type Tag = {
@@ -54,6 +60,7 @@ export type SummitCard = {
   sourceDocumentId: string | null;
   tags: SummitTag[];
   commentsCount?: number;
+  attachmentsCount?: number;
 };
 
 /** Card con su columna: es lo que pinta el bloque `<Task>` de un documento. */
@@ -287,6 +294,35 @@ export const api = {
     }),
   deleteDoc: (id: string) =>
     request<void>(`/api/docs/${id}`, { method: "DELETE" }),
+  listAttachments: (entityType: AttachmentEntityType, entityId: string) =>
+    request<{ attachments: AttachmentItem[] }>(
+      `/api/attachments?entityType=${encodeURIComponent(entityType)}&entityId=${encodeURIComponent(entityId)}`
+    ).then((r) => r.attachments),
+  uploadAttachment: async (
+    entityType: AttachmentEntityType,
+    entityId: string,
+    file: File
+  ): Promise<AttachmentItem> => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("entityType", entityType);
+    form.append("entityId", entityId);
+    const res = await fetch("/api/attachments", { method: "POST", body: form });
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      let msg = res.statusText || `HTTP ${res.status}`;
+      try {
+        const parsed = JSON.parse(text) as { error?: string };
+        if (parsed?.error) msg = parsed.error;
+      } catch {
+        if (text) msg = text;
+      }
+      throw new Error(msg);
+    }
+    return (await res.json()) as AttachmentItem;
+  },
+  deleteAttachment: (id: string) =>
+    request<{ ok: boolean }>(`/api/attachments/${id}`, { method: "DELETE" }),
 };
 
 /** Construye un árbol a partir de una lista plana de docs ordenados por sortOrder. */

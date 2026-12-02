@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { cleanupStorageKeysBestEffort, findDocumentSubtreeStorageKeys } from "@/lib/attachments-db";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -111,6 +112,8 @@ export async function DELETE(_req: Request, { params }: Params) {
   if (!existing) {
     return Response.json({ error: "Document not found" }, { status: 404 });
   }
+  const keys = await findDocumentSubtreeStorageKeys(existing.id);
   await prisma.document.delete({ where: { id: existing.id } });
+  await cleanupStorageKeysBestEffort(keys);
   return new Response(null, { status: 204 });
 }

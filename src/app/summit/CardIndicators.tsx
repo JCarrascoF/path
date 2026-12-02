@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, MessageSquare } from "lucide-react";
+import { FileText, MessageSquare, Paperclip } from "lucide-react";
 import type { SummitCard } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 
@@ -49,8 +49,9 @@ export default function CardIndicators({ card }: { card: SummitCard }) {
           : null;
   const priority = priorityColor && priorityLabel ? { color: priorityColor, label: priorityLabel } : null;
   const hasComments = (card.commentsCount ?? 0) > 0;
+  const hasAttachments = (card.attachmentsCount ?? 0) > 0;
   const hasSourceDoc = Boolean(card.sourceDocumentId);
-  if (!priority && !card.dueDate && !hasComments && !hasSourceDoc) return null;
+  if (!priority && !card.dueDate && !hasComments && !hasAttachments && !hasSourceDoc) return null;
 
   const overdue = card.dueDate ? isOverdue(card.dueDate) : false;
 
@@ -59,6 +60,17 @@ export default function CardIndicators({ card }: { card: SummitCard }) {
       {hasSourceDoc && (
         <span title={t("summit.sourceDocLinked")} aria-label={t("summit.sourceDoc")}>
           <FileText className="h-3 w-3 text-ink-muted" aria-hidden="true" />
+        </span>
+      )}
+      {hasAttachments && (
+        <span
+          data-testid="card-attachments-indicator"
+          title={t("attachments.count").replace("{count}", String(card.attachmentsCount))}
+          aria-label={t("attachments.count").replace("{count}", String(card.attachmentsCount))}
+          className="inline-flex items-center gap-0.5 text-[11px] text-ink-muted"
+        >
+          <Paperclip className="h-3 w-3" aria-hidden="true" />
+          <span>{card.attachmentsCount}</span>
         </span>
       )}
       {hasComments && (

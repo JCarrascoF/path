@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Import Path JSON data in merge mode via /api/import.
+# Import Path ZIP or JSON data in merge mode via /api/import.
 # Usage:
-#   scripts/import-data.sh <file.json> [--url=http://localhost:3000]
+#   scripts/import-data.sh <file.zip|file.json> [--url=http://localhost:3000]
 set -euo pipefail
 
 BASE_URL="${PATH_URL:-http://localhost:3000}"
@@ -21,11 +21,14 @@ for arg in "$@"; do
 done
 
 if [[ -z "$FILE" || ! -f "$FILE" ]]; then
-  echo "Usage: $0 <file.json> [--url=http://localhost:3000]" >&2
+  echo "Usage: $0 <file.zip|file.json> [--url=http://localhost:3000]" >&2
   exit 1
 fi
 
-if command -v node >/dev/null 2>&1; then
+CONTENT_TYPE="application/json"
+if [[ "$FILE" == *.zip ]]; then
+  CONTENT_TYPE="application/zip"
+elif command -v node >/dev/null 2>&1; then
   node -e '
     const fs = require("fs");
     let parsed;
@@ -35,8 +38,8 @@ if command -v node >/dev/null 2>&1; then
       console.error("Invalid JSON payload in " + process.argv[1]);
       process.exit(1);
     }
-    if (!parsed || typeof parsed !== "object" || parsed.schemaVersion !== 1 || !parsed.data || typeof parsed.data !== "object") {
-      console.error("Invalid import payload: schemaVersion must be 1 and data must be an object");
+    if (!parsed || typeof parsed !== "object" || (parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2) || !parsed.data || typeof parsed.data !== "object") {
+      console.error("Invalid import payload: schemaVersion must be 1 or 2 and data must be an object");
       process.exit(1);
     }
   ' "$FILE"
@@ -44,7 +47,7 @@ fi
 
 echo "Importing data from ${FILE} -> ${BASE_URL}/api/import"
 RESP=$(curl -sS -w "\n%{http_code}" -X POST \
-  -H "Content-Type: application/json" \
+  -H "Content-Type: ${CONTENT_TYPE}" \
   --data-binary "@${FILE}" \
   "${BASE_URL}/api/import")
 

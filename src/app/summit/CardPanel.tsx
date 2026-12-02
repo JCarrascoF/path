@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Maximize2, Minimize2, Trash2, X } from "lucide-react";
 import MarkdownEditor, { type EditorSaveState } from "@/components/MarkdownEditor";
+import AttachmentTray from "@/components/AttachmentTray";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import TagPicker from "@/components/TagPicker";
 import CardComments from "./CardComments";
@@ -72,6 +73,7 @@ export default function CardPanel({
     docId: null,
     status: "idle",
   });
+  const [attachmentsNonce, setAttachmentsNonce] = useState(0);
 
   const [title, setTitle] = useState(card?.title ?? "");
   const [dueDate, setDueDate] = useState(toDateInput(card?.dueDate ?? null));
@@ -436,6 +438,12 @@ export default function CardPanel({
                 withTaskComponent={false}
                 withSubdocsComponent={false}
                 onSaveStateChange={setSaveState}
+                onUploadImage={async (file) => {
+                  const att = await api.uploadAttachment("card", card.id, file);
+                  setAttachmentsNonce((n) => n + 1);
+                  notifyBoardChanged();
+                  return att.url;
+                }}
                 onSave={async (descriptionMdx) => {
                   await api.updateCard(card.id, { descriptionMdx });
                   setSavedDescription(descriptionMdx);
@@ -443,6 +451,14 @@ export default function CardPanel({
               />
             </div>
           </section>
+
+          <AttachmentTray
+            entityType="card"
+            entityId={card.id}
+            refreshKey={attachmentsNonce}
+            onUploaded={() => notifyBoardChanged()}
+            onDeleted={() => notifyBoardChanged()}
+          />
 
           <CardComments cardId={card.id} initialComments={card.comments} />
         </div>

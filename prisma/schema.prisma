@@ -18,11 +18,12 @@ model Project {
 }
 
 model Haze {
-  id         String    @id @default(cuid())
-  contentMdx String    @default("")
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-  hazeTags   HazeTag[]
+  id          String       @id @default(cuid())
+  contentMdx  String       @default("")
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  hazeTags    HazeTag[]
+  attachments Attachment[]
 
   @@index([createdAt(sort: Desc)])
   @@map("hazes")
@@ -65,8 +66,9 @@ model Document {
   project    Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
   parent     Document?     @relation("DocHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
   children   Document[]    @relation("DocHierarchy")
-  docTags    DocumentTag[]
-  cards      Card[]
+  docTags     DocumentTag[]
+  cards       Card[]
+  attachments Attachment[]
 
   @@index([projectId])
   @@index([parentId])
@@ -118,6 +120,7 @@ model Card {
   sourceDocument   Document? @relation(fields: [sourceDocumentId], references: [id], onDelete: SetNull)
   cardTags         CardTag[]
   comments         Comment[]
+  attachments      Attachment[]
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -158,4 +161,24 @@ model SavedView {
   updatedAt DateTime @updatedAt
 
   @@map("saved_views")
+}
+
+model Attachment {
+  id         String    @id @default(cuid())
+  filename   String
+  mimeType   String
+  size       Int
+  storageKey String    @unique
+  hazeId     String?
+  documentId String?
+  cardId     String?
+  haze       Haze?     @relation(fields: [hazeId], references: [id], onDelete: Cascade)
+  document   Document? @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  card       Card?     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+
+  @@index([hazeId])
+  @@index([documentId])
+  @@index([cardId])
+  @@map("attachments")
 }
