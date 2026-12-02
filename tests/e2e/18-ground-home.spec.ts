@@ -1,6 +1,6 @@
 /**
  * Ground — Home (Resume Workspace).
- * Spec: docs/ground/spec/ground-home.md — T1–T6, 1:1.
+ * Spec: docs/ground/spec/ground-home.md — T1–T7, 1:1.
  */
 import { test, expect } from "../helpers/db-fixture";
 import { createDoc, createProject, getBaseUrl } from "../helpers/api";
@@ -110,5 +110,17 @@ test.describe("Ground — Home", () => {
     await dialog.getByRole("button", { name: "Crear" }).click();
 
     await expect(page.getByTestId("ground-home-project-card").filter({ hasText: "Primer Proyecto" })).toBeVisible();
+  });
+
+  test("T7: ground-home-quick-new-doc-single-project — quick '+ Nuevo documento' with 1 project creates directly without picker", async ({ page }) => {
+    await createProject(getBaseUrl(), "Uno");
+
+    await page.goto(`${getBaseUrl()}/ground`);
+    const home = page.getByTestId("ground-home");
+    await home.getByRole("button", { name: "Nuevo documento" }).click();
+
+    await expect(page).toHaveURL(/\?doc=/);
+    await expect(page.getByTestId("ground-breadcrumb")).toContainText("Uno");
+    await expect(page.getByRole("dialog", { name: "Elegir proyecto" })).toHaveCount(0);
   });
 });

@@ -37,7 +37,7 @@ Tests:
 Tests:
 
 - **T3** (select-project): con P1 y P2 creados, click en P2 → P2 activo, header "P2", árbol de P2 visible (sin documentos de P1 ni el nombre de P1 duplicado dentro del árbol de P2).
-- **T4** (select-project): documento abierto en P1, click en P2 → placeholder "Selecciona un documento".
+- **T4** (select-project): documento abierto en P1, click en P2 → Ground Home (`ground-home.md`).
 
 ## §3 Renombrar proyecto
 
@@ -58,12 +58,12 @@ Tests:
 
 ## §5 Estados vacíos y de error
 
-- **R9:** Sin proyectos, el panel muestra "Sin proyectos". Sin selección, muestra "Selecciona un proyecto".
+- **R9:** Sin proyectos o sin selección, el área de contenido muestra Ground Home (`ground-home.md`).
 - **R10:** Un fallo de carga de proyectos muestra "Error al cargar". **Estado: pendiente de cobertura E2E** — el requisito está implementado, pero no hay test que lo verifique; su test permanece `test.fixme`.
 
 Tests:
 
-- **T7** (empty-states): DB vacía → "Sin proyectos".
+- **T7** (empty-states): DB vacía → Ground Home (estado vacío, `ground-home.md`).
 - **T8** (error-states, `test.fixme`): con proyecto activo, fallo de API → "Error al cargar el proyecto".
 
 ## Pendiente

@@ -52,8 +52,8 @@ Tests:
 Tests:
 
 - **T5** (persistence): abrir proyecto P2 + doc, reload → mismos seleccionados.
-- **T6** (persistence): proyecto P2 eliminado, reload → "Selecciona un proyecto".
-- **T7** (doc-placeholder): proyecto activo sin documento seleccionado → placeholder "Selecciona un documento".
+- **T6** (persistence): proyecto P2 eliminado, reload → Ground Home (`ground-home.md`).
+- **T7** (doc-placeholder): proyecto activo sin documento seleccionado → Ground Home (`ground-home.md`).
 
 ## §4 Renombrar documento
 
@@ -89,13 +89,13 @@ Tests:
 
 - **R17:** `✕` abre diálogo de confirmación. Sin hijos: "Se eliminará solo este documento." Con N hijos: "Se eliminarán también N documentos hijos (en cascada)."
 - **R18:** Confirmar elimina el doc y sus descendientes; Cancelar no elimina nada.
-- **R19:** Si el doc eliminado estaba seleccionado, el panel de contenido vuelve al placeholder.
+- **R19:** Si el doc eliminado estaba seleccionado, el panel de contenido vuelve a Ground Home (`ground-home.md`).
 
 Tests:
 
 - **T14** (doc-delete): doc sin hijos → diálogo con texto no-hijos; cancelar → sigue existiendo; confirmar → desaparece.
 - **T15** (doc-delete): doc con 2 hijos → texto "2 documentos hijos (en cascada)"; confirmar → todo el subárbol desaparece.
-- **T16** (doc-delete): doc seleccionado → tras eliminar, placeholder "Selecciona un documento".
+- **T16** (doc-delete): doc seleccionado → tras eliminar, Ground Home (`ground-home.md`).
 
 ## §7 Reordenar dentro del mismo padre (drag & drop)
 
