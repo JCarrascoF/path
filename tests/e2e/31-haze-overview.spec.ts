@@ -28,14 +28,18 @@ async function selectByContent(page: import("@playwright/test").Page, snippet: s
 
 test.describe("Haze — Overview", () => {
 
-  test("T1: overview-grid — 5 hazes render; first card is the newest by createdAt", async ({ page }) => {
+  test("T1: overview-grid — 5 hazes render in masonry with natural heights; first card is newest", async ({ page }) => {
     const ids: string[] = [];
-    for (let i = 1; i <= 5; i++) {
+    for (let i = 1; i <= 4; i++) {
       const h = await createHazeApi(getBaseUrl(), `haze ${i}`);
       ids.push(h.id);
       // 15ms apart so createdAt ordering is stable.
       await new Promise((r) => setTimeout(r, 15));
     }
+    const longBody = Array.from({ length: 6 }, (_, idx) => `Línea ${idx + 1} con contenido extenso`).join("\n");
+    const newest = await createHazeApi(getBaseUrl(), `haze 5\n${longBody}`);
+    ids.push(newest.id);
+
     await gotoHazeOverview(page);
     const cards = page.locator("div[data-haze-id]");
     await expect(cards).toHaveCount(5);
@@ -43,6 +47,13 @@ test.describe("Haze — Overview", () => {
     const firstCard = cards.first();
     await expect(firstCard).toHaveAttribute("data-haze-id", ids[4]);
     await expect(firstCard).toHaveText(/haze 5/);
+
+    // Masonry natural heights: long card is taller than short card.
+    const longBox = await firstCard.boundingBox();
+    const shortBox = await cards.nth(1).boundingBox();
+    expect(longBox).not.toBeNull();
+    expect(shortBox).not.toBeNull();
+    expect(longBox!.height).toBeGreaterThan(shortBox!.height);
   });
 
   test("T2: overview-filter-text — 'hola' filter shows only the matching haze", async ({ page }) => {
@@ -162,15 +173,21 @@ test.describe("Haze — Overview", () => {
     });
     await page.reload();
 
-    // Fullscreen the first card (newest = haze2).
+    // Fullscreen the first card (newest = haze2); actions reveal on hover.
     const card = page.locator(`div[data-haze-id="${haze2.id}"]`);
-    await card.locator("button[aria-label='Pantalla completa']").click();
+    const actions = card.getByTestId("haze-card-actions");
+    const fullscreenBtn = card.locator("button[aria-label='Pantalla completa']");
+    const groundBtn = card.locator("button", { hasText: "Ground" });
+    await expect(actions).toHaveCSS("opacity", "0");
+    await card.hover();
+    await expect(actions).toHaveCSS("opacity", "1");
+    await fullscreenBtn.click();
     // Ring visible on the fullscreen card.
     await expect(card).toHaveClass(/ring-2/);
     await expect(card.locator("button[aria-label='Salir de pantalla completa']")).toBeVisible();
 
     // Ground the fullscreen card to the existing project.
-    await card.locator("button", { hasText: "Ground" }).click();
+    await groundBtn.click();
     const input = page.locator('input[aria-label="Buscar proyecto"]');
     await input.waitFor({ state: "visible", timeout: 5000 });
     await input.fill("Ground");

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { api, type Haze } from "@/lib/api";
@@ -13,7 +13,7 @@ import FullscreenButton from "./FullscreenButton";
 import NewHazeButton from "./NewHazeButton";
 import ThemeToggle from "@/components/ThemeToggle";
 import AttachmentTray from "@/components/AttachmentTray";
-import { useHazesCount } from "./overview/OverviewView";
+import { getCachedHaze, useHazesCount } from "./overview/OverviewView";
 import { useI18n } from "@/lib/i18n";
 import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
@@ -33,7 +33,8 @@ import { AlertBanner } from "@/components/ui/EmptyState";
  * componente dependa de hooks de `next/navigation`.
  */
 export default function HazeCapture({ openHazeId }: { openHazeId: string | null }) {
-  const [haze, setHaze] = useState<Haze | null>(null);
+  const initialCached = openHazeId ? getCachedHaze(openHazeId) : null;
+  const [haze, setHaze] = useState<Haze | null>(initialCached);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [projectOpen, setProjectOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -66,12 +67,12 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
   }, [openHazeId]);
   const editorKey = openHazeId ?? `new-${newCounterRef.current}`;
 
-  const [editorValue, setEditorValue] = useState("");
+  const [editorValue, setEditorValue] = useState(initialCached?.contentMdx ?? "");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
   const [attachmentsNonce, setAttachmentsNonce] = useState(0);
-  const [attachmentsCount, setAttachmentsCount] = useState(0);
-  const editorValueRef = useRef("");
+  const [attachmentsCount, setAttachmentsCount] = useState(initialCached?.attachmentsCount ?? 0);
+  const editorValueRef = useRef(initialCached?.contentMdx ?? "");
   const dirtyRef = useRef(false);
   const hazeRef = useRef(haze);
   hazeRef.current = haze;
@@ -158,6 +159,81 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
     return () => document.removeEventListener("keydown", onKey, true);
   }, [projectOpen, tagsOpen, goOverview]);
 
+  const overlayRef = useRef<HTMLDivElement | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const overlay = overlayRef.current;
+    const card = cardRef.current;
+    const easing = "cubic-bezier(0.22, 1, 0.36, 1)";
+    let raf1 = 0;
+    let raf2 = 0;
+
+    if (overlay) {
+      overlay.style.transition = "none";
+      overlay.style.opacity = "0";
+      void overlay.getBoundingClientRect();
+      raf1 = requestAnimationFrame(() => {
+        overlay.style.transition = `opacity 240ms ${easing}`;
+        overlay.style.opacity = "1";
+      });
+    }
+
+    if (!card) {
+      return () => cancelAnimationFrame(raf1);
+    }
+
+    const sourceEl = openHazeId
+      ? document.querySelector(`[data-haze-id="${CSS.escape(openHazeId)}"]`)
+      : null;
+
+    let fromTransform = "translateY(14px) scale(0.95)";
+    let fromOpacity = "0";
+
+    if (sourceEl) {
+      const from = sourceEl.getBoundingClientRect();
+      const to = card.getBoundingClientRect();
+      if (to.width > 0 && to.height > 0) {
+        const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+        const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+        const sx = Math.max(0.25, from.width / to.width);
+        const sy = Math.max(0.18, from.height / to.height);
+        fromTransform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+        fromOpacity = "0.25";
+      }
+    }
+
+    card.style.transition = "none";
+    card.style.transform = fromTransform;
+    card.style.opacity = fromOpacity;
+    card.style.willChange = "transform, opacity";
+    void card.getBoundingClientRect();
+
+    const cleanup = () => {
+      card.style.transition = "";
+      card.style.transform = "";
+      card.style.opacity = "";
+      card.style.willChange = "";
+    };
+    const timer = window.setTimeout(cleanup, 400);
+
+    raf2 = requestAnimationFrame(() => {
+      card.style.transition = `transform 340ms ${easing}, opacity 280ms ease-out`;
+      card.style.transform = "translate(0px, 0px) scale(1, 1)";
+      card.style.opacity = "1";
+    });
+
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      clearTimeout(timer);
+      cleanup();
+    };
+  }, [openHazeId]);
+
   return (
     <main
       ref={viewportRef}
@@ -166,6 +242,7 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
       className="pointer-events-auto relative z-10 flex h-dvh flex-col overflow-hidden bg-transparent"
     >
       <div
+        ref={overlayRef}
         data-testid="haze-capture-overlay"
         aria-hidden="true"
         onClick={() => {
@@ -236,6 +313,7 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
         className={`relative z-30 flex flex-1 items-start justify-center overflow-hidden p-3 md:items-center md:p-6 ${fullscreen ? "bg-surface-subtle" : ""}`}
       >
         <div
+          ref={cardRef}
           data-testid="haze-capture-card"
           className={`relative z-30 flex flex-col overflow-hidden rounded-xl border border-subtle bg-surface shadow-xl ${
             fullscreen

@@ -43,7 +43,9 @@ export default function HazeOverview() {
         <div className="flex items-center gap-2 md:gap-3">
           <span className="text-xs text-ink-muted">{hazesCount} hazes</span>
           <CommandPaletteButton />
-          <NewHazeButton />
+          <span className="hidden md:inline-flex">
+            <NewHazeButton />
+          </span>
           <ThemeToggle />
         </div>
       </header>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { Maximize2, Paperclip, Trash2, X } from "lucide-react";
+import { Check, Maximize2, Paperclip, Trash2, X } from "lucide-react";
 import type { Haze } from "@/lib/api";
 import { useI18n, type Locale } from "@/lib/i18n";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
@@ -23,15 +23,27 @@ function formatRelativeDate(iso: string, locale: Locale): string {
   return new Date(iso).toLocaleDateString(locale === "en" ? "en-US" : "es-ES");
 }
 
+function stripMarkdownSyntax(text: string): string {
+  return text
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^>\s?/gm, "")
+    .replace(/^[-*+]\s+\[[ xX]\]\s+/gm, "• ")
+    .replace(/^[-*+]\s+/gm, "• ")
+    .replace(/(\*\*|__)(.*?)\1/g, "$2")
+    .replace(/(\*|_)(.*?)\1/g, "$2")
+    .replace(/~~(.*?)~~/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .trim();
+}
+
 function splitTitleAndBody(content: string): { title: string; body: string } {
   const lines = content.split(/\r?\n/);
   const firstIdx = lines.findIndex((l) => l.trim().length > 0);
   if (firstIdx === -1) return { title: "", body: "" };
-  const title = lines[firstIdx].replace(/^#+\s*/, "").trim();
-  const body = lines
-    .slice(firstIdx + 1)
-    .join("\n")
-    .trim();
+  const title = stripMarkdownSyntax(lines[firstIdx]);
+  const body = stripMarkdownSyntax(lines.slice(firstIdx + 1).join("\n"));
   return { title, body };
 }
 
@@ -69,17 +81,25 @@ export default function HazeCard({
   const { title, body } = splitTitleAndBody(haze.contentMdx);
   const lastPointerTouchRef = useRef(false);
   const showCheckbox = selected || hasSelection || touchHovered;
+  const showActions = touchHovered || fullscreen;
+  const shortNoteLines = body.split("\n").filter((l) => l.trim().length > 0).length;
+  const isShortNote =
+    !haze.previewImageUrl &&
+    title.length <= 72 &&
+    body.length <= 80 &&
+    shortNoteLines <= 2;
 
   return (
-    <div
-      data-haze-id={haze.id}
-      role="button"
-      tabIndex={0}
-      className={`group flex min-h-[120px] md:min-h-[200px] cursor-pointer flex-col rounded-xl border bg-surface p-3.5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${FOCUS_RING} ${
-        selected
-          ? "border-accent ring-2 ring-accent/30"
-          : "border-subtle hover:border-default"
-      } ${fullscreen ? "border-accent ring-2 ring-accent" : ""}`}
+    <div className="break-inside-avoid pt-2.5 pb-1 md:pt-3.5">
+      <div
+        data-haze-id={haze.id}
+        role="button"
+        tabIndex={0}
+        className={`group relative flex cursor-pointer flex-col rounded-xl border bg-surface px-4 pb-4 pt-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${FOCUS_RING} ${
+          selected
+            ? "border-accent ring-2 ring-accent/30"
+            : "border-subtle hover:border-default"
+        } ${fullscreen ? "border-accent ring-2 ring-accent" : ""}`}
       onPointerDown={(e) => {
         lastPointerTouchRef.current = e.pointerType === "touch";
       }}
@@ -97,13 +117,19 @@ export default function HazeCard({
         }
       }}
     >
-      <div className="flex items-start">
-        <div
-          className={`shrink-0 overflow-hidden transition-all duration-150 ${
-            showCheckbox
-              ? "mr-2 w-4"
-              : "mr-0 w-0 group-hover:mr-2 group-hover:w-4 group-focus-within:mr-2 group-focus-within:w-4"
-          }`}
+      <div
+        className={`absolute -top-3 right-2.5 z-10 flex items-center gap-1 rounded-full border px-1.5 py-0.5 transition-all duration-150 ${
+          showActions
+            ? "border-subtle bg-surface shadow-sm opacity-100"
+            : showCheckbox
+              ? "border-transparent bg-transparent opacity-100"
+              : "pointer-events-none border-subtle bg-surface shadow-sm opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
+        }`}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        <label
+          className="relative flex h-6 w-6 cursor-pointer items-center justify-center rounded-full hover:bg-surface-hover"
+          onClick={(e) => e.stopPropagation()}
         >
           <input
             type="checkbox"
@@ -112,36 +138,26 @@ export default function HazeCard({
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
             aria-label={`Seleccionar haze ${haze.id}`}
-            className={`mt-1 h-4 w-4 rounded accent-blue-600 transition-opacity duration-150 ${
+            className={`peer h-4 w-4 cursor-pointer appearance-none rounded-[5px] border border-default bg-surface-subtle transition-colors duration-150 hover:border-accent/60 checked:border-accent checked:bg-accent ${
               showCheckbox
                 ? "opacity-100"
                 : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
             } ${FOCUS_RING}`}
           />
-        </div>
-        <div className="min-w-0 flex-1">
-          {title ? (
-            <p className="truncate text-sm font-semibold text-ink-primary">
-              {title}
-            </p>
-          ) : (
-            <p className="text-sm italic text-ink-muted">{t("cmd.untitled")}</p>
-          )}
-          {body && (
-            <p className="mt-1 line-clamp-3 md:line-clamp-5 whitespace-pre-wrap break-words text-xs text-ink-secondary">
-              {body}
-            </p>
-          )}
-          {haze.previewImageUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={haze.previewImageUrl}
-              alt=""
-              className="mt-2 h-14 w-full rounded-md border border-subtle object-cover"
-            />
-          )}
-        </div>
-        <div className="flex items-center gap-1" onKeyDown={(e) => e.stopPropagation()}>
+          <Check
+            className="pointer-events-none absolute h-2.5 w-2.5 stroke-[3] text-text-inverse opacity-0 transition-opacity duration-150 peer-checked:opacity-100"
+            aria-hidden="true"
+          />
+        </label>
+
+        <div
+          data-testid="haze-card-actions"
+          className={`flex items-center gap-0.5 transition-opacity duration-150 ${
+            showActions
+              ? "opacity-100"
+              : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
+          }`}
+        >
           <Button
             variant="ghost"
             size="icon"
@@ -176,9 +192,10 @@ export default function HazeCard({
             )}
           </Button>
           <Button
-            variant="primary"
+            variant="ghost"
             size="xs"
             disabled={haze.contentMdx.trim().length === 0}
+            className="rounded-full bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-ink-secondary hover:bg-accent-soft hover:text-accent-ink"
             onClick={(e) => {
               e.stopPropagation();
               onGround(haze.id);
@@ -188,7 +205,40 @@ export default function HazeCard({
           </Button>
         </div>
       </div>
-      <div className="mt-auto flex items-center justify-between border-t border-subtle pt-2.5">
+
+      {haze.previewImageUrl && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={haze.previewImageUrl}
+          alt=""
+          className="-mx-4 -mt-5 mb-3 h-36 w-[calc(100%+2rem)] max-w-none rounded-t-[11px] object-cover"
+        />
+      )}
+      <div className="min-w-0 flex-1">
+        {title ? (
+          <p
+            className={`text-ink-primary ${
+              isShortNote
+                ? "text-[15px] font-medium leading-snug"
+                : "truncate text-sm font-semibold"
+            }`}
+          >
+            {title}
+          </p>
+        ) : (
+          <p className="text-sm italic text-ink-muted">{t("cmd.untitled")}</p>
+        )}
+        {body && (
+          <p
+            className={`mt-1.5 whitespace-pre-wrap break-words leading-relaxed text-ink-secondary ${
+              isShortNote ? "text-[13px]" : "line-clamp-6 text-xs"
+            }`}
+          >
+            {body}
+          </p>
+        )}
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-2 pt-1">
         <div className="flex flex-wrap items-center gap-1">
           {haze.tags.map((tItem) => (
             <Badge key={tItem.id} variant="accent">{tItem.name}</Badge>
@@ -217,6 +267,7 @@ export default function HazeCard({
           </time>
         </div>
       </div>
+    </div>
     </div>
   );
 }
