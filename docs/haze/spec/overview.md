@@ -1,5 +1,5 @@
 ---
-status: defined
+status: done
 owner: TBD
 ---
 
@@ -13,12 +13,12 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 **E2E:** [`tests/e2e/31-haze-overview.spec.ts`](../../../tests/e2e/31-haze-overview.spec.ts) — un archivo por spec; cada `T#` de abajo es un `test()` de ese archivo.
 
-## §1 Grid y acciones por card
+## §1 Masonry y acciones por card
 
-- **R1:** Grid de cards de tamaño uniforme y responsive (1 columna móvil, 2 tablet, 3–4 desktop), `min-height: 120px` en móvil y `200px` en `≥ md` con `line-clamp`. Orden: `createdAt` descendente.
-- **R2:** En cada card: click fuera del checkbox abre Capture con ese haze cargado; el checkbox hace toggle de selección sin propagar el click; un botón fullscreen alterna la card a pantalla completa (efímero, con ring visible y el botón pasa a ✕); un botón "Ground" hace el ground individual de `capture.md` §4 (el haze se borra, se crea el doc y la UI **permanece** en Overview, con el fullscreen reseteado).
-- **R11:** Cada `HazeCard` destaca visualmente la primera línea no vacía como título, muestra la fecha de creación en formato relativo (con la fecha exacta en tooltip `title`), y expone una acción rápida de borrar al hacer *hover* (pide confirmación y borra el haze vía `DELETE /api/hazes/:id`).
-- **R12:** El checkbox de selección de `HazeCard` permanece oculto en reposo (`opacity-0`) y se muestra únicamente al hacer *hover* sobre la card, al recibir foco por teclado, o cuando ya existe al menos un haze seleccionado (`selected.length > 0`). En viewports táctiles aplica además el patrón de dos taps de [`mobile-usability.md`](../../product/spec/mobile-usability.md) R11.
+- **R1:** Layout *masonry* responsive (1 columna móvil, 2 tablet, 3–4 desktop) donde cada card adopta la altura natural de su contenido (sin `min-height` fijo uniforme). Orden: `createdAt` descendente.
+- **R2:** En cada card: click fuera del checkbox y botones de acción abre Capture con ese haze cargado; el checkbox hace toggle de selección sin propagar el click; las acciones de card (**Ground**, **Fullscreen** y **Borrar**) permanecen ocultas en reposo en desktop y se revelan al hacer *hover* o recibir foco por teclado (**Ground** como pill/icono sutil, sin botón primario sólido fijo). En viewports táctiles aplica menú `···` o el patrón de primer tap de [`mobile-usability.md`](../../product/spec/mobile-usability.md) R11. Fullscreen alterna el ring visual y el botón pasa a ✕; Ground ejecuta el ground individual de `capture.md` §4 (el haze se borra, se crea el doc y la UI **permanece** en Overview, con el fullscreen reseteado).
+- **R11:** Cada `HazeCard` destaca visualmente la primera línea no vacía como título; el cuerpo muestra texto limpio sin sintaxis cruda Markdown (`#`, `**`, `[]`, etc.), y las notas cortas (1–2 líneas sin imagen) usan tipografía ligeramente más grande y aireada. Si existe `previewImageUrl`, la imagen se renderiza a sangre en la parte superior de la card sin borde duro. Muestra la fecha de creación en formato relativo (con la fecha exacta en tooltip `title`), y el pie de card (tags, contador de adjuntos y fecha) se integra sin línea divisoria (`border-t`). Borrar pide confirmación y elimina vía `DELETE /api/hazes/:id`.
+- **R12:** El checkbox de selección de `HazeCard` permanece oculto en reposo (`opacity-0`) y se muestra únicamente al hacer *hover* sobre la card, al recibir foco por teclado, o cuando ya existe al menos un haze seleccionado (`selected.length > 0`).
 
 - **X1:** No hay paginación.
 - **X2:** No hay reordenar hazes en Overview.
@@ -26,12 +26,12 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 Tests:
 
-- **T1** (overview-grid): con 5 hazes, `/haze` muestra 5 cards; la primera es la más reciente por `createdAt`.
-- **T6** (card-fullscreen-and-ground): fullscreen de una card → ring y botón ✕; "Ground" → picker → confirmar → el haze se borra, aparece el doc y la UI sigue en Overview con el fullscreen reseteado.
+- **T1** (overview-grid): con 5 hazes de distinta longitud, `/haze` muestra 5 cards en layout masonry con alturas naturales distintas; la primera es la más reciente por `createdAt`.
+- **T6** (card-fullscreen-and-ground): en hover sobre una card se revelan las acciones; fullscreen → ring y botón ✕; "Ground" → picker → confirmar → el haze se borra, aparece el doc y la UI sigue en Overview con el fullscreen reseteado.
 
 ## §2 Filtros
 
-- **R3:** Filtro de texto libre en la topbar sticky; filtra por contenido.
+- **R3:** Barra de filtros (`FiltersBar`) estilizada con pills ligeras/flotantes bajo la topbar; incluye filtro de texto libre por contenido.
 - **R4:** Filtro de tags **tri-state**: `selected` = AND (el haze debe tener **todas** las tags seleccionadas); `excluded` = NOT-any (el haze no debe tener **ninguna** de las excluidas). Un tag puede estar en uno de los tres estados.
 - **R5:** Filtros de fecha mutuamente excluyentes: "Last 24h", "Last 7 days" (ventana de 7×24 h desde ahora) y rango manual desde/hasta.
 
