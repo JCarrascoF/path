@@ -82,11 +82,12 @@ export default function HazeCard({
   const lastPointerTouchRef = useRef(false);
   const showCheckbox = selected || hasSelection || touchHovered;
   const showActions = touchHovered || fullscreen;
+  const shortNoteLines = body.split("\n").filter((l) => l.trim().length > 0).length;
   const isShortNote =
     !haze.previewImageUrl &&
     title.length <= 72 &&
     body.length <= 80 &&
-    !body.includes("\n");
+    shortNoteLines <= 2;
 
   return (
     <div className="break-inside-avoid pt-2.5 pb-1 md:pt-3.5">
