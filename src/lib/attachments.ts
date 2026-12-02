@@ -12,17 +12,14 @@ function getAttachmentsDir(): string {
   return path.resolve(process.cwd(), "data/uploads");
 }
 
-export function getMaxAttachmentBytes(): number {
-  const raw = process.env.MAX_ATTACHMENT_SIZE_MB?.trim();
-  const parsed = raw ? Number(raw) : DEFAULT_MAX_MB;
-  const mb = Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_MAX_MB;
-  return Math.floor(mb * 1024 * 1024);
-}
-
 export function getMaxAttachmentMb(): number {
   const raw = process.env.MAX_ATTACHMENT_SIZE_MB?.trim();
   const parsed = raw ? Number(raw) : DEFAULT_MAX_MB;
   return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_MAX_MB;
+}
+
+export function getMaxAttachmentBytes(): number {
+  return Math.floor(getMaxAttachmentMb() * 1024 * 1024);
 }
 
 /**
