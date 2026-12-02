@@ -253,6 +253,7 @@ export type DocumentWhereInput = {
   children?: Prisma.DocumentListRelationFilter
   docTags?: Prisma.DocumentTagListRelationFilter
   cards?: Prisma.CardListRelationFilter
+  attachments?: Prisma.AttachmentListRelationFilter
 }
 
 export type DocumentOrderByWithRelationInput = {
@@ -270,6 +271,7 @@ export type DocumentOrderByWithRelationInput = {
   children?: Prisma.DocumentOrderByRelationAggregateInput
   docTags?: Prisma.DocumentTagOrderByRelationAggregateInput
   cards?: Prisma.CardOrderByRelationAggregateInput
+  attachments?: Prisma.AttachmentOrderByRelationAggregateInput
 }
 
 export type DocumentWhereUniqueInput = Prisma.AtLeast<{
@@ -290,6 +292,7 @@ export type DocumentWhereUniqueInput = Prisma.AtLeast<{
   children?: Prisma.DocumentListRelationFilter
   docTags?: Prisma.DocumentTagListRelationFilter
   cards?: Prisma.CardListRelationFilter
+  attachments?: Prisma.AttachmentListRelationFilter
 }, "id">
 
 export type DocumentOrderByWithAggregationInput = {
@@ -337,6 +340,7 @@ export type DocumentCreateInput = {
   children?: Prisma.DocumentCreateNestedManyWithoutParentInput
   docTags?: Prisma.DocumentTagCreateNestedManyWithoutDocInput
   cards?: Prisma.CardCreateNestedManyWithoutSourceDocumentInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutDocumentInput
 }
 
 export type DocumentUncheckedCreateInput = {
@@ -352,6 +356,7 @@ export type DocumentUncheckedCreateInput = {
   children?: Prisma.DocumentUncheckedCreateNestedManyWithoutParentInput
   docTags?: Prisma.DocumentTagUncheckedCreateNestedManyWithoutDocInput
   cards?: Prisma.CardUncheckedCreateNestedManyWithoutSourceDocumentInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutDocumentInput
 }
 
 export type DocumentUpdateInput = {
@@ -367,6 +372,7 @@ export type DocumentUpdateInput = {
   children?: Prisma.DocumentUpdateManyWithoutParentNestedInput
   docTags?: Prisma.DocumentTagUpdateManyWithoutDocNestedInput
   cards?: Prisma.CardUpdateManyWithoutSourceDocumentNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutDocumentNestedInput
 }
 
 export type DocumentUncheckedUpdateInput = {
@@ -382,6 +388,7 @@ export type DocumentUncheckedUpdateInput = {
   children?: Prisma.DocumentUncheckedUpdateManyWithoutParentNestedInput
   docTags?: Prisma.DocumentTagUncheckedUpdateManyWithoutDocNestedInput
   cards?: Prisma.CardUncheckedUpdateManyWithoutSourceDocumentNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutDocumentNestedInput
 }
 
 export type DocumentCreateManyInput = {
@@ -624,6 +631,22 @@ export type DocumentUpdateOneWithoutCardsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.DocumentUpdateToOneWithWhereWithoutCardsInput, Prisma.DocumentUpdateWithoutCardsInput>, Prisma.DocumentUncheckedUpdateWithoutCardsInput>
 }
 
+export type DocumentCreateNestedOneWithoutAttachmentsInput = {
+  create?: Prisma.XOR<Prisma.DocumentCreateWithoutAttachmentsInput, Prisma.DocumentUncheckedCreateWithoutAttachmentsInput>
+  connectOrCreate?: Prisma.DocumentCreateOrConnectWithoutAttachmentsInput
+  connect?: Prisma.DocumentWhereUniqueInput
+}
+
+export type DocumentUpdateOneWithoutAttachmentsNestedInput = {
+  create?: Prisma.XOR<Prisma.DocumentCreateWithoutAttachmentsInput, Prisma.DocumentUncheckedCreateWithoutAttachmentsInput>
+  connectOrCreate?: Prisma.DocumentCreateOrConnectWithoutAttachmentsInput
+  upsert?: Prisma.DocumentUpsertWithoutAttachmentsInput
+  disconnect?: Prisma.DocumentWhereInput | boolean
+  delete?: Prisma.DocumentWhereInput | boolean
+  connect?: Prisma.DocumentWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.DocumentUpdateToOneWithWhereWithoutAttachmentsInput, Prisma.DocumentUpdateWithoutAttachmentsInput>, Prisma.DocumentUncheckedUpdateWithoutAttachmentsInput>
+}
+
 export type DocumentCreateWithoutProjectInput = {
   id?: string
   title?: string
@@ -636,6 +659,7 @@ export type DocumentCreateWithoutProjectInput = {
   children?: Prisma.DocumentCreateNestedManyWithoutParentInput
   docTags?: Prisma.DocumentTagCreateNestedManyWithoutDocInput
   cards?: Prisma.CardCreateNestedManyWithoutSourceDocumentInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutDocumentInput
 }
 
 export type DocumentUncheckedCreateWithoutProjectInput = {
@@ -650,6 +674,7 @@ export type DocumentUncheckedCreateWithoutProjectInput = {
   children?: Prisma.DocumentUncheckedCreateNestedManyWithoutParentInput
   docTags?: Prisma.DocumentTagUncheckedCreateNestedManyWithoutDocInput
   cards?: Prisma.CardUncheckedCreateNestedManyWithoutSourceDocumentInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutDocumentInput
 }
 
 export type DocumentCreateOrConnectWithoutProjectInput = {
@@ -705,6 +730,7 @@ export type DocumentCreateWithoutChildrenInput = {
   parent?: Prisma.DocumentCreateNestedOneWithoutChildrenInput
   docTags?: Prisma.DocumentTagCreateNestedManyWithoutDocInput
   cards?: Prisma.CardCreateNestedManyWithoutSourceDocumentInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutDocumentInput
 }
 
 export type DocumentUncheckedCreateWithoutChildrenInput = {
@@ -719,6 +745,7 @@ export type DocumentUncheckedCreateWithoutChildrenInput = {
   updatedAt?: Date | string
   docTags?: Prisma.DocumentTagUncheckedCreateNestedManyWithoutDocInput
   cards?: Prisma.CardUncheckedCreateNestedManyWithoutSourceDocumentInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutDocumentInput
 }
 
 export type DocumentCreateOrConnectWithoutChildrenInput = {
@@ -738,6 +765,7 @@ export type DocumentCreateWithoutParentInput = {
   children?: Prisma.DocumentCreateNestedManyWithoutParentInput
   docTags?: Prisma.DocumentTagCreateNestedManyWithoutDocInput
   cards?: Prisma.CardCreateNestedManyWithoutSourceDocumentInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutDocumentInput
 }
 
 export type DocumentUncheckedCreateWithoutParentInput = {
@@ -752,6 +780,7 @@ export type DocumentUncheckedCreateWithoutParentInput = {
   children?: Prisma.DocumentUncheckedCreateNestedManyWithoutParentInput
   docTags?: Prisma.DocumentTagUncheckedCreateNestedManyWithoutDocInput
   cards?: Prisma.CardUncheckedCreateNestedManyWithoutSourceDocumentInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutDocumentInput
 }
 
 export type DocumentCreateOrConnectWithoutParentInput = {
@@ -787,6 +816,7 @@ export type DocumentUpdateWithoutChildrenInput = {
   parent?: Prisma.DocumentUpdateOneWithoutChildrenNestedInput
   docTags?: Prisma.DocumentTagUpdateManyWithoutDocNestedInput
   cards?: Prisma.CardUpdateManyWithoutSourceDocumentNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutDocumentNestedInput
 }
 
 export type DocumentUncheckedUpdateWithoutChildrenInput = {
@@ -801,6 +831,7 @@ export type DocumentUncheckedUpdateWithoutChildrenInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   docTags?: Prisma.DocumentTagUncheckedUpdateManyWithoutDocNestedInput
   cards?: Prisma.CardUncheckedUpdateManyWithoutSourceDocumentNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutDocumentNestedInput
 }
 
 export type DocumentUpsertWithWhereUniqueWithoutParentInput = {
@@ -831,6 +862,7 @@ export type DocumentCreateWithoutDocTagsInput = {
   parent?: Prisma.DocumentCreateNestedOneWithoutChildrenInput
   children?: Prisma.DocumentCreateNestedManyWithoutParentInput
   cards?: Prisma.CardCreateNestedManyWithoutSourceDocumentInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutDocumentInput
 }
 
 export type DocumentUncheckedCreateWithoutDocTagsInput = {
@@ -845,6 +877,7 @@ export type DocumentUncheckedCreateWithoutDocTagsInput = {
   updatedAt?: Date | string
   children?: Prisma.DocumentUncheckedCreateNestedManyWithoutParentInput
   cards?: Prisma.CardUncheckedCreateNestedManyWithoutSourceDocumentInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutDocumentInput
 }
 
 export type DocumentCreateOrConnectWithoutDocTagsInput = {
@@ -875,6 +908,7 @@ export type DocumentUpdateWithoutDocTagsInput = {
   parent?: Prisma.DocumentUpdateOneWithoutChildrenNestedInput
   children?: Prisma.DocumentUpdateManyWithoutParentNestedInput
   cards?: Prisma.CardUpdateManyWithoutSourceDocumentNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutDocumentNestedInput
 }
 
 export type DocumentUncheckedUpdateWithoutDocTagsInput = {
@@ -889,6 +923,7 @@ export type DocumentUncheckedUpdateWithoutDocTagsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   children?: Prisma.DocumentUncheckedUpdateManyWithoutParentNestedInput
   cards?: Prisma.CardUncheckedUpdateManyWithoutSourceDocumentNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutDocumentNestedInput
 }
 
 export type DocumentCreateWithoutCardsInput = {
@@ -903,6 +938,7 @@ export type DocumentCreateWithoutCardsInput = {
   parent?: Prisma.DocumentCreateNestedOneWithoutChildrenInput
   children?: Prisma.DocumentCreateNestedManyWithoutParentInput
   docTags?: Prisma.DocumentTagCreateNestedManyWithoutDocInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutDocumentInput
 }
 
 export type DocumentUncheckedCreateWithoutCardsInput = {
@@ -917,6 +953,7 @@ export type DocumentUncheckedCreateWithoutCardsInput = {
   updatedAt?: Date | string
   children?: Prisma.DocumentUncheckedCreateNestedManyWithoutParentInput
   docTags?: Prisma.DocumentTagUncheckedCreateNestedManyWithoutDocInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutDocumentInput
 }
 
 export type DocumentCreateOrConnectWithoutCardsInput = {
@@ -947,6 +984,7 @@ export type DocumentUpdateWithoutCardsInput = {
   parent?: Prisma.DocumentUpdateOneWithoutChildrenNestedInput
   children?: Prisma.DocumentUpdateManyWithoutParentNestedInput
   docTags?: Prisma.DocumentTagUpdateManyWithoutDocNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutDocumentNestedInput
 }
 
 export type DocumentUncheckedUpdateWithoutCardsInput = {
@@ -961,6 +999,83 @@ export type DocumentUncheckedUpdateWithoutCardsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   children?: Prisma.DocumentUncheckedUpdateManyWithoutParentNestedInput
   docTags?: Prisma.DocumentTagUncheckedUpdateManyWithoutDocNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutDocumentNestedInput
+}
+
+export type DocumentCreateWithoutAttachmentsInput = {
+  id?: string
+  title?: string
+  contentMdx?: string
+  sortOrder?: number
+  showSubdocs?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  project: Prisma.ProjectCreateNestedOneWithoutDocsInput
+  parent?: Prisma.DocumentCreateNestedOneWithoutChildrenInput
+  children?: Prisma.DocumentCreateNestedManyWithoutParentInput
+  docTags?: Prisma.DocumentTagCreateNestedManyWithoutDocInput
+  cards?: Prisma.CardCreateNestedManyWithoutSourceDocumentInput
+}
+
+export type DocumentUncheckedCreateWithoutAttachmentsInput = {
+  id?: string
+  title?: string
+  contentMdx?: string
+  parentId?: string | null
+  projectId: string
+  sortOrder?: number
+  showSubdocs?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  children?: Prisma.DocumentUncheckedCreateNestedManyWithoutParentInput
+  docTags?: Prisma.DocumentTagUncheckedCreateNestedManyWithoutDocInput
+  cards?: Prisma.CardUncheckedCreateNestedManyWithoutSourceDocumentInput
+}
+
+export type DocumentCreateOrConnectWithoutAttachmentsInput = {
+  where: Prisma.DocumentWhereUniqueInput
+  create: Prisma.XOR<Prisma.DocumentCreateWithoutAttachmentsInput, Prisma.DocumentUncheckedCreateWithoutAttachmentsInput>
+}
+
+export type DocumentUpsertWithoutAttachmentsInput = {
+  update: Prisma.XOR<Prisma.DocumentUpdateWithoutAttachmentsInput, Prisma.DocumentUncheckedUpdateWithoutAttachmentsInput>
+  create: Prisma.XOR<Prisma.DocumentCreateWithoutAttachmentsInput, Prisma.DocumentUncheckedCreateWithoutAttachmentsInput>
+  where?: Prisma.DocumentWhereInput
+}
+
+export type DocumentUpdateToOneWithWhereWithoutAttachmentsInput = {
+  where?: Prisma.DocumentWhereInput
+  data: Prisma.XOR<Prisma.DocumentUpdateWithoutAttachmentsInput, Prisma.DocumentUncheckedUpdateWithoutAttachmentsInput>
+}
+
+export type DocumentUpdateWithoutAttachmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  showSubdocs?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  project?: Prisma.ProjectUpdateOneRequiredWithoutDocsNestedInput
+  parent?: Prisma.DocumentUpdateOneWithoutChildrenNestedInput
+  children?: Prisma.DocumentUpdateManyWithoutParentNestedInput
+  docTags?: Prisma.DocumentTagUpdateManyWithoutDocNestedInput
+  cards?: Prisma.CardUpdateManyWithoutSourceDocumentNestedInput
+}
+
+export type DocumentUncheckedUpdateWithoutAttachmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
+  parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectId?: Prisma.StringFieldUpdateOperationsInput | string
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  showSubdocs?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  children?: Prisma.DocumentUncheckedUpdateManyWithoutParentNestedInput
+  docTags?: Prisma.DocumentTagUncheckedUpdateManyWithoutDocNestedInput
+  cards?: Prisma.CardUncheckedUpdateManyWithoutSourceDocumentNestedInput
 }
 
 export type DocumentCreateManyProjectInput = {
@@ -986,6 +1101,7 @@ export type DocumentUpdateWithoutProjectInput = {
   children?: Prisma.DocumentUpdateManyWithoutParentNestedInput
   docTags?: Prisma.DocumentTagUpdateManyWithoutDocNestedInput
   cards?: Prisma.CardUpdateManyWithoutSourceDocumentNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutDocumentNestedInput
 }
 
 export type DocumentUncheckedUpdateWithoutProjectInput = {
@@ -1000,6 +1116,7 @@ export type DocumentUncheckedUpdateWithoutProjectInput = {
   children?: Prisma.DocumentUncheckedUpdateManyWithoutParentNestedInput
   docTags?: Prisma.DocumentTagUncheckedUpdateManyWithoutDocNestedInput
   cards?: Prisma.CardUncheckedUpdateManyWithoutSourceDocumentNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutDocumentNestedInput
 }
 
 export type DocumentUncheckedUpdateManyWithoutProjectInput = {
@@ -1036,6 +1153,7 @@ export type DocumentUpdateWithoutParentInput = {
   children?: Prisma.DocumentUpdateManyWithoutParentNestedInput
   docTags?: Prisma.DocumentTagUpdateManyWithoutDocNestedInput
   cards?: Prisma.CardUpdateManyWithoutSourceDocumentNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutDocumentNestedInput
 }
 
 export type DocumentUncheckedUpdateWithoutParentInput = {
@@ -1050,6 +1168,7 @@ export type DocumentUncheckedUpdateWithoutParentInput = {
   children?: Prisma.DocumentUncheckedUpdateManyWithoutParentNestedInput
   docTags?: Prisma.DocumentTagUncheckedUpdateManyWithoutDocNestedInput
   cards?: Prisma.CardUncheckedUpdateManyWithoutSourceDocumentNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutDocumentNestedInput
 }
 
 export type DocumentUncheckedUpdateManyWithoutParentInput = {
@@ -1072,12 +1191,14 @@ export type DocumentCountOutputType = {
   children: number
   docTags: number
   cards: number
+  attachments: number
 }
 
 export type DocumentCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   children?: boolean | DocumentCountOutputTypeCountChildrenArgs
   docTags?: boolean | DocumentCountOutputTypeCountDocTagsArgs
   cards?: boolean | DocumentCountOutputTypeCountCardsArgs
+  attachments?: boolean | DocumentCountOutputTypeCountAttachmentsArgs
 }
 
 /**
@@ -1111,6 +1232,13 @@ export type DocumentCountOutputTypeCountCardsArgs<ExtArgs extends runtime.Types.
   where?: Prisma.CardWhereInput
 }
 
+/**
+ * DocumentCountOutputType without action
+ */
+export type DocumentCountOutputTypeCountAttachmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AttachmentWhereInput
+}
+
 
 export type DocumentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1127,6 +1255,7 @@ export type DocumentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   children?: boolean | Prisma.Document$childrenArgs<ExtArgs>
   docTags?: boolean | Prisma.Document$docTagsArgs<ExtArgs>
   cards?: boolean | Prisma.Document$cardsArgs<ExtArgs>
+  attachments?: boolean | Prisma.Document$attachmentsArgs<ExtArgs>
   _count?: boolean | Prisma.DocumentCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["document"]>
 
@@ -1177,6 +1306,7 @@ export type DocumentInclude<ExtArgs extends runtime.Types.Extensions.InternalArg
   children?: boolean | Prisma.Document$childrenArgs<ExtArgs>
   docTags?: boolean | Prisma.Document$docTagsArgs<ExtArgs>
   cards?: boolean | Prisma.Document$cardsArgs<ExtArgs>
+  attachments?: boolean | Prisma.Document$attachmentsArgs<ExtArgs>
   _count?: boolean | Prisma.DocumentCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type DocumentIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1196,6 +1326,7 @@ export type $DocumentPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     children: Prisma.$DocumentPayload<ExtArgs>[]
     docTags: Prisma.$DocumentTagPayload<ExtArgs>[]
     cards: Prisma.$CardPayload<ExtArgs>[]
+    attachments: Prisma.$AttachmentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1606,6 +1737,7 @@ export interface Prisma__DocumentClient<T, Null = never, ExtArgs extends runtime
   children<T extends Prisma.Document$childrenArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Document$childrenArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DocumentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   docTags<T extends Prisma.Document$docTagsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Document$docTagsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DocumentTagPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   cards<T extends Prisma.Document$cardsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Document$cardsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CardPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  attachments<T extends Prisma.Document$attachmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Document$attachmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AttachmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2133,6 +2265,30 @@ export type Document$cardsArgs<ExtArgs extends runtime.Types.Extensions.Internal
   take?: number
   skip?: number
   distinct?: Prisma.CardScalarFieldEnum | Prisma.CardScalarFieldEnum[]
+}
+
+/**
+ * Document.attachments
+ */
+export type Document$attachmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Attachment
+   */
+  select?: Prisma.AttachmentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Attachment
+   */
+  omit?: Prisma.AttachmentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AttachmentInclude<ExtArgs> | null
+  where?: Prisma.AttachmentWhereInput
+  orderBy?: Prisma.AttachmentOrderByWithRelationInput | Prisma.AttachmentOrderByWithRelationInput[]
+  cursor?: Prisma.AttachmentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AttachmentScalarFieldEnum | Prisma.AttachmentScalarFieldEnum[]
 }
 
 /**

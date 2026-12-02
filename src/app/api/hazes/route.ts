@@ -7,6 +7,8 @@ type HazeRow = {
   createdAt: Date;
   updatedAt: Date;
   hazeTags: { tag: { id: string; name: string } }[];
+  _count?: { attachments: number };
+  attachments?: { id: string; mimeType: string }[];
 };
 
 function parseCsv(param: string | null): string[] {
@@ -15,12 +17,15 @@ function parseCsv(param: string | null): string[] {
 }
 
 function toRow(h: HazeRow) {
+  const firstImg = h.attachments?.find((a) => a.mimeType.startsWith("image/") && a.mimeType !== "image/svg+xml");
   return {
     id: h.id,
     contentMdx: h.contentMdx,
     createdAt: h.createdAt.toISOString(),
     updatedAt: h.updatedAt.toISOString(),
     tags: h.hazeTags.map((ht) => ({ id: ht.tag.id, name: ht.tag.name })),
+    attachmentsCount: h._count?.attachments ?? 0,
+    previewImageUrl: firstImg ? `/api/attachments/${firstImg.id}` : null,
   };
 }
 
@@ -64,7 +69,16 @@ export async function GET(req: Request) {
 
   let rows = await prisma.haze.findMany({
     where,
-    include: { hazeTags: { include: { tag: { select: { id: true, name: true } } } } },
+    include: {
+      hazeTags: { include: { tag: { select: { id: true, name: true } } } },
+      _count: { select: { attachments: true } },
+      attachments: {
+        where: { mimeType: { startsWith: "image/" } },
+        orderBy: { createdAt: "asc" },
+        take: 3,
+        select: { id: true, mimeType: true },
+      },
+    },
     orderBy: { createdAt: "desc" },
   });
 

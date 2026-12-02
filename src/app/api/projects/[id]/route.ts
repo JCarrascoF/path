@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { cleanupStorageKeysBestEffort } from "@/lib/attachments-db";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -65,6 +66,11 @@ export async function DELETE(_req: Request, { params }: Params) {
   if (!existing) {
     return Response.json({ error: "Project not found" }, { status: 404 });
   }
+  const atts = await prisma.attachment.findMany({
+    where: { document: { projectId: id } },
+    select: { storageKey: true },
+  });
   await prisma.project.delete({ where: { id } });
+  await cleanupStorageKeysBestEffort(atts.map((a) => a.storageKey));
   return new Response(null, { status: 204 });
 }

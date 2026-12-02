@@ -12,6 +12,7 @@ import ProjectPicker from "./ProjectPicker";
 import FullscreenButton from "./FullscreenButton";
 import NewHazeButton from "./NewHazeButton";
 import ThemeToggle from "@/components/ThemeToggle";
+import AttachmentTray from "@/components/AttachmentTray";
 import { useHazesCount } from "./overview/OverviewView";
 import { useI18n } from "@/lib/i18n";
 import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
@@ -68,10 +69,20 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
   const [editorValue, setEditorValue] = useState("");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [attachmentsNonce, setAttachmentsNonce] = useState(0);
+  const [attachmentsCount, setAttachmentsCount] = useState(0);
   const editorValueRef = useRef("");
   const dirtyRef = useRef(false);
   const hazeRef = useRef(haze);
   hazeRef.current = haze;
+
+  const ensureHazeId = useCallback(async (): Promise<string | null> => {
+    if (hazeRef.current) return hazeRef.current.id;
+    const created = await api.createHaze({ contentMdx: editorValueRef.current });
+    hazeRef.current = created;
+    setHaze(created);
+    return created.id;
+  }, []);
 
   // Save = persistir el valor actual del editor. Si el haze no existe,
   // se crea con el contenido (R3); si existe, se actualiza solo si hay cambio.
@@ -237,6 +248,13 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
               key={editorKey}
               haze={haze}
               onSaved={onEditorSaved}
+              onUploadImage={async (file) => {
+                const id = await ensureHazeId();
+                if (!id) throw new Error("Failed to create haze");
+                const att = await api.uploadAttachment("haze", id, file);
+                setAttachmentsNonce((n) => n + 1);
+                return att.url;
+              }}
               onValueChange={(v) => {
                 setEditorValue(v);
                 editorValueRef.current = v;
@@ -245,6 +263,17 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
                   setSaveState("idle");
                 }
               }}
+            />
+          </div>
+
+          <div className="px-4 pb-2">
+            <AttachmentTray
+              entityType="haze"
+              entityId={haze?.id ?? null}
+              ensureEntityId={ensureHazeId}
+              refreshKey={attachmentsNonce}
+              compact
+              onCountChange={setAttachmentsCount}
             />
           </div>
 
@@ -281,7 +310,7 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
                 variant="primary"
                 size="sm"
                 onClick={() => setProjectOpen(true)}
-                disabled={(haze?.contentMdx ?? "").length === 0}
+                disabled={(haze?.contentMdx ?? "").length === 0 && attachmentsCount === 0}
               >
                 {t("haze.addToGround")}
               </Button>
@@ -290,7 +319,7 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
         </div>
       </section>
 
-      {projectOpen && haze && haze.contentMdx.length > 0 && (
+      {projectOpen && haze && (haze.contentMdx.length > 0 || attachmentsCount > 0) && (
         <ProjectPicker
           onClose={() => setProjectOpen(false)}
           onConfirm={async (target) => {
