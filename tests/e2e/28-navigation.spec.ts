@@ -78,7 +78,7 @@ test.describe("Navigation — §3 deep links", () => {
 
     // R7: id inexistente → sin documento seleccionado y sin error.
     await page.goto(`${getBaseUrl()}/ground?doc=inexistente`);
-    await expect(page.getByText("Selecciona un documento")).toBeVisible();
+    await expect(page.getByTestId("ground-home")).toBeVisible();
     // Sin error visible en la app (el overlay de Next en dev vive fuera de main).
     await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
   });

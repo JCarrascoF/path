@@ -43,8 +43,8 @@ Tests:
 
 - **R7:** Click en el título de un documento lo selecciona (no altera el árbol ni el orden).
 - **R8:** La selección de proyecto/doc se persiste mediante la URL: el doc activo via `?doc=<id>` y el proyecto seleccionado via `?project=<id>` (deep-link, `docs/product/spec/navigation.md` R7). Una recarga de la página restaura el mismo doc/proyecto. No se usa storage `localStorage` para el estado de selección (solo `ground.editorMode` para el modo de editor, ver §9).
-- **R9:** Si el proyecto persistido ya no existe (404), la app limpia el estado y muestra "Selecciona un proyecto".
-- **R10:** Sin documento seleccionado, el panel de contenido muestra el placeholder "Selecciona un documento".
+- **R9:** Si el proyecto persistido ya no existe (404), la app limpia el estado y muestra Ground Home (`ground-home.md`).
+- **R10:** Sin documento seleccionado, el panel de contenido muestra Ground Home (`ground-home.md`).
 
 - **X2:** No hay sincronización entre pestañas.
 - **X3:** No hay multi-selección de documentos.
@@ -52,8 +52,8 @@ Tests:
 Tests:
 
 - **T5** (persistence): abrir proyecto P2 + doc, reload → mismos seleccionados.
-- **T6** (persistence): proyecto P2 eliminado, reload → "Selecciona un proyecto".
-- **T7** (doc-placeholder): proyecto activo sin documento seleccionado → placeholder "Selecciona un documento".
+- **T6** (persistence): proyecto P2 eliminado, reload → Ground Home (`ground-home.md`).
+- **T7** (doc-placeholder): proyecto activo sin documento seleccionado → Ground Home (`ground-home.md`).
 
 ## §4 Renombrar documento
 
@@ -89,13 +89,13 @@ Tests:
 
 - **R17:** `✕` abre diálogo de confirmación. Sin hijos: "Se eliminará solo este documento." Con N hijos: "Se eliminarán también N documentos hijos (en cascada)."
 - **R18:** Confirmar elimina el doc y sus descendientes; Cancelar no elimina nada.
-- **R19:** Si el doc eliminado estaba seleccionado, el panel de contenido vuelve al placeholder.
+- **R19:** Si el doc eliminado estaba seleccionado, el panel de contenido vuelve a Ground Home (`ground-home.md`).
 
 Tests:
 
 - **T14** (doc-delete): doc sin hijos → diálogo con texto no-hijos; cancelar → sigue existiendo; confirmar → desaparece.
 - **T15** (doc-delete): doc con 2 hijos → texto "2 documentos hijos (en cascada)"; confirmar → todo el subárbol desaparece.
-- **T16** (doc-delete): doc seleccionado → tras eliminar, placeholder "Selecciona un documento".
+- **T16** (doc-delete): doc seleccionado → tras eliminar, Ground Home (`ground-home.md`).
 
 ## §7 Reordenar dentro del mismo padre (drag & drop)
 
