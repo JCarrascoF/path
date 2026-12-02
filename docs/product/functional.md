@@ -88,7 +88,7 @@ Decisión de producto: **la app expone un servidor MCP embebido y autocontenido*
 
 ### 2.9 Adjuntos (imágenes y archivos)
 
-**Estado:** `defined` — [`spec/attachments.md`](spec/attachments.md).
+**Estado:** `in-progress` — [`spec/attachments.md`](spec/attachments.md).
 
 Decisión de producto: **capacidad transversal para adjuntar imágenes y archivos completos** en **Haze**, **Ground** y **Summit** mediante un modelo híbrido:
 
