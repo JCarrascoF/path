@@ -19,8 +19,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 - **R1:** Cuando la preferencia es `system` (default inicial), la app sigue `prefers-color-scheme` del SO: con sistema light la UI es light, con sistema dark es dark.
 - **R2:** La señal es la clase en `<html>`: `dark` cuando el tema efectivo es dark, sin clase `dark` cuando es light. La clase se actualiza sin recarga cuando cambia la preferencia del usuario o del SO (en modo `system`).
 - **R3:** Tailwind `darkMode: "class"` en `tailwind.config.ts`. Las utilidades `dark:*` de los componentes funcionan vía la clase en `<html>`.
-- **R10:** Un botón discreto en el header de las tres sub-apps (`aria-label` descriptivo del modo actual) permite ciclar el tema entre `system` → `light` → `dark` → `system`.
-- **R11:** La preferencia de tema (`system` | `light` | `dark`) también se puede elegir desde el modal de Ajustes (`docs/product/spec/settings-i18n.md`) y desde la paleta `⌘K`/`Ctrl+K`.
+- **R10:** La preferencia de tema (`system` | `light` | `dark`) se elige desde el modal de Ajustes (`docs/product/spec/settings-i18n.md`) o desde la paleta `⌘K`/`Ctrl+K` (no hay botón de tema en el header de las sub-apps).
 - **R12:** La preferencia elegida se persiste en `localStorage["path.theme"]` y se aplica en el cliente sin recargar la página (y persiste al recargar).
 - **R13:** La clase `html.dark` se aplica **antes del primer pintado** leyendo `localStorage["path.theme"]` y `prefers-color-scheme` de forma síncrona, evitando el flash de tema incorrecto al recargar. El script bloqueante en `<head>` (en `src/app/layout.tsx`) es la única fuente de la clave de storage (`path.theme`) y de la media query (`(prefers-color-scheme: dark)`); `src/lib/theme.ts` debe mantener los mismos valores (`THEME_STORAGE_KEY`, `QUERY`).
 
@@ -31,8 +30,8 @@ Tests:
 - **T1** (theme-follows-system): con `colorScheme: light` el fondo de la app es light (verificable por variable CSS `--background`); con `colorScheme: dark` cambia a dark.
 - **T2** (theme-switch-runtime): cambiando `colorScheme` vía `page.emulateMedia` en runtime (en modo `system`), `--background` cambia sin recarga.
 - **T3** (theme-class-signal): con `colorScheme: dark` emulado, `document.documentElement.classList` contiene `"dark"`; con `colorScheme: light`, no la contiene; al cambiar `emulateMedia` en runtime la clase cambia sin recarga.
-- **T8** (theme-header-cycle): pulsar el botón de tema en el header cicla `system` → `light` → `dark` actualizando `html.dark` y `--background` sin recarga.
-- **T9** (theme-persists-reload): seleccionar `dark` manualmente con `colorScheme: light` del SO, recargar la página → `html.dark` se mantiene aplicado.
+- **T8** (theme-settings-selector): cambiar el tema en Ajustes (`system` → `light` → `dark`) actualiza `html.dark` y `--background` sin recarga.
+- **T9** (theme-persists-reload): seleccionar `dark` manualmente en Ajustes con `colorScheme: light` del SO, recargar la página → `html.dark` se mantiene aplicado.
 - **T10** (persisted-pref-beats-system): con preferencia persistida `dark` y `colorScheme: light` del SO (o `light` con `colorScheme: dark`), tras recargar la página `html.dark` refleja la preferencia, no el esquema del SO.
 
 ## §2 Paleta (verificable vía CSS custom properties)

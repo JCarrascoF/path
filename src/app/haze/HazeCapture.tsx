@@ -11,7 +11,6 @@ import TagPicker from "@/components/TagPicker";
 import ProjectPicker from "./ProjectPicker";
 import FullscreenButton from "./FullscreenButton";
 import NewHazeButton from "./NewHazeButton";
-import ThemeToggle from "@/components/ThemeToggle";
 import AttachmentTray from "@/components/AttachmentTray";
 import { getCachedHaze, useHazesCount } from "./overview/OverviewView";
 import { useI18n } from "@/lib/i18n";
@@ -299,7 +298,6 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
             <NewHazeButton disabled />
           </span>
           <FullscreenButton fullscreen={fullscreen} onToggle={() => setFullscreen((v) => !v)} />
-          <ThemeToggle />
         </div>
       </header>
       <div className="topbar-safe shrink-0" aria-hidden="true" />

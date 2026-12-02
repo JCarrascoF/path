@@ -68,7 +68,6 @@ test.describe("mobile-usability", () => {
     for (const { path, app } of cases) {
       await page.goto(`${getBaseUrl()}${path}`);
       await expect(page.getByRole("button", { name: "Cambiar de sub-app" }).first()).toBeVisible();
-      await expect(page.getByRole("button", { name: /Cambiar tema|Tema:/ })).toBeVisible();
       await expectNoHorizontalOverflow(page);
       await expect(page.locator("html")).toHaveAttribute("data-app", app);
       const topbarCheck = await page.evaluate(() => {

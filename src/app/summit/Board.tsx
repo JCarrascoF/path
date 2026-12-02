@@ -17,7 +17,6 @@ import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import AppSwitcher from "@/components/AppSwitcher";
 import { CommandPaletteButton } from "@/components/CommandPalette";
-import ThemeToggle from "@/components/ThemeToggle";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import FilterBar from "./FilterBar";
 import { Badge } from "@/components/ui/Badge";
@@ -348,7 +347,6 @@ export default function Board({
         <div className="flex items-center gap-2">
           {error && <AlertBanner>{error}</AlertBanner>}
           <CommandPaletteButton />
-          <ThemeToggle />
         </div>
       </header>
       <div className="topbar-safe shrink-0" aria-hidden="true" />

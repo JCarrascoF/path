@@ -23,7 +23,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 Tests:
 
-- **T1** (`mobile-no-overflow-all-subapps`): en viewport `390×844`, visitar `/haze`, `/haze/capture`, `/ground` y `/summit` y comprobar `scrollWidth <= innerWidth` en todas ellas, con `AppSwitcher` y `ThemeToggle` visibles y operables, el `<header>` superior en `position: fixed` (`top: 0`) y `html[data-app]` / fondo raíz sincronizado con `--topbar-bg`.
+- **T1** (`mobile-no-overflow-all-subapps`): en viewport `390×844`, visitar `/haze`, `/haze/capture`, `/ground` y `/summit` y comprobar `scrollWidth <= innerWidth` en todas ellas, con `AppSwitcher` visible y operable, el `<header>` superior en `position: fixed` (`top: 0`) y `html[data-app]` / fondo raíz sincronizado con `--topbar-bg`.
 - **T2** (`mobile-ground-drawer-and-edit`): en `/ground` (`390×844`), el sidebar arranca cerrado y el editor ocupa el ancho útil; abrir el drawer con `≡`, crear/seleccionar un documento lo cierra automáticamente y muestra el contenido; el botón `Split` no es visible.
 - **T3** (`mobile-haze-overview-batch`): en `/haze` (`390×844`), el grid muestra 1 columna, seleccionar 2 hazes muestra `BatchBar` sin overflow horizontal (`scrollWidth <= innerWidth`) y los controles de acción son accesibles.
 - **T4** (`mobile-summit-board-and-card-panel`): en `/summit` (`390×844`), las columnas hacen scroll dentro del canvas sin overflow del documento y abrir una card despliega `CardPanel` a ancho completo y permite cerrarlo.
@@ -54,7 +54,7 @@ Tests:
   - Swipe derecha (`dx > 0`) retrocede (`Summit → Ground`, `Ground → Haze`). En `Haze` se detiene (no hace wrap-around).
   - Durante el gesto, el contenido de la sub-app actual se desplaza suavemente con el dedo (drag preview) y, al soltar antes de alcanzar el umbral, rebota a su posición original sin navegar.
   - Al commit, el viewport de salida nunca recorre más de medio viewport (`EXIT_OFFSET_RATIO = 0.5` del ancho, limitado al offset visual del drag) para mantener la transición corta y legible.
-  - Un tap normal sobre botones del header (`AppSwitcher`, `ThemeToggle`, `≡`, etc.) no dispara navegación por swipe.
+  - Un tap normal sobre botones del header (`AppSwitcher`, `≡`, etc.) no dispara navegación por swipe.
   - El viewport que se desplaza durante el gesto es la superficie propia de cada ruta; nunca se mueve contenido que pertenezca a otras vistas de la misma sub-app: en Ground y Summit es el `<main>` de la vista; en `/haze/capture` (Capture) es el `<main>` de la captura, de modo que el backdrop y el grid de Overview que hay detrás permanecen en su sitio durante el drag; en `/haze` (Overview) es la raíz del layout persistente (`src/app/haze/layout.tsx`), que contiene `OverviewView` y el header aportado por `src/app/haze/page.tsx` (renderizado fijo).
 - **R10 (Tap fuera en Haze Capture):** tocar o hacer click fuera de la card de captura (sobre el backdrop oscurecido de `/haze/capture`) guarda cambios pendientes si los hay (flush) y navega a `/haze`, equivalente a `Esc`.
 - **R11 (Two-tap en `HazeCard` en móvil):** en dispositivos táctiles, el primer tap sobre una `HazeCard` (cuando no está en estado activo ni hay selección) revela sus acciones de hover (checkbox y botón de borrar) sin abrir Capture; el segundo tap sobre esa card abre Capture (`/haze/capture?haze=<id>`).
