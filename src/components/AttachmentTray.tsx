@@ -3,17 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { File as FileIcon, Paperclip, Trash2 } from "lucide-react";
 import { api, type AttachmentEntityType, type AttachmentItem } from "@/lib/api";
+import { RASTER_IMAGE_MIMES } from "@/lib/attachment-mimes";
 import { useI18n } from "@/lib/i18n";
 import { AlertBanner } from "@/components/ui/EmptyState";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
-
-const RASTER_IMAGE_MIMES = new Set([
-  "image/png",
-  "image/jpeg",
-  "image/gif",
-  "image/webp",
-  "image/avif",
-]);
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
