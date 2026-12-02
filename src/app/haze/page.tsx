@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import AppSwitcher from "@/components/AppSwitcher";
 import { CommandPaletteButton } from "@/components/CommandPalette";
-import ThemeToggle from "@/components/ThemeToggle";
 import NewHazeButton from "./NewHazeButton";
 import { useHazesCount } from "./overview/OverviewView";
 import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
@@ -46,7 +45,6 @@ export default function HazeOverview() {
           <span className="hidden md:inline-flex">
             <NewHazeButton />
           </span>
-          <ThemeToggle />
         </div>
       </header>
       <button
