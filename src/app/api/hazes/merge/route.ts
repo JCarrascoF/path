@@ -40,6 +40,11 @@ export async function POST(req: Request) {
       include: { hazeTags: { include: { tag: { select: { id: true, name: true } } } } },
     });
 
+    await tx.attachment.updateMany({
+      where: { hazeId: { in: hazeIds } },
+      data: { hazeId: merged.id },
+    });
+
     await tx.haze.deleteMany({ where: { id: { in: hazeIds } } });
 
     return merged;

@@ -3,6 +3,7 @@
 import {
   MDXEditor,
   headingsPlugin,
+  imagePlugin,
   markdownShortcutPlugin,
   quotePlugin,
   toolbarPlugin,
@@ -21,11 +22,12 @@ type Props = {
   haze: Haze | null;
   onSaved: (haze: Haze | null) => void;
   onValueChange?: (value: string) => void;
+  onUploadImage?: (file: File) => Promise<string>;
 };
 
 const AUTOSAVE_MS = 1000;
 
-export default function HazeEditor({ haze, onSaved, onValueChange }: Props) {
+export default function HazeEditor({ haze, onSaved, onValueChange, onUploadImage }: Props) {
   const editorRef = useRef<MDXEditorMethods | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -155,11 +157,22 @@ export default function HazeEditor({ haze, onSaved, onValueChange }: Props) {
     }
   }, []);
 
+  const onUploadImageRef = useRef(onUploadImage);
+  onUploadImageRef.current = onUploadImage;
+
   const plugins = useMemo(
     () => [
       headingsPlugin(),
       markdownShortcutPlugin(),
       quotePlugin(),
+      imagePlugin({
+        imageUploadHandler: async (file) => {
+          if (!onUploadImageRef.current) {
+            throw new Error("Image upload is not configured");
+          }
+          return onUploadImageRef.current(file);
+        },
+      }),
       toolbarPlugin({
         // Barra vacía: la UI de Haze no tiene toolbar (capture.md §1, R2).
         toolbarContents: () => <></>,

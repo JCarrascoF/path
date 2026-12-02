@@ -24,6 +24,8 @@
     - **Autoguardado (Auto-save):** Persistencia del contenido sin necesidad de botón "Guardar" explícito (con indicador visual de estado: Guardando / Guardado).
 4.  **Vista de Árbol (Tree View):**
     - Panel lateral izquierdo que muestra la estructura jerárquica de los documentos del proyecto activo.
+5.  **Adjuntos (imágenes y archivos):**
+    - Adjuntar imágenes inline en el editor MDX y archivos en el documento siguiendo [`docs/product/spec/attachments.md`](../product/spec/attachments.md).
 
 ### ❌ Qué NO incluye (Out of Scope para Fase 1)
 

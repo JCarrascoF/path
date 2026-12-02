@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 
 export const EXPORT_SCHEMA_VERSION = 1 as const;
+export const EXPORT_ZIP_SCHEMA_VERSION = 2 as const;
 
 export type ExportPriority = "low" | "medium" | "high";
 
@@ -91,6 +92,18 @@ export interface ExportSavedView {
   updatedAt: string;
 }
 
+export interface ExportAttachment {
+  id: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+  storageKey: string;
+  hazeId: string | null;
+  documentId: string | null;
+  cardId: string | null;
+  createdAt: string;
+}
+
 export interface ExportDataCollections {
   projects: ExportProject[];
   documents: ExportDocument[];
@@ -103,10 +116,11 @@ export interface ExportDataCollections {
   cardTags: ExportCardTag[];
   comments: ExportComment[];
   savedViews: ExportSavedView[];
+  attachments?: ExportAttachment[];
 }
 
 export interface PathExportPayload {
-  schemaVersion: typeof EXPORT_SCHEMA_VERSION;
+  schemaVersion: typeof EXPORT_SCHEMA_VERSION | typeof EXPORT_ZIP_SCHEMA_VERSION;
   exportedAt: string;
   appVersion: string;
   data: ExportDataCollections;
@@ -155,6 +169,7 @@ function emptyCounts(): EntityCounts {
     cardTags: 0,
     comments: 0,
     savedViews: 0,
+    attachments: 0,
   };
 }
 
@@ -172,8 +187,10 @@ function isoOrNull(d: Date | null): string | null {
  */
 export async function exportAllData(
   prisma: PrismaClient,
-  appVersion: string
+  appVersion: string,
+  options?: { includeAttachments?: boolean }
 ): Promise<PathExportPayload> {
+  const includeAttachments = options?.includeAttachments ?? false;
   const [
     projects,
     documents,
@@ -186,6 +203,7 @@ export async function exportAllData(
     cardTags,
     comments,
     savedViews,
+    attachments,
   ] = await Promise.all([
     prisma.project.findMany({ orderBy: { createdAt: "asc" } }),
     prisma.document.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
@@ -198,10 +216,13 @@ export async function exportAllData(
     prisma.cardTag.findMany(),
     prisma.comment.findMany({ orderBy: { createdAt: "asc" } }),
     prisma.savedView.findMany({ orderBy: { createdAt: "asc" } }),
+    includeAttachments
+      ? prisma.attachment.findMany({ orderBy: { createdAt: "asc" } })
+      : Promise.resolve([]),
   ]);
 
   return {
-    schemaVersion: EXPORT_SCHEMA_VERSION,
+    schemaVersion: includeAttachments ? EXPORT_ZIP_SCHEMA_VERSION : EXPORT_SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
     appVersion,
     data: {
@@ -272,12 +293,27 @@ export async function exportAllData(
         createdAt: iso(sv.createdAt),
         updatedAt: iso(sv.updatedAt),
       })),
+      ...(includeAttachments
+        ? {
+            attachments: attachments.map((att) => ({
+              id: att.id,
+              filename: att.filename,
+              mimeType: att.mimeType,
+              size: att.size,
+              storageKey: att.storageKey,
+              hazeId: att.hazeId,
+              documentId: att.documentId,
+              cardId: att.cardId,
+              createdAt: iso(att.createdAt),
+            })),
+          }
+        : {}),
     },
   };
 }
 
 /**
- * Validates that an unknown JSON payload conforms to schemaVersion 1.
+ * Validates that an unknown JSON payload conforms to schemaVersion 1 or 2.
  * Throws ImportValidationError on invalid structure or unsupported version.
  */
 export function validateImportPayload(raw: unknown): PathExportPayload {
@@ -286,9 +322,12 @@ export function validateImportPayload(raw: unknown): PathExportPayload {
   }
 
   const obj = raw as Record<string, unknown>;
-  if (obj.schemaVersion !== EXPORT_SCHEMA_VERSION) {
+  if (
+    obj.schemaVersion !== EXPORT_SCHEMA_VERSION &&
+    obj.schemaVersion !== EXPORT_ZIP_SCHEMA_VERSION
+  ) {
     throw new ImportValidationError(
-      `Unsupported or missing schemaVersion: expected ${EXPORT_SCHEMA_VERSION}`
+      `Unsupported or missing schemaVersion: expected ${EXPORT_SCHEMA_VERSION} or ${EXPORT_ZIP_SCHEMA_VERSION}`
     );
   }
 
@@ -301,6 +340,9 @@ export function validateImportPayload(raw: unknown): PathExportPayload {
     if (!Array.isArray(data[key])) {
       throw new ImportValidationError(`Invalid payload: data.${key} must be an array`);
     }
+  }
+  if (obj.schemaVersion === EXPORT_ZIP_SCHEMA_VERSION && !Array.isArray(data.attachments)) {
+    throw new ImportValidationError("Invalid payload: data.attachments must be an array");
   }
 
   return raw as PathExportPayload;
@@ -603,6 +645,41 @@ export async function importMergeData(
       const res = await tx.cardTag.createMany({ data: validCardTags, skipDuplicates: true });
       created.cardTags = res.count;
       skipped.cardTags = validCardTags.length - res.count;
+    }
+
+    // 8. Attachments (schemaVersion 2): skip if id or storageKey exists, or target entity missing.
+    if (Array.isArray(data.attachments) && data.attachments.length > 0) {
+      const existingAtts = await tx.attachment.findMany({
+        select: { id: true, storageKey: true },
+      });
+      const existingAttIds = new Set(existingAtts.map((a) => a.id));
+      const existingKeys = new Set(existingAtts.map((a) => a.storageKey));
+      for (const att of data.attachments) {
+        const hasTarget =
+          (att.hazeId && existingHazeIds.has(att.hazeId)) ||
+          (att.documentId && existingDocIds.has(att.documentId)) ||
+          (att.cardId && existingCardIds.has(att.cardId));
+        if (existingAttIds.has(att.id) || existingKeys.has(att.storageKey) || !hasTarget) {
+          skipped.attachments++;
+        } else {
+          await tx.attachment.create({
+            data: {
+              id: att.id,
+              filename: att.filename,
+              mimeType: att.mimeType,
+              size: att.size,
+              storageKey: att.storageKey,
+              hazeId: att.hazeId && existingHazeIds.has(att.hazeId) ? att.hazeId : null,
+              documentId: att.documentId && existingDocIds.has(att.documentId) ? att.documentId : null,
+              cardId: att.cardId && existingCardIds.has(att.cardId) ? att.cardId : null,
+              createdAt: toDate(att.createdAt),
+            },
+          });
+          existingAttIds.add(att.id);
+          existingKeys.add(att.storageKey);
+          created.attachments++;
+        }
+      }
     }
 
     return { created, skipped };

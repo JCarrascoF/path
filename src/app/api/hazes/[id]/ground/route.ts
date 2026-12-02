@@ -58,6 +58,11 @@ export async function POST(req: Request, { params }: Params) {
         },
       });
 
+      await tx.attachment.updateMany({
+        where: { hazeId: id },
+        data: { hazeId: null, documentId: created.id },
+      });
+
       await tx.haze.delete({ where: { id } });
 
       return created;

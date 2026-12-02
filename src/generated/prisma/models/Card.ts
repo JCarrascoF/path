@@ -276,6 +276,7 @@ export type CardWhereInput = {
   sourceDocument?: Prisma.XOR<Prisma.DocumentNullableScalarRelationFilter, Prisma.DocumentWhereInput> | null
   cardTags?: Prisma.CardTagListRelationFilter
   comments?: Prisma.CommentListRelationFilter
+  attachments?: Prisma.AttachmentListRelationFilter
 }
 
 export type CardOrderByWithRelationInput = {
@@ -295,6 +296,7 @@ export type CardOrderByWithRelationInput = {
   sourceDocument?: Prisma.DocumentOrderByWithRelationInput
   cardTags?: Prisma.CardTagOrderByRelationAggregateInput
   comments?: Prisma.CommentOrderByRelationAggregateInput
+  attachments?: Prisma.AttachmentOrderByRelationAggregateInput
 }
 
 export type CardWhereUniqueInput = Prisma.AtLeast<{
@@ -317,6 +319,7 @@ export type CardWhereUniqueInput = Prisma.AtLeast<{
   sourceDocument?: Prisma.XOR<Prisma.DocumentNullableScalarRelationFilter, Prisma.DocumentWhereInput> | null
   cardTags?: Prisma.CardTagListRelationFilter
   comments?: Prisma.CommentListRelationFilter
+  attachments?: Prisma.AttachmentListRelationFilter
 }, "id">
 
 export type CardOrderByWithAggregationInput = {
@@ -372,6 +375,7 @@ export type CardCreateInput = {
   sourceDocument?: Prisma.DocumentCreateNestedOneWithoutCardsInput
   cardTags?: Prisma.CardTagCreateNestedManyWithoutCardInput
   comments?: Prisma.CommentCreateNestedManyWithoutCardInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutCardInput
 }
 
 export type CardUncheckedCreateInput = {
@@ -389,6 +393,7 @@ export type CardUncheckedCreateInput = {
   updatedAt?: Date | string
   cardTags?: Prisma.CardTagUncheckedCreateNestedManyWithoutCardInput
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutCardInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutCardInput
 }
 
 export type CardUpdateInput = {
@@ -406,6 +411,7 @@ export type CardUpdateInput = {
   sourceDocument?: Prisma.DocumentUpdateOneWithoutCardsNestedInput
   cardTags?: Prisma.CardTagUpdateManyWithoutCardNestedInput
   comments?: Prisma.CommentUpdateManyWithoutCardNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutCardNestedInput
 }
 
 export type CardUncheckedUpdateInput = {
@@ -423,6 +429,7 @@ export type CardUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cardTags?: Prisma.CardTagUncheckedUpdateManyWithoutCardNestedInput
   comments?: Prisma.CommentUncheckedUpdateManyWithoutCardNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutCardNestedInput
 }
 
 export type CardCreateManyInput = {
@@ -534,6 +541,11 @@ export type CardSumOrderByAggregateInput = {
 export type CardScalarRelationFilter = {
   is?: Prisma.CardWhereInput
   isNot?: Prisma.CardWhereInput
+}
+
+export type CardNullableScalarRelationFilter = {
+  is?: Prisma.CardWhereInput | null
+  isNot?: Prisma.CardWhereInput | null
 }
 
 export type CardCreateNestedManyWithoutSourceDocumentInput = {
@@ -656,6 +668,22 @@ export type CardUpdateOneRequiredWithoutCommentsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.CardUpdateToOneWithWhereWithoutCommentsInput, Prisma.CardUpdateWithoutCommentsInput>, Prisma.CardUncheckedUpdateWithoutCommentsInput>
 }
 
+export type CardCreateNestedOneWithoutAttachmentsInput = {
+  create?: Prisma.XOR<Prisma.CardCreateWithoutAttachmentsInput, Prisma.CardUncheckedCreateWithoutAttachmentsInput>
+  connectOrCreate?: Prisma.CardCreateOrConnectWithoutAttachmentsInput
+  connect?: Prisma.CardWhereUniqueInput
+}
+
+export type CardUpdateOneWithoutAttachmentsNestedInput = {
+  create?: Prisma.XOR<Prisma.CardCreateWithoutAttachmentsInput, Prisma.CardUncheckedCreateWithoutAttachmentsInput>
+  connectOrCreate?: Prisma.CardCreateOrConnectWithoutAttachmentsInput
+  upsert?: Prisma.CardUpsertWithoutAttachmentsInput
+  disconnect?: Prisma.CardWhereInput | boolean
+  delete?: Prisma.CardWhereInput | boolean
+  connect?: Prisma.CardWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CardUpdateToOneWithWhereWithoutAttachmentsInput, Prisma.CardUpdateWithoutAttachmentsInput>, Prisma.CardUncheckedUpdateWithoutAttachmentsInput>
+}
+
 export type CardCreateWithoutSourceDocumentInput = {
   id?: string
   title?: string
@@ -670,6 +698,7 @@ export type CardCreateWithoutSourceDocumentInput = {
   column: Prisma.ColumnCreateNestedOneWithoutCardsInput
   cardTags?: Prisma.CardTagCreateNestedManyWithoutCardInput
   comments?: Prisma.CommentCreateNestedManyWithoutCardInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutCardInput
 }
 
 export type CardUncheckedCreateWithoutSourceDocumentInput = {
@@ -686,6 +715,7 @@ export type CardUncheckedCreateWithoutSourceDocumentInput = {
   updatedAt?: Date | string
   cardTags?: Prisma.CardTagUncheckedCreateNestedManyWithoutCardInput
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutCardInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutCardInput
 }
 
 export type CardCreateOrConnectWithoutSourceDocumentInput = {
@@ -746,6 +776,7 @@ export type CardCreateWithoutColumnInput = {
   sourceDocument?: Prisma.DocumentCreateNestedOneWithoutCardsInput
   cardTags?: Prisma.CardTagCreateNestedManyWithoutCardInput
   comments?: Prisma.CommentCreateNestedManyWithoutCardInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutCardInput
 }
 
 export type CardUncheckedCreateWithoutColumnInput = {
@@ -762,6 +793,7 @@ export type CardUncheckedCreateWithoutColumnInput = {
   updatedAt?: Date | string
   cardTags?: Prisma.CardTagUncheckedCreateNestedManyWithoutCardInput
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutCardInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutCardInput
 }
 
 export type CardCreateOrConnectWithoutColumnInput = {
@@ -804,6 +836,7 @@ export type CardCreateWithoutCardTagsInput = {
   column: Prisma.ColumnCreateNestedOneWithoutCardsInput
   sourceDocument?: Prisma.DocumentCreateNestedOneWithoutCardsInput
   comments?: Prisma.CommentCreateNestedManyWithoutCardInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutCardInput
 }
 
 export type CardUncheckedCreateWithoutCardTagsInput = {
@@ -820,6 +853,7 @@ export type CardUncheckedCreateWithoutCardTagsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutCardInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutCardInput
 }
 
 export type CardCreateOrConnectWithoutCardTagsInput = {
@@ -852,6 +886,7 @@ export type CardUpdateWithoutCardTagsInput = {
   column?: Prisma.ColumnUpdateOneRequiredWithoutCardsNestedInput
   sourceDocument?: Prisma.DocumentUpdateOneWithoutCardsNestedInput
   comments?: Prisma.CommentUpdateManyWithoutCardNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutCardNestedInput
 }
 
 export type CardUncheckedUpdateWithoutCardTagsInput = {
@@ -868,6 +903,7 @@ export type CardUncheckedUpdateWithoutCardTagsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutCardNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutCardNestedInput
 }
 
 export type CardCreateWithoutCommentsInput = {
@@ -884,6 +920,7 @@ export type CardCreateWithoutCommentsInput = {
   column: Prisma.ColumnCreateNestedOneWithoutCardsInput
   sourceDocument?: Prisma.DocumentCreateNestedOneWithoutCardsInput
   cardTags?: Prisma.CardTagCreateNestedManyWithoutCardInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutCardInput
 }
 
 export type CardUncheckedCreateWithoutCommentsInput = {
@@ -900,6 +937,7 @@ export type CardUncheckedCreateWithoutCommentsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   cardTags?: Prisma.CardTagUncheckedCreateNestedManyWithoutCardInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutCardInput
 }
 
 export type CardCreateOrConnectWithoutCommentsInput = {
@@ -932,6 +970,7 @@ export type CardUpdateWithoutCommentsInput = {
   column?: Prisma.ColumnUpdateOneRequiredWithoutCardsNestedInput
   sourceDocument?: Prisma.DocumentUpdateOneWithoutCardsNestedInput
   cardTags?: Prisma.CardTagUpdateManyWithoutCardNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutCardNestedInput
 }
 
 export type CardUncheckedUpdateWithoutCommentsInput = {
@@ -948,6 +987,91 @@ export type CardUncheckedUpdateWithoutCommentsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cardTags?: Prisma.CardTagUncheckedUpdateManyWithoutCardNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutCardNestedInput
+}
+
+export type CardCreateWithoutAttachmentsInput = {
+  id?: string
+  title?: string
+  descriptionMdx?: string
+  priority?: $Enums.Priority | null
+  dueDate?: Date | string | null
+  sortOrder: number
+  completedAt?: Date | string | null
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  column: Prisma.ColumnCreateNestedOneWithoutCardsInput
+  sourceDocument?: Prisma.DocumentCreateNestedOneWithoutCardsInput
+  cardTags?: Prisma.CardTagCreateNestedManyWithoutCardInput
+  comments?: Prisma.CommentCreateNestedManyWithoutCardInput
+}
+
+export type CardUncheckedCreateWithoutAttachmentsInput = {
+  id?: string
+  title?: string
+  descriptionMdx?: string
+  priority?: $Enums.Priority | null
+  dueDate?: Date | string | null
+  sortOrder: number
+  completedAt?: Date | string | null
+  archivedAt?: Date | string | null
+  columnId: string
+  sourceDocumentId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  cardTags?: Prisma.CardTagUncheckedCreateNestedManyWithoutCardInput
+  comments?: Prisma.CommentUncheckedCreateNestedManyWithoutCardInput
+}
+
+export type CardCreateOrConnectWithoutAttachmentsInput = {
+  where: Prisma.CardWhereUniqueInput
+  create: Prisma.XOR<Prisma.CardCreateWithoutAttachmentsInput, Prisma.CardUncheckedCreateWithoutAttachmentsInput>
+}
+
+export type CardUpsertWithoutAttachmentsInput = {
+  update: Prisma.XOR<Prisma.CardUpdateWithoutAttachmentsInput, Prisma.CardUncheckedUpdateWithoutAttachmentsInput>
+  create: Prisma.XOR<Prisma.CardCreateWithoutAttachmentsInput, Prisma.CardUncheckedCreateWithoutAttachmentsInput>
+  where?: Prisma.CardWhereInput
+}
+
+export type CardUpdateToOneWithWhereWithoutAttachmentsInput = {
+  where?: Prisma.CardWhereInput
+  data: Prisma.XOR<Prisma.CardUpdateWithoutAttachmentsInput, Prisma.CardUncheckedUpdateWithoutAttachmentsInput>
+}
+
+export type CardUpdateWithoutAttachmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  descriptionMdx?: Prisma.StringFieldUpdateOperationsInput | string
+  priority?: Prisma.NullableEnumPriorityFieldUpdateOperationsInput | $Enums.Priority | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  column?: Prisma.ColumnUpdateOneRequiredWithoutCardsNestedInput
+  sourceDocument?: Prisma.DocumentUpdateOneWithoutCardsNestedInput
+  cardTags?: Prisma.CardTagUpdateManyWithoutCardNestedInput
+  comments?: Prisma.CommentUpdateManyWithoutCardNestedInput
+}
+
+export type CardUncheckedUpdateWithoutAttachmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  descriptionMdx?: Prisma.StringFieldUpdateOperationsInput | string
+  priority?: Prisma.NullableEnumPriorityFieldUpdateOperationsInput | $Enums.Priority | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  columnId?: Prisma.StringFieldUpdateOperationsInput | string
+  sourceDocumentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  cardTags?: Prisma.CardTagUncheckedUpdateManyWithoutCardNestedInput
+  comments?: Prisma.CommentUncheckedUpdateManyWithoutCardNestedInput
 }
 
 export type CardCreateManySourceDocumentInput = {
@@ -978,6 +1102,7 @@ export type CardUpdateWithoutSourceDocumentInput = {
   column?: Prisma.ColumnUpdateOneRequiredWithoutCardsNestedInput
   cardTags?: Prisma.CardTagUpdateManyWithoutCardNestedInput
   comments?: Prisma.CommentUpdateManyWithoutCardNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutCardNestedInput
 }
 
 export type CardUncheckedUpdateWithoutSourceDocumentInput = {
@@ -994,6 +1119,7 @@ export type CardUncheckedUpdateWithoutSourceDocumentInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cardTags?: Prisma.CardTagUncheckedUpdateManyWithoutCardNestedInput
   comments?: Prisma.CommentUncheckedUpdateManyWithoutCardNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutCardNestedInput
 }
 
 export type CardUncheckedUpdateManyWithoutSourceDocumentInput = {
@@ -1038,6 +1164,7 @@ export type CardUpdateWithoutColumnInput = {
   sourceDocument?: Prisma.DocumentUpdateOneWithoutCardsNestedInput
   cardTags?: Prisma.CardTagUpdateManyWithoutCardNestedInput
   comments?: Prisma.CommentUpdateManyWithoutCardNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutCardNestedInput
 }
 
 export type CardUncheckedUpdateWithoutColumnInput = {
@@ -1054,6 +1181,7 @@ export type CardUncheckedUpdateWithoutColumnInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cardTags?: Prisma.CardTagUncheckedUpdateManyWithoutCardNestedInput
   comments?: Prisma.CommentUncheckedUpdateManyWithoutCardNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutCardNestedInput
 }
 
 export type CardUncheckedUpdateManyWithoutColumnInput = {
@@ -1078,11 +1206,13 @@ export type CardUncheckedUpdateManyWithoutColumnInput = {
 export type CardCountOutputType = {
   cardTags: number
   comments: number
+  attachments: number
 }
 
 export type CardCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   cardTags?: boolean | CardCountOutputTypeCountCardTagsArgs
   comments?: boolean | CardCountOutputTypeCountCommentsArgs
+  attachments?: boolean | CardCountOutputTypeCountAttachmentsArgs
 }
 
 /**
@@ -1109,6 +1239,13 @@ export type CardCountOutputTypeCountCommentsArgs<ExtArgs extends runtime.Types.E
   where?: Prisma.CommentWhereInput
 }
 
+/**
+ * CardCountOutputType without action
+ */
+export type CardCountOutputTypeCountAttachmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AttachmentWhereInput
+}
+
 
 export type CardSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1127,6 +1264,7 @@ export type CardSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   sourceDocument?: boolean | Prisma.Card$sourceDocumentArgs<ExtArgs>
   cardTags?: boolean | Prisma.Card$cardTagsArgs<ExtArgs>
   comments?: boolean | Prisma.Card$commentsArgs<ExtArgs>
+  attachments?: boolean | Prisma.Card$attachmentsArgs<ExtArgs>
   _count?: boolean | Prisma.CardCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["card"]>
 
@@ -1185,6 +1323,7 @@ export type CardInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   sourceDocument?: boolean | Prisma.Card$sourceDocumentArgs<ExtArgs>
   cardTags?: boolean | Prisma.Card$cardTagsArgs<ExtArgs>
   comments?: boolean | Prisma.Card$commentsArgs<ExtArgs>
+  attachments?: boolean | Prisma.Card$attachmentsArgs<ExtArgs>
   _count?: boolean | Prisma.CardCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type CardIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1203,6 +1342,7 @@ export type $CardPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     sourceDocument: Prisma.$DocumentPayload<ExtArgs> | null
     cardTags: Prisma.$CardTagPayload<ExtArgs>[]
     comments: Prisma.$CommentPayload<ExtArgs>[]
+    attachments: Prisma.$AttachmentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1615,6 +1755,7 @@ export interface Prisma__CardClient<T, Null = never, ExtArgs extends runtime.Typ
   sourceDocument<T extends Prisma.Card$sourceDocumentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Card$sourceDocumentArgs<ExtArgs>>): Prisma.Prisma__DocumentClient<runtime.Types.Result.GetResult<Prisma.$DocumentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   cardTags<T extends Prisma.Card$cardTagsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Card$cardTagsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CardTagPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   comments<T extends Prisma.Card$commentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Card$commentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CommentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  attachments<T extends Prisma.Card$attachmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Card$attachmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AttachmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2121,6 +2262,30 @@ export type Card$commentsArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   take?: number
   skip?: number
   distinct?: Prisma.CommentScalarFieldEnum | Prisma.CommentScalarFieldEnum[]
+}
+
+/**
+ * Card.attachments
+ */
+export type Card$attachmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Attachment
+   */
+  select?: Prisma.AttachmentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Attachment
+   */
+  omit?: Prisma.AttachmentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AttachmentInclude<ExtArgs> | null
+  where?: Prisma.AttachmentWhereInput
+  orderBy?: Prisma.AttachmentOrderByWithRelationInput | Prisma.AttachmentOrderByWithRelationInput[]
+  cursor?: Prisma.AttachmentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AttachmentScalarFieldEnum | Prisma.AttachmentScalarFieldEnum[]
 }
 
 /**

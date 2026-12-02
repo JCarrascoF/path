@@ -225,8 +225,8 @@ El flujo de migración debe permitir generar una exportación verificable y rest
 
 Complementa §5.2 para exportar e importar **solo los datos de usuario** de las tres sub-apps de forma portable entre iteraciones y reinicios de BD, sin depender de Docker ni de `pg_dump`. La aceptación (`R#`/`X#`/`T#`) está en [`spec/data-portability.md`](spec/data-portability.md).
 
-- **Formato:** JSON único UTF-8 con envelope versionado (`schemaVersion: 1`, `exportedAt`, `appVersion`, `data`). Incluye todas las entidades de BD (`projects`, `documents`, `hazes`, `tags`, `hazeTags`, `documentTags`, `columns`, `cards`, `cardTags`, `comments`, `savedViews`) y excluye preferencias de `localStorage`.
-- **API:** `GET /api/export` devuelve el JSON descargable (`Content-Disposition: attachment`); `POST /api/import` valida el payload y ejecuta un **merge transaccional** (`prisma.$transaction`) que conserva IDs cuando no colisionan, reutiliza `Tag` y `Column` existentes por `name` case-insensitive, respeta la jerarquía `Document.parentId` en orden topológico y devuelve un resumen de entidades creadas/omitidas.
+- **Formato:** por defecto, `.zip` (`path-export-YYYY-MM-DD.zip`) con `data.json` (envelope versionado `schemaVersion: 2`, `exportedAt`, `appVersion`, `data`) e `attachments/<storageKey>` (binarios). Incluye todas las entidades de BD (`projects`, `documents`, `hazes`, `tags`, `hazeTags`, `documentTags`, `columns`, `cards`, `cardTags`, `comments`, `savedViews`, `attachments`) y excluye preferencias de `localStorage`. Retrocompatibilidad: `GET /api/export?format=json` devuelve el JSON único v1 (`schemaVersion: 1`, sin adjuntos).
+- **API:** `GET /api/export` devuelve el `.zip` descargable (`Content-Disposition: attachment`); `POST /api/import` valida el payload (`.zip` o `.json` v1) y ejecuta un **merge transaccional** (`prisma.$transaction`) que conserva IDs cuando no colisionan, reutiliza `Tag` y `Column` existentes por `name` case-insensitive, respeta la jerarquía `Document.parentId` en orden topológico, importa binarios de adjuntos faltantes en `ATTACHMENTS_DIR` y devuelve un resumen de entidades creadas/omitidas.
 - **UI + CLI:** la sección de datos en `SettingsModal` consume `GET /api/export` y `POST /api/import`; los scripts CLI (`scripts/export-data.sh`, `scripts/import-data.sh`, expuestos también como `npm run export-data` / `npm run import-data`) operan sobre la misma lógica/formato contra la API del servidor en ejecución (`GET /api/export`, `POST /api/import`).
 
 ## 6. Convenciones de código transversales
@@ -242,6 +242,14 @@ Complementa §5.2 para exportar e importar **solo los datos de usuario** de las 
 - **Transporte y runtime:** Route Handler en `src/app/api/mcp/route.ts` con transporte **MCP Streamable HTTP** en modo stateless por petición mediante `@modelcontextprotocol/sdk`, corriendo dentro del mismo servidor Node de Next.js (sin puerto ni contenedor adicional).
 - **Autenticación y activación:** opt-in mediante la variable de entorno `PATH_MCP_TOKEN`. Si no está definida o está vacía, `/api/mcp` responde `503`. Si está definida, exige `Authorization: Bearer <token>` en cada petición (`401` en caso contrario).
 - **Reutilización de dominio:** las herramientas MCP comparten con los endpoints REST las funciones de dominio/validación extraídas en `src/lib/domain.ts` (parsing de `dueDate`, creación de comentarios) y en `src/lib/mcp/sort.ts` (orden denso de inserción de documentos y cards), garantizando consistencia de `completedAt`, tags case-insensitive, jerarquía `parentId` y protección de `<Task>` en documentos.
+
+## 8. Adjuntos y almacenamiento de binarios
+
+**Objetivo:** almacenar y servir imágenes y archivos adjuntos para Haze, Ground y Summit sin inflar PostgreSQL. La aceptación (`R#`/`X#`/`T#`) está en [`spec/attachments.md`](spec/attachments.md).
+
+- **Almacenamiento:** los binarios se guardan en filesystem local (`ATTACHMENTS_DIR`, montado como volumen persistente en `docker-compose.*.yml`) y sus metadatos (`Attachment` con relación opcional a `Haze`, `Document` o `Card`) viven en PostgreSQL.
+- **API y seguridad:** `POST /api/attachments` (`multipart/form-data`, límite configurable por `MAX_ATTACHMENT_SIZE_MB`, default `25` MB) y `GET /api/attachments/[id]` con streaming, `X-Content-Type-Options: nosniff` y `Content-Disposition: inline` restringido a imágenes raster seguras y PDF (`attachment` para `svg`, `html` y el resto).
+- **Portabilidad y migración:** `GET /api/export` y `POST /api/import` evolucionan a paquete `.zip` (`data.json` `schemaVersion: 2` + carpeta `attachments/`), manteniendo retrocompatibilidad al importar `.json` `schemaVersion: 1`. Los scripts de `app-migration` incluyen el volumen/directorio de adjuntos.
 
 ## 9. Usabilidad móvil y PWA
 

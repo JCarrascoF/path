@@ -30,12 +30,12 @@
    - Creación de proyecto al vuelo al groundear.
 4. **Tags globales** compartidos con el resto de la app.
 5. **Tema light/dark** con la misma paleta y mechanism que Ground.
+6. **Adjuntos (imágenes y archivos)** siguiendo la capacidad transversal en [`docs/product/spec/attachments.md`](../product/spec/attachments.md).
 
 ### ❌ Qué NO incluye (Out of Scope para Fase 2)
 
 Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 
-- Attachments / links dentro del haze.
 - Sharing / multiusuario.
 - Búsqueda semántica / IA.
 - Export de hazes.
