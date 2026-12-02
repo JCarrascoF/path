@@ -30,7 +30,6 @@ pero todavía no tiene spec.
 | Spec | Próximo paso |
 |---|---|
 | [`product/spec/navigation.md`](product/spec/navigation.md) | Paleta global `⌘K` / `Ctrl+K` (R10–R12, X8, T9–T10) |
-| [`product/spec/release-pipeline.md`](product/spec/release-pipeline.md) | Implementar el versionado en rama dedicada `chore/release-vX.Y.Z` (R1/R1b, T1/T1b) |
 | [`ground/spec/theme.md`](ground/spec/theme.md) | Selector rápido de tema `system`/`light`/`dark` en header y Ajustes (R10–R12, T8–T9) |
 | [`haze/spec/overview.md`](haze/spec/overview.md) | Título destacado, fechas relativas y borrado en hover en `HazeCard` (R11, T12) |
 | [`ground/spec/project-tree.md`](ground/spec/project-tree.md) | Rename de proyecto (R6/T5) y cobertura de error-states (R10/T8) |
