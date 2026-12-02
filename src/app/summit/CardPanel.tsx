@@ -434,6 +434,7 @@ export default function CardPanel({
                 contentMdx={savedDescription}
                 mode="wysiwyg"
                 withTaskComponent={false}
+                withSubdocsComponent={false}
                 onSaveStateChange={setSaveState}
                 onSave={async (descriptionMdx) => {
                   await api.updateCard(card.id, { descriptionMdx });
