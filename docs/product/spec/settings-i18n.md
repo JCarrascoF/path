@@ -35,7 +35,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 
 ## §3 Selector de tema y tamaño de fuente en Ajustes
 
-- **R8:** El modal de Ajustes expone el selector de tema (`Sistema` / `Claro` / `Oscuro` o `System` / `Light` / `Dark`), sincronizado bidireccionalmente con el botón rápido de tema del header y con `localStorage["path.theme"]` (ver [`docs/ground/spec/theme.md`](../../ground/spec/theme.md) R10–R12), y el control de tamaño de fuente del editor (12–24 px, −/+), que actúa sobre `localStorage["path.editorFontSize"]` (ver `theme.md` §5).
+- **R8:** El modal de Ajustes expone el selector de tema (`Sistema` / `Claro` / `Oscuro` o `System` / `Light` / `Dark`), sincronizado bidireccionalmente con la paleta `⌘K`/`Ctrl+K` y con `localStorage["path.theme"]` (ver [`docs/ground/spec/theme.md`](../../ground/spec/theme.md) R10–R12), y el control de tamaño de fuente del editor (12–24 px, −/+), que actúa sobre `localStorage["path.editorFontSize"]` (ver `theme.md` §5).
 - **R11:** El modal de Ajustes expone el selector de **App de inicio** (`Haze` por defecto, `Ground` o `Summit`), persistido en `localStorage["path.homeApp"]` y cookie `path.homeApp` para la redirección de `/` (ver [`spec/mobile-usability.md`](mobile-usability.md) R12).
 
 ## §4 Sección de Datos
@@ -54,7 +54,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 - **T1** (open-settings-modal): desde `/ground`, abrir `AppSwitcher` y pulsar `"Ajustes"` abre el diálogo modal sin cambiar la URL; `Esc` lo cierra.
 - **T2** (switch-locale-runtime): en Ajustes, cambiar el idioma de `es` a `en` actualiza de inmediato las etiquetas visibles de la UI (p. ej. botones/cabeceras) sin recargar; al navegar a `/haze` y `/summit`, toda la UI aparece en inglés sin mezclar idiomas.
 - **T3** (locale-persists-reload): con `en` seleccionado, recargar la página mantiene la UI en inglés.
-- **T4** (settings-theme-sync): cambiar el tema a `dark` desde Ajustes aplica `html.dark` al instante y el botón de tema del header refleja el estado actualizado.
+- **T4** (settings-theme-sync): cambiar el tema a `dark` desde Ajustes aplica `html.dark` al instante y no hay botón de tema en el header.
 - **T5** (logo-in-settings-and-switcher): el trigger del `AppSwitcher` contiene una `<img src="/logo.png">` decorativa; al abrir Ajustes, el header del modal contiene una `<img src="/logo.png">` con `alt="Path"`.
 - **T6** (version-and-update-check): al abrir Ajustes desde `/ground`, el header muestra `v<package.json.version>` bajo el título y el estado «Actualizada» cuando `GET /api/health` devuelve la misma versión; al simular una versión distinta en `/api/health` y pulsar «Comprobar actualización», muestra la nueva versión y el botón «Actualizar».
 - **T7** (version-check-error): al simular una respuesta no-OK de `GET /api/health` y pulsar «Comprobar actualización», el header muestra el estado discreto de error («No se pudo comprobar» / «Check failed») y el modal sigue usable.

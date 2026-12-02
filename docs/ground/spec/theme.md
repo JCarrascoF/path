@@ -20,7 +20,6 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 - **R2:** La señal es la clase en `<html>`: `dark` cuando el tema efectivo es dark, sin clase `dark` cuando es light. La clase se actualiza sin recarga cuando cambia la preferencia del usuario o del SO (en modo `system`).
 - **R3:** Tailwind `darkMode: "class"` en `tailwind.config.ts`. Las utilidades `dark:*` de los componentes funcionan vía la clase en `<html>`.
 - **R10:** La preferencia de tema (`system` | `light` | `dark`) se elige desde el modal de Ajustes (`docs/product/spec/settings-i18n.md`) o desde la paleta `⌘K`/`Ctrl+K` (no hay botón de tema en el header de las sub-apps).
-- **R11:** *(Integrado en R10).*
 - **R12:** La preferencia elegida se persiste en `localStorage["path.theme"]` y se aplica en el cliente sin recargar la página (y persiste al recargar).
 - **R13:** La clase `html.dark` se aplica **antes del primer pintado** leyendo `localStorage["path.theme"]` y `prefers-color-scheme` de forma síncrona, evitando el flash de tema incorrecto al recargar. El script bloqueante en `<head>` (en `src/app/layout.tsx`) es la única fuente de la clave de storage (`path.theme`) y de la media query (`(prefers-color-scheme: dark)`); `src/lib/theme.ts` debe mantener los mismos valores (`THEME_STORAGE_KEY`, `QUERY`).
 
