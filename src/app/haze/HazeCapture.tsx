@@ -187,7 +187,7 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
     }
 
     const sourceEl = openHazeId
-      ? document.querySelector(`[data-haze-id="${openHazeId}"]`)
+      ? document.querySelector(`[data-haze-id="${CSS.escape(openHazeId)}"]`)
       : null;
 
     let fromTransform = "translateY(14px) scale(0.95)";
