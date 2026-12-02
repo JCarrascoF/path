@@ -30,7 +30,7 @@ Tests:
 ## §2 Selección de proyecto
 
 - **R4:** Click en un proyecto lo activa y carga sus documentos en el árbol. Los demás proyectos permanecen en sus propias filas del panel y **no** se muestran dentro del árbol de documentos del proyecto activo (salvo como destino temporal durante un drag & drop de documento).
-- **R5:** Seleccionar un proyecto distinto limpia la selección de documento: el panel de contenido vuelve al placeholder "Selecciona un documento".
+- **R5:** Seleccionar un proyecto distinto limpia la selección de documento: el panel de contenido vuelve a Ground Home (`ground-home.md`).
 
 - **X3:** No hay "último proyecto" automático ni multi-selección.
 
@@ -50,7 +50,7 @@ Tests:
 ## §4 Eliminar proyecto
 
 - **R7:** 🗑 abre diálogo "Borrar «nombre»" con aviso de borrado en cascada; confirmar elimina el proyecto y todo su contenido.
-- **R8:** Si el proyecto activo se borra, la app vuelve al estado "Selecciona un proyecto".
+- **R8:** Si el proyecto activo se borra, la app vuelve a Ground Home (`ground-home.md`).
 
 Tests:
 

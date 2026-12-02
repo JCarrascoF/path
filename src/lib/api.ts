@@ -23,6 +23,28 @@ export type Document = {
 
 export type ProjectWithDocs = Project & { docs: Document[] };
 
+export type GroundHomeRecentDoc = {
+  id: string;
+  title: string;
+  projectId: string;
+  projectName: string;
+  updatedAt: string;
+  excerpt: string;
+};
+
+export type GroundHomeProject = {
+  id: string;
+  name: string;
+  docCount: number;
+  lastActivityAt: string;
+  latestDocId: string | null;
+};
+
+export type GroundHomeData = {
+  recentDocs: GroundHomeRecentDoc[];
+  projects: GroundHomeProject[];
+};
+
 export type HazeTag = {
   id: string;
   name: string;
@@ -140,6 +162,7 @@ const patch = (data: unknown): RequestInit => ({
 export const api = {
   // Projects
   getProjects: () => request<Project[]>("/api/projects"),
+  getGroundHome: () => request<GroundHomeData>("/api/ground/home"),
   getProject: (id: string) => request<ProjectWithDocs>(`/api/projects/${id}`),
   createProject: (name: string) =>
     request<Project>("/api/projects", {

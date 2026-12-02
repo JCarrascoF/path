@@ -7,11 +7,12 @@ import {
   useState,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Check, ChevronLeft, Eye, EyeOff, FileText, Link2, Menu, MoreVertical, Pencil, Plus, Settings, Trash2, X } from "lucide-react";
+import { Check, ChevronLeft, Eye, EyeOff, FileText, Home, Link2, Menu, MoreVertical, Pencil, Plus, Settings, Trash2, X } from "lucide-react";
 import {
   api,
   buildDocTree,
   type Document,
+  type GroundHomeProject,
   type Project,
 } from "@/lib/api";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -19,7 +20,6 @@ import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { ContextMenu } from "@/components/ui/ContextMenu";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { Popover } from "@/components/ui/Popover";
 import { SearchParams, useSearchParam } from "@/components/SearchParams";
 import AppSwitcher from "@/components/AppSwitcher";
@@ -29,6 +29,7 @@ import { useI18n } from "@/lib/i18n";
 import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
 import DocTree from "@/components/DocTree";
 import DocTasks from "./DocTasks";
+import GroundHome from "./GroundHome";
 import AttachmentTray from "@/components/AttachmentTray";
 import { citedCardIds } from "@/lib/docTasks";
 import MarkdownEditor, {
@@ -175,7 +176,8 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   // Deep link `?doc=` (R7): se resuelve antes de la primera carga del proyecto.
   const [ready, setReady] = useState(!openDocId);
   const pendingSelectRef = useRef<string | null>(null);
-  const noAutoSelectRef = useRef(false);
+  const noAutoSelectRef = useRef(!openDocId);
+  const [homeRefreshNonce, setHomeRefreshNonce] = useState(0);
   // Último `doc` de la URL ya aplicado. Sin esto, la sincronización de la URL
   // (que también reescribe `?doc=`) volvería a resolver el parámetro anterior y
   // desharía el cambio de documento o de proyecto.
@@ -268,6 +270,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
       if (cur && list.some((d) => d.id === cur)) return cur;
       return noAutoSelectRef.current ? null : first?.id ?? null;
     });
+    setHomeRefreshNonce((n) => n + 1);
   }, []);
 
   useEffect(() => {
@@ -478,6 +481,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   };
 
   const openDoc = (id: string) => {
+    noAutoSelectRef.current = false;
     setSaveState({ docId: id, status: "idle" });
     setSelectedDocId(id);
     if (typeof window !== "undefined" && window.innerWidth < 768) {
@@ -485,7 +489,36 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     }
   };
 
+  const goHome = () => {
+    noAutoSelectRef.current = true;
+    pendingSelectRef.current = null;
+    setSelectedDocId(null);
+    setHomeRefreshNonce((n) => n + 1);
+  };
+
+  const openDocFromHome = (docId: string, projectId: string) => {
+    noAutoSelectRef.current = false;
+    setSaveState({ docId, status: "idle" });
+    if (projectId === activeProjectIdRef.current) {
+      setSelectedDocId(docId);
+      return;
+    }
+    pendingSelectRef.current = docId;
+    setActiveProjectId(projectId);
+  };
+
+  const openProjectFromHome = (proj: GroundHomeProject) => {
+    if (proj.latestDocId) {
+      openDocFromHome(proj.latestDocId, proj.id);
+      return;
+    }
+    noAutoSelectRef.current = false;
+    setActiveProjectId(proj.id);
+    void createDocAndFocusTitle(() => api.createDoc(proj.id));
+  };
+
   const createDocAndFocusTitle = (createFn: () => Promise<Document>) => {
+    noAutoSelectRef.current = false;
     // Synchronous focus inside the user gesture opens the virtual keyboard on iOS/Android
     // before the async POST resolves, then focus transfers to titleInputRef.
     titleFocusProxyRef.current?.focus({ preventScroll: true });
@@ -624,6 +657,24 @@ function Ground({ openDocId }: { openDocId: string | null }) {
           </div>
 
           <nav className="flex-1 overflow-y-auto py-2">
+            <div className="mb-2 px-2">
+              <button
+                type="button"
+                data-testid="ground-sidebar-home"
+                onClick={() => {
+                  goHome();
+                  if (window.innerWidth < 768) setSidebarOpen(false);
+                }}
+                className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors ${FOCUS_RING} ${
+                  !selectedDocId
+                    ? "bg-accent-soft text-accent-ink"
+                    : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+                }`}
+              >
+                <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{t("ground.homeTitle")}</span>
+              </button>
+            </div>
             <div className="space-y-1 px-2">
               {projects.map((p) => {
                 const isActive = p.id === activeProjectId;
@@ -775,6 +826,19 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               <div className="shrink-0 md:hidden">
                 <AppSwitcher current={{ label: "Ground", path: "/ground" }} />
               </div>
+            )}
+            {selectedDoc && (
+              <>
+                <button
+                  type="button"
+                  data-testid="ground-header-home"
+                  onClick={goHome}
+                  className={`hidden md:inline shrink-0 rounded px-1.5 py-0.5 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
+                >
+                  Ground
+                </button>
+                <span className="hidden md:inline shrink-0 text-xs text-ink-muted">/</span>
+              </>
             )}
             {selectedDoc && (
               <nav
@@ -1037,9 +1101,17 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               </div>
             </div>
           ) : (
-            <div className="flex flex-1 items-center justify-center p-8">
-              <EmptyState>{t("ground.emptyDoc")}</EmptyState>
-            </div>
+            <GroundHome
+              refreshKey={homeRefreshNonce}
+              onOpenDoc={openDocFromHome}
+              onOpenProject={openProjectFromHome}
+              onCreateProject={doCreateProject}
+              onCreateDocInProject={(projectId) => {
+                noAutoSelectRef.current = false;
+                setActiveProjectId(projectId);
+                void createDocAndFocusTitle(() => api.createDoc(projectId));
+              }}
+            />
           )}
         </div>
       </section>

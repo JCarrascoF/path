@@ -50,7 +50,7 @@ La interfaz se divide en tres zonas principales:
 | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Sidebar (Izquierda)** | **Navegación Global.** Lista de Proyectos. Al seleccionar un proyecto, despliega el **Tree View** de sus documentos.                                                 |
 | **Header (Superior)**   | **Contexto Actual.** Muestra la ruta del documento activo como breadcrumb (`Proyecto / Sección 1 / Subdoc`). Botón "+" para crear nuevo doc o subdoc. Ver `spec/doc-tree.md`. |
-| **Main Area (Centro)**  | **El Editor MDX.** Ocupa el mayor espacio. WYSIWYG por defecto (edición sobre el render) + modo Split toggleable. Ver `spec/mdx-editor.md`.                    |
+| **Main Area (Centro)**  | **Ground Home o Editor MDX.** Sin documento activo muestra **Ground Home** (recientes, estantería de proyectos y creación rápida; ver `spec/ground-home.md`). Con documento activo muestra el editor WYSIWYG por defecto + modo Split toggleable. Ver `spec/mdx-editor.md`. |
 
 ### 2.2. Interacciones Clave
 
