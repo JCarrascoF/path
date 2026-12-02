@@ -281,7 +281,7 @@ test.describe("data-portability", () => {
     expect(after.data.hazes[0].contentMdx).toBe("Untouched haze");
   });
 
-  test("T5: ui-settings-export-import downloads JSON and imports via Settings modal", async ({
+  test("T5: ui-settings-export-import downloads .zip and imports via Settings modal", async ({
     page,
   }) => {
     await seedAllSubapps();

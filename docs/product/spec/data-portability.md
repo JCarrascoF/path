@@ -58,7 +58,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación 
 
 ## Tests
 
-- **T1** (export-zip-all-subapps): con datos creados en Haze (haze + tag), Ground (proyecto + documento + subdocumento + tag) y Summit (columna + card vinculada al doc + comentario + tag + vista guardada), `GET /api/export` devuelve HTTP `200` con `.zip` (`data.json` `schemaVersion: 2` + `attachments/`) y todas las entidades y relaciones íntegras.
+- **T1** (export-json-all-subapps): con datos creados en Haze (haze + tag), Ground (proyecto + documento + subdocumento + tag) y Summit (columna + card vinculada al doc + comentario + tag + vista guardada), `GET /api/export?format=json` devuelve HTTP `200`, `schemaVersion: 1` y todas las entidades y relaciones íntegras (la variante `.zip` por defecto está cubierta por `attachments.md` T6).
 - **T2** (import-merge-empty-and-reload): tras limpiar la BD e importar el JSON exportado vía `POST /api/import`, todas las entidades de Haze, Ground y Summit quedan restauradas con sus IDs, jerarquía `parentId`, `sourceDocumentId`, tags y comentarios intactos.
 - **T3** (import-merge-collisions): importando sobre una BD que ya tiene datos (incluyendo un `Tag` con el mismo nombre en distinto case, columnas por defecto con el mismo nombre y un `Haze` con el mismo `id`), no se duplican tags ni columnas, se conserva el `Haze` existente y se añaden las entidades nuevas; el resumen reporta `created` y `skipped`.
 - **T4** (import-invalid-payload-atomic): enviar a `POST /api/import` un JSON malformado o con `schemaVersion` no soportada devuelve HTTP `400` y deja la BD intacta.
