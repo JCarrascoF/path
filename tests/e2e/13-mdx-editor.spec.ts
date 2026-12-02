@@ -250,6 +250,13 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await expect(editorAfterReload).toContainText("Hola 🚀 🔥");
     await editorAfterReload.click();
 
+    // Click-to-confirm (R12)
+    await page.keyboard.type(" :zap");
+    await expect(emojiList).toBeVisible();
+    await emojiList.getByRole("option", { name: /⚡/ }).click();
+    await expect(emojiList).toBeHidden();
+    await expect(editorAfterReload).toContainText("⚡");
+
     // No popover for times or URLs (R12)
     await page.keyboard.type(" 10:30 https://x.com");
     await expect(emojiList).toBeHidden();
@@ -338,6 +345,14 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await expect(cmdList).toBeVisible();
     await page.keyboard.press("Enter");
     await expect(editor.locator("hr")).toBeVisible();
+
+    // Click-to-confirm (R13)
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/divider");
+    await expect(cmdList).toBeVisible();
+    await cmdList.getByRole("option", { name: /Separador/ }).click();
+    await expect(cmdList).toBeHidden();
+    await expect(editor.locator("hr").nth(1)).toBeVisible();
 
     // Confirm /task inserts a card block (R13)
     await page.keyboard.press("Enter");
