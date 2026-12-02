@@ -51,7 +51,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación 
 
 - **R11:** `GET /api/export` (invocado desde `SettingsModal` y desde `scripts/export-data.sh`) genera un archivo `.zip` (`path-export-YYYY-MM-DD.zip`) que contiene:
   - `data.json` con `schemaVersion: 2` y todas las colecciones de BD, incluyendo `attachments` (metadatos + `storageKey`).
-  - `attachments/<storageKey>` con todos los binarios presentes en `ATTACHMENTS_DIR`. *(Verificado por T6).*
+  - `attachments/<storageKey>` con los binarios referenciados por el payload que existen en `ATTACHMENTS_DIR` (los huérfanos en disco no se incluyen). *(Verificado por T6).*
 - **R12:** `POST /api/import` (invocado desde `SettingsModal` y desde `scripts/import-data.sh`) acepta tanto paquetes `.zip` (`schemaVersion: 2`) como archivos `.json` (`schemaVersion: 1`, retrocompatibilidad):
   - Ejecuta el merge transaccional de metadatos en BD sin sobrescribir entidades existentes e importa en `ATTACHMENTS_DIR` los binarios cuyo `storageKey` no exista todavía.
   - Si un binario referenciado en el `.zip` falta o el paquete está corrupto, rechaza la importación con HTTP `400` sin dejar estado parcial en BD. *(Verificado por T6).*
