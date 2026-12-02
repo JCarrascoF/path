@@ -1,6 +1,6 @@
 name: main
 
-# CI on main: quality checks (no E2E; run locally before bump-version or merge),
+# CI on main: quality checks (no E2E; run locally before the merge),
 # auto-tag missing versions, and trigger release.yml on new app tag.
 
 on:

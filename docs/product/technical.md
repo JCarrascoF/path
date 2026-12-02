@@ -35,8 +35,8 @@ Aplica a todo el repo (Ground hoy; Haze y Summit cuando lleguen). Es cross-sub-a
 
 | Artefacto | Origen | Regla |
 |---|---|---|
-| Versión semver | `package.json.version` | Actualizada solo por `bump-version.sh` |
-| Tag git | `vX.Y.Z` | Inmutable. Se crea con `bump-version.sh`. Nunca se borra ni se mueve |
+| Versión semver | `package.json.version` | Actualizada solo en ramas `chore/release-vX.Y.Z` con `npm version --no-git-tag-version` |
+| Tag git | `vX.Y.Z` | Inmutable. Creado en `main` por `auto-tag` (CI) tras mergear la PR de release. Nunca se borra ni se mueve |
 | Imagen Docker | `ghcr.io/<user>/path:vX.Y.Z` | Se construye desde el tag, en CI. Imagen inmutable |
 | `latest` | `ghcr.io/<user>/path:latest` | Se re-etiqueta en cada release **estable**. Apunta al último release estable |
 | Prerelease | Tag de app con sufijo `vX.Y.Z-<suffix>` (p. ej. `v0.2.0-beta.1`) | Inmutable. No mueve `latest` |
@@ -46,14 +46,14 @@ Aplica a todo el repo (Ground hoy; Haze y Summit cuando lleguen). Es cross-sub-a
 #### 4.1.2 Ciclo de vida de una release
 
 ```
-main (dev)
-  │  npm run bump-version -- --minor
-  │  → commit "chore(release): vX.Y.Z" + tag v0.2.0
+main (dev) → rama chore/release-vX.Y.Z
+  │  npm version <major|minor|patch> --no-git-tag-version
+  │  → commit "chore(version): bump to vX.Y.Z" → PR a main
   ▼
-git push && git push origin vX.Y.Z
-  │  GitHub: tag → "Releases" (auto, desde tag)
+Merge a main → CI (main.yml)
+  │  quality (tsc + lint) → auto-tag (crea y pushea tag vX.Y.Z en main)
   ▼
-CI (release.yml, on: push tags v*)
+CI (release.yml, vía workflow_call o push tags v*)
   │  docker build → smoke del runtime (scripts/smoke.sh) → push ghcr.io:latest + ghcr.io:vX.Y.Z
   │  (si el smoke falla, la imagen no se pushea)
   ▼
@@ -68,21 +68,18 @@ Entorno con la versión exacta vX.Y.Z deployada
 - `patch` → fix de bug sin cambio de API/UX observable.
 - `minor` → feature nueva, cambio de comportamiento observable.
 - `major` → breaking change (schema migration destructiva, cambio de API).
-- **Prerelease (`--pre=<label>`):** una release de prueba se marca con sufijo
-  (`v0.2.0-beta.1`). Las prerelease son inmutables y no mueven `latest`.
-- No se versiona por rama. `main` = "próxima release en desarrollo".
+- **Prerelease:** una release de prueba se marca con sufijo (`v0.2.0-beta.1`). Las prereleases son inmutables y no mueven `latest`.
+- No se versiona por rama de feature/fix. `main` = "próxima release en desarrollo".
 
 ### 4.2 Scripts locales
 
-#### 4.2.1 `scripts/bump-version.sh [major|minor|patch] [--pre=<label>] [--dry-run]`
+#### 4.2.1 Bump de versión (sin script custom)
 
-- **Input:** part del semver (`minor` por defecto). Opcional: `--pre=<label>` para marcar prerelease, `--dry-run` para no commitar.
-- **Acciones:**
-  1. `npm version <part> --no-git-tag-version` → actualiza `package.json` + `package-lock.json`.
-  2. `git add package.json package-lock.json && git commit -m "chore(release): <tag>"` (solo si no es `--dry-run` y el working tree tiene cambios).
-  3. `git tag <tag>`, donde `<tag>` = `v<version>` (o `v<version>-<pre>` si `--pre`).
-  4. **No hace `git push`** — el push es deliberado y manual (`git push && git push origin <tag>`), para que no se dispare la CI sin querer.
-- **Post-condición:** tag local creado; commit de release en `main` (salvo `--dry-run`, en cuyo caso solo se modifica `package.json` sin commit).
+- Se ejecuta manualmente o por agente en la rama `chore/release-vX.Y.Z` creada desde `main`:
+  1. `npm version <major|minor|patch> --no-git-tag-version` → actualiza `package.json` + `package-lock.json`.
+  2. `npx tsc --noEmit && npm run lint`.
+  3. `git add package.json package-lock.json && git commit -m "chore(version): bump to vX.Y.Z"`.
+  4. PR a `main`; tras el merge, `main.yml` (`auto-tag`) crea el tag `vX.Y.Z` en `main` y dispara `release.yml`.
 
 #### 4.2.2 Deploy (compose-only)
 
@@ -123,7 +120,7 @@ Entorno con la versión exacta vX.Y.Z deployada
 #### 4.4.2 `main.yml` — CI de calidad + auto-tag
 
 - Se dispara por `push: branches: [main]`.
-- Job `quality`: `npm ci`, `npx tsc --noEmit`, `npm run lint` (sin Playwright; el E2E se corre en local antes de `bump-version` o del merge).
+- Job `quality`: `npm ci`, `npx tsc --noEmit`, `npm run lint` (sin Playwright; el E2E se corre en local antes del merge).
 - Job `auto-tag` (`needs: quality`, `permissions: contents: write`):
   - Lee `package.json` (`v<version>`).
   - Si el tag no existe todavía en `origin`, lo crea sobre `HEAD` de `main` y hace `git push origin <tag>`.
