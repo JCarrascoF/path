@@ -66,10 +66,6 @@ const MESSAGES = {
     "attachments.uploadError": "No se pudo subir el archivo",
     "attachments.count": "{count} adjuntos",
     "settings.close": "Cerrar",
-    // ThemeToggle
-    "theme.cycle.system": "Tema: Sistema (clic para cambiar a Claro)",
-    "theme.cycle.light": "Tema: Claro (clic para cambiar a Oscuro)",
-    "theme.cycle.dark": "Tema: Oscuro (clic para cambiar a Sistema)",
     // CommandPalette
     "cmd.openSearch": "Buscar",
     "cmd.placeholder": "Buscar documentos, hazes, cards o acciones…",
@@ -355,10 +351,6 @@ const MESSAGES = {
     "attachments.uploadError": "Failed to upload file",
     "attachments.count": "{count} attachments",
     "settings.close": "Close",
-    // ThemeToggle
-    "theme.cycle.system": "Theme: System (click for Light)",
-    "theme.cycle.light": "Theme: Light (click for Dark)",
-    "theme.cycle.dark": "Theme: Dark (click for System)",
     // CommandPalette
     "cmd.openSearch": "Search",
     "cmd.placeholder": "Search docs, hazes, cards, or actions…",
