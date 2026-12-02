@@ -246,7 +246,7 @@ test.describe("Persistence", () => {
     });
   });
 
-  test("T7: project selected but no doc → placeholder", async ({ page }) => {
+  test("T7: project selected but no doc → Ground Home", async ({ page }) => {
     await gotoApp(page);
     const base = getBaseUrl();
     const res = await fetch(`${base}/api/projects`, {
@@ -386,7 +386,7 @@ test.describe("Delete doc", () => {
     await expect(docNameButton(page, "H2")).toHaveCount(0);
   });
 
-  test("T16: deleting the selected doc back to placeholder", async ({ page }) => {
+  test("T16: deleting the selected doc returns to Ground Home", async ({ page }) => {
     await gotoApp(page);
     await createProjectUi(page, "P1");
     await createDocUi(page);

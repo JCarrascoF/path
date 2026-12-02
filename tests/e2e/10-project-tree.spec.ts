@@ -110,7 +110,7 @@ test.describe("Delete project", () => {
 });
 
 test.describe("Empty states", () => {
-  test("T7: no projects → placeholder", async ({ page }) => {
+  test("T7: no projects → Ground Home", async ({ page }) => {
     await gotoApp(page);
     await expect(page.getByTestId("ground-home")).toBeVisible();
   });
