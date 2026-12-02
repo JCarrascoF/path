@@ -241,7 +241,7 @@ test.describe("Persistence", () => {
     expect(res.ok).toBeTruthy();
 
     await page.goto("/ground");
-    await expect(page.locator("text=Selecciona un documento")).toBeVisible({
+    await expect(page.getByTestId("ground-home")).toBeVisible({
       timeout: 10_000,
     });
   });
@@ -256,9 +256,9 @@ test.describe("Persistence", () => {
     });
     expect(res.ok).toBeTruthy();
     await page.goto("/ground");
-    await expect(page.locator("text=Selecciona un documento")).toBeVisible();
+    await expect(page.getByTestId("ground-home")).toBeVisible();
     await projectRow(page, "Solo").getByRole("button").first().click();
-    await expect(page.locator("text=Selecciona un documento")).toBeVisible();
+    await expect(page.getByTestId("ground-home")).toBeVisible();
   });
 });
 
@@ -393,7 +393,7 @@ test.describe("Delete doc", () => {
     await expect(page.getByRole("textbox", { name: "editable markdown" }).first()).toBeVisible();
     await openDocDeleteDialog(page, "Nuevo documento");
     await confirmDialogConfirm(page);
-    await expect(page.locator("text=Selecciona un documento")).toBeVisible();
+    await expect(page.getByTestId("ground-home")).toBeVisible();
   });
 });
 

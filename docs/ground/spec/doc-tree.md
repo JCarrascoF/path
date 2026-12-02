@@ -43,8 +43,8 @@ Tests:
 
 - **R7:** Click en el título de un documento lo selecciona (no altera el árbol ni el orden).
 - **R8:** La selección de proyecto/doc se persiste mediante la URL: el doc activo via `?doc=<id>` y el proyecto seleccionado via `?project=<id>` (deep-link, `docs/product/spec/navigation.md` R7). Una recarga de la página restaura el mismo doc/proyecto. No se usa storage `localStorage` para el estado de selección (solo `ground.editorMode` para el modo de editor, ver §9).
-- **R9:** Si el proyecto persistido ya no existe (404), la app limpia el estado y muestra "Selecciona un proyecto".
-- **R10:** Sin documento seleccionado, el panel de contenido muestra el placeholder "Selecciona un documento".
+- **R9:** Si el proyecto persistido ya no existe (404), la app limpia el estado y muestra Ground Home (`ground-home.md`).
+- **R10:** Sin documento seleccionado, el panel de contenido muestra Ground Home (`ground-home.md`).
 
 - **X2:** No hay sincronización entre pestañas.
 - **X3:** No hay multi-selección de documentos.
