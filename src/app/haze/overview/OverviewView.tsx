@@ -176,7 +176,7 @@ export function OverviewView() {
 
       {/* Grid (R18) */}
       <section
-        className="flex-1 overflow-y-auto px-4 pb-4 pt-5"
+        className="flex-1 overflow-y-auto px-3 pb-4 pt-0 md:px-4"
         onClick={(e) => {
           if (e.target === e.currentTarget) setTouchHoveredId(null);
         }}

@@ -85,14 +85,14 @@ export default function FiltersBar({ filters, onChange }: Props) {
     filters.tagsSelected.includes(id) ? "selected" : filters.tagsExcluded.includes(id) ? "excluded" : "none";
 
   return (
-    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 bg-canvas/85 px-4 py-2.5 backdrop-blur-md">
+    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 bg-canvas/85 px-3 py-1.5 backdrop-blur-md md:px-4 md:py-2">
       <Input
         uiSize="xs"
         value={filters.q}
         onChange={(e) => onChange({ ...filters, q: e.target.value })}
         placeholder={t("haze.filterText")}
         aria-label={t("haze.filterText")}
-        className="w-48 rounded-full bg-surface shadow-sm"
+        className="min-w-[140px] flex-1 rounded-full bg-surface shadow-sm sm:w-48 sm:flex-none"
       />
 
       <div ref={tagWrapRef} className="relative">
@@ -108,7 +108,7 @@ export default function FiltersBar({ filters, onChange }: Props) {
           {t("haze.tagsCount").replace("(N)", String(filters.tagsSelected.length + filters.tagsExcluded.length))}
         </Button>
         {tagOpen && (
-          <Popover className="absolute left-0 top-full z-20 mt-1 w-48 p-2">
+          <Popover className="absolute right-0 top-full z-20 mt-1 w-48 max-w-[calc(100vw-2rem)] p-2 sm:left-0 sm:right-auto">
             {error && <AlertBanner className="mb-1">{error}</AlertBanner>}
             <Input
               uiSize="xs"
@@ -166,23 +166,25 @@ export default function FiltersBar({ filters, onChange }: Props) {
         {t("haze.last7d")}
       </Button>
 
-      <Input
-        uiSize="xs"
-        type="date"
-        value={filters.dateFrom}
-        onChange={(e) => onChange({ ...filters, dateFrom: e.target.value, last24h: false, last7d: false })}
-        aria-label={t("haze.filterDateFrom")}
-        className="rounded-full bg-surface shadow-sm"
-      />
-      <ArrowRight className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
-      <Input
-        uiSize="xs"
-        type="date"
-        value={filters.dateTo}
-        onChange={(e) => onChange({ ...filters, dateTo: e.target.value, last24h: false, last7d: false })}
-        aria-label={t("haze.filterDateTo")}
-        className="rounded-full bg-surface shadow-sm"
-      />
+      <div className="flex items-center gap-1.5">
+        <Input
+          uiSize="xs"
+          type="date"
+          value={filters.dateFrom}
+          onChange={(e) => onChange({ ...filters, dateFrom: e.target.value, last24h: false, last7d: false })}
+          aria-label={t("haze.filterDateFrom")}
+          className="rounded-full bg-surface shadow-sm"
+        />
+        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+        <Input
+          uiSize="xs"
+          type="date"
+          value={filters.dateTo}
+          onChange={(e) => onChange({ ...filters, dateTo: e.target.value, last24h: false, last7d: false })}
+          aria-label={t("haze.filterDateTo")}
+          className="rounded-full bg-surface shadow-sm"
+        />
+      </div>
     </div>
   );
 }

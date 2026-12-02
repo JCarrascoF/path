@@ -89,7 +89,7 @@ export default function HazeCard({
     !body.includes("\n");
 
   return (
-    <div className="break-inside-avoid pt-3.5 pb-1">
+    <div className="break-inside-avoid pt-2.5 pb-1 md:pt-3.5">
       <div
         data-haze-id={haze.id}
         role="button"
