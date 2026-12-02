@@ -79,10 +79,12 @@ Tests:
 
 Mientras quede una entrada aquí, la spec no puede marcarse `done`.
 
-- **R6 / R7 / X5** (`<Task>` con `cardId`): contrato actualizado, no implementado.
-  El código sigue registrando el descriptor `<Task title>` (`src/components/MarkdownEditor.tsx`)
-  y `tests/e2e/13-mdx-editor.spec.ts` T7/T8 aún afirman el render puro. Se
-  implementa con [`doc-tasks.md`](doc-tasks.md), que depende de Summit.
+- **R6 / R7 / X5** (`<Task>` con `cardId`): el descriptor `<Task cardId="…">` está
+  registrado (`src/components/MarkdownEditor.tsx`) y renderiza datos vivos de Summit,
+  pero `tests/e2e/13-mdx-editor.spec.ts` T7/T8 aún afirman solo el render puro (con
+  `<Task title="…">`); la cobertura de título/columna/prioridad/vencimiento leídos de
+  la card real queda pendiente. Se implementa con [`doc-tasks.md`](doc-tasks.md), que
+  depende de Summit.
 
 ## Reglas de integración
 
