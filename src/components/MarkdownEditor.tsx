@@ -22,6 +22,8 @@ import { useEditorFontSize, usePrefersDark } from "@/lib/theme";
 import { useI18n } from "@/lib/i18n";
 import TaskNode from "@/components/TaskNode";
 import SubdocsNode from "@/components/SubdocsNode";
+import { quickCommandsPlugin } from "@/components/EditorQuickCommands";
+import { MinimalCodeBlockEditor } from "@/components/MinimalCodeBlockEditor";
 
 export type SaveStatus = "idle" | "dirty" | "saving" | "saved" | "error";
 
@@ -42,6 +44,8 @@ type Props = {
   onSave: (contentMdx: string) => Promise<unknown>;
   /** Los documentos aceptan `<Task>`; la descripción de una card no (§8). */
   withTaskComponent?: boolean;
+  /** Los documentos aceptan `<Subdocs />`; la descripción de una card no. */
+  withSubdocsComponent?: boolean;
   /**
    * Markdown a insertar en el cursor. Cambia `nonce` para repetir la misma
    * inserción; Ground lo usa para `<Task cardId="…">` (doc-tasks.md R10).
@@ -56,19 +60,26 @@ type Props = {
 /* -------------------------------------------------------------------------- */
 
 /**
- * Descriptor del único componente del MVP: `<Task cardId="…">`
+ * Descriptor del componente `<Task cardId="…">`
  * (docs/ground/spec/doc-tasks.md §3, mdx-editor.md §2 R6–R8).
  *
  * El MDX guarda solo `cardId`; el Editor pinta datos vivos de Summit y no
  * permite editar propiedades (X5). Sin JSX libre (X6).
  */
-const DOC_DESCRIPTORS = [
+const TASK_DESCRIPTORS = [
   {
     name: "Task",
     kind: "flow" as const,
     props: [{ name: "cardId", type: "string" as const, required: true }],
     Editor: TaskNode,
   },
+];
+
+/**
+ * Descriptor del componente `<Subdocs />` (mdx-editor.md §4 R13): pinta los
+ * hijos directos leídos en vivo de `SubdocsContext`.
+ */
+const SUBDOCS_DESCRIPTORS = [
   {
     name: "Subdocs",
     kind: "flow" as const,
@@ -107,6 +118,7 @@ export default function MarkdownEditor({
   onSave,
   mode,
   withTaskComponent = true,
+  withSubdocsComponent = true,
   insertRequest = null,
   onCreateTask,
   onInsertTask,
@@ -248,26 +260,46 @@ export default function MarkdownEditor({
     };
   }, [docId]);
 
+  const onInsertTaskRef = useRef(onInsertTask);
+  onInsertTaskRef.current = onInsertTask;
+
   const plugins = useMemo(
     () => [
       headingsPlugin(),
       listsPlugin(),
-      codeBlockPlugin({ defaultCodeBlockLanguage: "txt" }),
+      codeBlockPlugin({
+        defaultCodeBlockLanguage: "txt",
+        codeBlockEditorDescriptors: [
+          {
+            priority: 0,
+            match: () => true,
+            Editor: MinimalCodeBlockEditor,
+          },
+        ],
+      }),
       linkPlugin(),
       markdownShortcutPlugin(),
       quotePlugin(),
       tablePlugin(),
       thematicBreakPlugin(),
       jsxPlugin({
-        jsxComponentDescriptors: withTaskComponent ? DOC_DESCRIPTORS : [],
+        jsxComponentDescriptors: [
+          ...(withTaskComponent ? TASK_DESCRIPTORS : []),
+          ...(withSubdocsComponent ? SUBDOCS_DESCRIPTORS : []),
+        ],
       }),
       searchPlugin(),
+      quickCommandsPlugin({
+        withTaskComponent,
+        withSubdocsComponent,
+        onInsertTask: (text) => onInsertTaskRef.current?.(text),
+      }),
       toolbarPlugin({
         // Barra vacía: la UI de Path no tiene toolbar fija (spec §1).
         toolbarContents: () => <></>,
       }),
     ],
-    [withTaskComponent]
+    [withTaskComponent, withSubdocsComponent]
   );
 
   const isSplit = mode === "split";

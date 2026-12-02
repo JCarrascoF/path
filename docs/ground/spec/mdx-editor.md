@@ -41,12 +41,12 @@ Tests:
 
 ## §2 Componentes embebidos
 
-- **R6:** El componente `<Task cardId="…">` (único del MVP) se inserta en el doc y se renderiza como bloque de tarea con **título, columna, prioridad y vencimiento leídos de la card real** en Summit. El MDX no almacena ninguno de esos valores.
+- **R6:** El componente `<Task cardId="…">` se inserta en el doc y se renderiza como bloque de tarea con **título, columna, prioridad y vencimiento leídos de la card real** en Summit. El MDX no almacena ninguno de esos valores.
 - **R7:** El componente es una **referencia, no una copia**: el contenido guarda solo `cardId`; el estado se lee en el render. No existe doble fuente de verdad entre documento y card. Insertar el componente **crea la card** al final de la primera columna de Summit (ver `doc-tasks.md`).
 - **R8:** Los componentes se registran como **plugins** del editor MDXEditor; no hay soporte para componentes arbitrarios (ver `X1`).
 
 - **X5:** No hay edición in-place de propiedades del componente `<Task>`: el título, la columna, la prioridad y el vencimiento se editan en Summit. El componente solo permite crear la card (al insertarse) y eliminarse.
-- **X6:** No hay otros componentes embebidos en el MVP (solo `<Task>`).
+- **X6:** No hay otros componentes embebidos en el MVP (solo `<Task>` y `<Subdocs />`, ver `doc-subdocs.md`).
 - **X7:** No hay validación/autocomplete de componentes en el MDX crudo.
 
 Tests:
@@ -59,14 +59,32 @@ Tests:
 Indicador de estado, autosave con debounce, Ctrl+Enter, Ctrl+K y flush al cambiar
 de documento: ver [`editor-persistence.md`](editor-persistence.md) (R1–R6, T1–T4).
 
+## §4 Escritura rápida: emojis (`:`) y comandos (`/`)
+
+- **R12 (Emojis `:<text>` en WYSIWYG):** al escribir `:` tras inicio de línea o espacio seguido de al menos 2 caracteres (`[a-zA-Z0-9_+-]{2,32}`) en el editor WYSIWYG, se muestra un popover flotante junto al cursor filtrando un catálogo local de emojis por shortcode estándar en inglés (p. ej. `rocket` → `🚀`, `white_check_mark` → `✅`). No se dispara dentro de bloques de código, código inline, horas (`10:30`) ni URLs (`https://`). Confirmar con `Enter`, `Tab` o clic reemplaza `:<query>` por el carácter Unicode del emoji en el documento (`contentMdx` portable). Si se escribe un shortcode completo cerrado con `:` (p. ej. `:rocket:`) con coincidencia exacta, se convierte automáticamente sin requerir selección en el menú.
+- **R13 (Comandos `/` en WYSIWYG):** al escribir `/` al inicio de un bloque/línea o tras espacio en el editor WYSIWYG (fuera de bloques de código y código inline), se muestra un popover flotante junto al cursor con comandos de formato e inserción: Título 1 (`h1`), Título 2 (`h2`), Título 3 (`h3`), Lista con viñetas (`list`), Lista numerada (`num`), Checklist (`todo`), Cita (`quote`), Bloque de código (`code`), Tabla (`table`), Separador (`divider`), Tarea (`task`, reutilizando la inserción/creación de `<Task cardId="…" />`) y Subdocumentos (`subdocs`, insertando `<Subdocs />`). Confirmar elimina `/<query>` y aplica la transformación de bloque o inserta el componente en el cursor.
+- **R14 (Idioma y búsqueda en `/`):** las etiquetas visibles de los comandos `/` usan el `locale` activo de la app (`es` / `en`). El filtrado de `/` busca simultáneamente sobre el identificador/alias en inglés y la etiqueta en el idioma activo (p. ej., `/todo` y `/tarea` encuentran el mismo comando).
+- **R15 (Navegación por teclado):** mientras un popover (`:` o `/`) está abierto, `ArrowUp` / `ArrowDown` mueven la selección, `Enter` / `Tab` confirman la opción activa sin insertar salto de línea ni tabulación en el texto, y `Escape` cierra el popover conservando el texto escrito.
+
+- **X8:** Sin popups ni autocompletado `:` / `/` en el `<textarea>` de texto crudo del modo Split.
+- **X9:** Sin selector visual de emojis por categorías/tono de piel ni shortcodes de emojis traducidos al español en el MVP (solo shortcodes estándar en inglés).
+- **X10:** Sin comandos `/` para acciones globales de la app (navegar, cambiar tema, borrar doc); ese rol corresponde a `⌘K` / `Ctrl+K`.
+
+Tests:
+
+- **T11** (`editor-emoji-command`, R12, R15, X8): en WYSIWYG, escribir `:roc` abre el popover con `🚀` y confirmar con `Enter` lo reemplaza por `🚀` persistiendo en `contentMdx`; escribir `:rocket:` lo convierte automáticamente; dentro de un bloque de código o en el textarea de Split no se abre el popover.
+- **T12** (`editor-slash-commands`, R13–R15, X8): en WYSIWYG, escribir `/h2` o `/todo` abre el popover localizado; filtrar funciona tanto con alias EN (`/todo`) como ES (`/lista` / `/tarea`); confirmar con `Enter` elimina el `/...` y crea el bloque correspondiente; `/subdocs` inserta `<Subdocs />`.
+
 ## Pendiente
 
 Mientras quede una entrada aquí, la spec no puede marcarse `done`.
 
-- **R6 / R7 / X5** (`<Task>` con `cardId`): contrato actualizado, no implementado.
-  El código sigue registrando el descriptor `<Task title>` (`src/components/MarkdownEditor.tsx`)
-  y `tests/e2e/13-mdx-editor.spec.ts` T7/T8 aún afirman el render puro. Se
-  implementa con [`doc-tasks.md`](doc-tasks.md), que depende de Summit.
+- **R6 / R7 / X5** (`<Task>` con `cardId`): el descriptor `<Task cardId="…">` está
+  registrado (`src/components/MarkdownEditor.tsx`) y renderiza datos vivos de Summit,
+  pero `tests/e2e/13-mdx-editor.spec.ts` T7/T8 aún afirman solo el render puro (con
+  `<Task title="…">`); la cobertura de título/columna/prioridad/vencimiento leídos de
+  la card real queda pendiente. Se implementa con [`doc-tasks.md`](doc-tasks.md), que
+  depende de Summit.
 
 ## Reglas de integración
 

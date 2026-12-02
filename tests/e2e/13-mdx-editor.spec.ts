@@ -1,5 +1,5 @@
 /**
- * docs/ground/spec/mdx-editor.md — T1–T8 (R1–R8, X1–X7).
+ * docs/ground/spec/mdx-editor.md — T1–T12 (R1–R15, X1–X10).
  *
  * Superficie de edición WYSIWYG (MDXEditor) + Split toggleable + componente
  * embebido `<Task>`. El estado de guardado (autosave, Ctrl+Enter, Ctrl+K,
@@ -219,5 +219,222 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await expect(gfmPane).toBeVisible({ timeout: 10_000 });
     await expect(page.locator("table")).toBeVisible();
     await expect(page.locator("hr")).toBeVisible();
+  });
+
+  test("T11: editor-emoji-command (R12, R15, X8)", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "EmojiProj");
+    await createDocUi(page);
+
+    const editor = editorPane(page);
+    await editor.click();
+    await page.keyboard.type("Hola :roc");
+
+    const emojiList = page.getByRole("listbox", { name: "Emojis" });
+    await expect(emojiList).toBeVisible();
+    await expect(emojiList).toContainText("🚀");
+
+    await page.keyboard.press("Enter");
+    await expect(emojiList).toBeHidden();
+    await expect(editor).toContainText("Hola 🚀");
+
+    // Auto-replace on closing colon
+    await page.keyboard.type(" :fire:");
+    await expect(editor).toContainText("Hola 🚀 🔥");
+
+    // Persistence to contentMdx: save and reload
+    await page.keyboard.press("Control+Enter");
+    await expect(saveIndicator(page, "Guardado")).toBeVisible();
+    await page.reload();
+    const editorAfterReload = editorPane(page);
+    await expect(editorAfterReload).toContainText("Hola 🚀 🔥");
+    await editorAfterReload.click();
+
+    // Click-to-confirm (R12)
+    await page.keyboard.type(" :zap");
+    await expect(emojiList).toBeVisible();
+    await emojiList.getByRole("option", { name: /⚡/ }).click();
+    await expect(emojiList).toBeHidden();
+    await expect(editorAfterReload).toContainText("⚡");
+
+    // No popover for times or URLs (R12)
+    await page.keyboard.type(" 10:30 https://x.com");
+    await expect(emojiList).toBeHidden();
+    await expect(page.getByRole("listbox", { name: "Comandos" })).toBeHidden();
+
+    // No popover inside a code block (R12)
+    await page.keyboard.type(" /code");
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".mdxeditor textarea")).toBeFocused();
+    await page.keyboard.type(":roc");
+    await expect(emojiList).toBeHidden();
+
+    // X8: Split raw textarea does not show emoji popover
+    await modeToggle(page).click();
+    const raw = rawPane(page);
+    await expect(raw).toBeVisible();
+    await raw.click();
+    await page.keyboard.type(" :roc");
+    await expect(emojiList).toBeHidden();
+  });
+
+  test("T12: editor-slash-commands (R13, R14, R15, X8)", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "SlashProj");
+    await createDocUi(page);
+
+    const editor = editorPane(page);
+    await editor.click();
+    const cmdList = page.getByRole("listbox", { name: "Comandos" });
+
+    // /h2 -> Heading 2
+    await page.keyboard.type("/h2");
+    await expect(cmdList).toBeVisible();
+    await expect(cmdList).toContainText("Título 2");
+    await page.keyboard.press("Enter");
+    await expect(cmdList).toBeHidden();
+    await page.keyboard.type("Sección");
+    await expect(editor.locator("h2")).toContainText("Sección");
+
+    // Confirm paths (R13): h1, h3, num
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/h1");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("TituloUno");
+    await expect(editor.locator("h1")).toContainText("TituloUno");
+
+    // Confirm /h3 with Tab (R15: confirms without inserting tab)
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/h3");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(cmdList).toBeHidden();
+    await page.keyboard.type("TituloTres");
+    await expect(editor.locator("h3")).toContainText("TituloTres");
+
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/num");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("PasoUno");
+    await expect(editor.locator("ol")).toContainText("PasoUno");
+
+    // Confirm /todo (exits list with two Enters)
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/todo");
+    await expect(cmdList).toBeVisible();
+    await expect(cmdList).toContainText("Lista de tareas");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("PasoCheck");
+    await expect(editor.locator("ul")).toContainText("PasoCheck");
+
+    // Confirm /quote (exits list with two Enters)
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/quote");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Cita");
+    await expect(editor.locator("blockquote")).toContainText("Cita");
+
+    // Confirm /divider
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/divider");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(editor.locator("hr")).toBeVisible();
+
+    // Click-to-confirm (R13)
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/divider");
+    await expect(cmdList).toBeVisible();
+    await cmdList.getByRole("option", { name: /Separador/ }).click();
+    await expect(cmdList).toBeHidden();
+    await expect(editor.locator("hr").nth(1)).toBeVisible();
+
+    // Confirm /task inserts a card block (R13)
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/task");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("[data-task-card]")).toBeVisible();
+
+    // Click-to-confirm /task (R13)
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/task");
+    await expect(cmdList).toBeVisible();
+    await cmdList.getByRole("option", { name: /Insertar tarea/ }).click();
+    await expect(cmdList).toBeHidden();
+    await expect(page.locator("[data-task-card]").nth(1)).toBeVisible();
+
+    // Escape closes popover without transforming
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/todo");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(cmdList).toBeHidden();
+
+    // R15: ArrowDown / ArrowUp move active selection in popover
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/h");
+    await expect(cmdList).toBeVisible();
+    const options = cmdList.getByRole("option");
+    await expect(options.nth(0)).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowDown");
+    await expect(options.nth(1)).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowUp");
+    await expect(options.nth(0)).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Escape");
+    await expect(cmdList).toBeHidden();
+
+    // Bilingual filter (ES + EN): /tarea and /lista
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/tarea");
+    await expect(cmdList).toBeVisible();
+    await expect(cmdList).toContainText("Lista de tareas");
+    await page.keyboard.press("Escape");
+    await expect(cmdList).toBeHidden();
+
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/lista");
+    await expect(cmdList).toBeVisible();
+    await expect(cmdList).toContainText("Lista con viñetas");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("primer item");
+    await expect(editor.locator("ul", { hasText: "primer item" })).toContainText("primer item");
+
+    // /subdocs inserts the <Subdocs /> block (R13)
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/subdocs");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(cmdList).toBeHidden();
+    await expect(page.locator('[data-subdocs-empty="true"]')).toBeVisible();
+
+    // /code confirms by creating a code block (R13)
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/code");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".mdxeditor textarea")).toBeVisible();
+
+    // /table inserts a table (R13) — last, since focus lands asynchronously in a cell
+    await editor.locator("h3").click();
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/table");
+    await expect(cmdList).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(editor.locator("table")).toBeVisible();
+
+    // X8: slash popover does not open in Split raw mode
+    await modeToggle(page).click();
+    const raw = rawPane(page);
+    await expect(raw).toBeVisible();
+    await raw.click();
+    await page.keyboard.type("/h2");
+    await expect(cmdList).toBeHidden();
   });
 });
