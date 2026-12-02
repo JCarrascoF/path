@@ -82,7 +82,7 @@ export default function SettingsModal({
       const a = document.createElement("a");
       const datePart = new Date().toISOString().slice(0, 10);
       a.href = url;
-      a.download = `path-export-${datePart}.json`;
+      a.download = `path-export-${datePart}.zip`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -102,19 +102,31 @@ export default function SettingsModal({
     setImporting(true);
     setStatusMsg(null);
     try {
-      const text = await file.text();
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(text);
-      } catch {
-        throw new Error(t("settings.data.importError"));
-      }
+      const isZip =
+        file.name.toLowerCase().endsWith(".zip") || file.type.toLowerCase().includes("zip");
 
-      const res = await fetch("/api/import", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(parsed),
-      });
+      let res: Response;
+      if (isZip) {
+        const buf = await file.arrayBuffer();
+        res = await fetch("/api/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/zip" },
+          body: buf,
+        });
+      } else {
+        const text = await file.text();
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(text);
+        } catch {
+          throw new Error(t("settings.data.importError"));
+        }
+        res = await fetch("/api/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(parsed),
+        });
+      }
       const body = (await res.json().catch(() => null)) as {
         error?: string;
         summary?: ImportSummary;
@@ -328,7 +340,7 @@ export default function SettingsModal({
             <input
               ref={fileInputRef}
               type="file"
-              accept="application/json,.json"
+              accept=".zip,.json,application/zip,application/json"
               className="hidden"
               data-testid="settings-import-input"
               onChange={(e) => handleImportFile(e.target.files?.[0])}

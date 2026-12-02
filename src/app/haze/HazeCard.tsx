@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { Maximize2, Trash2, X } from "lucide-react";
+import { Maximize2, Paperclip, Trash2, X } from "lucide-react";
 import type { Haze } from "@/lib/api";
 import { useI18n, type Locale } from "@/lib/i18n";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
@@ -132,6 +132,14 @@ export default function HazeCard({
               {body}
             </p>
           )}
+          {haze.previewImageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={haze.previewImageUrl}
+              alt=""
+              className="mt-2 h-14 w-full rounded-md border border-subtle object-cover"
+            />
+          )}
         </div>
         <div className="flex items-center gap-1" onKeyDown={(e) => e.stopPropagation()}>
           <Button
@@ -181,20 +189,33 @@ export default function HazeCard({
         </div>
       </div>
       <div className="mt-auto flex items-center justify-between border-t border-subtle pt-2.5">
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           {haze.tags.map((tItem) => (
             <Badge key={tItem.id} variant="accent">{tItem.name}</Badge>
           ))}
         </div>
-        <time
-          className="text-[11px] text-ink-muted"
-          dateTime={haze.createdAt}
-          title={new Date(haze.createdAt).toLocaleString(
-            locale === "en" ? "en-US" : "es-ES"
+        <div className="flex items-center gap-2">
+          {(haze.attachmentsCount ?? 0) > 0 && (
+            <span
+              data-testid="haze-card-attachments"
+              title={t("attachments.count").replace("{count}", String(haze.attachmentsCount))}
+              aria-label={t("attachments.count").replace("{count}", String(haze.attachmentsCount))}
+              className="inline-flex items-center gap-0.5 text-[11px] text-ink-muted"
+            >
+              <Paperclip className="h-3 w-3" aria-hidden="true" />
+              <span>{haze.attachmentsCount}</span>
+            </span>
           )}
-        >
-          {formatRelativeDate(haze.createdAt, locale)}
-        </time>
+          <time
+            className="text-[11px] text-ink-muted"
+            dateTime={haze.createdAt}
+            title={new Date(haze.createdAt).toLocaleString(
+              locale === "en" ? "en-US" : "es-ES"
+            )}
+          >
+            {formatRelativeDate(haze.createdAt, locale)}
+          </time>
+        </div>
       </div>
     </div>
   );

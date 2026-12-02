@@ -61,7 +61,8 @@ export const ModelName = {
   Card: 'Card',
   CardTag: 'CardTag',
   Comment: 'Comment',
-  SavedView: 'SavedView'
+  SavedView: 'SavedView',
+  Attachment: 'Attachment'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -199,6 +200,21 @@ export const SavedViewScalarFieldEnum = {
 } as const
 
 export type SavedViewScalarFieldEnum = (typeof SavedViewScalarFieldEnum)[keyof typeof SavedViewScalarFieldEnum]
+
+
+export const AttachmentScalarFieldEnum = {
+  id: 'id',
+  filename: 'filename',
+  mimeType: 'mimeType',
+  size: 'size',
+  storageKey: 'storageKey',
+  hazeId: 'hazeId',
+  documentId: 'documentId',
+  cardId: 'cardId',
+  createdAt: 'createdAt'
+} as const
+
+export type AttachmentScalarFieldEnum = (typeof AttachmentScalarFieldEnum)[keyof typeof AttachmentScalarFieldEnum]
 
 
 export const SortOrder = {

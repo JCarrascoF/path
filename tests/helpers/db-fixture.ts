@@ -1,6 +1,7 @@
 import { test as base, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
+import os from "node:os";
 import path from "node:path";
 import { ensureWorkerDatabase, resetDatabase } from "./db";
 
@@ -110,6 +111,12 @@ export const test = base.extend<
       const port = 3100 + workerInfo.workerIndex;
       const baseURL = `http://localhost:${port}`;
       process.env.BASE_URL = baseURL;
+      const attachmentsDir = path.join(
+        os.tmpdir(),
+        "path-pw-uploads",
+        String(workerInfo.workerIndex)
+      );
+      process.env.ATTACHMENTS_DIR = attachmentsDir;
       const serverPath = standaloneServerPath();
 
       const child = spawn(process.execPath, [serverPath], {
@@ -117,6 +124,7 @@ export const test = base.extend<
           ...process.env,
           NEXT_DIST_DIR: process.env.NEXT_DIST_DIR || ".next-test",
           DATABASE_URL: databaseUrl,
+          ATTACHMENTS_DIR: attachmentsDir,
           PORT: String(port),
         },
         stdio: "pipe",

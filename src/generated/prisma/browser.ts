@@ -72,3 +72,8 @@ export type Comment = Prisma.CommentModel
  * 
  */
 export type SavedView = Prisma.SavedViewModel
+/**
+ * Model Attachment
+ * 
+ */
+export type Attachment = Prisma.AttachmentModel

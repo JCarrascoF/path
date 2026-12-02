@@ -106,7 +106,7 @@ test.describe("data-portability", () => {
   }) => {
     const seeded = await seedAllSubapps();
 
-    const res = await request.get("/api/export");
+    const res = await request.get("/api/export?format=json");
     expect(res.status()).toBe(200);
     expect(res.headers()["content-disposition"]).toMatch(/attachment; filename="path-export-/);
 
@@ -143,7 +143,7 @@ test.describe("data-portability", () => {
     request,
   }) => {
     const seeded = await seedAllSubapps();
-    const exported = await (await request.get("/api/export")).json();
+    const exported = await (await request.get("/api/export?format=json")).json();
 
     await resetDatabase();
 
@@ -158,7 +158,7 @@ test.describe("data-portability", () => {
     expect(importBody.summary.created.comments).toBe(1);
     expect(importBody.summary.created.savedViews).toBe(1);
 
-    const reExported = await (await request.get("/api/export")).json();
+    const reExported = await (await request.get("/api/export?format=json")).json();
     expect(reExported.data.projects[0].id).toBe(seeded.project.id);
     const restoredChild = reExported.data.documents.find(
       (d: { id: string }) => d.id === seeded.childDoc.id
@@ -186,7 +186,7 @@ test.describe("data-portability", () => {
     request,
   }) => {
     const seeded = await seedAllSubapps();
-    const exported = await (await request.get("/api/export")).json();
+    const exported = await (await request.get("/api/export?format=json")).json();
 
     // Reset DB and create colliding items with different IDs for Tag and Column, plus same ID via re-import
     await resetDatabase();
@@ -230,7 +230,7 @@ test.describe("data-portability", () => {
     expect(secondImport.summary.skipped.cards).toBe(1);
     expect(secondImport.summary.created.projects).toBe(0);
 
-    const after = await (await request.get("/api/export")).json();
+    const after = await (await request.get("/api/export?format=json")).json();
     const ideaTags = after.data.tags.filter(
       (t: { name: string }) => t.name.toLowerCase() === "idea"
     );
@@ -276,7 +276,7 @@ test.describe("data-portability", () => {
     });
     expect(badVersionRes.status()).toBe(400);
 
-    const after = await (await request.get("/api/export")).json();
+    const after = await (await request.get("/api/export?format=json")).json();
     expect(after.data.hazes).toHaveLength(1);
     expect(after.data.hazes[0].contentMdx).toBe("Untouched haze");
   });
@@ -297,9 +297,9 @@ test.describe("data-portability", () => {
       page.waitForEvent("download"),
       dialog.getByRole("button", { name: "Exportar datos" }).click(),
     ]);
-    expect(download.suggestedFilename()).toMatch(/^path-export-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(download.suggestedFilename()).toMatch(/^path-export-\d{4}-\d{2}-\d{2}\.zip$/);
 
-    const tmpFile = path.join(os.tmpdir(), `path-ui-test-${Date.now()}.json`);
+    const tmpFile = path.join(os.tmpdir(), `path-ui-test-${Date.now()}.zip`);
     await download.saveAs(tmpFile);
 
     try {
@@ -348,7 +348,7 @@ test.describe("data-portability", () => {
       });
       expect(out).toContain("Import complete");
 
-      const after = await (await request.get("/api/export")).json();
+      const after = await (await request.get("/api/export?format=json")).json();
       expect(after.data.projects.some((p: { id: string }) => p.id === seeded.project.id)).toBe(
         true
       );

@@ -29,6 +29,7 @@ import { useI18n } from "@/lib/i18n";
 import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
 import DocTree from "@/components/DocTree";
 import DocTasks from "./DocTasks";
+import AttachmentTray from "@/components/AttachmentTray";
 import { citedCardIds } from "@/lib/docTasks";
 import MarkdownEditor, {
   type EditorMode,
@@ -152,6 +153,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   }, []);
   // Contador que refresca la lista de tareas sin recargar ni navegar (R8).
   const [tasksNonce, setTasksNonce] = useState(0);
+  const [attachmentsNonce, setAttachmentsNonce] = useState(0);
   // Inserción imperativa de `<Task>` en el editor (R10).
   const [insertRequest, setInsertRequest] = useState<{ markdown: string; nonce: number } | null>(
     null
@@ -993,6 +995,11 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           mode={editorMode}
                           onSaveStateChange={onEditorSaveStateChange}
                           insertRequest={insertRequest}
+                          onUploadImage={async (file) => {
+                            const att = await api.uploadAttachment("document", selectedDoc.id, file);
+                            setAttachmentsNonce((n) => n + 1);
+                            return att.url;
+                          }}
                           onCreateTask={(selectedText) =>
                             void createTask(selectedDoc.id, selectedText)
                           }
@@ -1006,6 +1013,13 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                       </SubdocsContext.Provider>
                     </div>
                   </div>
+                </div>
+                <div className="mx-auto w-full max-w-[72ch] px-4 pb-2 max-md:px-2">
+                  <AttachmentTray
+                    entityType="document"
+                    entityId={selectedDoc.id}
+                    refreshKey={attachmentsNonce}
+                  />
                 </div>
                 <div className="max-md:px-2 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                   <DocTasks

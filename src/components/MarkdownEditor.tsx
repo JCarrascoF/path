@@ -4,6 +4,7 @@ import {
   MDXEditor,
   codeBlockPlugin,
   headingsPlugin,
+  imagePlugin,
   jsxPlugin,
   linkPlugin,
   listsPlugin,
@@ -53,6 +54,7 @@ type Props = {
   insertRequest?: { markdown: string; nonce: number } | null;
   onCreateTask?: (selectedText: string) => void;
   onInsertTask?: (selectedText: string) => void;
+  onUploadImage?: (file: File) => Promise<string>;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -122,6 +124,7 @@ export default function MarkdownEditor({
   insertRequest = null,
   onCreateTask,
   onInsertTask,
+  onUploadImage,
 }: Props) {
   const { t } = useI18n();
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -262,6 +265,8 @@ export default function MarkdownEditor({
 
   const onInsertTaskRef = useRef(onInsertTask);
   onInsertTaskRef.current = onInsertTask;
+  const onUploadImageRef = useRef(onUploadImage);
+  onUploadImageRef.current = onUploadImage;
 
   const plugins = useMemo(
     () => [
@@ -278,6 +283,14 @@ export default function MarkdownEditor({
         ],
       }),
       linkPlugin(),
+      imagePlugin({
+        imageUploadHandler: async (file) => {
+          if (!onUploadImageRef.current) {
+            throw new Error("Image upload is not configured");
+          }
+          return onUploadImageRef.current(file);
+        },
+      }),
       markdownShortcutPlugin(),
       quotePlugin(),
       tablePlugin(),
