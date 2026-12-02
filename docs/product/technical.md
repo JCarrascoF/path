@@ -39,7 +39,7 @@ Aplica a todo el repo (Ground hoy; Haze y Summit cuando lleguen). Es cross-sub-a
 | Tag git | `vX.Y.Z` | Inmutable. Creado en `main` por `auto-tag` (CI) tras mergear la PR de release. Nunca se borra ni se mueve |
 | Imagen Docker | `ghcr.io/<user>/path:vX.Y.Z` | Se construye desde el tag, en CI. Imagen inmutable |
 | `latest` | `ghcr.io/<user>/path:latest` | Se re-etiqueta en cada release **estable**. Apunta al último release estable |
-| Prerelease | Tag de app con sufijo `vX.Y.Z-<suffix>` (p. ej. `v0.2.0-beta.1`) | Inmutable. No mueve `latest` |
+| Prerelease | Tag de app con sufijo `vX.Y.Z-<suffix>` (p. ej. `v0.2.0-beta.0`) | Inmutable. No mueve `latest` |
 
 **Relación 1:1:** tag git `vX.Y.Z` ⇔ image `:vX.Y.Z` ⇔ release en GitHub. Sin excepciones. No hay versión ni tag de sub-app: la app se versiona como una unidad única.
 
@@ -68,7 +68,7 @@ Entorno con la versión exacta vX.Y.Z deployada
 - `patch` → fix de bug sin cambio de API/UX observable.
 - `minor` → feature nueva, cambio de comportamiento observable.
 - `major` → breaking change (schema migration destructiva, cambio de API).
-- **Prerelease:** una release de prueba se marca con sufijo (`v0.2.0-beta.1`). Las prereleases son inmutables y no mueven `latest`.
+- **Prerelease:** una release de prueba se marca con sufijo (`v0.2.0-beta.0`). Las prereleases son inmutables y no mueven `latest`.
 - No se versiona por rama de feature/fix. `main` = "próxima release en desarrollo".
 
 ### 4.2 Scripts locales
