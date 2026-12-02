@@ -10,6 +10,7 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
   - `fix/<scope>` — bug
   - `docs/<scope>` — solo docs
   - `chore/<scope>` — infraestructura (CI, pipeline, tooling)
+  - `chore/release-vX.Y.Z` — release ad-hoc desde `main` (bump de versión)
 - Commits atómicos dentro de la rama: uno por cambio lógico, mensaje
   `<type>(<scope>): <desc>` (~50 chars, imperativo, minúsculas, sin punto final).
 - El PR lleva el diff completo de la rama: código + tests T#1:1 + doc alignment.
@@ -18,18 +19,22 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
   comunicación en el repo (code comments, logs, error messages) se escriben en
   inglés. La documentación de diseño (`docs/`) puede estar en español.
 
-## Versionado en PRs
+## Versionado y releases
 
 - `package.json` (`version`) es la única fuente de verdad para la versión de la app.
-- **Evalúa y pregunta antes de aplicar bump.** Al terminar los cambios de la rama (y antes de abrir/mergear la PR), evalúa según SemVer si corresponde bump (`major`, `minor`, `patch` o sin bump) y **pregunta explícitamente al usuario** con tu recomendación. No apliques el bump sin su confirmación.
-- **Si el usuario confirma el bump de versión**, aplícalo (SemVer) **como último commit dedicado de la rama** (`chore(version): bump to vX.Y.Z`), una vez terminados todos los cambios y antes de abrir/mergear la PR:
-  - `minor`: nueva funcionalidad retrocompatible.
-  - `patch`: bugfixes o ajustes menores.
-  - `major`: cambios incompatibles (esquema PostgreSQL/Prisma, formato Markdown/MDX o API).
-  - Sin bump si la PR solo toca `docs/`, tests o CI.
-- Para aplicar el bump en la rama **sin crear tag** (los tags `vX.Y.Z` solo se crean en `main` tras el merge):
-  1. Ejecuta `npm version <major|minor|patch> --no-git-tag-version` (no uses `npm run bump-version` en la rama, ya que crea el tag git).
-  2. Valida con `npx tsc --noEmit`, `npm run lint` y los tests E2E relevantes (`npm test`).
+- Las ramas `feat/*`, `fix/*`, `docs/*` y `chore/*` (no-release) **NO** deben incluir bump de versión en `package.json`.
+- El versionado (SemVer) se hace exclusivamente en una rama dedicada `chore/release-vX.Y.Z` creada desde `main` cuando se decida publicar (agrupando una o varias PRs ya mergeadas y validadas en `main`).
+- **Flujo estándar de release:** cuando el usuario pida preparar, cortar o publicar una versión/release, ejecuta este procedimiento ligero (sin `PLAN.md`, sin Playwright E2E ni smoke local de Docker, ya que solo cambia la versión y `release.yml` ejecuta el smoke al construir la imagen):
+  1. Comprueba `main` actualizado (`git fetch` / `main` al día) y revisa los commits/PRs desde el último tag (`git describe --tags --abbrev=0` y `git log <last-tag>..HEAD --oneline`).
+  2. Evalúa SemVer (`major`, `minor` o `patch`) y **pregunta explícitamente al usuario** con tu recomendación (`vX.Y.Z`) y el resumen de cambios. No apliques el bump sin su confirmación:
+     - `minor`: nueva funcionalidad retrocompatible.
+     - `patch`: bugfixes o ajustes menores.
+     - `major`: cambios incompatibles (esquema PostgreSQL/Prisma, formato Markdown/MDX o API).
+  3. Tras la confirmación, crea la rama `chore/release-vX.Y.Z` desde `main`.
+  4. Ejecuta `npm version <major|minor|patch> --no-git-tag-version` (**sin crear tag** en la rama).
+  5. Valida con `npx tsc --noEmit` y `npm run lint`.
+  6. Haz commit `chore(version): bump to vX.Y.Z`, pushea la rama y abre la PR contra `main`.
+- Tras mergear la PR de release a `main`, `.github/workflows/main.yml` (`auto-tag`) crea y pushea automáticamente el tag `vX.Y.Z` sobre `main` si no existe en `origin` y dispara `release.yml` (ver `docs/product/spec/release-pipeline.md` R8).
 
 ## Documentación canónica
 

@@ -122,32 +122,34 @@ Path usa una **única versión de app** (`package.json` + tag git `vX.Y.Z`), que
 
 | Cambio | Bump | Ejemplo |
 |---|---|---|
-| Corrección de bug en la app | `npm run bump-version -- --patch` | `v0.1.3 → v0.1.4` |
-| Feature nueva | `npm run bump-version` (minor) | `v0.1.4 → v0.2.0` |
-| Ruptura (esquema DB, API incompat, UI radical) | `npm run bump-version -- --major` | `v1.0.0 → v2.0.0` |
-| Prerelease | `npm run bump-version -- --minor --pre=beta.1` | `v0.2.0-beta.1` |
+| Corrección de bug en la app | `npm version patch --no-git-tag-version` | `v0.1.3 → v0.1.4` |
+| Feature nueva | `npm version minor --no-git-tag-version` | `v0.1.4 → v0.2.0` |
+| Ruptura (esquema DB, API incompat, UI radical) | `npm version major --no-git-tag-version` | `v1.0.0 → v2.0.0` |
+| Prerelease | `npm version prerelease --preid=beta --no-git-tag-version` | `v0.2.0-beta.0` |
 
 ### Flujo de release
 
 ```bash
-# 1. En la rama de la PR, hacer el bump en package.json (sin tag):
+# 1. Desde main actualizado, crear rama dedicada de release:
+git checkout -b chore/release-v0.1.5
+
+# 2. Aplicar bump en package.json (sin tag) y validar:
 npm version patch --no-git-tag-version   # o minor / major
+npx tsc --noEmit && npm run lint
 git add package.json package-lock.json
 git commit -m "chore(version): bump to v0.1.5"
 
-# 2. Al hacer merge a main, GitHub Actions (main.yml → release.yml):
+# 3. Abrir PR a main. Al hacer merge a main, GitHub Actions (main.yml → release.yml):
 #    - ejecuta tsc --noEmit + npm run lint
 #    - crea el tag v0.1.5 en main si no existe
 #    - construye la imagen, la arranca contra Postgres efímero y verifica
 #      GET /api/health (scripts/smoke.sh) — si falla, no se publica
 #    - publica ghcr.io/<user>/path:v0.1.5 + :latest
 
-# 3. Despliegue (manual, en el destino)
+# 4. Despliegue (manual, en el destino)
 IMAGE_TAG=v0.1.5 GITHUB_USER=<user> \
   docker compose -f docker-compose.prod.yml up -d --force-recreate app
 ```
-
-*(Alternativa manual: `npm run bump-version` crea el commit y el tag local de forma directa. Ten en cuenta que **también crea el tag local**: si lo usas dentro de una rama (fuera de `main`), añade `--dry-run` o borra el tag después con `git tag -d <tag>`, porque un tag `v*` en una rama dispararía la CI si se pusheara.)*
 
 **El CI no hace deploy.** El build de imagen se dispara automáticamente en GitHub Actions al crear un tag `v*` (automáticamente desde `main.yml` vía `workflow_call` o al hacer push manual de un tag `v*`). El deploy es `docker compose up -d --force-recreate app` con la `IMAGE_TAG` que se quiera servir; `docker compose up` hace `pull` de la imagen si no existe localmente. No hay wrapper de deploy.
 
@@ -306,9 +308,6 @@ docker compose -f docker-compose.prod.yml down -v
 | `npm run dev` | Levanta `db` dev en Docker, aplica migraciones y corre `next dev` en local (`Ctrl+C` detiene todo) |
 | `npm test` | Playwright E2E (contenedor Postgres efímero, no toca la BD dev) |
 | `npm run lint` | Lint de código fuente (`next lint`) |
-| `npm run bump-version` | Bump minor app → commit + tag `vX.Y.Z` |
-| `npm run bump-version -- --patch` | Bump patch app |
-| `npm run bump-version -- --major` | Bump major app |
 | `npm run export-data -- <ruta>` | Exporta contenido completo a JSON versionado |
 | `npm run import-data -- <ruta>` | Importa JSON versionado (merge idempotente) |
 | `npm run backup -- <dev\|prod>` | Dump `.sql.gz` a `data/` |
