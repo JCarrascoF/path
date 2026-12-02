@@ -51,6 +51,11 @@ function readSelection(): string[] {
 
 let hazesCount = 0;
 let hazesCountListener: (() => void) | null = null;
+const hazesCache = new Map<string, Haze>();
+
+export function getCachedHaze(id: string): Haze | null {
+  return hazesCache.get(id) ?? null;
+}
 
 function subscribeHazesCount(cb: () => void) {
   hazesCountListener = cb;
@@ -109,6 +114,8 @@ export function OverviewView() {
     try {
       const list = await api.getHazes(params);
       if (seq !== loadSeqRef.current) return;
+      hazesCache.clear();
+      list.forEach((h) => hazesCache.set(h.id, h));
       setHazes(list);
       emitHazesCount(list.length);
       setError(null);
@@ -169,7 +176,7 @@ export function OverviewView() {
 
       {/* Grid (R18) */}
       <section
-        className="flex-1 overflow-y-auto p-4"
+        className="flex-1 overflow-y-auto px-4 pb-4 pt-5"
         onClick={(e) => {
           if (e.target === e.currentTarget) setTouchHoveredId(null);
         }}
