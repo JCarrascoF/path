@@ -117,6 +117,8 @@ Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
 
 - **T1:** `package.json` tiene una `version` SemVer válida, no define script
   `bump-version`, y `scripts/bump-version.sh` no existe.
+- **T1b:** spec y README documentan el formato de tag de prerelease
+  `vX.Y.Z-<suffix>` (vía `npm version prerelease --preid=<suffix>`).
 - **T2:** `Dockerfile` es multi-stage (`FROM ... AS build` + `FROM ... AS
   runtime`). El entrypoint incluye `prisma migrate deploy`. Copia `public`
   en la etapa de build y `public` desde el builder en la etapa de runtime

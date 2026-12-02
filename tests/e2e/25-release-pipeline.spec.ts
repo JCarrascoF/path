@@ -24,6 +24,14 @@ test.describe("release-pipeline", () => {
     expect(existsSync(join(process.cwd(), "scripts/bump-version.sh"))).toBe(false);
   });
 
+  test("T1b: spec y README documentan el formato de tag de prerelease vX.Y.Z-<suffix>", () => {
+    const spec = readFile("docs/product/spec/release-pipeline.md");
+    const readme = readFile("README.md");
+    expect(spec).toMatch(/vX\.Y\.Z-<suffix>/);
+    expect(spec).toMatch(/npm version prerelease --preid=/);
+    expect(readme).toMatch(/npm version prerelease --preid=/);
+  });
+
   test("T2: Dockerfile es multi-stage + entrypoint con prisma migrate deploy + public en build y runtime", () => {
     const dockerfile = readFile("Dockerfile");
     expect(dockerfile).toMatch(/FROM\s+\S+\s+AS\s+builder/i);
