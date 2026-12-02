@@ -1,6 +1,6 @@
 import JSZip from "jszip";
 import { NextResponse } from "next/server";
-import { attachmentFileExists, writeAttachmentFile } from "@/lib/attachments";
+import { attachmentFileExists, deleteAttachmentFile, writeAttachmentFile } from "@/lib/attachments";
 import {
   ImportValidationError,
   importMergeData,
@@ -59,16 +59,33 @@ export async function POST(req: Request) {
         binaries.set(att.storageKey, await entry.async("nodebuffer"));
       }
 
-      const summary = await importMergeData(prisma, payload);
-
-      for (const att of attachments) {
-        const buf = binaries.get(att.storageKey);
-        if (buf && !(await attachmentFileExists(att.storageKey))) {
-          await writeAttachmentFile(att.storageKey, buf);
+      // Write binaries before the DB transaction; roll back on any failure
+      const writtenKeys: string[] = [];
+      try {
+        for (const att of attachments) {
+          const buf = binaries.get(att.storageKey);
+          if (buf && !(await attachmentFileExists(att.storageKey))) {
+            await writeAttachmentFile(att.storageKey, buf);
+            writtenKeys.push(att.storageKey);
+          }
         }
+      } catch (err) {
+        await Promise.all(writtenKeys.map((k) => deleteAttachmentFile(k).catch(() => {})));
+        const message = err instanceof Error ? err.message : "Failed to write attachment binaries";
+        return NextResponse.json({ error: message }, { status: 500 });
       }
 
-      return NextResponse.json({ ok: true, summary }, { status: 200 });
+      try {
+        const summary = await importMergeData(prisma, payload);
+        return NextResponse.json({ ok: true, summary }, { status: 200 });
+      } catch (err) {
+        await Promise.all(writtenKeys.map((k) => deleteAttachmentFile(k).catch(() => {})));
+        if (err instanceof ImportValidationError) {
+          return NextResponse.json({ error: err.message }, { status: 400 });
+        }
+        const message = err instanceof Error ? err.message : "Failed to import data";
+        return NextResponse.json({ error: message }, { status: 500 });
+      }
     } catch (err) {
       if (err instanceof ImportValidationError) {
         return NextResponse.json({ error: err.message }, { status: 400 });

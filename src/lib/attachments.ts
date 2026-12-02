@@ -2,24 +2,11 @@ import { randomUUID } from "crypto";
 import { createReadStream } from "fs";
 import { mkdir, readFile, stat, unlink, writeFile } from "fs/promises";
 import path from "path";
+import { SAFE_INLINE_MIMES } from "./attachment-mimes";
 
 const DEFAULT_MAX_MB = 25;
 
-/**
- * MIME types allowed to render inline in the browser.
- * SVG, HTML, scripts and unknown binaries are forced to download as attachments
- * to prevent stored XSS.
- */
-const SAFE_INLINE_MIMES = new Set([
-  "image/png",
-  "image/jpeg",
-  "image/gif",
-  "image/webp",
-  "image/avif",
-  "application/pdf",
-]);
-
-export function getAttachmentsDir(): string {
+function getAttachmentsDir(): string {
   const configured = process.env.ATTACHMENTS_DIR?.trim();
   if (configured) return path.resolve(configured);
   return path.resolve(process.cwd(), "data/uploads");
@@ -55,7 +42,7 @@ export function sanitizeFilename(filename: string): string {
   return base || "attachment";
 }
 
-export function resolveStoragePath(storageKey: string): string {
+function resolveStoragePath(storageKey: string): string {
   const dir = getAttachmentsDir();
   const safeKey = path.basename(storageKey);
   if (!safeKey || safeKey !== storageKey || safeKey.includes("..")) {
@@ -102,7 +89,7 @@ export async function deleteAttachmentFiles(storageKeys: string[]): Promise<void
   await Promise.all(storageKeys.map((key) => deleteAttachmentFile(key)));
 }
 
-export function isSafeInlineMime(mimeType: string): boolean {
+function isSafeInlineMime(mimeType: string): boolean {
   const normalized = mimeType.split(";")[0]?.trim().toLowerCase() ?? "";
   return SAFE_INLINE_MIMES.has(normalized);
 }
