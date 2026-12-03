@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { Check, Maximize2, Paperclip, Trash2, X } from "lucide-react";
 import type { Haze } from "@/lib/api";
 import { useI18n, type Locale } from "@/lib/i18n";
@@ -80,12 +80,6 @@ export default function HazeCard({
   const { locale, t } = useI18n();
   const { title, body } = splitTitleAndBody(haze.contentMdx);
   const lastPointerTouchRef = useRef(false);
-  const justTappedRef = useRef(false);
-  useEffect(() => {
-    if (!touchHovered) {
-      justTappedRef.current = false;
-    }
-  }, [touchHovered]);
   const showCheckbox = selected || hasSelection || touchHovered;
   const showActions = touchHovered || fullscreen;
   const shortNoteLines = body.split("\n").filter((l) => l.trim().length > 0).length;
@@ -115,16 +109,11 @@ export default function HazeCard({
         if (
           lastPointerTouchRef.current &&
           !touchHovered &&
-          !justTappedRef.current &&
           !hasSelection
         ) {
-          justTappedRef.current = true;
           onTouchHover?.();
           return;
         }
-        onOpen(haze.id);
-      }}
-      onDoubleClick={() => {
         onOpen(haze.id);
       }}
       onKeyDown={(e) => {
