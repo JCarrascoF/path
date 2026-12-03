@@ -212,7 +212,7 @@ test.describe("Haze — §3 Fullscreen & auto-scroll", () => {
 
 test.describe("Haze — §4 Grounding", () => {
 
-  test("T9: ground-existing — UI flow → doc in existing project, haze removed, new haze opens", async ({ page }) => {
+  test("T9: ground-existing — UI flow → doc in existing project, haze removed, returns to Overview", async ({ page }) => {
     const tag = await createTagApi(getBaseUrl(), "haze");
     const project = await createProjectApi(getBaseUrl(), "Ground");
     const haze = await createHazeApi(getBaseUrl(), "hola", [tag.id]);
