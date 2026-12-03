@@ -136,5 +136,11 @@ test.describe("Navigation — §3 deep links", () => {
     await page.keyboard.press("Control+k");
     await page.getByRole("option", { name: "Haze", exact: true }).click();
     await expect(page).toHaveURL(/\/haze$/);
+
+    // Numeric shortcuts 1/2/3 when palette input is empty
+    await page.keyboard.press("Control+k");
+    await expect(dialog.getByPlaceholder(/Buscar documentos, hazes, cards/i)).toBeFocused();
+    await page.keyboard.press("3");
+    await expect(page).toHaveURL(/\/summit$/);
   });
 });

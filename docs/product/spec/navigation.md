@@ -77,7 +77,7 @@ Tests:
   repo).
 - **X5:** No hay icono/cruzado de sub-app separado del menú de R3 (p. ej. un
   botón "◐ Ir a Haze" en Ground o "Ir a Ground" en Haze). El menú de R3, la
-  paleta global de §4 (R10–R12) y el swipe horizontal en la topbar en
+  paleta global de §4 (R10–R13) y el swipe horizontal en la topbar en
   dispositivos táctiles ([`mobile-usability.md`](mobile-usability.md) R9) son
   los únicos mecanismos UI de navegación entre sub-apps, además de la URL
   directa (X1).
@@ -124,12 +124,13 @@ Tests:
 - **R10:** Pulsar `⌘K` (macOS) o `Ctrl+K` (Windows/Linux) en cualquier sub-app (`/haze`, `/haze/capture`, `/ground`, `/summit`) abre una paleta modal centrada con foco inmediato en el campo de búsqueda. `Esc` o click fuera la cierra sin navegar.
 - **R11:** La paleta permite buscar en tiempo real sobre: documentos de Ground, hazes de Haze y cards de Summit, además de listar las sub-apps (`Haze`, `Ground`, `Summit`) y acciones rápidas (`Nuevo haze`, `Nuevo documento`, `Cambiar tema`, `Abrir Ajustes`).
 - **R12:** Seleccionar un resultado con `Enter` o click navega al recurso correspondiente (o ejecuta la acción) y cierra la paleta. Los resultados de la sub-app actual aparecen priorizados cuando no hay consulta o en empate.
-- **X8:** No hay atajos numéricos (`⌘1`/`⌘2`/`⌘3` ni `Alt+1/2/3`) para cambiar de sub-app.
+- **R13:** Con la paleta abierta y la consulta vacía (sin modificadores), las teclas `1`/`2`/`3` navegan a Haze/Ground/Summit respectivamente y cierran la paleta. Los items de sub-app muestran el atajo como `<kbd>` en esa condición.
+- **X8:** No hay atajos numéricos con modificador (`⌘1`/`⌘2`/`⌘3` ni `Alt+1/2/3`) para cambiar de sub-app.
 
 Tests:
 
 - **T9** (command-palette-search): en `/ground`, pulsar `Ctrl+K` / `Meta+K` abre la paleta; escribir el título de una card de Summit la muestra en resultados; pulsar `Enter` navega a `/summit/card/<id>` y cierra la paleta.
-- **T10** (command-palette-actions): abrir la paleta con `Ctrl+K`, seleccionar cambiar a `Haze` o `Abrir Ajustes` ejecuta la navegación o abre el modal correspondiente; `Esc` cierra la paleta sin efectos.
+- **T10** (command-palette-actions): abrir la paleta con `Ctrl+K`, seleccionar cambiar a `Haze` o `Abrir Ajustes` ejecuta la navegación o abre el modal correspondiente; `Esc` cierra la paleta sin efectos. Con la consulta vacía, pulsar `1`/`2`/`3` navega a Haze/Ground/Summit y cierra la paleta.
 
 ## Reglas de integración
 

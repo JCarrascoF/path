@@ -81,7 +81,7 @@ No hay relación en el schema entre `Haze` y `Document`: el ground crea un `Docu
 - **`DELETE /api/hazes/:id`:** borrado individual desde `HazeCard` en Overview (ver [`spec/overview.md`](spec/overview.md) R11/T12); el borrado también ocurre vía ground (A3) o merge (A5).
 - **`tagIds` contra `Tag` (G4):** `POST /api/hazes` y `PATCH /api/hazes/:id` filtran `tagIds` contra la tabla `Tag` antes de crear las relaciones `HazeTag`; los ids inexistentes se ignoran silenciosamente (sin error). La UI solo envía ids existentes; el filtro protege el endpoint expuesto.
 - **Tags en el ground:** el endpoint `ground` y `ground-batch` no reciben `tagIds`: los tags del doc son los que ya tiene el haze (B6 E16).
-- **Título del doc al ground:** `"Untitled"` (A7 sub).
+- **Título del doc al ground:** derivado de la primera línea no vacía del contenido (markdown eliminado, truncado a 100 caracteres + `…`), vía `deriveDocFromHaze` en `src/lib/hazeToDoc.ts` (A7 sub). Si el contenido está vacío o la primera línea no produce texto usable, el título es `"Untitled"`.
 - **Proyecto al vuelo (A7 E8):** si `projectName` coincide case-insensitive con un proyecto existente, se usa el existente (no se crea duplicado).
 
 ## 4. Transacciones
@@ -90,7 +90,7 @@ No hay relación en el schema entre `Haze` y `Document`: el ground crea un `Docu
 
 ```
 1. Si `projectName`: lookup proyecto por `LOWER(name)`. Si no existe, `create` con `name=projectName`.
-2. Crear doc: `Document { title: "Untitled", contentMdx: haze.contentMdx, projectId, parentId: null, tags: haze.tags }`.
+2. Crear doc: `Document { title, contentMdx, projectId, parentId: null, tags: haze.tags }`, con `{ title, contentMdx } = deriveDocFromHaze(haze.contentMdx)`.
    (Los tags se copian vía la relación `Tag` — mismo `Tag` global, no se duplica.)
 3. Borrar haze + `HazeTag` relaciones.
 ```
@@ -139,7 +139,7 @@ Reutiliza `@mdxeditor/editor` de Ground: mismo set de plugins que Ground, con la
 
 - Navegación Haze ↔ Ground: menú desplegable en el nombre de la app del header (`AppSwitcher`, `docs/product/spec/navigation.md`; sustituye el icono de D2 E20).
 - **Overview reutilizable bajo el overlay (I5):** `OverviewView` vive en `src/app/haze/overview/OverviewView.tsx` y se monta una sola vez en `src/app/haze/layout.tsx`, compartida entre `/haze` (Overview) y `/haze/capture` (bajo el overlay, ver `capture.md` §6). El estado (`filters`/`selected`/…) sigue siendo local y se lee de `sessionStorage` al montar.
-- **Overlay en Capture (I6):** en `src/app/haze/capture/page.tsx`, `HazeCapture` renderiza `<main>` con `<div data-testid="haze-capture-overlay" />` (`absolute inset-0 bg-black/45 pointer-events-auto z-20`) sobre `OverviewView` del layout. El header queda `z-40` (por encima del overlay: AppSwitcher y FullscreenButton operables; el botón de nuevo haze `disabled`). La card de haze + editor + footer queda `z-30` (sobre el overlay, operable). El overlay se aplica **siempre** en Capture (haze nuevo o existente). El botón de nuevo haze es un componente compartido `NewHazeButton` con prop `disabled` (no dentro del `AppSwitcher`, `product/spec/navigation.md R3` intacto): `disabled` durante Capture, `variant="primary"` habilitado en Overview (`/haze`).
+- **Overlay en Capture (I6):** en `src/app/haze/capture/page.tsx`, `HazeCapture` renderiza `<main>` con `<div data-testid="haze-capture-overlay" />` (`absolute inset-0 bg-black/45 pointer-events-auto z-20`) sobre `OverviewView` del layout. El header queda `z-40` (por encima del overlay: AppSwitcher y FullscreenButton operables; el botón de nuevo haze `disabled`). La card de haze + editor + footer queda `z-30` (sobre el overlay, operable). El overlay se aplica **siempre** en Capture (haze nuevo o existente). La entrada y la salida de Capture animan el overlay (fade de opacidad) y la card (transform + opacity) vía `useLayoutEffect` y `animateExitAndNavigate` en `HazeCapture.tsx`; con `prefers-reduced-motion: reduce` no hay animación y la navegación es inmediata (capture.md R33). El botón de nuevo haze es un componente compartido `NewHazeButton` con prop `disabled` (no dentro del `AppSwitcher`, `product/spec/navigation.md R3` intacto): `disabled` durante Capture, `variant="primary"` habilitado en Overview (`/haze`).
 - **`Esc` en Capture:** a `/haze` con **flush** automático si hay contenido sin guardar (capture.md R26). No hay prompt de confirmación.
 - Sin SSR/SSG para Haze: las vistas son client-side (autosave, filtros en vivo, TanStack Query).
 
