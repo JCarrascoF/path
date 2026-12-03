@@ -241,11 +241,11 @@ test.describe("Haze — §4 Grounding", () => {
     expect(docs[0].title).toBe("Untitled");
     expect(docs[0].contentMdx).toBe("hola");
     expect(docs[0].parentId).toBeNull();
-    // UI opened a fresh haze (R16): the tag picker footer is still there.
-    await expect(groundProjectButton(page)).toBeDisabled();
+    // Returned to Overview (/haze) after grounding.
+    await page.waitForURL("**/haze");
   });
 
-  test("T10: ground-create-project — UI flow → 'Create New Proj project' creates the project and grounds", async ({ page }) => {
+  test("T10: ground-create-project — UI flow → 'Create New Proj project' creates the project and grounds on Enter", async ({ page }) => {
     const haze = await createHazeApi(getBaseUrl(), "hola");
 
     await gotoHazeCapture(page);
@@ -254,12 +254,12 @@ test.describe("Haze — §4 Grounding", () => {
     const input = page.locator('input[aria-label="Buscar proyecto"]');
     await input.waitFor({ state: "visible", timeout: 5000 });
     await input.fill("New Proj");
-    await page.locator("[data-testid='project-picker-list'] button", { hasText: "Crear proyecto 'New Proj'" }).click();
     const groundRes = page.waitForResponse(
       (r) => r.url().includes("/ground") && r.request().method() === "POST" && r.ok()
     );
-    await page.locator("button", { hasText: "Confirmar" }).last().click();
+    await input.press("Enter");
     await groundRes;
+    await page.waitForURL("**/haze");
     // The project exists.
     const projects = await getProjectsApi(getBaseUrl());
     expect(projects.map((p) => p.name)).toContain("New Proj");
