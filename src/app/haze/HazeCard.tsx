@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Check, Maximize2, Paperclip, Trash2, X } from "lucide-react";
 import type { Haze } from "@/lib/api";
 import { useI18n, type Locale } from "@/lib/i18n";
@@ -80,6 +80,12 @@ export default function HazeCard({
   const { locale, t } = useI18n();
   const { title, body } = splitTitleAndBody(haze.contentMdx);
   const lastPointerTouchRef = useRef(false);
+  const justTappedRef = useRef(false);
+  useEffect(() => {
+    if (!touchHovered) {
+      justTappedRef.current = false;
+    }
+  }, [touchHovered]);
   const showCheckbox = selected || hasSelection || touchHovered;
   const showActions = touchHovered || fullscreen;
   const shortNoteLines = body.split("\n").filter((l) => l.trim().length > 0).length;
@@ -95,19 +101,30 @@ export default function HazeCard({
         data-haze-id={haze.id}
         role="button"
         tabIndex={0}
-        className={`group relative flex cursor-pointer flex-col rounded-xl border bg-surface px-4 pb-4 pt-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${FOCUS_RING} ${
+        className={`group relative flex cursor-pointer touch-manipulation flex-col rounded-xl border bg-surface px-4 pb-4 pt-5 shadow-sm transition-all duration-200 [@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:shadow-md ${FOCUS_RING} ${
           selected
             ? "border-accent ring-2 ring-accent/30"
-            : "border-subtle hover:border-default"
+            : touchHovered
+              ? "border-accent/50 shadow-md"
+              : "border-subtle [@media(hover:hover)]:hover:border-default"
         } ${fullscreen ? "border-accent ring-2 ring-accent" : ""}`}
       onPointerDown={(e) => {
         lastPointerTouchRef.current = e.pointerType === "touch";
       }}
       onClick={() => {
-        if (lastPointerTouchRef.current && !touchHovered && !hasSelection) {
+        if (
+          lastPointerTouchRef.current &&
+          !touchHovered &&
+          !justTappedRef.current &&
+          !hasSelection
+        ) {
+          justTappedRef.current = true;
           onTouchHover?.();
           return;
         }
+        onOpen(haze.id);
+      }}
+      onDoubleClick={() => {
         onOpen(haze.id);
       }}
       onKeyDown={(e) => {
@@ -123,7 +140,7 @@ export default function HazeCard({
             ? "border-subtle bg-surface shadow-sm opacity-100"
             : showCheckbox
               ? "border-transparent bg-transparent opacity-100"
-              : "pointer-events-none border-subtle bg-surface shadow-sm opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
+              : "pointer-events-none border-subtle bg-surface shadow-sm opacity-0 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
         }`}
         onKeyDown={(e) => e.stopPropagation()}
       >
@@ -141,7 +158,7 @@ export default function HazeCard({
             className={`peer h-4 w-4 cursor-pointer appearance-none rounded-[5px] border border-default bg-surface-subtle transition-colors duration-150 hover:border-accent/60 checked:border-accent checked:bg-accent ${
               showCheckbox
                 ? "opacity-100"
-                : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
+                : "opacity-0 [@media(hover:hover)]:group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
             } ${FOCUS_RING}`}
           />
           <Check
@@ -155,7 +172,7 @@ export default function HazeCard({
           className={`flex items-center gap-0.5 transition-opacity duration-150 ${
             showActions
               ? "opacity-100"
-              : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
+              : "pointer-events-none opacity-0 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
           }`}
         >
           <Button
@@ -166,7 +183,7 @@ export default function HazeCard({
             className={`transition-opacity hover:text-danger ${
               touchHovered
                 ? "opacity-100"
-                : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
+                : "opacity-0 [@media(hover:hover)]:group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
             }`}
             onClick={(e) => {
               e.stopPropagation();

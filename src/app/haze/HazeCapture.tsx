@@ -14,7 +14,6 @@ import NewHazeButton from "./NewHazeButton";
 import AttachmentTray from "@/components/AttachmentTray";
 import { getCachedHaze, useHazesCount } from "./overview/OverviewView";
 import { useI18n } from "@/lib/i18n";
-import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { AlertBanner } from "@/components/ui/EmptyState";
 
@@ -39,10 +38,7 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
   const [fullscreen, setFullscreen] = useState(false);
   const router = useRouter();
   const { t } = useI18n();
-  // Swipe viewport: este `<main>` (mobile-usability.md R9). El backdrop
-  // permanece en su sitio durante el gesto.
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const topbarSwipe = useTopbarSwipe("haze", viewportRef);
   const hazesCount = useHazesCount();
 
   // R29: abrir un haze desde Overview (?haze=id) o desde un link directo.
@@ -123,12 +119,11 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
   }, []);
 
   const afterGround = useCallback(() => {
-    // Flujo de captura continua (R16): nuevo haze vacío, reset UI.
-    setHaze(null);
     setTagsOpen(false);
     setProjectOpen(false);
     setFullscreen(false);
-  }, []);
+    router.push("/haze");
+  }, [router]);
 
   const goOverview = useCallback(async () => {
     if (dirtyRef.current) {
@@ -142,8 +137,8 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
 
   // capture.md §5–§6, R21, R26: Esc o Cmd/Ctrl+Enter en Capture (incluso con
   // foco en el editor, salvo con picker abierto) hace flush si hay cambios sin
-  // guardar y vuelve a Overview. Fase capture para interceptar Cmd/Ctrl+Enter
-  // antes que Lexical/MDXEditor.
+  // guardar y vuelve a Overview. Fase capture en window + stopImmediatePropagation
+  // para evitar que Lexical/MDXEditor inserte un salto de línea antes de navegar.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const isEsc = e.key === "Escape";
@@ -152,10 +147,12 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
       if (!isEsc && !isCmdEnter) return;
       if (projectOpen || tagsOpen) return; // los pickers manejan su propio teclado
       e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
       void goOverview();
     };
-    document.addEventListener("keydown", onKey, true);
-    return () => document.removeEventListener("keydown", onKey, true);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [projectOpen, tagsOpen, goOverview]);
 
   const overlayRef = useRef<HTMLDivElement | null>(null);
@@ -236,7 +233,6 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
   return (
     <main
       ref={viewportRef}
-      {...topbarSwipe}
       data-testid="haze-capture-viewport"
       className="pointer-events-auto relative z-10 flex h-dvh flex-col overflow-hidden bg-transparent"
     >

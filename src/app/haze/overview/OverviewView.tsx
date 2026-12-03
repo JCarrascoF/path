@@ -187,7 +187,12 @@ export function OverviewView() {
             <EmptyState>{t("haze.empty")}</EmptyState>
           </div>
         ) : (
-          <div className="content-enter columns-1 gap-3.5 md:columns-2 lg:columns-3 xl:columns-4">
+          <div
+            className="content-enter columns-1 gap-3.5 md:columns-2 lg:columns-3 xl:columns-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setTouchHoveredId(null);
+            }}
+          >
             {hazes.map((h) => (
               <HazeCard
                 key={h.id}
