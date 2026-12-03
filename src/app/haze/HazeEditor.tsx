@@ -4,6 +4,7 @@ import {
   MDXEditor,
   headingsPlugin,
   imagePlugin,
+  linkPlugin,
   markdownShortcutPlugin,
   quotePlugin,
   toolbarPlugin,
@@ -13,6 +14,7 @@ import "@mdxeditor/editor/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, type Haze } from "@/lib/api";
 import { usePrefersDark } from "@/lib/theme";
+import { linkPreviewPlugin } from "@/components/LinkPreviewPlugin";
 
 /**
  * HazeEditor — WYSIWYG. Mismo set de plugins que Ground, con toolbar vacío
@@ -163,6 +165,7 @@ export default function HazeEditor({ haze, onSaved, onValueChange, onUploadImage
   const plugins = useMemo(
     () => [
       headingsPlugin(),
+      linkPlugin(),
       markdownShortcutPlugin(),
       quotePlugin(),
       imagePlugin({
@@ -173,6 +176,7 @@ export default function HazeEditor({ haze, onSaved, onValueChange, onUploadImage
           return onUploadImageRef.current(file);
         },
       }),
+      linkPreviewPlugin(),
       toolbarPlugin({
         // Barra vacía: la UI de Haze no tiene toolbar (capture.md §1, R2).
         toolbarContents: () => <></>,
@@ -206,7 +210,7 @@ export default function HazeEditor({ haze, onSaved, onValueChange, onUploadImage
         plugins={plugins}
         trim={false}
         contentEditableClassName="md-preview"
-        className={`mdxeditor-full-height [>.mdxeditor-rich-text-editor]:h-full [>.mdxeditor]:h-full ${
+        className={`mdxeditor-full-height [>.mdxeditor-rich-text-editor]:relative [>.mdxeditor-rich-text-editor]:h-full [>.mdxeditor]:h-full ${
           dark ? "dark" : ""
         }`}
         onChange={onMdxChange}

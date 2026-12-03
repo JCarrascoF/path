@@ -62,7 +62,7 @@ Decisión de producto: **un único sistema visual y de interacción** compartido
 
 **Estado:** `done` — [`spec/settings-i18n.md`](spec/settings-i18n.md).
 
-Modal global de Ajustes accesible desde el menú de `AppSwitcher` y desde `⌘K` / `Ctrl+K`. Centraliza las preferencias de usuario: **idioma de interfaz** (`es` por defecto o `en`, manteniendo los nombres propios *Haze*, *Ground* y *Summit*), **tema** (`system` / `light` / `dark`), tamaño de fuente del editor y **app de inicio** (`Haze` por defecto, `Ground` o `Summit` para la redirección de `/` y apertura de PWA). El header del modal muestra además la versión actual de la app y permite comprobar/aplicar actualizaciones frente al servidor.
+Modal global de Ajustes accesible desde el menú de `AppSwitcher` y desde `⌘K` / `Ctrl+K`. Centraliza las preferencias de usuario: **idioma de interfaz** (`es` por defecto o `en`, manteniendo los nombres propios *Haze*, *Ground* y *Summit*), **tema** (`system` / `light` / `dark`), tamaño de fuente del editor, **previews de enlaces** (`off` / `compact` / `rich`, por defecto `compact`, ver §2.11) y **app de inicio** (`Haze` por defecto, `Ground` o `Summit` para la redirección de `/` y apertura de PWA). El header del modal muestra además la versión actual de la app y permite comprobar/aplicar actualizaciones frente al servidor.
 
 ### 2.7 Portabilidad de datos (export / import)
 
@@ -107,6 +107,16 @@ Decisión de producto: **Path es usable en móvil como web responsive y PWA inst
 - **Acceso rápido en móvil:** botón visible en la topbar para abrir `CommandPalette` sin depender de teclado físico.
 - **PWA online:** manifest instalable (`start_url: "/"`, `display: "standalone"`), iconos, Service Worker mínimo *network-first* sin modo offline ni cola de mutaciones, y detección no bloqueante de nueva versión del servidor al recuperar foco para permitir recargar la app instalada con un toque.
 - **Swipe en topbar:** gesto táctil horizontal sobre `<header>` para alternar entre `Haze ↔ Ground ↔ Summit` deteniéndose en los extremos (sin barra de navegación inferior fija).
+
+### 2.11 Previews de enlaces
+
+**Estado:** `done` — [`spec/link-previews.md`](spec/link-previews.md).
+
+Decisión de producto: **previews visuales ligeras y configurables para enlaces sueltos** en los editores MDX de **Haze**, **Ground** y **Summit** (descripción de card), sin alterar el Markdown portable subyacente.
+
+- **Representación:** los enlaces se guardan como Markdown estándar (sin etiquetas JSX propietarias). Cualquier párrafo que contenga únicamente un enlace muestra debajo una tarjeta/barra ligera de preview obtenida dinámicamente; los enlaces dentro de prosa permanecen como texto enlazado normal.
+- **Niveles configurables:** el modal de Ajustes (`SettingsModal`) permite elegir entre **Desactivada** (`off`), **Compacta** (`compact`, por defecto: favicon + dominio + título) y **Completa** (`rich`: añade descripción corta y miniatura `og:image` si existen). Cambiar el ajuste actualiza al instante las previews visibles sin tocar los documentos.
+- **Alcance de enlaces:** soporta URLs externas `http://`/`https://` (con degradado silencioso si fallan o se bloquean) y enlaces profundos internos de Path (`/ground?doc=<id>`, `/summit/card/<id>`) resueltos directamente desde la BD local. Los comentarios de texto plano en Summit y las cards de Haze Overview no muestran previews.
 
 ## 3. Decisiones pendientes
 
