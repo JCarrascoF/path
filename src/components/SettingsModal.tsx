@@ -21,6 +21,7 @@ import {
   type ThemePreference,
 } from "@/lib/theme";
 import { getStoredHomeApp, setStoredHomeApp, type HomeApp } from "@/lib/homeApp";
+import { useLinkPreviewMode, type LinkPreviewMode } from "@/lib/linkPreview";
 import type { ImportSummary } from "@/lib/data-portability";
 
 export function openSettingsModal() {
@@ -42,6 +43,7 @@ export default function SettingsModal({
   const { locale, setLocale, t } = useI18n();
   const [themePref, setThemePref] = useThemePreference();
   const [editorFontSize, setEditorFontSize] = useEditorFontSize();
+  const [linkPreviewMode, setLinkPreviewMode] = useLinkPreviewMode();
   const [homeApp, setHomeApp] = useState<HomeApp>(() => getStoredHomeApp());
   const [checkingVersion, setCheckingVersion] = useState(false);
   const [versionState, setVersionState] = useState<VersionCheckResult | null>(null);
@@ -306,6 +308,20 @@ export default function SettingsModal({
             </Button>
           </div>
         </div>
+
+        <label className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
+          <span>{t("settings.linkPreviews")}</span>
+          <Select
+            aria-label={t("settings.linkPreviews")}
+            value={linkPreviewMode}
+            onChange={(e) => setLinkPreviewMode(e.target.value as LinkPreviewMode)}
+            className="w-40"
+          >
+            <option value="off">{t("settings.linkPreviews.off")}</option>
+            <option value="compact">{t("settings.linkPreviews.compact")}</option>
+            <option value="rich">{t("settings.linkPreviews.rich")}</option>
+          </Select>
+        </label>
 
         <div className="border-t border-subtle pt-4">
           <div className="mb-1 text-sm font-medium text-ink-primary">
