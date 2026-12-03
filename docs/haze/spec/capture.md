@@ -116,8 +116,8 @@ Tests:
 - **R29:** El overlay no afecta al tema: `bg-black/45 backdrop-blur-sm` en claro y `bg-black/55` en oscuro.
 - **R30:** El overlay no bloquea el `AppSwitcher`: desde Capture se puede cambiar de sub-app.
 - **R31:** El `FullscreenButton` es operable durante Capture; el override de `pointer-events` no alcanza a la card ni al chrome.
+- **R33:** Capture entra y sale con transición animada: el overlay desvanece su opacidad y la card anima `transform` + `opacity` (easing `cubic-bezier(0.22, 1, 0.36, 1)`, `--motion-duration-fast`/`--motion-duration-normal`) antes de navegar a `/haze`. En la entrada, la card parte de la posición/escala de la card origen en Overview (o de `translateY(14px) scale(0.95)` si no hay card origen) y regresa a su posición; en la salida (Save o ground), con haze existente la card regresa hacia la card origen, y en otro caso escala/desplaza y desvanece. Con `prefers-reduced-motion: reduce` no hay animación: la navegación es inmediata. *(Sin T# dedicado: es feedback visual; la navegación está cubierta por T14/T15/T21.)*
 
-- **X19:** No hay transición animada entre modos.
 - **X20:** No hay atajo de teclado para "nuevo haze".
 - **X21:** No hay estado "in creation" persistente: el modo lo define la URL.
 - **X22:** No hay undo del haze nuevo (si no se guarda, no existe).
