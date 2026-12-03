@@ -385,7 +385,7 @@ export default function Board({
       {board && visibleColumns.length > 0 && (
         <div
           data-testid="summit-mobile-column-tabs"
-          className="flex md:hidden items-center gap-1.5 overflow-x-auto border-b border-subtle bg-surface-subtle/50 px-3 py-1.5"
+          className="content-enter flex md:hidden items-center gap-1.5 overflow-x-auto border-b border-subtle bg-surface-subtle/50 px-3 py-1.5"
         >
           {visibleColumns.map((column, idx) => {
             const isCurrent =
@@ -432,7 +432,7 @@ export default function Board({
             });
             if (closestId) setActiveMobileColId(closestId);
           }}
-          className="flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden p-3 md:snap-none md:p-4"
+          className="content-enter flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden p-3 md:snap-none md:p-4"
         >
           {filtersActive && visibleCount === 0 && totalCount > 0 && (
             <div

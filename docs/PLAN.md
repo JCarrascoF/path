@@ -33,7 +33,7 @@ pero todavía no tiene spec.
 | [`ground/spec/theme.md`](ground/spec/theme.md) | Selector rápido de tema `system`/`light`/`dark` en Ajustes y paleta (R10–R12, T8–T9) |
 | [`ground/spec/project-tree.md`](ground/spec/project-tree.md) | Rename de proyecto (R6/T5) y cobertura de error-states (R10/T8) |
 | [`ground/spec/editor-persistence.md`](ground/spec/editor-persistence.md) | Buscador Ctrl+K (R5/T3) |
-| [`ground/spec/mdx-editor.md`](ground/spec/mdx-editor.md) | Emojis `:` y comandos `/` en WYSIWYG (R12–R15, T11–T12); R6/R7/X5 pendientes de cobertura de datos vivos (T7/T8) |
+| [`ground/spec/mdx-editor.md`](ground/spec/mdx-editor.md) | R6/R7/X5 pendientes de cobertura de datos vivos (T7/T8) |
 | [`ground/spec/doc-tasks.md`](ground/spec/doc-tasks.md) | Panel colapsable con contador e indicadores de tarea (R4, R13–R14, T5, T12) |
 | [`ground/spec/doc-subdocs.md`](ground/spec/doc-subdocs.md) | Sección derivada de subdocumentos y bloque `<Subdocs />` (R1–R12, T1–T5) |
 | [`summit/spec/filtering.md`](summit/spec/filtering.md) | Popovers de `Tags (N)` y `Vistas` en `FilterBar` (R16, T9) |

@@ -46,7 +46,9 @@ test.describe("Select project", () => {
     await createDocUi(page);
     await createProjectUi(page, "P2");
     await selectProject(page, "P2");
-    await expect(page.locator("header nav")).not.toBeVisible();
+    await expect(
+      projectRow(page, "P2").getByRole("button", { name: "P2", exact: true })
+    ).toHaveAttribute("aria-current", "true");
     await expect(docRow(page, "Nuevo documento")).toHaveCount(0);
     // R4: inactive project P1 must not appear duplicated inside P2's doc tree.
     await expect(page.locator("aside nav").getByText("P1", { exact: true })).toHaveCount(1);
@@ -55,7 +57,7 @@ test.describe("Select project", () => {
     await expect(docNameButton(page, "Nuevo documento")).toBeVisible();
   });
 
-  test("T4: switching project clears the selected doc", async ({ page }) => {
+  test("T4: switching project keeps current main view without auto-selecting a doc", async ({ page }) => {
     await gotoApp(page);
     await createProjectUi(page, "P1");
     await createDocUi(page);
@@ -64,7 +66,9 @@ test.describe("Select project", () => {
     await docNameButton(page, "Nuevo documento").click();
     await expect(page.locator("header nav")).toContainText("Nuevo documento");
     await selectProject(page, "P2");
-    await expect(page.getByTestId("ground-home")).toBeVisible();
+    // P2 activates in sidebar, while P1's open document stays in the main area.
+    await expect(page.locator("header nav")).toContainText("Nuevo documento");
+    await expect(page.getByTestId("ground-home")).toHaveCount(0);
   });
 });
 
