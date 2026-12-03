@@ -34,6 +34,7 @@ import DocTree from "@/components/DocTree";
 import DocTasks from "./DocTasks";
 import GroundHome from "./GroundHome";
 import AttachmentTray from "@/components/AttachmentTray";
+import { useImagePaste } from "@/lib/useImagePaste";
 import { citedCardIds } from "@/lib/docTasks";
 import MarkdownEditor, {
   type EditorMode,
@@ -217,6 +218,12 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   // Contador que refresca la lista de tareas sin recargar ni navegar (R8).
   const [tasksNonce, setTasksNonce] = useState(0);
   const [attachmentsNonce, setAttachmentsNonce] = useState(0);
+  const handleDocPaste = useImagePaste({
+    entityType: "document",
+    entityId: selectedDocId,
+    onUploaded: () => setAttachmentsNonce((n) => n + 1),
+    onError: (err) => console.error("[GroundPage]", err),
+  });
   // Inserción imperativa de `<Task>` en el editor (R10).
   const [insertRequest, setInsertRequest] = useState<{ markdown: string; nonce: number } | null>(
     null
@@ -1209,6 +1216,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                   <div
                     key={selectedDoc.id}
                     data-testid="ground-doc-column"
+                    onPaste={handleDocPaste}
                     className={`ground-doc-enter flex h-full w-full flex-col ${
                       editorMode === "wysiwyg" && editorWidth === "centered"
                         ? "mx-auto max-w-4xl"

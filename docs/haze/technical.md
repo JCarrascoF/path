@@ -81,7 +81,7 @@ No hay relación en el schema entre `Haze` y `Document`: el ground crea un `Docu
 - **`DELETE /api/hazes/:id`:** borrado individual desde `HazeCard` en Overview (ver [`spec/overview.md`](spec/overview.md) R11/T12); el borrado también ocurre vía ground (A3) o merge (A5).
 - **`tagIds` contra `Tag` (G4):** `POST /api/hazes` y `PATCH /api/hazes/:id` filtran `tagIds` contra la tabla `Tag` antes de crear las relaciones `HazeTag`; los ids inexistentes se ignoran silenciosamente (sin error). La UI solo envía ids existentes; el filtro protege el endpoint expuesto.
 - **Tags en el ground:** el endpoint `ground` y `ground-batch` no reciben `tagIds`: los tags del doc son los que ya tiene el haze (B6 E16).
-- **Título del doc al ground:** `"Untitled"` (A7 sub).
+- **Título del doc al ground:** derivado de la primera línea no vacía del contenido (markdown eliminado, truncado a 100 caracteres + `…`), vía `deriveDocFromHaze` en `src/lib/hazeToDoc.ts` (A7 sub). Si el contenido está vacío o la primera línea no produce texto usable, el título es `"Untitled"`.
 - **Proyecto al vuelo (A7 E8):** si `projectName` coincide case-insensitive con un proyecto existente, se usa el existente (no se crea duplicado).
 
 ## 4. Transacciones
@@ -90,7 +90,7 @@ No hay relación en el schema entre `Haze` y `Document`: el ground crea un `Docu
 
 ```
 1. Si `projectName`: lookup proyecto por `LOWER(name)`. Si no existe, `create` con `name=projectName`.
-2. Crear doc: `Document { title: "Untitled", contentMdx: haze.contentMdx, projectId, parentId: null, tags: haze.tags }`.
+2. Crear doc: `Document { title, contentMdx, projectId, parentId: null, tags: haze.tags }`, con `{ title, contentMdx } = deriveDocFromHaze(haze.contentMdx)`.
    (Los tags se copian vía la relación `Tag` — mismo `Tag` global, no se duplica.)
 3. Borrar haze + `HazeTag` relaciones.
 ```

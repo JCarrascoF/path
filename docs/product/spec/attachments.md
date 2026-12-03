@@ -39,6 +39,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación 
   - Pegar (`Cmd/Ctrl+V`) o arrastrar una imagen en el editor sube el archivo y lo inserta como `![alt](/api/attachments/<id>)` en `contentMdx` / `descriptionMdx`.
   - En Ground y Summit el toolbar ofrece además un botón para adjuntar archivo/imagen desde el selector del sistema; si es imagen se inserta inline y si es otro archivo se inserta como enlace `[filename](/api/attachments/<id>)` además de quedar en la bandeja de adjuntos (`R9`).
   - En Haze, arrastrar/soltar o seleccionar un archivo desde el control de captura permite adjuntarlo sin romper el flujo rápido de captura ni añadir toolbar pesada al editor. *(Verificado por T1, T2, T3).*
+  - Pegar imágenes **fuera** del editor (en la card de Haze, en el panel del documento de Ground o en el panel de card de Summit) sube las imágenes directamente a la bandeja de adjuntos de la entidad — sin insertarlas en el Markdown — y actualiza la bandeja. *(Sin T# dedicado aún.)*
 - **R9 — Bandeja/lista de adjuntos e indicadores:**
   - **Ground** (cabecera o sección colapsable bajo el título del documento), **Summit** (`CardPanel`) y **Haze** (`HazeCapture`) muestran la lista de adjuntos vinculados a la entidad con nombre, tamaño legible, miniatura/icono por tipo, enlace de apertura/descarga y botón de eliminar.
   - En **Summit**, `CardIndicators` en la tarjeta del tablero muestra un indicador compacto con icono y número de adjuntos cuando la card tiene al menos uno.

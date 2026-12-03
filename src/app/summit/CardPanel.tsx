@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUpRight, Maximize2, Minimize2, Trash2, X } from "lucide-react";
 import MarkdownEditor, { type EditorSaveState } from "@/components/MarkdownEditor";
 import AttachmentTray from "@/components/AttachmentTray";
+import { useImagePaste } from "@/lib/useImagePaste";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import TagPicker from "@/components/TagPicker";
 import CardComments from "./CardComments";
@@ -74,6 +75,12 @@ export default function CardPanel({
     status: "idle",
   });
   const [attachmentsNonce, setAttachmentsNonce] = useState(0);
+  const handleCardPaste = useImagePaste({
+    entityType: "card",
+    entityId: cardId,
+    onUploaded: () => setAttachmentsNonce((n) => n + 1),
+    onError: (err) => console.error("[CardPanel]", err),
+  });
 
   const [title, setTitle] = useState(card?.title ?? "");
   const [dueDate, setDueDate] = useState(toDateInput(card?.dueDate ?? null));
@@ -187,6 +194,7 @@ export default function CardPanel({
         role="dialog"
         aria-modal="true"
         aria-label={t("summit.cardDetail")}
+        onPaste={handleCardPaste}
         className={`panel-slide-in-right flex h-full w-full flex-col border-l border-subtle bg-surface shadow-lg transition-[max-width] duration-[var(--motion-duration-normal)] ease-[var(--motion-ease-out)] max-md:max-w-none max-md:border-l-0 safe-pb ${
           expanded ? "max-w-3xl" : "max-w-lg"
         }`}

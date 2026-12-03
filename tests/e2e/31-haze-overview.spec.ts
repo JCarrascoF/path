@@ -201,10 +201,11 @@ test.describe("Haze — Overview", () => {
     const hazes = await getHazesApi(getBaseUrl());
     expect(hazes).toHaveLength(1);
     expect(hazes[0].contentMdx).toBe("card one");
-    // 1 doc created in the project with the grounded content.
+    // 1 doc created in the project with title derived from first line.
     const docs = await getDocsByProjectId(getBaseUrl(), project.id);
     expect(docs).toHaveLength(1);
-    expect(docs[0].contentMdx).toBe("card two");
+    expect(docs[0].title).toBe("card two");
+    expect(docs[0].contentMdx).toBe("");
     // Fullscreen reset (UI remains in Overview).
     await expect(page.locator(`div[data-haze-id="${haze2.id}"]`)).toHaveCount(0);
   });
@@ -291,7 +292,7 @@ test.describe("Haze — §6 Batch", () => {
     if (!ground) throw new Error("Ground project not created");
     const docs = await getDocsByProjectId(getBaseUrl(), ground.id);
     expect(docs).toHaveLength(3);
-    expect(docs.every((d) => d.title === "Untitled")).toBe(true);
+    expect(docs.map((d) => d.title).sort()).toEqual(["bg a", "bg b", "bg c"]);
   });
 });
 

@@ -79,7 +79,7 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 ### 3.1. Editor
 
 - Reutiliza `@mdxeditor/editor` (el harness MDX de Ground): mismo set de plugins que Ground, con la barra de herramientas vacía (B1). Slash-command disponible.
-- El contenido del haze es MDX; al groundear se pasa `contentMdx` tal cual al doc de Ground, sin conversión. Por construcción del editor, el contenido siempre es MDX válido (no hay sanitización al groundear, A7 E10).
+- El contenido del haze es MDX; al groundear, el doc se crea con `title` derivado de la primera línea no vacía del contenido (markdown eliminado, truncado a 100 caracteres + `…`) y `contentMdx` resultante (la primera línea se retira del cuerpo salvo que sea un bloque especial —imagen inline o JSX— o se trunque, en cuyo caso se conserva tal cual). Por construcción del editor, el contenido siempre es MDX válido (no hay sanitización al groundear, A7 E10).
 
 ### 3.2. Al abrir la app
 
@@ -113,7 +113,7 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 - Al confirmar: 1 llamada → transacción que crea el doc de Ground y borra el haze + `HazeTag` (B6, A3).
   - Si se selecciona un proyecto existente: el doc se crea en él.
   - Si se elige "Create 'X' project": se crea el proyecto (o se usa el existente si ya hay uno con ese nombre case-insensitive, A7 E8) y el doc en él.
-  - El doc creado es raíz (`parentId = null`), con título `"Untitled"` y hereda los tags del haze (tags globales, B6 E16).
+  - El doc creado es raíz (`parentId = null`), con título derivado de la primera línea del contenido del haze y hereda los tags del haze (tags globales, B6 E16).
 - Tras el ground, la UI abre un haze nuevo (flujo de captura continua).
 
 ### 3.7. Overlay sobre toda la app + botón "Nuevo haze"

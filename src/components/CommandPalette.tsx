@@ -12,6 +12,7 @@ import {
   SunMoon,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { deriveTitleFromHaze } from "@/lib/hazeToDoc";
 import { useI18n } from "@/lib/i18n";
 import { cycleThemePreference } from "@/lib/theme";
 import { openSettingsModal } from "./SettingsModal";
@@ -22,6 +23,7 @@ type PaletteItem = {
   group: "actions" | "subapps" | "docs" | "hazes" | "cards";
   label: string;
   subtitle?: string;
+  shortcut?: string;
   onSelect: () => void;
 };
 
@@ -104,12 +106,7 @@ export default function CommandPalette() {
       api.getHazes().then((list) =>
         list.map((h) => ({
           id: h.id,
-          title:
-            h.contentMdx
-              .split(/\r?\n/)
-              .find((l) => l.trim().length > 0)
-              ?.replace(/^#+\s*/, "")
-              .slice(0, 80) || t("cmd.untitled"),
+          title: deriveTitleFromHaze(h.contentMdx) || t("cmd.untitled"),
         }))
       ),
       api.getBoard().then((board) =>
@@ -149,18 +146,21 @@ export default function CommandPalette() {
         id: "subapp-haze",
         group: "subapps",
         label: "Haze",
+        shortcut: "1",
         onSelect: closeAnd(() => router.push("/haze")),
       },
       {
         id: "subapp-ground",
         group: "subapps",
         label: "Ground",
+        shortcut: "2",
         onSelect: closeAnd(() => router.push("/ground")),
       },
       {
         id: "subapp-summit",
         group: "subapps",
         label: "Summit",
+        shortcut: "3",
         onSelect: closeAnd(() => router.push("/summit")),
       },
       {
@@ -270,6 +270,18 @@ export default function CommandPalette() {
           } else if (e.key === "Enter" && items[activeIndex]) {
             e.preventDefault();
             items[activeIndex].onSelect();
+          } else if (
+            query.length === 0 &&
+            !e.metaKey &&
+            !e.ctrlKey &&
+            !e.altKey &&
+            (e.key === "1" || e.key === "2" || e.key === "3")
+          ) {
+            e.preventDefault();
+            setOpen(false);
+            const target =
+              e.key === "1" ? "/haze" : e.key === "2" ? "/ground" : "/summit";
+            router.push(target);
           }
         }}
       >
@@ -277,6 +289,7 @@ export default function CommandPalette() {
           <Search className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
           <input
             ref={inputRef}
+            autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("cmd.placeholder")}
@@ -309,6 +322,14 @@ export default function CommandPalette() {
                     <span className="shrink-0 text-xs text-ink-muted">
                       {item.subtitle}
                     </span>
+                  )}
+                  {item.shortcut && query.length === 0 && (
+                    <kbd
+                      aria-hidden="true"
+                      className="shrink-0 rounded border border-subtle bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] text-ink-muted"
+                    >
+                      {item.shortcut}
+                    </kbd>
                   )}
                 </button>
               </li>

@@ -14,6 +14,7 @@ import NewHazeButton from "./NewHazeButton";
 import AttachmentTray from "@/components/AttachmentTray";
 import { getCachedHaze, useHazesCount } from "./overview/OverviewView";
 import { useI18n } from "@/lib/i18n";
+import { useImagePaste } from "@/lib/useImagePaste";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { AlertBanner } from "@/components/ui/EmptyState";
 
@@ -117,22 +118,101 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
     setError(null);
   }, []);
 
+  const overlayRef = useRef<HTMLDivElement | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const closingRef = useRef(false);
+  const exitTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (exitTimerRef.current !== null) {
+        window.clearTimeout(exitTimerRef.current);
+      }
+    };
+  }, []);
+
+  const animateExitAndNavigate = useCallback(
+    (kind: "save" | "ground") => {
+      if (closingRef.current) return;
+      closingRef.current = true;
+
+      if (
+        typeof window === "undefined" ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        router.push("/haze");
+        return;
+      }
+
+      const overlay = overlayRef.current;
+      const card = cardRef.current;
+      const easing = "var(--motion-ease-out)";
+      const durationCss =
+        kind === "ground"
+          ? "var(--motion-duration-normal)"
+          : "var(--motion-duration-fast)";
+      const durationMs = kind === "ground" ? 280 : 180;
+
+      if (overlay) {
+        overlay.style.transition = `opacity ${durationCss} ease-out`;
+        overlay.style.opacity = "0";
+      }
+
+      if (card) {
+        let toTransform =
+          kind === "ground"
+            ? "translateY(-18px) scale(0.94)"
+            : "translateY(10px) scale(0.96)";
+
+        if (kind === "save" && openHazeId) {
+          const sourceEl = document.querySelector(
+            `[data-haze-id="${CSS.escape(openHazeId)}"]`
+          );
+          if (sourceEl) {
+            const target = sourceEl.getBoundingClientRect();
+            const current = card.getBoundingClientRect();
+            if (current.width > 0 && current.height > 0) {
+              const dx =
+                target.left + target.width / 2 - (current.left + current.width / 2);
+              const dy =
+                target.top + target.height / 2 - (current.top + current.height / 2);
+              const sx = Math.max(0.25, target.width / current.width);
+              const sy = Math.max(0.18, target.height / current.height);
+              toTransform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+            }
+          }
+        }
+
+        card.style.willChange = "transform, opacity";
+        card.style.transition = `transform ${durationCss} ${easing}, opacity var(--motion-duration-fast) ease-out`;
+        card.style.transform = toTransform;
+        card.style.opacity = "0";
+      }
+
+      exitTimerRef.current = window.setTimeout(() => {
+        router.push("/haze");
+      }, durationMs);
+    },
+    [openHazeId, router]
+  );
+
   const afterGround = useCallback(() => {
     setTagsOpen(false);
     setProjectOpen(false);
     setFullscreen(false);
-    router.push("/haze");
-  }, [router]);
+    animateExitAndNavigate("ground");
+  }, [animateExitAndNavigate]);
 
   const goOverview = useCallback(async () => {
+    if (closingRef.current) return;
     if (dirtyRef.current) {
       // R17 (mobile-usability.md): si el flush falla, no se navega — el
       // usuario se queda en captura con el error visible para reintentar.
       const saved = await saveNowRef.current();
       if (!saved) return;
     }
-    router.push("/haze");
-  }, [router]);
+    animateExitAndNavigate("save");
+  }, [animateExitAndNavigate]);
 
   // capture.md §5–§6, R21, R26: Esc o Cmd/Ctrl+Enter en Capture (incluso con
   // foco en el editor, salvo con picker abierto) hace flush si hay cambios sin
@@ -154,8 +234,16 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
     return () => window.removeEventListener("keydown", onKey, true);
   }, [projectOpen, tagsOpen, goOverview]);
 
-  const overlayRef = useRef<HTMLDivElement | null>(null);
-  const cardRef = useRef<HTMLDivElement | null>(null);
+  const handleCardPaste = useImagePaste({
+    entityType: "haze",
+    entityId: haze?.id ?? null,
+    ensureEntityId: ensureHazeId,
+    onUploaded: () => setAttachmentsNonce((n) => n + 1),
+    onError: (err) => {
+      console.error("[HazeCapture]", err);
+      setError(t("haze.errorSave"));
+    },
+  });
 
   useLayoutEffect(() => {
     if (typeof window === "undefined") return;
@@ -307,13 +395,24 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
         <div
           ref={cardRef}
           data-testid="haze-capture-card"
+          onPaste={handleCardPaste}
           className={`relative z-30 flex flex-col overflow-hidden rounded-xl border border-subtle bg-surface shadow-xl ${
             fullscreen
               ? "h-full w-full"
               : "max-h-full h-[min(65dvh,560px)] w-full md:h-[min(70vh,600px)] md:w-[min(90vw,600px)]"
           }`}
         >
-          <div className="flex-1 overflow-hidden p-4">
+          <div
+            className="flex-1 overflow-hidden p-4 cursor-text"
+            onClick={(e) => {
+              const target = e.target as HTMLElement | null;
+              if (target?.closest("[contenteditable='true']")) return;
+              const editable = e.currentTarget.querySelector<HTMLElement>(
+                "[contenteditable='true']"
+              );
+              editable?.focus();
+            }}
+          >
             <HazeEditor
               key={editorKey}
               haze={haze}
@@ -370,7 +469,7 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => void saveNow()}
+                onClick={() => void goOverview()}
                 disabled={haze === null && editorValue.trim().length === 0}
               >
                 {t("haze.save")}
