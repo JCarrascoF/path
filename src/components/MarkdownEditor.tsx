@@ -24,6 +24,7 @@ import { useI18n } from "@/lib/i18n";
 import TaskNode from "@/components/TaskNode";
 import SubdocsNode from "@/components/SubdocsNode";
 import { quickCommandsPlugin } from "@/components/EditorQuickCommands";
+import { linkPreviewPlugin } from "@/components/LinkPreviewPlugin";
 import { MinimalCodeBlockEditor } from "@/components/MinimalCodeBlockEditor";
 
 export type SaveStatus = "idle" | "dirty" | "saving" | "saved" | "error";
@@ -307,6 +308,7 @@ export default function MarkdownEditor({
         withSubdocsComponent,
         onInsertTask: (text) => onInsertTaskRef.current?.(text),
       }),
+      linkPreviewPlugin(),
       toolbarPlugin({
         // Barra vacía: la UI de Path no tiene toolbar fija (spec §1).
         toolbarContents: () => <></>,
@@ -453,7 +455,7 @@ export default function MarkdownEditor({
           plugins={plugins}
           trim={false}
           contentEditableClassName="md-preview"
-          className={`mdxeditor-full-height [>.mdxeditor-rich-text-editor]:h-full [>.mdxeditor]:h-full ${
+          className={`mdxeditor-full-height [>.mdxeditor-rich-text-editor]:relative [>.mdxeditor-rich-text-editor]:h-full [>.mdxeditor]:h-full ${
             dark ? "dark" : ""
           }`}
           onChange={(v) => commit(v)}
