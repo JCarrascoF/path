@@ -19,7 +19,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 - **R1:** Al abrir `/haze/capture` (haze nuevo) el editor está **pre-focalizado** y no hay haze anterior cargado. La vista Overview se muestra detrás, bajo el overlay de captura (§6).
 - **R2:** El editor es **WYSIWYG**, reutilizando `@mdxeditor/editor` de Ground: mismo set de plugins, sin toolbar visible.
 - **R3:** El haze se crea en la DB en el primer guardado (`POST /api/hazes`). El autosave es por keystroke con debounce (1 s) + flush on unload, y solo aplica a hazes ya creados: un haze sin guardar **no existe** en la DB.
-- **R4:** El contenido es **MDX** (`Haze.contentMdx`). Al groundear, `contentMdx` pasa tal cual a `Document.contentMdx`, sin conversión.
+- **R4:** El contenido es **MDX** (`Haze.contentMdx`). Al groundear, el doc se crea con `title` derivado de la primera línea no vacía del contenido (sintaxis markdown eliminada, truncado a 100 caracteres + `…`; si la línea es un bloque especial —imagen inline o JSX— o se trunca, el contenido se conserva intacto) y `contentMdx` con la primera línea removida del cuerpo (excepto en los casos anteriores, que se conservan tal cual). La lógica vive en `src/lib/hazeToDoc.ts` (`deriveDocFromHaze`).
 - **R5:** El autosave persiste en `Haze.contentMdx`. El indicador de guardado no es observable en E2E (`X17`): los tests asumen que el contenido persiste tras el debounce.
 
 - **X1:** No hay toolbar visible; el contenido es MDX completo (mismo set de plugins que Ground).
@@ -68,7 +68,7 @@ Tests:
 ## §4 Grounding Haze → Ground
 
 - **R13:** El botón "Add to Ground project" (abajo a la derecha) abre un picker con fuzzy search de proyectos existentes (mismo mecanismo que R7). Solo se puede elegir uno.
-- **R14:** Confirmar con un proyecto existente: `POST /api/hazes/:id/ground` en transacción → (a) crea un doc en Ground (`title="Untitled"`, `contentMdx=haze.contentMdx`, `parentId=null`, tags heredados), (b) borra el haze y sus `HazeTag`. Los `tagIds` que no existan en `Tag` se ignoran silenciosamente.
+- **R14:** Confirmar con un proyecto existente: `POST /api/hazes/:id/ground` en transacción → (a) crea un doc en Ground (`title` derivado de la primera línea del contenido, `contentMdx` resultante, `parentId=null`, tags heredados), (b) borra el haze y sus `HazeTag`. Los `tagIds` que no existan en `Tag` se ignoran silenciosamente.
 - **R15:** La opción "Create 'X' project" está siempre disponible. Si X coincide case-insensitive con un proyecto existente, se usa el existente (sin duplicado).
 - **R16:** Tras el ground individual la UI navega a Overview (`/haze`); tras el ground batch (desde Overview) la UI permanece en Overview y la selección se limpia.
 - **R17:** Si el haze no tiene contenido, el botón "Add to Ground project" no está disponible.
@@ -80,7 +80,7 @@ Tests:
 
 Tests:
 
-- **T9** (ground-existing): haze con "hola" y tag "haze" → "Add to Ground project" → proyecto "Ground" → "Confirm" → el haze desaparece de `GET /api/hazes`; aparece un doc en "Ground" con `title="Untitled"`, `contentMdx="hola"`, `parentId=null` y el tag heredado; la UI navega a `/haze` (Overview).
+- **T9** (ground-existing): haze con "hola" y tag "haze" → "Add to Ground project" → proyecto "Ground" → "Confirm" → el haze desaparece de `GET /api/hazes`; aparece un doc en "Ground" con `title="hola"`, `contentMdx=""`, `parentId=null` y el tag heredado; la UI navega a `/haze` (Overview).
 - **T10** (ground-create-project): escribir "New Proj" en el picker → `Enter` (confirma sobre la opción "Create 'New Proj' project") → el proyecto se crea, el doc aparece en él, el haze se borra y la UI navega a `/haze`.
 - **T11** (ground-existing-project-ci): con el proyecto "Ground" existente, escribir "ground" → "Ground" aparece como exact match preseleccionado y no se crea un duplicado.
 
@@ -88,7 +88,7 @@ Tests:
 
 - **R18:** Tema light/dark con la misma paleta y mechanism que Ground (`usePrefersDark` + `.dark` en `<html>`), sin FOUC.
 - **R19:** Haze (Overview) en `/haze`, Capture en `/haze/capture`, Ground en `/ground`, `/` renderiza la sub-app de inicio configurada (Haze Overview por defecto). El menú del nombre de la app es el mecanismo de navegación entre sub-apps (`navigation.md` R3) y es operable también durante la captura (§6).
-- **R20:** Con un haze existente, el botón **Save** persiste el contenido actual en `Haze.contentMdx`.
+- **R20:** Con un haze existente, el botón **Save** persiste el contenido actual en `Haze.contentMdx` y navega a `/haze` (Overview). Si el flush falla, permanece en Capture mostrando el error.
 - **R21:** En Capture (haze nuevo o existente), `Cmd/Ctrl+Enter` (salvo con un picker abierto) hace flush inmediato si hay cambios sin guardar y navega a `/haze`. Si el haze está vacío, navega a `/haze` sin crear registro en BD. Si el guardado falla, permanece en Capture mostrando el error. `Enter` sin modificador inserta un salto de línea.
 
 - **X15:** No hay multiusuario ni sharing.
@@ -100,7 +100,7 @@ Tests:
 
 - **T12** (theme): con `prefers-color-scheme: dark`, Capture y Overview renderizan con los estilos dark (mismo mechanism que Ground).
 - **T13** (routing): `/` renderiza Overview de Haze; el menú de sub-apps lleva a `/ground` y, desde Ground, elegir "Haze" (sub-app actual al volver) navega a `/haze` y elegir la sub-app actual cierra el menú sin navegar.
-- **T14** (capture-save-button): haze existente → modificar contenido → "Save" → persiste en `GET /api/hazes`.
+- **T14** (capture-save-button): haze existente → modificar contenido → "Save" → persiste en `GET /api/hazes` y la UI navega a `/haze`.
 - **T15** (capture-cmd-enter-saves-and-exits): escribir contenido + `Enter` inserta salto de línea y permanece en Capture; `Cmd/Ctrl+Enter` persiste el contenido en `GET /api/hazes` y navega a `/haze`.
 
 ## §6 Overlay de captura y botón "Nuevo haze"
@@ -116,8 +116,8 @@ Tests:
 - **R29:** El overlay no afecta al tema: `bg-black/45 backdrop-blur-sm` en claro y `bg-black/55` en oscuro.
 - **R30:** El overlay no bloquea el `AppSwitcher`: desde Capture se puede cambiar de sub-app.
 - **R31:** El `FullscreenButton` es operable durante Capture; el override de `pointer-events` no alcanza a la card ni al chrome.
+- **R33:** Capture entra y sale con transición animada: el overlay desvanece su opacidad y la card anima `transform` + `opacity` (easing `cubic-bezier(0.22, 1, 0.36, 1)`, `--motion-duration-fast`/`--motion-duration-normal`) antes de navegar a `/haze`. En la entrada, la card parte de la posición/escala de la card origen en Overview (o de `translateY(14px) scale(0.95)` si no hay card origen) y regresa a su posición; en la salida (Save o ground), con haze existente la card regresa hacia la card origen, y en otro caso escala/desplaza y desvanece. Con `prefers-reduced-motion: reduce` no hay animación: la navegación es inmediata. *(Sin T# dedicado: es feedback visual; la navegación está cubierta por T14/T15/T21.)*
 
-- **X19:** No hay transición animada entre modos.
 - **X20:** No hay atajo de teclado para "nuevo haze".
 - **X21:** No hay estado "in creation" persistente: el modo lo define la URL.
 - **X22:** No hay undo del haze nuevo (si no se guarda, no existe).
