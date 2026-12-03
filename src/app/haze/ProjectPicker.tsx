@@ -78,11 +78,17 @@ export default function ProjectPicker({ title, onClose, onConfirm }: Props) {
     setCreateName(null);
   };
 
-  const selectCreate = (name: string) => {
+  const resolveCreatePayload = (name: string) => {
     // Si coincide case-insensitive con un proyecto existente, usar el existente (R15).
     const existing = projects.find((p) => p.name.toLowerCase() === name.toLowerCase());
-    if (existing) {
-      selectExisting(existing);
+    return existing ? { projectId: existing.id } : { projectName: name };
+  };
+
+  const selectCreate = (name: string) => {
+    const payload = resolveCreatePayload(name);
+    if ("projectId" in payload) {
+      const existing = projects.find((p) => p.id === payload.projectId);
+      if (existing) selectExisting(existing);
     } else {
       setCreateName(name);
       setSelectedId(null);
@@ -115,11 +121,7 @@ export default function ProjectPicker({ title, onClose, onConfirm }: Props) {
       if (item.kind === "existing") {
         onConfirm({ projectId: item.project.id });
       } else {
-        const existing = projects.find(
-          (p) => p.name.toLowerCase() === item.name.toLowerCase()
-        );
-        if (existing) onConfirm({ projectId: existing.id });
-        else onConfirm({ projectName: item.name });
+        onConfirm(resolveCreatePayload(item.name));
       }
     }
   };

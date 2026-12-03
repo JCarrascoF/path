@@ -38,7 +38,6 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
   const [fullscreen, setFullscreen] = useState(false);
   const router = useRouter();
   const { t } = useI18n();
-  const viewportRef = useRef<HTMLDivElement | null>(null);
   const hazesCount = useHazesCount();
 
   // R29: abrir un haze desde Overview (?haze=id) o desde un link directo.
@@ -232,7 +231,6 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
 
   return (
     <main
-      ref={viewportRef}
       data-testid="haze-capture-viewport"
       className="pointer-events-auto relative z-10 flex h-dvh flex-col overflow-hidden bg-transparent"
     >
