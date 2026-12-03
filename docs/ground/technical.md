@@ -137,7 +137,7 @@ model HazeTag {
 
 ### Reglas de negocio
 
-1. **Grounding:** `POST /api/hazes/:id/ground` es una transacción que crea un `Document` raíz en el proyecto destino (título `"Untitled"`, hereda los tags del haze) y **elimina el haze** con sus `HazeTag`. Ver [`haze/functional.md §3.6`](../haze/functional.md).
+1. **Grounding:** `POST /api/hazes/:id/ground` es una transacción que crea un `Document` raíz en el proyecto destino (título derivado de la primera línea del contenido del haze, hereda los tags del haze) y **elimina el haze** con sus `HazeTag`. Ver [`haze/functional.md §3.6`](../haze/functional.md).
 2. **Jerarquía de docs:** `parentId = null` es raíz. La UI monta el árbol desde una lista plana.
 3. **Tareas del documento (Fase 3):** no hay sincronización. El documento **lee** las cards cuyo `sourceDocumentId` es él, en el render (lista derivada, `spec/doc-tasks.md` §1). El MDX guarda solo `cardId` en los nodos `<Task>`: ni el título ni el estado se copian al contenido. Ver [`summit/technical.md §2`](../summit/technical.md).
 4. **Ordenación:** `sortOrder` se reindexa entre hermanos al mover.

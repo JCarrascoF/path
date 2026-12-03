@@ -235,11 +235,11 @@ test.describe("Haze — §4 Grounding", () => {
     // Haze removed from the DB.
     const hazes = await getHazesApi(getBaseUrl());
     expect(hazes).toHaveLength(0);
-    // Doc created in the project with title="Untitled", content, parentId=null, tag inherited.
+    // Doc created in the project with title derived from first line, tag inherited.
     const docs = await getDocsByProjectId(getBaseUrl(), project.id);
     expect(docs).toHaveLength(1);
-    expect(docs[0].title).toBe("Untitled");
-    expect(docs[0].contentMdx).toBe("hola");
+    expect(docs[0].title).toBe("hola");
+    expect(docs[0].contentMdx).toBe("");
     expect(docs[0].parentId).toBeNull();
     // Returned to Overview (/haze) after grounding.
     await page.waitForURL("**/haze");
@@ -271,7 +271,8 @@ test.describe("Haze — §4 Grounding", () => {
     if (!proj) throw new Error("project not found");
     const docs = await getDocsByProjectId(getBaseUrl(), proj.id);
     expect(docs).toHaveLength(1);
-    expect(docs[0].contentMdx).toBe("hola");
+    expect(docs[0].title).toBe("hola");
+    expect(docs[0].contentMdx).toBe("");
   });
 
   test("T11: ground-existing-project-ci — typing 'ground' matches 'Ground' as exact, no duplicate project", async ({ page }) => {
@@ -355,6 +356,7 @@ test.describe("Haze — §5 Overview", () => {
     );
     await page.locator("button", { hasText: "Guardar" }).click();
     await saveRes;
+    await page.waitForURL("**/haze");
 
     const hazes = await getHazesApi(getBaseUrl());
     expect(hazes[0].contentMdx).toBe("save test edited");

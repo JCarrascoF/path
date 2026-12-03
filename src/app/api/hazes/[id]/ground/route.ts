@@ -1,5 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { deriveDocFromHaze } from "@/lib/hazeToDoc";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -45,11 +46,12 @@ export async function POST(req: Request, { params }: Params) {
       if (!haze) throw Object.assign(new Error("Haze not found"), { status: 404 });
 
       const project = await findOrCreateProject(tx, b);
+      const { title, contentMdx } = deriveDocFromHaze(haze.contentMdx);
 
       const created = await tx.document.create({
         data: {
-          title: "Untitled",
-          contentMdx: haze.contentMdx,
+          title,
+          contentMdx,
           projectId: project.id,
           parentId: null,
           docTags: {
