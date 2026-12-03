@@ -430,7 +430,22 @@ export default function MarkdownEditor({
         </div>
       )}
       {/* Pane WYSIWYG (siempre montado: WYSIWYG ocupa todo; Split ocupa la mitad) */}
-      <div className={isSplit ? "h-full w-1/2 min-w-0" : "h-full w-full"}>
+      <div
+        className={isSplit ? "h-full w-1/2 min-w-0" : "h-full w-full"}
+        onClick={(e) => {
+          const target = e.target as HTMLElement | null;
+          if (!target) return;
+          if (
+            target.closest(
+              '[contenteditable="true"], button, input, textarea, a, [role="toolbar"], [data-task-title]'
+            )
+          ) {
+            return;
+          }
+          if (window.getSelection()?.toString()) return;
+          editorRef.current?.focus(undefined, { defaultSelection: "rootEnd" });
+        }}
+      >
         <MDXEditor
           key={docId}
           ref={editorRef}

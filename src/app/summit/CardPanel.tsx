@@ -178,7 +178,7 @@ export default function CardPanel({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex justify-end bg-black/30"
+      className="ground-tree-enter fixed inset-0 z-40 flex justify-end bg-black/30"
       onClick={(e) => {
         if (e.target === e.currentTarget) close();
       }}
@@ -187,7 +187,7 @@ export default function CardPanel({
         role="dialog"
         aria-modal="true"
         aria-label={t("summit.cardDetail")}
-        className={`flex h-full w-full flex-col border-l border-subtle bg-surface shadow-lg transition-[max-width] max-md:max-w-none max-md:border-l-0 safe-pb ${
+        className={`panel-slide-in-right flex h-full w-full flex-col border-l border-subtle bg-surface shadow-lg transition-[max-width] duration-[var(--motion-duration-normal)] ease-[var(--motion-ease-out)] max-md:max-w-none max-md:border-l-0 safe-pb ${
           expanded ? "max-w-3xl" : "max-w-lg"
         }`}
       >
