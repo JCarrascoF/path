@@ -77,7 +77,7 @@ export default function GroundHome({
     return (
       <div
         data-testid="ground-home"
-        className="flex flex-1 items-center justify-center p-6 md:p-10"
+        className="content-enter flex flex-1 items-center justify-center p-6 md:p-10"
       >
         <div className="max-w-md rounded-2xl border border-subtle bg-surface p-8 text-center shadow-sm">
           <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
@@ -113,7 +113,7 @@ export default function GroundHome({
 
   return (
     <div data-testid="ground-home" className="flex-1 overflow-y-auto p-6 md:p-10">
-      <div className="mx-auto max-w-5xl space-y-10">
+      <div className="content-enter mx-auto max-w-5xl space-y-10">
         {/* Header row */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-xl font-semibold tracking-tight text-ink-primary">

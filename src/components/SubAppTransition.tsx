@@ -105,8 +105,46 @@ function SubAppSkeleton({ target }: { target: SubAppKey }) {
   );
 }
 
-const SWIPE_SETTLE_MS = 340;
+const SWIPE_SETTLE_MS = 380;
+const FADE_OUT_MS = 320;
 const BOUNCE_MS = 360;
+
+function parseCssColor(raw: string): [number, number, number] | null {
+  const s = raw.trim();
+  if (s.startsWith("#")) {
+    const hex = s.slice(1);
+    if (hex.length === 3) {
+      return [
+        parseInt(hex[0] + hex[0], 16),
+        parseInt(hex[1] + hex[1], 16),
+        parseInt(hex[2] + hex[2], 16),
+      ];
+    }
+    if (hex.length === 6) {
+      return [
+        parseInt(hex.slice(0, 2), 16),
+        parseInt(hex.slice(2, 4), 16),
+        parseInt(hex.slice(4, 6), 16),
+      ];
+    }
+  }
+  const m = s.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+  if (m) {
+    return [Number(m[1]), Number(m[2]), Number(m[3])];
+  }
+  return null;
+}
+
+function lerpRgb(
+  a: [number, number, number],
+  b: [number, number, number],
+  t: number
+): string {
+  const r = Math.round(a[0] + (b[0] - a[0]) * t);
+  const g = Math.round(a[1] + (b[1] - a[1]) * t);
+  const bl = Math.round(a[2] + (b[2] - a[2]) * t);
+  return `rgb(${r}, ${g}, ${bl})`;
+}
 
 export function SubAppTransitionProvider({
   children,
@@ -121,6 +159,7 @@ export function SubAppTransitionProvider({
     fromPath: string;
   } | null>(null);
   const [routeSettled, setRouteSettled] = useState(false);
+  const [fadingOut, setFadingOut] = useState(false);
   const [swipePreview, setSwipePreviewState] = useState<SwipePreview | null>(
     null
   );
@@ -133,6 +172,34 @@ export function SubAppTransitionProvider({
     return () => mq.removeEventListener("change", onChange);
   }, []);
   const bounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const previewRef = useRef<HTMLDivElement | null>(null);
+  const previewPosRef = useRef<{ offsetX: number; opacity: number }>({
+    offsetX: 0,
+    opacity: 1,
+  });
+  const colorPairRef = useRef<{
+    target: SubAppKey;
+    from: [number, number, number];
+    to: [number, number, number];
+  } | null>(null);
+
+  const clearRootBgOverride = useCallback((restoreMeta = false) => {
+    colorPairRef.current = null;
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    root.style.transition = "";
+    root.style.backgroundColor = "";
+    document.body.style.transition = "";
+    document.body.style.backgroundColor = "";
+    if (restoreMeta) {
+      const topbarBg = getComputedStyle(root).getPropertyValue("--topbar-bg").trim();
+      if (topbarBg) {
+        document
+          .querySelectorAll('meta[name="theme-color"]')
+          .forEach((el) => el.setAttribute("content", topbarBg));
+      }
+    }
+  }, []);
 
   const clearBounceTimer = useCallback(() => {
     if (bounceTimerRef.current) {
@@ -144,14 +211,72 @@ export function SubAppTransitionProvider({
   const setSwipePreview = useCallback(
     (preview: SwipePreview | null) => {
       clearBounceTimer();
-      setSwipePreviewState(preview);
+      if (!preview) {
+        clearRootBgOverride(true);
+        setSwipePreviewState(null);
+        return;
+      }
+      previewPosRef.current = {
+        offsetX: preview.offsetX,
+        opacity: preview.opacity,
+      };
+      if (previewRef.current && !preview.bouncingBack) {
+        previewRef.current.style.transition = "none";
+        previewRef.current.style.transform = `translate3d(${preview.offsetX}px, 0, 0)`;
+        previewRef.current.style.opacity = String(preview.opacity);
+
+        if (typeof document !== "undefined") {
+          const root = document.documentElement;
+          if (!colorPairRef.current || colorPairRef.current.target !== preview.target) {
+            const fromRgb = parseCssColor(
+              getComputedStyle(root).getPropertyValue("--topbar-bg")
+            );
+            const toRgb = parseCssColor(
+              getComputedStyle(previewRef.current).getPropertyValue("--topbar-bg")
+            );
+            if (fromRgb && toRgb) {
+              colorPairRef.current = {
+                target: preview.target,
+                from: fromRgb,
+                to: toRgb,
+              };
+            }
+          }
+          if (colorPairRef.current) {
+            const mixed = lerpRgb(
+              colorPairRef.current.from,
+              colorPairRef.current.to,
+              Math.max(0, Math.min(1, preview.progress))
+            );
+            root.style.transition = "none";
+            root.style.backgroundColor = mixed;
+            document.body.style.transition = "none";
+            document.body.style.backgroundColor = mixed;
+            document
+              .querySelectorAll('meta[name="theme-color"]')
+              .forEach((el) => el.setAttribute("content", mixed));
+          }
+        }
+      }
+      setSwipePreviewState((cur) => {
+        if (
+          cur &&
+          cur.target === preview.target &&
+          cur.dir === preview.dir &&
+          Boolean(cur.bouncingBack) === Boolean(preview.bouncingBack)
+        ) {
+          return cur;
+        }
+        return preview;
+      });
     },
-    [clearBounceTimer]
+    [clearBounceTimer, clearRootBgOverride]
   );
 
   const cancelSwipePreview = useCallback(
     (dir: "next" | "prev") => {
       clearBounceTimer();
+      clearRootBgOverride(true);
       const vw = typeof window !== "undefined" ? window.innerWidth || 375 : 375;
       setSwipePreviewState((cur) => {
         if (!cur) return null;
@@ -168,14 +293,26 @@ export function SubAppTransitionProvider({
         bounceTimerRef.current = null;
       }, BOUNCE_MS);
     },
-    [clearBounceTimer]
+    [clearBounceTimer, clearRootBgOverride]
   );
 
   const startTransition = useCallback(
     (target: SubAppKey, commit?: SwipeCommitState) => {
       clearBounceTimer();
+      clearRootBgOverride(false);
       setSwipePreviewState(null);
       setRouteSettled(false);
+      setFadingOut(false);
+      if (typeof document !== "undefined") {
+        const root = document.documentElement;
+        root.dataset.app = target;
+        const topbarBg = getComputedStyle(root).getPropertyValue("--topbar-bg").trim();
+        if (topbarBg) {
+          document
+            .querySelectorAll('meta[name="theme-color"]')
+            .forEach((el) => el.setAttribute("content", topbarBg));
+        }
+      }
       setTransitionState({
         target,
         commit: commit ?? null,
@@ -183,7 +320,7 @@ export function SubAppTransitionProvider({
         fromPath: pathname,
       });
     },
-    [clearBounceTimer, pathname]
+    [clearBounceTimer, clearRootBgOverride, pathname]
   );
 
   useEffect(() => {
@@ -194,15 +331,28 @@ export function SubAppTransitionProvider({
     if (!reachedTarget) return;
 
     setRouteSettled(true);
-    if (!transitionState.commit) {
+    if (reducedMotion) {
       setTransitionState(null);
+      setFadingOut(false);
       return;
     }
     const elapsed = performance.now() - transitionState.startedAt;
-    const remaining = Math.max(0, SWIPE_SETTLE_MS - elapsed);
-    const timer = setTimeout(() => setTransitionState(null), remaining);
-    return () => clearTimeout(timer);
-  }, [pathname, transitionState]);
+    const settleDelay = transitionState.commit
+      ? Math.max(0, SWIPE_SETTLE_MS - elapsed)
+      : 0;
+    let fadeTimer: ReturnType<typeof setTimeout> | null = null;
+    const settleTimer = setTimeout(() => {
+      setFadingOut(true);
+      fadeTimer = setTimeout(() => {
+        setTransitionState(null);
+        setFadingOut(false);
+      }, FADE_OUT_MS);
+    }, settleDelay);
+    return () => {
+      clearTimeout(settleTimer);
+      if (fadeTimer) clearTimeout(fadeTimer);
+    };
+  }, [pathname, transitionState, reducedMotion]);
 
   useEffect(() => {
     if (!transitionState) return;
@@ -236,16 +386,23 @@ export function SubAppTransitionProvider({
 
       {swipePreview && !transitionTarget && (
         <div
+          ref={previewRef}
           data-app={swipePreview.target}
           data-testid="subapp-swipe-preview"
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-50 flex flex-col bg-canvas shadow-2xl"
+          className="pointer-events-none fixed inset-0 z-50 flex flex-col overflow-hidden rounded-2xl bg-canvas shadow-2xl ring-1 ring-black/5 dark:ring-white/10"
           style={{
-            transform: `translateX(${Math.round(swipePreview.offsetX)}px)`,
-            opacity: swipePreview.opacity,
+            transform: `translate3d(${
+              swipePreview.bouncingBack
+                ? swipePreview.offsetX
+                : previewPosRef.current.offsetX
+            }px, 0, 0)`,
+            opacity: swipePreview.bouncingBack
+              ? swipePreview.opacity
+              : previewPosRef.current.opacity,
             willChange: "transform, opacity",
             transition: swipePreview.bouncingBack
-              ? "transform 0.34s var(--motion-nav-ease, cubic-bezier(0.25, 0.1, 0.25, 1)), opacity 0.34s ease-out"
+              ? "transform 0.36s var(--motion-nav-ease, cubic-bezier(0.22, 1, 0.36, 1)), opacity 0.36s ease-out"
               : "none",
           }}
         >
@@ -274,7 +431,9 @@ export function SubAppTransitionProvider({
           {commit && (
             <div
               aria-hidden="true"
-              className="fixed inset-0 z-40 bg-canvas"
+              className={`fixed inset-0 z-40 bg-canvas transition-opacity duration-[var(--motion-duration-normal)] ease-[var(--motion-ease-out)] ${
+                fadingOut ? "opacity-0 pointer-events-none" : "opacity-100"
+              }`}
             />
           )}
           <div
@@ -282,9 +441,11 @@ export function SubAppTransitionProvider({
             data-testid="subapp-transition-skeleton"
             aria-busy="true"
             style={transitionStyle}
-            className={`fixed inset-0 z-50 flex flex-col bg-canvas shadow-2xl ${transitionAnimClass} ${
+            className={`fixed inset-0 z-50 flex flex-col overflow-hidden bg-canvas shadow-2xl transition-[opacity,border-radius] duration-[var(--motion-duration-normal)] ease-[var(--motion-ease-out)] ${
+              commit && !routeSettled ? "rounded-2xl ring-1 ring-black/5 dark:ring-white/10" : "rounded-none"
+            } ${transitionAnimClass} ${
               routeSettled ? "pointer-events-none" : ""
-            }`}
+            } ${fadingOut ? "opacity-0" : "opacity-100"}`}
           >
           <header className="topbar-safe relative flex items-center justify-between border-b border-subtle bg-topbar px-3 md:px-4">
             <div className="flex items-center gap-1.5 px-2 py-1 text-sm font-semibold text-ink-primary">

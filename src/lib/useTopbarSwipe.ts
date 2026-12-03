@@ -88,19 +88,25 @@ export function useTopbarSwipe(
 
     if (animateBack) {
       el.style.transition =
-        "transform 0.34s var(--motion-nav-ease, cubic-bezier(0.25, 0.1, 0.25, 1)), opacity 0.34s ease-out";
+        "transform 0.36s var(--motion-nav-ease, cubic-bezier(0.22, 1, 0.36, 1)), opacity 0.36s ease-out, border-radius 0.36s ease-out";
       el.style.transform = "";
       el.style.opacity = "";
+      el.style.borderRadius = "";
       cancelSwipePreview(dir);
       clearBounceTimer();
       bounceTimerRef.current = setTimeout(() => {
         el.style.transition = "";
+        el.style.overflow = "";
+        el.style.willChange = "";
         bounceTimerRef.current = null;
       }, BOUNCE_MS);
     } else {
       el.style.transition = "";
       el.style.transform = "";
       el.style.opacity = "";
+      el.style.borderRadius = "";
+      el.style.overflow = "";
+      el.style.willChange = "";
       setSwipePreview(null);
     }
   };
@@ -164,14 +170,17 @@ export function useTopbarSwipe(
 
       if (el) {
         el.style.transition = "none";
+        el.style.willChange = "transform, opacity";
+        el.style.borderRadius = "16px";
+        el.style.overflow = "hidden";
         if (target) {
           const progress = Math.min(1, Math.abs(visualDeltaX) / (vw * 0.85));
-          el.style.transform = `translateX(${visualDeltaX}px)`;
+          el.style.transform = `translate3d(${visualDeltaX}px, 0, 0)`;
           el.style.opacity = String(
             Math.max(0.18, 1 - progress * 0.82).toFixed(3)
           );
         } else {
-          el.style.transform = `translateX(${visualDeltaX * 0.25}px)`;
+          el.style.transform = `translate3d(${visualDeltaX * 0.25}px, 0, 0)`;
           el.style.opacity = "";
         }
       }
@@ -234,8 +243,8 @@ export function useTopbarSwipe(
             ? Math.min(visualDeltaX, -vw * EXIT_OFFSET_RATIO)
             : Math.max(visualDeltaX, vw * EXIT_OFFSET_RATIO);
         el.style.transition =
-          "transform 0.34s var(--motion-nav-ease, cubic-bezier(0.25, 0.1, 0.25, 1)), opacity 0.28s ease-out";
-        el.style.transform = `translateX(${exitX}px)`;
+          "transform 0.38s var(--motion-nav-ease, cubic-bezier(0.22, 1, 0.36, 1)), opacity 0.34s ease-out";
+        el.style.transform = `translate3d(${exitX}px, 0, 0)`;
         el.style.opacity = "0";
       }
 

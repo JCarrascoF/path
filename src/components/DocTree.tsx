@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { ChevronDown, ChevronRight, Copy, Dot, Eye, EyeOff, FileText, Link2, MoreVertical, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ChevronRight, Copy, Dot, Eye, EyeOff, FileText, Link2, MoreVertical, Pencil, Plus, Trash2, X } from "lucide-react";
 import { FOCUS_RING } from "./ui/Button";
 import { ContextMenu, type ContextMenuItem } from "./ui/ContextMenu";
 import { useI18n } from "@/lib/i18n";
@@ -505,11 +505,12 @@ function SortableDocNode({
           aria-label={hasChildren ? (isOpen ? t("ground.collapse") : t("ground.expand")) : ""}
         >
           {hasChildren ? (
-            isOpen ? (
-              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-            )
+            <ChevronRight
+              className={`h-3.5 w-3.5 transition-transform duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] ${
+                isOpen ? "rotate-90" : ""
+              }`}
+              aria-hidden="true"
+            />
           ) : (
             <Dot className="h-3.5 w-3.5" aria-hidden="true" />
           )}
@@ -587,7 +588,18 @@ function SortableDocNode({
           </RowButton>
         </div>
       </div>
-      {hasChildren && isOpen && renderChildren(node.children)}
+      {hasChildren && (
+        <div
+          aria-hidden={!isOpen}
+          className={`grid transition-[grid-template-rows,opacity,visibility] duration-[var(--motion-duration-normal)] ease-[var(--motion-ease-out)] motion-reduce:transition-none ${
+            isOpen
+              ? "grid-rows-[1fr] opacity-100 visible"
+              : "pointer-events-none invisible grid-rows-[0fr] opacity-0"
+          }`}
+        >
+          <div className="min-h-0 overflow-hidden">{renderChildren(node.children)}</div>
+        </div>
+      )}
     </div>
   );
 }

@@ -29,8 +29,12 @@
   --md-pre-bg: #f6f8fa;
   --md-quote-color: #57606a;
   --md-link: #0969da;
-  --motion-nav-duration: 0.42s;
-  --motion-nav-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-duration-fast: 180ms;
+  --motion-duration-normal: 280ms;
+  --motion-duration-slow: 380ms;
+  --motion-nav-duration: 0.38s;
+  --motion-nav-ease: var(--motion-ease-out);
   --motion-nav-distance: 24px;
 }
 
@@ -127,7 +131,7 @@ html,
 body {
   overscroll-behavior: none;
   background: var(--topbar-bg);
-  transition: background-color 200ms ease;
+  transition: background-color var(--motion-duration-slow) var(--motion-ease-out);
 }
 
 .topbar-safe {
@@ -252,7 +256,7 @@ body {
    de la lib ya maneja el scroll; los bloques de contenido de Lexical reciben
    la tipografía documentada vía el hook contentEditableClassName="md-preview". */
 .mdxeditor { font-family: var(--font-geist-sans), system-ui, sans-serif; }
-.mdxeditor .mdxeditor-root-contenteditable { outline: none; }
+.mdxeditor .mdxeditor-root-contenteditable { outline: none; height: 100%; cursor: text; }
 
 /* Componente embebido <Task> (R7): render puro, sin BD. */
 .mdxeditor [data-task-title] {
@@ -302,32 +306,72 @@ body {
 @keyframes subappSwipeInFromRight {
   0% {
     opacity: var(--swipe-start-opacity, 0);
-    transform: translateX(var(--swipe-start-x, var(--motion-nav-distance)));
+    transform: translate3d(var(--swipe-start-x, var(--motion-nav-distance)), 0, 0);
   }
   100% {
     opacity: 1;
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes subappSwipeInFromLeft {
   0% {
     opacity: var(--swipe-start-opacity, 0);
-    transform: translateX(var(--swipe-start-x, calc(var(--motion-nav-distance) * -1)));
+    transform: translate3d(var(--swipe-start-x, calc(var(--motion-nav-distance) * -1)), 0, 0);
   }
   100% {
     opacity: 1;
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
-.subapp-swipe-from-right,
-.subapp-transition-appear {
+.subapp-swipe-from-right {
   animation: subappSwipeInFromRight var(--motion-nav-duration) var(--motion-nav-ease) backwards;
 }
 
 .subapp-swipe-from-left {
   animation: subappSwipeInFromLeft var(--motion-nav-duration) var(--motion-nav-ease) backwards;
+}
+
+@keyframes groundDocEnter {
+  0% {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ground-doc-enter,
+.content-enter,
+.subapp-transition-appear {
+  animation: groundDocEnter var(--motion-duration-slow) var(--motion-ease-out) backwards;
+}
+
+@keyframes groundFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.ground-tree-enter {
+  animation: groundFadeIn var(--motion-duration-fast) var(--motion-ease-out) backwards;
+}
+
+@keyframes panelSlideInRight {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.panel-slide-in-right {
+  animation: panelSlideInRight var(--motion-duration-normal) var(--motion-ease-out) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -336,7 +380,11 @@ body {
     animation: none;
   }
 
-  .subapp-transition-appear {
+  .subapp-transition-appear,
+  .ground-doc-enter,
+  .content-enter,
+  .ground-tree-enter,
+  .panel-slide-in-right {
     animation: none;
   }
 }
