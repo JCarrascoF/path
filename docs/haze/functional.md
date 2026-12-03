@@ -125,7 +125,7 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
   - **Overview** (`/haze`): interactuable (`variant="primary"`, icono `+` y etiqueta `Nuevo haze` en desktop; FAB `+` adicional en móvil). Click → `router.push("/haze/capture")` (no hay dirty en Overview).
 - **`Esc` en Capture = a Overview (`/haze`), con flush.** Si hay cambios sin guardar, hace flush antes de volver. No hay prompt de confirmación.
 - El overlay **bloquea** el `AppSwitcher` (no se puede switchar a Ground desde Capture) y el `FullscreenButton` de Capture durante haze nuevo. Si el user ya está en fullscreen, el overlay se mantiene bajo el fullscreen (no se ve, pero sigue activo).
-- No hay transición animada, no hay atajo de teclado para "nuevo haze", no hay modo "pin" para quitar el overlay. La URL define el modo (`/haze` Overview, `/haze/capture` y `/haze/capture?haze=<id>` Capture).
+- La entrada y la salida de Capture tienen transición animada (overlay fade + card transform/opacity; sin animación con `prefers-reduced-motion: reduce`). No hay atajo de teclado para "nuevo haze", no hay modo "pin" para quitar el overlay. La URL define el modo (`/haze` Overview, `/haze/capture` y `/haze/capture?haze=<id>` Capture).
 
 ---
 
