@@ -3,9 +3,13 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import { usePathname, useRouter } from "next/navigation";
 import { Check, ChevronLeft, Eye, EyeOff, FileText, Home, Link2, Menu, MoreVertical, Pencil, Plus, Settings, Trash2, X } from "lucide-react";
 import {
@@ -43,6 +47,8 @@ import { hasSubdocsBlock, SubdocsContext, SubdocsList } from "@/components/Subdo
 /* -------------------------------------------------------------------------- */
 
 const EDITOR_MODE_KEY = "ground.editorMode";
+const EDITOR_WIDTH_KEY = "ground.editorWidth";
+type EditorWidth = "centered" | "full";
 
 function readStoredMode(): EditorMode {
   try {
@@ -52,6 +58,16 @@ function readStoredMode(): EditorMode {
     /* SSR / storage no disponible */
   }
   return "wysiwyg";
+}
+
+function readStoredWidth(): EditorWidth {
+  try {
+    const v = localStorage.getItem(EDITOR_WIDTH_KEY);
+    if (v === "centered" || v === "full") return v;
+  } catch {
+    /* SSR / storage no disponible */
+  }
+  return "centered";
 }
 
 /* -------------------------------------------------------------------------- */
@@ -99,7 +115,7 @@ function AccordionTree({
       };
     }
     setExpanded(false);
-    const timer = setTimeout(() => setMounted(false), 180);
+    const timer = setTimeout(() => setMounted(false), 380);
     return () => clearTimeout(timer);
   }, [open]);
 
@@ -113,8 +129,8 @@ function AccordionTree({
           setMounted(false);
         }
       }}
-      className={`grid transition-[grid-template-rows] duration-150 ease-out motion-reduce:transition-none ${
-        expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+      className={`grid transition-[grid-template-rows,opacity] duration-[var(--motion-duration-slow)] ease-[var(--motion-ease-out)] motion-reduce:transition-none ${
+        expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
       } ${open ? "" : "pointer-events-none"}`}
     >
       <div className="min-h-0 overflow-hidden">{children}</div>
@@ -132,25 +148,72 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   const { t } = useI18n();
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [loadingProjectId, setLoadingProjectId] = useState<string | null>(null);
   const [docs, setDocs] = useState<Document[]>([]);
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const titleFocusProxyRef = useRef<HTMLInputElement>(null);
   const mainRef = useRef<HTMLElement | null>(null);
+  const asideRef = useRef<HTMLElement | null>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
   const topbarSwipe = useTopbarSwipe("ground", mainRef);
-  const edgeSwipeRef = useRef<{ x: number; y: number } | null>(null);
-  // Umbrales del edge-swipe (mobile-usability.md R18): el gesto inicia en la
-  // franja de borde izquierdo (EDGE_SWIPE_START_X px) y se confirma al superar
-  // EDGE_SWIPE_COMMIT_X px con componente horizontal dominante.
+  const drawerSwipeRef = useRef<{
+    mode: "open" | "close";
+    startX: number;
+    startY: number;
+    dragging: boolean;
+    lockedOut: boolean;
+    width: number;
+  } | null>(null);
+  const [isDraggingDrawer, setIsDraggingDrawer] = useState(false);
+  // Umbrales del edge-swipe (mobile-usability.md R18): el gesto de apertura
+  // inicia en la franja de borde izquierdo (EDGE_SWIPE_START_X px) y se
+  // confirma al superar EDGE_SWIPE_COMMIT_X px o DRAWER_COMMIT_RATIO del ancho.
   const EDGE_SWIPE_START_X = 24;
   const EDGE_SWIPE_COMMIT_X = 48;
-  const pendingTitleFocusDocIdRef = useRef<string | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const DRAWER_DEADZONE_PX = 10;
+  const DRAWER_COMMIT_RATIO = 0.35;
+
+  // Prevent iOS Safari/PWA native edge-back history navigation when starting
+  // an edge-swipe from the left 24px strip or actively dragging the drawer.
   useEffect(() => {
-    if (window.innerWidth < 768) {
-      setSidebarOpen(false);
-    }
+    const el = mainRef.current;
+    if (!el) return;
+    const onNativeTouchStart = (e: TouchEvent) => {
+      if (window.innerWidth >= 768 || e.touches.length !== 1) return;
+      const t0 = e.touches[0];
+      if (t0.clientX <= EDGE_SWIPE_START_X) {
+        const target = e.target as HTMLElement | null;
+        if (!target?.closest('button, a, input, textarea, select, [role="button"]')) {
+          e.preventDefault();
+        }
+      }
+    };
+    const onNativeTouchMove = (e: TouchEvent) => {
+      if (drawerSwipeRef.current?.dragging && e.cancelable) {
+        e.preventDefault();
+      }
+    };
+    el.addEventListener("touchstart", onNativeTouchStart, { passive: false });
+    el.addEventListener("touchmove", onNativeTouchMove, { passive: false });
+    return () => {
+      el.removeEventListener("touchstart", onNativeTouchStart);
+      el.removeEventListener("touchmove", onNativeTouchMove);
+    };
   }, []);
+  const pendingTitleFocusDocIdRef = useRef<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean | null>(null);
+  const [isDesktop, setIsDesktop] = useState<boolean | null>(null);
+  const [drawerTransitionsReady, setDrawerTransitionsReady] = useState(false);
+  useIsomorphicLayoutEffect(() => {
+    setIsDesktop(window.innerWidth >= 768);
+    setSidebarOpen(window.innerWidth >= 768);
+    const raf = requestAnimationFrame(() => setDrawerTransitionsReady(true));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const isMobileDrawerOpen = sidebarOpen === true;
+  const isDesktopSidebarOpen = sidebarOpen !== false;
+  const sidebarToggleOpen = isDesktop === false ? isMobileDrawerOpen : isDesktopSidebarOpen;
   // Contador que refresca la lista de tareas sin recargar ni navegar (R8).
   const [tasksNonce, setTasksNonce] = useState(0);
   const [attachmentsNonce, setAttachmentsNonce] = useState(0);
@@ -171,6 +234,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     status: "idle",
   });
   const [editorMode, setEditorMode] = useState<EditorMode>(readStoredMode);
+  const [editorWidth, setEditorWidth] = useState<EditorWidth>(readStoredWidth);
 
   // Deep link `?doc=` (R7): se resuelve antes de la primera carga del proyecto.
   const [ready, setReady] = useState(!openDocId);
@@ -211,7 +275,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     };
   }, [openDocId]);
 
-  // Persistencia del modo (R4).
+  // Persistencia del modo (R4) y ancho de lectura (R9).
   useEffect(() => {
     try {
       localStorage.setItem(EDITOR_MODE_KEY, editorMode);
@@ -220,7 +284,31 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     }
   }, [editorMode]);
 
-  const selectedDoc = docs.find((d) => d.id === selectedDocId) ?? null;
+  useEffect(() => {
+    try {
+      localStorage.setItem(EDITOR_WIDTH_KEY, editorWidth);
+    } catch {
+      /* noop */
+    }
+  }, [editorWidth]);
+
+  const docsCacheRef = useRef<Map<string, Document[]>>(new Map());
+
+  let selectedDoc = docs.find((d) => d.id === selectedDocId) ?? null;
+  if (!selectedDoc && selectedDocId) {
+    for (const cachedList of docsCacheRef.current.values()) {
+      const found = cachedList.find((d) => d.id === selectedDocId);
+      if (found) {
+        selectedDoc = found;
+        break;
+      }
+    }
+  }
+  const selectedDocProjectDocs = selectedDoc
+    ? selectedDoc.projectId === activeProjectId
+      ? docs
+      : docsCacheRef.current.get(selectedDoc.projectId) ?? [selectedDoc]
+    : docs;
 
   useEffect(() => {
     if (
@@ -239,7 +327,6 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   // Se compara siempre contra el proyecto vigente para no pisar la lista nueva.
   const activeProjectIdRef = useRef(activeProjectId);
   activeProjectIdRef.current = activeProjectId;
-  const docsCacheRef = useRef<Map<string, Document[]>>(new Map());
 
   const load = useCallback(async () => {
     const current = activeProjectIdRef.current;
@@ -263,13 +350,24 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     const list = withDocs.docs.map((d) => ({ ...d, projectId: pid }));
     docsCacheRef.current.set(pid, list);
     setDocs(list);
-    const first = list[0];
+    setLoadingProjectId((cur) => (cur === pid ? null : cur));
     const pending = pendingSelectRef.current;
     pendingSelectRef.current = null;
     setSelectedDocId((cur) => {
       if (pending && list.some((d) => d.id === pending)) return pending;
-      if (cur && list.some((d) => d.id === cur)) return cur;
-      return noAutoSelectRef.current ? null : first?.id ?? null;
+      if (cur) {
+        if (list.some((d) => d.id === cur)) return cur;
+        for (const [cachedPid, cachedList] of docsCacheRef.current.entries()) {
+          if (
+            cachedPid !== pid &&
+            p.some((x) => x.id === cachedPid) &&
+            cachedList.some((d) => d.id === cur)
+          ) {
+            return cur;
+          }
+        }
+      }
+      return null;
     });
     setHomeRefreshNonce((n) => n + 1);
   }, []);
@@ -470,9 +568,12 @@ function Ground({ openDocId }: { openDocId: string | null }) {
       confirmLabel: t("haze.confirm"),
       onConfirm: () =>
         refreshAfter(async () => {
+          const deletedOwnsSelected =
+            selectedDoc?.projectId === id ||
+            (docsCacheRef.current.get(id) ?? []).some((d) => d.id === selectedIdRef.current);
           await api.deleteProject(id);
           docsCacheRef.current.delete(id);
-          if (selectedIdRef.current) setSelectedDocId(null);
+          if (deletedOwnsSelected) setSelectedDocId(null);
         }),
     });
   };
@@ -543,18 +644,16 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     if (activeProjectIdRef.current) {
       docsCacheRef.current.set(activeProjectIdRef.current, docs);
     }
-    const cached = docsCacheRef.current.get(projectId) ?? [];
-    const nextDocId = noAutoSelectRef.current ? null : cached[0]?.id ?? null;
+    const cached = docsCacheRef.current.get(projectId);
     setActiveProjectId(projectId);
-    setDocs(cached);
-    setSelectedDocId(nextDocId);
-    setSaveState({ docId: nextDocId, status: "idle" });
+    setDocs(cached ?? []);
+    setLoadingProjectId(cached ? null : projectId);
   };
 
   const nodes = buildDocTree(docs.filter((d) => d.projectId === activeProjectId));
   const otherProjects = projects.filter((p) => p.id !== activeProjectId);
   const directSubdocs = selectedDoc
-    ? docs
+    ? selectedDocProjectDocs
         .filter((d) => d.parentId === selectedDoc.id)
         .sort((a, b) => a.sortOrder - b.sortOrder)
         .map((d) => ({ id: d.id, title: d.title }))
@@ -599,30 +698,118 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     error: t("common.error"),
   };
 
+  const clearDrawerInlineStyles = () => {
+    if (asideRef.current) {
+      asideRef.current.style.transition = "";
+      asideRef.current.style.transform = "";
+      asideRef.current.style.willChange = "";
+    }
+    if (backdropRef.current) {
+      backdropRef.current.style.transition = "";
+      backdropRef.current.style.opacity = "";
+      backdropRef.current.style.willChange = "";
+    }
+  };
+
+  const applyDrawerProgress = (p: number) => {
+    if (asideRef.current) {
+      asideRef.current.style.transition = "none";
+      asideRef.current.style.willChange = "transform";
+      asideRef.current.style.transform = `translate3d(${(p - 1) * 100}%, 0, 0)`;
+    }
+    if (backdropRef.current) {
+      backdropRef.current.style.transition = "none";
+      backdropRef.current.style.willChange = "opacity";
+      backdropRef.current.style.opacity = String(p);
+    }
+  };
+
+  const finishDrawerSwipe = (e: React.TouchEvent) => {
+    const g = drawerSwipeRef.current;
+    drawerSwipeRef.current = null;
+    clearDrawerInlineStyles();
+    setIsDraggingDrawer(false);
+    if (!g || g.lockedOut) return;
+    if (e.changedTouches.length > 0) {
+      const dx = e.changedTouches[0].clientX - g.startX;
+      const dy = e.changedTouches[0].clientY - g.startY;
+      const horizontal = Math.abs(dx) > Math.abs(dy) * 1.2;
+      if (g.mode === "open") {
+        if (horizontal && (dx >= EDGE_SWIPE_COMMIT_X || dx / g.width >= DRAWER_COMMIT_RATIO)) {
+          setSidebarOpen(true);
+        }
+      } else {
+        if (horizontal && (dx <= -EDGE_SWIPE_COMMIT_X || -dx / g.width >= DRAWER_COMMIT_RATIO)) {
+          setSidebarOpen(false);
+        }
+      }
+    }
+  };
+
   return (
     <main
       ref={mainRef}
       data-app="ground"
       onTouchStart={(e) => {
-        if (sidebarOpen || e.touches.length !== 1) {
-          edgeSwipeRef.current = null;
+        if (window.innerWidth >= 768 || e.touches.length !== 1) {
+          drawerSwipeRef.current = null;
           return;
         }
         const t0 = e.touches[0];
-        if (t0.clientX <= EDGE_SWIPE_START_X) {
-          edgeSwipeRef.current = { x: t0.clientX, y: t0.clientY };
+        const width = asideRef.current?.offsetWidth || 256;
+        if (!isMobileDrawerOpen) {
+          if (t0.clientX <= EDGE_SWIPE_START_X) {
+            drawerSwipeRef.current = {
+              mode: "open",
+              startX: t0.clientX,
+              startY: t0.clientY,
+              dragging: false,
+              lockedOut: false,
+              width,
+            };
+          } else {
+            drawerSwipeRef.current = null;
+          }
+        } else {
+          drawerSwipeRef.current = {
+            mode: "close",
+            startX: t0.clientX,
+            startY: t0.clientY,
+            dragging: false,
+            lockedOut: false,
+            width,
+          };
         }
       }}
-      onTouchEnd={(e) => {
-        const start = edgeSwipeRef.current;
-        edgeSwipeRef.current = null;
-        if (!start || e.changedTouches.length === 0) return;
-        const dx = e.changedTouches[0].clientX - start.x;
-        const dy = e.changedTouches[0].clientY - start.y;
-        if (dx >= EDGE_SWIPE_COMMIT_X && dx > Math.abs(dy) * 1.2) {
-          setSidebarOpen(true);
+      onTouchMove={(e) => {
+        const g = drawerSwipeRef.current;
+        if (!g || g.lockedOut || e.touches.length !== 1) return;
+        const t0 = e.touches[0];
+        const dx = t0.clientX - g.startX;
+        const dy = t0.clientY - g.startY;
+        if (!g.dragging) {
+          if (Math.hypot(dx, dy) < DRAWER_DEADZONE_PX) return;
+          const isValidDir =
+            g.mode === "open"
+              ? dx > 0 && dx > Math.abs(dy) * 1.2
+              : dx < 0 && Math.abs(dx) > Math.abs(dy) * 1.2;
+          if (!isValidDir) {
+            g.lockedOut = true;
+            clearDrawerInlineStyles();
+            setIsDraggingDrawer(false);
+            return;
+          }
+          g.dragging = true;
+          setIsDraggingDrawer(true);
         }
+        const p =
+          g.mode === "open"
+            ? Math.max(0, Math.min(1, dx / g.width))
+            : Math.max(0, Math.min(1, 1 + dx / g.width));
+        applyDrawerProgress(p);
       }}
+      onTouchEnd={finishDrawerSwipe}
+      onTouchCancel={finishDrawerSwipe}
       className="relative flex h-dvh overflow-hidden bg-canvas"
     >
       <input
@@ -633,17 +820,31 @@ function Ground({ openDocId }: { openDocId: string | null }) {
         data-testid="ground-title-focus-proxy"
         className="pointer-events-none fixed left-0 top-0 h-px w-px text-base opacity-0"
       />
-      {sidebarOpen && (
+      {(isMobileDrawerOpen || isDraggingDrawer) && (
         <div
+          ref={backdropRef}
           data-testid="ground-sidebar-backdrop"
           aria-hidden="true"
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-30 bg-black/40 md:hidden"
+          className={`fixed inset-0 z-30 bg-black/40 md:hidden ${
+            drawerTransitionsReady
+              ? "transition-opacity duration-[var(--motion-duration-normal)] ease-[var(--motion-ease-out)]"
+              : ""
+          }`}
         />
       )}
       <aside
-        className={`shrink-0 border-r border-subtle bg-surface transition-all max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 ${
-          sidebarOpen ? "w-64" : "w-0 overflow-hidden border-r-0"
+        ref={asideRef}
+        className={`shrink-0 border-r border-subtle bg-surface md:transition-all max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:w-64 max-md:overflow-hidden max-md:rounded-r-2xl max-md:shadow-2xl ${
+          drawerTransitionsReady
+            ? "max-md:transition-transform max-md:duration-[var(--motion-duration-normal)] max-md:ease-[var(--motion-ease-out)]"
+            : "max-md:transition-none"
+        } ${
+          isDesktopSidebarOpen ? "w-64" : "w-0 overflow-hidden border-r-0"
+        } ${
+          isMobileDrawerOpen
+            ? "max-md:translate-x-0"
+            : "max-md:border-r max-md:-translate-x-full max-md:pointer-events-none"
         }`}
       >
         <div className="flex h-full flex-col">
@@ -696,7 +897,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           y: e.clientY,
                         });
                       }}
-                      className={`group flex items-center justify-between rounded-md px-3 py-1.5 ${
+                      className={`group flex items-center justify-between rounded-md px-3 py-1.5 transition-colors duration-150 ${
                         isActive
                           ? "bg-accent-soft text-accent-ink"
                           : "text-ink-primary hover:bg-surface-hover"
@@ -757,7 +958,18 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                     </div>
                     <AccordionTree open={isActive}>
                       <div className="ml-3 mt-1 border-l border-subtle pl-1.5">
-                        <DocTree
+                        {isActive && loadingProjectId === p.id && projectNodes.length === 0 ? (
+                          <div
+                            aria-hidden="true"
+                            className="space-y-1.5 py-1.5 pl-2 pr-2"
+                          >
+                            <div className="h-5 w-3/4 animate-pulse rounded bg-surface-hover/80" />
+                            <div className="h-5 w-1/2 animate-pulse rounded bg-surface-hover/60" />
+                            <div className="h-5 w-2/3 animate-pulse rounded bg-surface-hover/50" />
+                          </div>
+                        ) : (
+                          <div key={p.id} className="ground-tree-enter">
+                            <DocTree
                           nodes={projectNodes}
                           selectedId={isActive ? selectedDocId : null}
                           onSelect={openDoc}
@@ -789,6 +1001,8 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           }
                           otherProjects={otherProjects}
                         />
+                          </div>
+                        )}
                         <button
                           onClick={() =>
                             createDocAndFocusTitle(() => api.createDoc(p.id))
@@ -817,13 +1031,13 @@ function Ground({ openDocId }: { openDocId: string | null }) {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => setSidebarOpen((v) => !v)}
-              aria-label={sidebarOpen ? t("ground.hideSidebar") : t("ground.showSidebar")}
-              aria-pressed={sidebarOpen}
+              onClick={() => setSidebarOpen((v) => !(v ?? (window.innerWidth >= 768)))}
+              aria-label={sidebarToggleOpen ? t("ground.hideSidebar") : t("ground.showSidebar")}
+              aria-pressed={sidebarToggleOpen}
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </Button>
-            {!sidebarOpen && (
+            {!isMobileDrawerOpen && (
               <div className="shrink-0 md:hidden">
                 <AppSwitcher current={{ label: "Ground", path: "/ground" }} />
               </div>
@@ -849,7 +1063,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               >
                 {(() => {
                   const active = projects.find((p) => p.id === activeProjectId);
-                  const path = docPathItems(docs, selectedDocId, t("ground.untitled"));
+                  const path = docPathItems(selectedDocProjectDocs, selectedDocId, t("ground.untitled"));
                   const parent = path.length > 1 ? path[path.length - 2] : null;
                   return (
                     <>
@@ -933,6 +1147,33 @@ function Ground({ openDocId }: { openDocId: string | null }) {
             <button
               className={`hidden md:flex items-center gap-1 rounded-md border border-default bg-surface px-1.5 py-1 text-xs text-ink-secondary hover:bg-surface-hover ${FOCUS_RING}`}
               onClick={() =>
+                setEditorWidth((w) => (w === "centered" ? "full" : "centered"))
+              }
+              aria-label={t("ground.editorWidth")}
+              data-testid="ground-editor-width-toggle"
+            >
+              <span
+                className={`rounded px-1.5 py-0.5 ${
+                  editorWidth === "centered"
+                    ? "bg-surface-inverse text-text-inverse"
+                    : "text-ink-muted"
+                }`}
+              >
+                {t("ground.widthCentered")}
+              </span>
+              <span
+                className={`rounded px-1.5 py-0.5 ${
+                  editorWidth === "full"
+                    ? "bg-surface-inverse text-text-inverse"
+                    : "text-ink-muted"
+                }`}
+              >
+                {t("ground.widthFull")}
+              </span>
+            </button>
+            <button
+              className={`hidden md:flex items-center gap-1 rounded-md border border-default bg-surface px-1.5 py-1 text-xs text-ink-secondary hover:bg-surface-hover ${FOCUS_RING}`}
+              onClick={() =>
                 setEditorMode((m) => (m === "wysiwyg" ? "split" : "wysiwyg"))
               }
               aria-label={t("ground.editorMode")}
@@ -965,7 +1206,15 @@ function Ground({ openDocId }: { openDocId: string | null }) {
             <div className="flex-1 overflow-hidden p-0 md:p-4">
               <div className="flex h-full flex-col overflow-hidden rounded-none border-0 bg-surface md:rounded-xl md:border md:border-subtle md:shadow-sm">
                 <div className="flex-1 overflow-y-auto px-3 py-3 md:px-6 md:py-4">
-                  <div className="flex h-full w-full flex-col">
+                  <div
+                    key={selectedDoc.id}
+                    data-testid="ground-doc-column"
+                    className={`ground-doc-enter flex h-full w-full flex-col ${
+                      editorMode === "wysiwyg" && editorWidth === "centered"
+                        ? "mx-auto max-w-4xl"
+                        : ""
+                    }`}
+                  >
                     <div className="mb-2 flex items-center gap-2">
                       <input
                         ref={titleInputRef}
@@ -1078,14 +1327,26 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                     </div>
                   </div>
                 </div>
-                <div className="mx-auto w-full max-w-[72ch] px-4 pb-2 max-md:px-2">
+                <div
+                  className={`w-full px-3 pb-2 md:px-6 ${
+                    editorMode === "wysiwyg" && editorWidth === "centered"
+                      ? "mx-auto max-w-4xl"
+                      : ""
+                  }`}
+                >
                   <AttachmentTray
                     entityType="document"
                     entityId={selectedDoc.id}
                     refreshKey={attachmentsNonce}
                   />
                 </div>
-                <div className="max-md:px-2 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <div
+                  className={`w-full max-md:px-2 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] ${
+                    editorMode === "wysiwyg" && editorWidth === "centered"
+                      ? "mx-auto max-w-4xl md:px-6"
+                      : ""
+                  }`}
+                >
                   <DocTasks
                     docId={selectedDoc.id}
                     contentMdx={selectedDoc.contentMdx}
@@ -1101,17 +1362,19 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               </div>
             </div>
           ) : (
-            <GroundHome
-              refreshKey={homeRefreshNonce}
-              onOpenDoc={openDocFromHome}
-              onOpenProject={openProjectFromHome}
-              onCreateProject={doCreateProject}
-              onCreateDocInProject={(projectId) => {
-                noAutoSelectRef.current = false;
-                setActiveProjectId(projectId);
-                void createDocAndFocusTitle(() => api.createDoc(projectId));
-              }}
-            />
+            <div className="ground-doc-enter flex flex-1 flex-col overflow-hidden">
+              <GroundHome
+                refreshKey={homeRefreshNonce}
+                onOpenDoc={openDocFromHome}
+                onOpenProject={openProjectFromHome}
+                onCreateProject={doCreateProject}
+                onCreateDocInProject={(projectId) => {
+                  noAutoSelectRef.current = false;
+                  setActiveProjectId(projectId);
+                  void createDocAndFocusTitle(() => api.createDoc(projectId));
+                }}
+              />
+            </div>
           )}
         </div>
       </section>

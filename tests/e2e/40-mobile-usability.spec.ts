@@ -455,7 +455,7 @@ test.describe("mobile-usability", () => {
     await expect(mobileBreadcrumb).toContainText("MobParentDoc");
     await expect(page.getByTestId("ground-mobile-breadcrumb-back")).toBeVisible();
 
-    // Edge swipe from left (x <= 24) opens drawer
+    // Edge swipe from left (x <= 24) with touchmove opens drawer 1:1
     await page.evaluate(() => {
       const main = document.querySelector("main[data-app='ground']");
       if (!main) throw new Error("No Ground <main> found");
@@ -467,6 +467,14 @@ test.describe("mobile-usability", () => {
           cancelable: true,
           touches: [mkTouch(10)],
           changedTouches: [mkTouch(10)],
+        })
+      );
+      main.dispatchEvent(
+        new TouchEvent("touchmove", {
+          bubbles: true,
+          cancelable: true,
+          touches: [mkTouch(90)],
+          changedTouches: [mkTouch(90)],
         })
       );
       main.dispatchEvent(
@@ -492,6 +500,40 @@ test.describe("mobile-usability", () => {
     await expect(docActions).toBeVisible();
     await docActions.tap();
     await expect(page.getByRole("menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // Swipe left on drawer closes it
+    await page.evaluate(() => {
+      const aside = document.querySelector("main[data-app='ground'] aside");
+      if (!aside) throw new Error("No Ground <aside> found");
+      const mkTouch = (x: number) =>
+        new Touch({ identifier: 2, target: aside, clientX: x, clientY: 300 });
+      aside.dispatchEvent(
+        new TouchEvent("touchstart", {
+          bubbles: true,
+          cancelable: true,
+          touches: [mkTouch(200)],
+          changedTouches: [mkTouch(200)],
+        })
+      );
+      aside.dispatchEvent(
+        new TouchEvent("touchmove", {
+          bubbles: true,
+          cancelable: true,
+          touches: [mkTouch(100)],
+          changedTouches: [mkTouch(100)],
+        })
+      );
+      aside.dispatchEvent(
+        new TouchEvent("touchend", {
+          bubbles: true,
+          cancelable: true,
+          touches: [],
+          changedTouches: [mkTouch(70)],
+        })
+      );
+    });
+    await expect(page.getByTestId("ground-sidebar-backdrop")).toBeHidden();
   });
 
   test("T15: mobile-summit-collapsible-filters-and-column-tabs", async ({ page }) => {

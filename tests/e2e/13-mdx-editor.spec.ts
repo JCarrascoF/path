@@ -180,7 +180,27 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
   test("T9: editor-reading-width-and-floating-menu", async ({ page }) => {
     await gotoApp(page);
     await createProjectUi(page, "ReadingWidthProj");
-    await page.getByRole("button", { name: "Nuevo documento" }).click();
+    await createDocUi(page);
+
+    const col = page.getByTestId("ground-doc-column");
+    const widthBtn = page.getByTestId("ground-editor-width-toggle");
+    await expect(col).toHaveClass(/max-w-4xl/);
+
+    // Toggle to full width and verify persistence across reload
+    await widthBtn.click();
+    await expect(col).not.toHaveClass(/max-w-4xl/);
+    await page.reload();
+    await expect(page.getByTestId("ground-doc-column")).not.toHaveClass(/max-w-4xl/);
+
+    // Toggle back to centered
+    await page.getByTestId("ground-editor-width-toggle").click();
+    await expect(page.getByTestId("ground-doc-column")).toHaveClass(/max-w-4xl/);
+
+    // Split mode uses full width even when centered is selected
+    await modeToggle(page).click();
+    await expect(page.getByTestId("ground-doc-column")).not.toHaveClass(/max-w-4xl/);
+    await modeToggle(page).click();
+    await expect(page.getByTestId("ground-doc-column")).toHaveClass(/max-w-4xl/);
 
     const editor = page.locator(".mdxeditor [contenteditable]");
     await editor.click();
@@ -195,7 +215,7 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
   test("T10: editor-lists-checklists-gfm", async ({ page }) => {
     await gotoApp(page);
     await createProjectUi(page, "ListsCodeProj");
-    await page.getByRole("button", { name: "Nuevo documento" }).click();
+    await createDocUi(page);
 
     const editor = page.locator(".mdxeditor [contenteditable]");
     await editor.click();
@@ -436,5 +456,21 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await raw.click();
     await page.keyboard.type("/h2");
     await expect(cmdList).toBeHidden();
+  });
+
+  test("T13: editor-click-anywhere-focus (R16)", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "ClickFocusProj");
+    await createDocUi(page);
+
+    const mdxRoot = page.locator(".mdxeditor");
+    await expect(mdxRoot).toBeVisible();
+    const box = await mdxRoot.boundingBox();
+    if (!box) throw new Error("No .mdxeditor boundingBox");
+
+    // Click in the empty lower area below the first line
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height - 20);
+    await page.keyboard.type("Texto desde area vacia");
+    await expect(editorPane(page)).toContainText("Texto desde area vacia");
   });
 });

@@ -134,7 +134,7 @@ export default function FilterBar({
             {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
           </span>
           <ChevronDown
-            className={`h-3 w-3 transition-transform ${mobileOpen ? "rotate-180" : ""}`}
+            className={`h-3 w-3 transition-transform duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] ${mobileOpen ? "rotate-180" : ""}`}
             aria-hidden="true"
           />
         </Button>
