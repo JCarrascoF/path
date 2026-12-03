@@ -214,7 +214,7 @@ test.describe("mobile-usability", () => {
     await swipeHeader(page, "right");
     await expect(page).toHaveURL(/\/haze$/);
 
-    // Swipe from Haze Capture content area (not just header) also navigates to Ground
+    // Swipe from Haze Capture content area does NOT switch sub-apps while editing
     await page.goto(`${getBaseUrl()}/haze/capture`);
     await page.evaluate(() => {
       const card = document.querySelector("[data-testid='haze-capture-card']");
@@ -240,7 +240,7 @@ test.describe("mobile-usability", () => {
         })
       );
     });
-    await expect(page).toHaveURL(/\/ground$/);
+    await expect(page).toHaveURL(/\/haze\/capture$/);
   });
 
   test("T7: mobile-haze-backdrop-exits-capture", async ({ page }) => {
