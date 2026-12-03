@@ -48,20 +48,20 @@ Tests:
 
 ## §3 Swipe en topbar y gestos móviles
 
-- **R9 (Swipe en la topbar entre sub-apps):** en dispositivos táctiles (`hasTouch` / eventos `touch` o `pointerType === "touch"`), deslizar horizontalmente sobre el `<header>` superior de cualquiera de las tres sub-apps (y desde cualquier punto de la vista de captura `/haze/capture`, incluyendo el área de edición) navega en el orden `Haze ↔ Ground ↔ Summit`:
+- **R9 (Swipe en la topbar entre sub-apps):** en dispositivos táctiles (`hasTouch` / eventos `touch` o `pointerType === "touch"`), deslizar horizontalmente sobre el `<header>` superior de las sub-apps `/haze` (Overview), `/ground` y `/summit` navega en el orden `Haze ↔ Ground ↔ Summit` (no aplica en `/haze/capture`):
   - Umbral dinámico: `|dx|` debe superar un `26%` del ancho del viewport **y** `|dx| > |dy| * 1.2` para commit; el gesto no se registra si `|dx| <= 12 px` (deadzone de entrada para distinguir taps de swipes).
   - Swipe izquierda (`dx < 0`) avanza (`Haze → Ground`, `Ground → Summit`). En `Summit` se detiene (no hace wrap-around).
   - Swipe derecha (`dx > 0`) retrocede (`Summit → Ground`, `Ground → Haze`). En `Haze` se detiene (no hace wrap-around).
   - Durante el gesto, el contenido de la sub-app actual se desplaza suavemente con el dedo (drag preview) y, al soltar antes de alcanzar el umbral, rebota a su posición original sin navegar.
   - Al commit, el viewport de salida nunca recorre más de medio viewport (`EXIT_OFFSET_RATIO = 0.5` del ancho, limitado al offset visual del drag) para mantener la transición corta y legible.
   - Un tap normal sobre botones del header (`AppSwitcher`, `≡`, etc.) no dispara navegación por swipe.
-  - El viewport que se desplaza durante el gesto es la superficie propia de cada ruta; nunca se mueve contenido que pertenezca a otras vistas de la misma sub-app: en Ground y Summit es el `<main>` de la vista; en `/haze/capture` (Capture) es el `<main>` de la captura, de modo que el backdrop y el grid de Overview que hay detrás permanecen en su sitio durante el drag; en `/haze` (Overview) es la raíz del layout persistente (`src/app/haze/layout.tsx`), que contiene `OverviewView` y el header aportado por `src/app/haze/page.tsx` (renderizado fijo).
+  - El viewport que se desplaza durante el gesto es la superficie propia de cada ruta; nunca se mueve contenido que pertenezca a otras vistas de la misma sub-app: en Ground y Summit es el `<main>` de la vista; en `/haze` (Overview) es la raíz del layout persistente (`src/app/haze/layout.tsx`), que contiene `OverviewView` y el header aportado por `src/app/haze/page.tsx` (renderizado fijo). En `/haze/capture` (Capture) no hay swipe: la vista de captura no se desplaza ni navega.
 - **R10 (Tap fuera en Haze Capture):** tocar o hacer click fuera de la card de captura (sobre el backdrop oscurecido de `/haze/capture`) guarda cambios pendientes si los hay (flush) y navega a `/haze`, equivalente a `Esc`.
 - **R11 (Two-tap en `HazeCard` en móvil):** en dispositivos táctiles, el primer tap sobre una `HazeCard` (cuando no está en estado activo ni hay selección) revela sus acciones de hover (checkbox y botón de borrar) sin abrir Capture; el segundo tap sobre esa card abre Capture (`/haze/capture?haze=<id>`).
 
 Tests:
 
-- **T6** (`mobile-topbar-swipe-navigation`): en viewport `390×844` con soporte táctil, desde `/haze` hacer swipe izquierda sobre el `<header>` navega a `/ground`; swipe izquierda de nuevo navega a `/summit`; otro swipe izquierda en `/summit` permanece en `/summit`; swipe derecha vuelve a `/ground` y luego a `/haze`, y un swipe derecha en `/haze` permanece en `/haze`.
+- **T6** (`mobile-topbar-swipe-navigation`): en viewport `390×844` con soporte táctil, desde `/haze` hacer swipe izquierda sobre el `<header>` navega a `/ground`; swipe izquierda de nuevo navega a `/summit`; otro swipe izquierda en `/summit` permanece en `/summit`; swipe derecha vuelve a `/ground` y luego a `/haze`, y un swipe derecha en `/haze` permanece en `/haze`. En `/haze/capture`, un swipe sobre el área de captura no navega a otra sub-app.
 - **T7** (`mobile-haze-backdrop-exits-capture`): en `/haze/capture` (`390×844`), escribir texto en el editor y tocar el backdrop fuera de la card guarda el haze y navega a `/haze`.
 - **T9** (`mobile-haze-card-two-tap`): en `/haze` (`390×844`), un primer tap sobre `HazeCard` revela su checkbox y botón de borrar permaneciendo en `/haze`; un segundo tap sobre la misma card navega a `/haze/capture?haze=<id>`.
 
@@ -112,7 +112,7 @@ Tests:
 
 - **X1:** No hay modo offline ni cola de sincronización de mutaciones: la app requiere conexión con el servidor PostgreSQL.
 - **X2:** No hay barra de navegación inferior (bottom tab bar) persistente en móvil; la navegación móvil usa `AppSwitcher`, el botón de búsqueda de `CommandPalette` y swipe en la topbar.
-- **X3:** El swipe entre sub-apps no es circular (se detiene en `Haze` y `Summit`) y en Ground y Summit solo aplica sobre la topbar (`<header>`), nunca sobre el canvas de contenido (para no interferir con el scroll horizontal de Summit ni con el editor de Ground); en `/haze` (Haze Capture) sí aplica desde cualquier punto de la vista.
+- **X3:** El swipe entre sub-apps no es circular (se detiene en `Haze` y `Summit`) y en Ground, Summit y Haze Overview solo aplica sobre la topbar (`<header>`), nunca sobre el canvas de contenido (para no interferir con el scroll horizontal de Summit ni con el editor de Ground); en `/haze/capture` (Capture) no aplica en ningún punto de la vista.
 - **X4:** No se sustituye el drag-and-drop de escritorio ni se añade reordenación posicional fina dentro de la misma columna por botones; la alternativa táctil en móvil se limita al selector rápido «Mover a columna…» en `CardPanel`/`CardMenu`.
 - **X5:** No se fuerza una recarga automática silenciosa al detectar nueva versión; la recarga siempre requiere confirmación del usuario para evitar pérdida de cambios en curso en el editor.
 - **X6:** El escalado fijo (`maximum-scale=1`) prioriza evitar el *auto-zoom* en inputs preservando el `font-size` configurado, asumiendo que los navegadores/PWAs que lo respetan deshabilitan el *pinch-to-zoom* manual.

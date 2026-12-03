@@ -70,7 +70,7 @@ Tests:
 - **R13:** El botón "Add to Ground project" (abajo a la derecha) abre un picker con fuzzy search de proyectos existentes (mismo mecanismo que R7). Solo se puede elegir uno.
 - **R14:** Confirmar con un proyecto existente: `POST /api/hazes/:id/ground` en transacción → (a) crea un doc en Ground (`title="Untitled"`, `contentMdx=haze.contentMdx`, `parentId=null`, tags heredados), (b) borra el haze y sus `HazeTag`. Los `tagIds` que no existan en `Tag` se ignoran silenciosamente.
 - **R15:** La opción "Create 'X' project" está siempre disponible. Si X coincide case-insensitive con un proyecto existente, se usa el existente (sin duplicado).
-- **R16:** Tras el ground individual la UI abre un haze nuevo; tras el ground batch (desde Overview) la UI permanece en Overview y la selección se limpia.
+- **R16:** Tras el ground individual la UI navega a Overview (`/haze`); tras el ground batch (desde Overview) la UI permanece en Overview y la selección se limpia.
 - **R17:** Si el haze no tiene contenido, el botón "Add to Ground project" no está disponible.
 
 - **X11:** No hay `groundedAt` / `groundedDocId` en el haze.
@@ -80,8 +80,8 @@ Tests:
 
 Tests:
 
-- **T9** (ground-existing): haze con "hola" y tag "haze" → "Add to Ground project" → proyecto "Ground" → "Confirm" → el haze desaparece de `GET /api/hazes`; aparece un doc en "Ground" con `title="Untitled"`, `contentMdx="hola"`, `parentId=null` y el tag heredado; la UI abre un haze nuevo.
-- **T10** (ground-create-project): escribir "New Proj" en el picker → "Create 'New Proj' project" → el proyecto se crea, el doc aparece en él y el haze se borra.
+- **T9** (ground-existing): haze con "hola" y tag "haze" → "Add to Ground project" → proyecto "Ground" → "Confirm" → el haze desaparece de `GET /api/hazes`; aparece un doc en "Ground" con `title="Untitled"`, `contentMdx="hola"`, `parentId=null` y el tag heredado; la UI navega a `/haze` (Overview).
+- **T10** (ground-create-project): escribir "New Proj" en el picker → `Enter` (confirma sobre la opción "Create 'New Proj' project") → el proyecto se crea, el doc aparece en él, el haze se borra y la UI navega a `/haze`.
 - **T11** (ground-existing-project-ci): con el proyecto "Ground" existente, escribir "ground" → "Ground" aparece como exact match preseleccionado y no se crea un duplicado.
 
 ## §5 Tema, rutas y guardado explícito

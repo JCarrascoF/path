@@ -1062,7 +1062,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                 className="flex min-w-0 items-center gap-1 truncate text-sm"
               >
                 {(() => {
-                  const active = projects.find((p) => p.id === activeProjectId);
+                  const docProject = projects.find((p) => p.id === selectedDoc.projectId);
                   const path = docPathItems(selectedDocProjectDocs, selectedDocId, t("ground.untitled"));
                   const parent = path.length > 1 ? path[path.length - 2] : null;
                   return (
@@ -1080,7 +1080,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                         <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                       <span className="hidden md:inline truncate font-medium text-ink-primary">
-                        {active?.name ?? t("ground.noProject")}
+                        {docProject?.name ?? t("ground.noProject")}
                       </span>
                       {path.map((item, i) => {
                         const isLast = i === path.length - 1;
