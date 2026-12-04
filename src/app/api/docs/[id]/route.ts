@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { validateDocContentMdx } from "@/lib/docContentValidation";
 import { cleanupStorageKeysBestEffort, findDocumentSubtreeStorageKeys } from "@/lib/attachments-db";
 
 type Params = { params: Promise<{ id: string }> };
@@ -37,6 +38,12 @@ export async function PUT(req: Request, { params }: Params) {
   }
   if (contentMdx !== undefined && typeof contentMdx !== "string") {
     return Response.json({ error: "contentMdx must be a string" }, { status: 400 });
+  }
+  if (typeof contentMdx === "string") {
+    const validation = validateDocContentMdx(contentMdx);
+    if (!validation.ok) {
+      return Response.json({ error: validation.error }, { status: 400 });
+    }
   }
   if (showSubdocs !== undefined && typeof showSubdocs !== "boolean") {
     return Response.json({ error: "showSubdocs must be a boolean" }, { status: 400 });

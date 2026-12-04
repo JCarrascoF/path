@@ -32,6 +32,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación 
   - `update_doc`: actualiza `docId` (opcionales: `title`, `contentMdx`, `tags` y `mode`: `"append"` | `"replace"`, por defecto `"append"` cuando se envía `contentMdx`); cuando se envía `tags` reemplaza el conjunto completo de tags del documento (lista vacía = sin tags), y el cambio se aplica en una única transacción junto con `title`/`contentMdx`:
     - En `mode: "append"`, añade el nuevo `contentMdx` al final del contenido existente (separado por doble salto de línea si el documento no estaba vacío).
     - En `mode: "replace"`, sustituye el `contentMdx` completo.
+  - En `create_doc` y `update_doc`, el `contentMdx` (aplicado tras el `mode` en `update_doc`) se valida antes de escribir: debe parsear con la misma pipeline MDX/GFM del editor y solo puede contener `<Task cardId="…" />` y `<Subdocs />` (cualquier otro JSX/HTML, expresión `{...}` o `import`/`export` se rechaza con error estructurado, ver `mdx-editor.md` R17); `<Task>` también se rechaza si `cardId` no es un string no vacío.
 - **R6:** Protección de bloques `<Task>` embebidos en `update_doc`:
   - Cuando `mode` es `"replace"`, el servidor comprueba que todas las etiquetas `<Task ...>` presentes en el `contentMdx` actual siguen presentes en el nuevo `contentMdx`.
   - Si alguna etiqueta `<Task>` existente desaparecería y `force` no es `true`, rechaza la operación con un error estructurado indicando las tareas afectadas, sin modificar la BD. Con `force: true`, aplica el reemplazo.

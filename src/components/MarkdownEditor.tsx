@@ -144,6 +144,7 @@ export default function MarkdownEditor({
   const autosaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [value, setValue] = useState(contentMdx);
   const [tick, setTick] = useState(0);
+  const [parseError, setParseError] = useState<string | null>(null);
 
   // Reset local al cambiar de recurso (el flush del anterior se hace en el
   // cleanup del useEffect de [docId] más abajo, R13).
@@ -151,6 +152,7 @@ export default function MarkdownEditor({
     valueRef.current = contentMdx;
     dirtyRef.current = false;
     setValue(contentMdx);
+    setParseError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [docId]);
 
@@ -224,6 +226,8 @@ export default function MarkdownEditor({
         onSaveStateChange({ docId, status: "idle" });
       }
       setTick((t) => t + 1);
+      // Cualquier edición nueva invalida el aviso de error de parseo anterior.
+      setParseError(null);
       // Sincronizar el editor WYSIWYG cuando el cambio viene del pane raw.
       if (source === "raw") {
         editorRef.current?.setMarkdown(next);
@@ -433,7 +437,7 @@ export default function MarkdownEditor({
       )}
       {/* Pane WYSIWYG (siempre montado: WYSIWYG ocupa todo; Split ocupa la mitad) */}
       <div
-        className={isSplit ? "h-full w-1/2 min-w-0" : "h-full w-full"}
+        className={`flex flex-col ${isSplit ? "h-full w-1/2 min-w-0" : "h-full w-full"}`}
         onClick={(e) => {
           const target = e.target as HTMLElement | null;
           if (!target) return;
@@ -448,18 +452,30 @@ export default function MarkdownEditor({
           editorRef.current?.focus(undefined, { defaultSelection: "rootEnd" });
         }}
       >
-        <MDXEditor
-          key={docId}
-          ref={editorRef}
-          markdown={contentMdx}
-          plugins={plugins}
-          trim={false}
-          contentEditableClassName="md-preview"
-          className={`mdxeditor-full-height [>.mdxeditor-rich-text-editor]:relative [>.mdxeditor-rich-text-editor]:h-full [>.mdxeditor]:h-full ${
-            dark ? "dark" : ""
-          }`}
-          onChange={(v) => commit(v)}
-        />
+        {parseError && (
+          <div
+            role="alert"
+            className="border-b border-danger/30 bg-danger/10 px-4 py-2 text-xs text-danger"
+          >
+            <p className="font-medium">{t("ground.mdxParseError")}</p>
+            <p className="mt-0.5 font-mono opacity-90">{parseError}</p>
+          </div>
+        )}
+        <div className="min-h-0 flex-1">
+          <MDXEditor
+            key={docId}
+            ref={editorRef}
+            markdown={contentMdx}
+            plugins={plugins}
+            trim={false}
+            contentEditableClassName="md-preview"
+            className={`mdxeditor-full-height [>.mdxeditor-rich-text-editor]:relative [>.mdxeditor-rich-text-editor]:h-full [>.mdxeditor]:h-full ${
+              dark ? "dark" : ""
+            }`}
+            onError={({ error }) => setParseError(error)}
+            onChange={(v) => commit(v)}
+          />
+        </div>
       </div>
 
       {/* Pane raw (solo Split): texto MDX con guardado idéntico (R3) */}

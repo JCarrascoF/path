@@ -21,6 +21,7 @@ owner: TBD
 - **R5:** El render está sanitizado: solo HTML de los GFM básicos y de los componentes declarados; nada de HTML arbitrario ni `<script>` inyectado desde el contenido (cobertura E2E: `T6`).
 - **R9:** En `WYSIWYG` (desktop `≥ 768 px`), el documento (título integrado sin borde divisorio, subdocumentos, editor, `AttachmentTray` y `DocTasks`) se muestra por defecto en una **columna central** (`max-w-4xl`, `mx-auto w-full`). Un switch junto a `WYSIWYG | Split` en la cabecera de Ground permite alternar entre columna central (`centered`) y ancho completo (`full`), persistido en `localStorage["ground.editorWidth"]` y aplicado a todos los docs. En modo `Split` y en móvil (`< 768 px`), el editor aprovecha todo el ancho disponible.
 - **R16:** En `WYSIWYG`, hacer clic o tap en cualquier zona vacía del área de edición del cuerpo del documento (debajo de la última línea o alrededor del texto renderizado) enfoca el editor al final del contenido, sin robar foco al pulsar título, botones, `AttachmentTray` o `DocTasks`.
+- **R17:** El contenido MDX se valida en los puntos de escritura (API `PUT /api/docs/:id` y MCP `create_doc`/`update_doc`): debe parsear con la misma pipeline MDX/GFM del editor y solo puede contener los componentes permitidos (`<Task cardId="…" />` y `<Subdocs />`); cualquier otra etiqueta JSX/HTML, expresión `{...}` o `import`/`export` se rechaza con error 400 (API) o `errorResult` (MCP) con un mensaje accionable que indica cómo escapar/envolver los tokens no soportados. Además, `<Task>` se rechaza si `cardId` no es un string no vacío. Si el contenido guardado no parsea (p. ej. docs heredados), el editor muestra un aviso de error de parseo en lugar de romper el render, y el usuario puede corregirlo en modo Split. (cobertura E2E: `T6`; tests unitarios: `tests/unit/docContentValidation.test.ts`).
 - **R10:** Al seleccionar texto dentro del editor WYSIWYG se muestra un menú flotante contextual con formato básico (negrita, cursiva, código, enlace) y las acciones de tarea (`Crear tarea`, `Insertar tarea`).
 - **R11:** El editor WYSIWYG soporta listas con viñetas, listas numeradas, checklists (`- [ ]`), bloques de código, separadores horizontales (`---`) y tablas GFM (vía plugins y shortcuts Markdown).
 
@@ -36,7 +37,7 @@ Tests:
 - **T3** (editor-headings): los headings del contenido renderizado usan la tipografía de heading del editor.
 - **T4** (editor-toolbar-hidden): la toolbar vacía del editor no es visible.
 - **T5** (editor-split): toggle a Split → aparece el pane MDX crudo + el render; toggle de nuevo → WYSIWYG; la preferencia persiste tras reload (`localStorage["ground.editorMode"]`).
-- **T6** (editor-sanitize): el render no contiene `<script>` inyectado desde el contenido.
+- **T6** (editor-sanitize): el render no contiene `<script>` inyectado desde el contenido; el contenido con `<script>` se rechaza con 400 en la API (`R17`).
 - **T9** (editor-reading-width-and-floating-menu): en `WYSIWYG` el documento arranca en columna central (`max-w-4xl`) con título integrado sin borde; el switch junto a `WYSIWYG | Split` permite pasar a ancho completo y persiste tras recargar (`localStorage["ground.editorWidth"]`); seleccionar texto muestra el menú flotante con formato básico y acciones de tarea; al pasar a `Split` ocupa el ancho completo.
 - **T13** (editor-click-anywhere-focus, R16): en `WYSIWYG`, hacer clic en la zona vacía debajo del texto del documento enfoca el editor y permite escribir directamente en el cuerpo.
 - **T10** (editor-lists-checklists-gfm): escribir `- item`, `- [ ] todo`, ```` ```js ```` y `---` en el WYSIWYG renderiza lista, checklist interactiva, bloque de código y separador horizontal; escribir una tabla GFM (`| col1 | col2 |`) renderiza una tabla; todo persiste en `contentMdx`.
@@ -49,7 +50,7 @@ Tests:
 
 - **X5:** No hay edición in-place de propiedades del componente `<Task>`: el título, la columna, la prioridad y el vencimiento se editan en Summit. El componente solo permite crear la card (al insertarse) y eliminarse.
 - **X6:** No hay otros componentes embebidos en el MVP (solo `<Task>` y `<Subdocs />`, ver `doc-subdocs.md`).
-- **X7:** No hay validación/autocomplete de componentes en el MDX crudo.
+- **X7:** No hay autocompletado de componentes en el MDX crudo (la validación de contenido existe; ver `R17`).
 
 Tests:
 
@@ -81,6 +82,7 @@ Tests:
 
 Mientras quede una entrada aquí, la spec no puede marcarse `done`.
 
+- **R17** (aviso de error de parseo en el editor): la validación de escritura está cubierta (`T6`), pero el aviso de error de parseo en el render WYSIWYG (para docs heredados que no parsean) no tiene cobertura E2E aún.
 - **R6 / R7 / X5** (`<Task>` con `cardId`): el descriptor `<Task cardId="…">` está
   registrado (`src/components/MarkdownEditor.tsx`) y renderiza datos vivos de Summit,
   pero `tests/e2e/13-mdx-editor.spec.ts` T7/T8 aún afirman solo el render puro (con
