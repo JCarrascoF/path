@@ -126,8 +126,13 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
   test("T6: el render no inyecta <script> desde el contenido (R5)", async ({ page }) => {
     const project = await createProject(getBaseUrl(), "P1");
     const doc = await createDoc(getBaseUrl(), project.id, "XSS");
-    await page.request.put(`/api/docs/${doc.id}`, {
+    const badRes = await page.request.put(`/api/docs/${doc.id}`, {
       data: { contentMdx: 'Texto seguro\n\n<script>window.__xssInjected = true</script>\n' },
+    });
+    expect(badRes.status()).toBe(400);
+
+    await page.request.put(`/api/docs/${doc.id}`, {
+      data: { contentMdx: "Texto seguro\n\n[xss](javascript:window.__xssInjected=true)\n" },
     });
 
     await page.goto(`/ground?doc=${doc.id}`);
@@ -169,8 +174,8 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await rawPane(page).waitFor({ state: "visible" });
 
     // Escribir Task en el pane raw
-    await rawPane(page).fill('<Task title="Mi tarea" />');
-    await expect(rawPane(page)).toHaveValue('<Task title="Mi tarea" />');
+    await rawPane(page).fill('<Task cardId="test-card-1" />');
+    await expect(rawPane(page)).toHaveValue('<Task cardId="test-card-1" />');
 
     // Guardar (Ctrl+Enter)
     await page.keyboard.press("Control+Enter");

@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { citedCardIds } from "@/lib/docTasks";
+import { ALLOWED_JSX_HINT, validateDocContentMdx } from "@/lib/docContentValidation";
 import { prisma } from "@/lib/prisma";
 import { errorResult, jsonResult } from "./responses";
 import { nextDocumentSortOrder } from "./sort";
@@ -110,7 +111,8 @@ export function registerGroundTools(server: McpServer) {
   server.registerTool(
     "create_doc",
     {
-      description: "Create a new Ground document inside a project.",
+      description:
+        `Create a new Ground document inside a project. ${ALLOWED_JSX_HINT}`,
       inputSchema: {
         projectId: z.string().min(1),
         title: z.string().trim().min(1).optional(),
@@ -127,6 +129,13 @@ export function registerGroundTools(server: McpServer) {
         const parent = await prisma.document.findUnique({ where: { id: parentId } });
         if (!parent || parent.projectId !== projectId) {
           return errorResult(`Parent document not found in project: ${parentId}`);
+        }
+      }
+
+      if (contentMdx !== undefined) {
+        const validation = validateDocContentMdx(contentMdx);
+        if (!validation.ok) {
+          return errorResult(validation.error);
         }
       }
 
@@ -160,7 +169,7 @@ export function registerGroundTools(server: McpServer) {
     "update_doc",
     {
       description:
-        'Update a Ground document. By default contentMdx is appended ("append"); use mode "replace" to overwrite. Replacing protects existing <Task> references unless force=true.',
+        `Update a Ground document. By default contentMdx is appended ("append"); use mode "replace" to overwrite. Replacing protects existing <Task> references unless force=true. ${ALLOWED_JSX_HINT}`,
       inputSchema: {
         docId: z.string().min(1),
         title: z.string().trim().min(1).optional(),
@@ -195,6 +204,10 @@ export function registerGroundTools(server: McpServer) {
             );
           }
           nextContent = contentMdx;
+        }
+        const validation = validateDocContentMdx(nextContent);
+        if (!validation.ok) {
+          return errorResult(validation.error);
         }
       }
 
