@@ -168,6 +168,7 @@ const MESSAGES = {
     "ground.taskDeleted": "tarea eliminada",
     "ground.removeTaskBlock": "Quitar bloque de tarea",
     "ground.toolbarLabel": "Formato y tareas",
+    "ground.mdxParseError": "No se pudo renderizar el contenido MDX. Usa el modo Split para corregir el texto.",
     // Ground — DocTree
     "ground.dropRoot": "Soltar en raíz",
     "ground.collapse": "Colapsar",
@@ -460,6 +461,7 @@ const MESSAGES = {
     "ground.taskDeleted": "deleted task",
     "ground.removeTaskBlock": "Remove task block",
     "ground.toolbarLabel": "Formatting and tasks",
+    "ground.mdxParseError": "Could not render MDX content. Switch to Split mode to fix the source.",
     // Ground — DocTree
     "ground.dropRoot": "Drop in root",
     "ground.collapse": "Collapse",
