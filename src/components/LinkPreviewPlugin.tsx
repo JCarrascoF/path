@@ -53,7 +53,7 @@ function isPreviewableUrl(raw: string): boolean {
   }
 }
 
-function isInsideCode(node: LexicalNode | null): boolean {
+export function isInsideCode(node: LexicalNode | null): boolean {
   let cur: LexicalNode | null = node;
   while (cur) {
     const type = cur.getType();

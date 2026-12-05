@@ -16,9 +16,16 @@ import {
   saveIndicator,
 } from "../helpers/project";
 
-/** Botón de toggle modo (WYSIWYG ↔ Split). */
+/** Selector de modo de editor (`Renderizado | Raw | Split`). */
 function modeToggle(page: import("@playwright/test").Page) {
-  return page.locator("header button[aria-label='Cambiar modo de editor']");
+  return page.getByRole("group", { name: "Cambiar modo de editor" });
+}
+
+function selectMode(
+  page: import("@playwright/test").Page,
+  label: "Renderizado" | "Raw" | "Split"
+) {
+  return modeToggle(page).getByRole("button", { name: label, exact: true });
 }
 
 /** Pane raw (solo visible en Split). */
@@ -107,16 +114,23 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await createProjectUi(page, "P1");
     await createDocUi(page);
 
-    // Inicial: WYSIWYG (no hay textarea raw visible)
+    // Inicial: Renderizado (no hay textarea raw visible)
     await expect(rawPane(page)).not.toBeVisible();
 
-    // Toggle a Split
-    await modeToggle(page).click();
+    // Cambiar a Raw (solo textarea visible)
+    await selectMode(page, "Raw").click();
     await expect(rawPane(page)).toBeVisible();
+    await expect(editorPane(page)).not.toBeVisible();
 
-    // Toggle de vuelta a WYSIWYG
-    await modeToggle(page).click();
+    // Cambiar a Split (ambos visibles)
+    await selectMode(page, "Split").click();
+    await expect(rawPane(page)).toBeVisible();
+    await expect(editorPane(page)).toBeVisible();
+
+    // Volver a Renderizado
+    await selectMode(page, "Renderizado").click();
     await expect(rawPane(page)).not.toBeVisible();
+    await expect(editorPane(page)).toBeVisible();
 
     // Verificar localStorage
     const mode = await page.evaluate(() => localStorage.getItem("ground.editorMode"));
@@ -151,13 +165,13 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await createDocUi(page);
 
     // Usar Split mode para escribir Task
-    await modeToggle(page).click();
+    await selectMode(page, "Split").click();
     await rawPane(page).waitFor({ state: "visible" });
     await rawPane(page).fill('<Task title="Mi tarea" />');
     await expect(rawPane(page)).toHaveValue('<Task title="Mi tarea" />');
 
-    // Volver a WYSIWYG
-    await modeToggle(page).click();
+    // Volver a Renderizado
+    await selectMode(page, "Renderizado").click();
 
     // El componente Task se renderiza como un bloque (no como MDX crudo)
     await expect(editorPane(page)).not.toContainText("<Task");
@@ -170,7 +184,7 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await createDocUi(page);
 
     // Switch a Split
-    await modeToggle(page).click();
+    await selectMode(page, "Split").click();
     await rawPane(page).waitFor({ state: "visible" });
 
     // Escribir Task en el pane raw
@@ -202,9 +216,9 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await expect(page.getByTestId("ground-doc-column")).toHaveClass(/max-w-4xl/);
 
     // Split mode uses full width even when centered is selected
-    await modeToggle(page).click();
+    await selectMode(page, "Split").click();
     await expect(page.getByTestId("ground-doc-column")).not.toHaveClass(/max-w-4xl/);
-    await modeToggle(page).click();
+    await selectMode(page, "Renderizado").click();
     await expect(page.getByTestId("ground-doc-column")).toHaveClass(/max-w-4xl/);
 
     const editor = page.locator(".mdxeditor [contenteditable]");
@@ -295,7 +309,7 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await expect(emojiList).toBeHidden();
 
     // X8: Split raw textarea does not show emoji popover
-    await modeToggle(page).click();
+    await selectMode(page, "Split").click();
     const raw = rawPane(page);
     await expect(raw).toBeVisible();
     await raw.click();
@@ -455,7 +469,7 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await expect(editor.locator("table")).toBeVisible();
 
     // X8: slash popover does not open in Split raw mode
-    await modeToggle(page).click();
+    await selectMode(page, "Split").click();
     const raw = rawPane(page);
     await expect(raw).toBeVisible();
     await raw.click();
@@ -477,5 +491,136 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await page.mouse.click(box.x + box.width / 2, box.y + box.height - 20);
     await page.keyboard.type("Texto desde area vacia");
     await expect(editorPane(page)).toContainText("Texto desde area vacia");
+  });
+
+  test("T14: editor-paste-escaped-markdown (R18, X11)", async ({ page }) => {
+    const escaped = "\\# Título\n\nTexto con \\*\\*negrita\\*\\* y \\- item";
+
+    await gotoApp(page);
+    await createProjectUi(page, "PasteEscapedProj");
+    await createDocUi(page);
+
+    const editor = editorPane(page);
+    await editor.click();
+
+    const dispatchPaste = async (text: string) => {
+      await editor.evaluate((el, payload) => {
+        const dt = new DataTransfer();
+        dt.setData("text/plain", payload);
+        const ev = new ClipboardEvent("paste", {
+          bubbles: true,
+          cancelable: true,
+          clipboardData: dt,
+        });
+        el.dispatchEvent(ev);
+      }, text);
+    };
+
+    // 1. Paste opens dialog with Processed / Original preview, Esc cancels
+    await dispatchPaste(escaped);
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    const preview = dialog.getByTestId("escaped-markdown-preview");
+    await expect(preview).toContainText("# Título");
+    await expect(preview).toContainText("**negrita**");
+
+    await dialog.getByRole("button", { name: "Original" }).click();
+    await expect(preview).toContainText("\\# Título");
+    await expect(preview).toContainText("\\*\\*negrita\\*\\*");
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(editor).not.toContainText("Título");
+
+    // 2. Paste as-is inserts literal text without rendering heading
+    await dispatchPaste(escaped);
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Pegar tal cual" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(editor).toContainText("\\# Título");
+    await expect(editor.locator("h1")).toHaveCount(0);
+
+    // 3. Clean & paste via "Comparar en split" renders Markdown and persists
+    await createProjectUi(page, "PasteEscapedProj2");
+    await createDocUi(page);
+    await editor.click();
+    await dispatchPaste(escaped);
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Comparar en split" }).click();
+    await expect(dialog).toBeHidden();
+
+    const splitReview = page.getByTestId("escaped-review-split");
+    await expect(splitReview).toBeVisible();
+    await expect(modeToggle(page)).toBeHidden();
+    await expect(
+      splitReview.getByTestId("escaped-review-before-rendered").locator("h1")
+    ).toHaveCount(0);
+    await expect(splitReview.getByTestId("escaped-review-rendered").locator("h1")).toContainText(
+      "Título"
+    );
+    await splitReview.getByRole("button", { name: "Raw", exact: true }).click();
+    await expect(splitReview.getByTestId("escaped-review-before")).toContainText("\\# Título");
+    await expect(splitReview.getByTestId("escaped-review-markdown")).toContainText("# Título");
+
+    await splitReview.getByRole("button", { name: "Limpiar y pegar" }).click();
+    await expect(splitReview).toBeHidden();
+    await expect(modeToggle(page)).toBeVisible();
+    await expect(editor.locator("h1")).toContainText("Título");
+    await expect(editor.locator("strong")).toContainText("negrita");
+
+    await expect(saveIndicator(page, "Guardado")).toBeVisible();
+    await page.reload();
+    await expect(editorPane(page).locator("h1")).toContainText("Título");
+  });
+
+  test("T15: editor-open-escaped-markdown-banner (R19, X11)", async ({ page, request }) => {
+    const base = getBaseUrl();
+    const escapedContent = "\\# Encabezado\n\n\\- Uno\n\\- Dos\n\n\\*\\*Fin\\*\\*";
+    const proj = await createProject(base, "BannerEscapedProj");
+    const docCleanable = await createDoc(base, proj.id, "DocEscaped1");
+    const docDismissable = await createDoc(base, proj.id, "DocEscaped2");
+
+    await request.put(`${base}/api/docs/${docCleanable.id}`, {
+      data: { contentMdx: escapedContent },
+    });
+    await request.put(`${base}/api/docs/${docDismissable.id}`, {
+      data: { contentMdx: escapedContent },
+    });
+
+    await page.goto(`${base}/ground?doc=${docCleanable.id}`);
+    const banner = page.getByTestId("escaped-markdown-banner");
+    await expect(banner).toBeVisible();
+
+    // Review & clean opens in-place split view and applies clean Markdown + persists
+    await banner.getByRole("button", { name: "Revisar y limpiar" }).click();
+    const splitReview = page.getByTestId("escaped-review-split");
+    await expect(splitReview).toBeVisible();
+    await expect(modeToggle(page)).toBeHidden();
+    await expect(
+      splitReview.getByTestId("escaped-review-before-rendered").locator("h1")
+    ).toHaveCount(0);
+    await expect(splitReview.getByTestId("escaped-review-rendered").locator("h1")).toContainText(
+      "Encabezado"
+    );
+    await splitReview.getByRole("button", { name: "Raw", exact: true }).click();
+    await expect(splitReview.getByTestId("escaped-review-before")).toContainText("\\# Encabezado");
+    const afterTextarea = splitReview.getByTestId("escaped-review-markdown");
+    await expect(afterTextarea).toHaveValue(/# Encabezado/);
+    await afterTextarea.fill("# Encabezado editado\n\n- Uno\n- Dos\n\n**Fin**");
+    await splitReview.getByRole("button", { name: "Aplicar limpieza" }).click();
+    await expect(splitReview).toBeHidden();
+    await expect(modeToggle(page)).toBeVisible();
+    await expect(banner).toBeHidden();
+    await expect(editorPane(page).locator("h1")).toContainText("Encabezado editado");
+    await expect(saveIndicator(page, "Guardado")).toBeVisible();
+
+    // Dismissing on second doc hides banner and persists dismissal across reload
+    await page.goto(`${base}/ground?doc=${docDismissable.id}`);
+    await expect(banner).toBeVisible();
+    await banner.getByRole("button", { name: "Ignorar" }).click();
+    await expect(banner).toBeHidden();
+
+    await page.reload();
+    await expect(page.getByTestId("escaped-markdown-banner")).toBeHidden();
   });
 });
