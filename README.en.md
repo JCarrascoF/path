@@ -81,6 +81,16 @@ docker compose -f docker-compose.dev.yml up -d
 
 Next.js 15 (App Router, React 18) · Tailwind CSS · PostgreSQL 16 · Prisma 7 · MDXEditor · TanStack Query v5 · dnd-kit · Fuse.js · MCP SDK · Playwright
 
+## Releases
+
+The app version lives in `package.json` and is published as a `vX.Y.Z` GitHub tag (releases) and Docker image `ghcr.io/<your-user>/path:vX.Y.Z`. Prereleases use the `vX.Y.Z-<suffix>` format (e.g. `v0.2.0-beta.0`):
+
+```bash
+npm version prerelease --preid=beta --no-git-tag-version
+```
+
+See [`docs/operations.md`](docs/operations.md) for the full flow.
+
 ## Documentation
 
 - [`docs/product/vision.md`](docs/product/vision.md) — product vision
