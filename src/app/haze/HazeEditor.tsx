@@ -15,6 +15,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, type Haze } from "@/lib/api";
 import { usePrefersDark } from "@/lib/theme";
 import { linkPreviewPlugin } from "@/components/LinkPreviewPlugin";
+import {
+  EscapedMarkdownBanner,
+  EscapedMarkdownDialog,
+} from "@/components/EscapedMarkdownDialog";
+import {
+  buildEscapedPasteDialog,
+  escapedPastePlugin,
+  type EscapedPastePayload,
+} from "@/components/EscapedPastePlugin";
+import { looksEscaped, unescapeMarkdown } from "@/lib/normalizePastedMarkdown";
 
 /**
  * HazeEditor — WYSIWYG. Mismo set de plugins que Ground, con toolbar vacío
@@ -39,6 +49,17 @@ export default function HazeEditor({ haze, onSaved, onValueChange, onUploadImage
   hazeRef.current = haze;
   const dirtyRef = useRef(false);
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [escapedDocNotice, setEscapedDocNotice] = useState<string | null>(null);
+  const [escapedDialog, setEscapedDialog] = useState<{
+    mode: "paste" | "document";
+    rawText: string;
+    processedText: string;
+    onConfirmClean: () => void;
+    onPasteAsIs?: () => void;
+  } | null>(null);
+
+  const escapedDismissKey = (id: string, text: string) =>
+    `path.escapedDismissed.haze.${id}:${text.length}:${text.slice(0, 64)}`;
 
   // Reset local al cambiar de haze (el flush del anterior se hace abajo).
   useEffect(() => {
@@ -47,6 +68,18 @@ export default function HazeEditor({ haze, onSaved, onValueChange, onUploadImage
     setValue(next);
     valueRef.current = next;
     editorRef.current?.setMarkdown(next);
+    setEscapedDialog(null);
+    if (haze?.id && looksEscaped(next)) {
+      let dismissed = false;
+      try {
+        dismissed = localStorage.getItem(escapedDismissKey(haze.id, next)) === "1";
+      } catch {
+        /* noop */
+      }
+      setEscapedDocNotice(dismissed ? null : next);
+    } else {
+      setEscapedDocNotice(null);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [haze?.id]);
 
@@ -161,6 +194,20 @@ export default function HazeEditor({ haze, onSaved, onValueChange, onUploadImage
 
   const onUploadImageRef = useRef(onUploadImage);
   onUploadImageRef.current = onUploadImage;
+  const onEscapedPasteRef = useRef<(payload: EscapedPastePayload) => void>(() => {});
+  onEscapedPasteRef.current = (payload) => {
+    setEscapedDialog(
+      buildEscapedPasteDialog(
+        payload,
+        (text) =>
+          editorRef.current?.focus(
+            () => editorRef.current?.insertMarkdown(text),
+            { defaultSelection: "rootEnd" }
+          ),
+        () => setEscapedDialog(null)
+      )
+    );
+  };
 
   const plugins = useMemo(
     () => [
@@ -177,6 +224,9 @@ export default function HazeEditor({ haze, onSaved, onValueChange, onUploadImage
         },
       }),
       linkPreviewPlugin(),
+      escapedPastePlugin({
+        onEscapedPaste: (payload) => onEscapedPasteRef.current(payload),
+      }),
       toolbarPlugin({
         // Barra vacía: la UI de Haze no tiene toolbar (capture.md §1, R2).
         toolbarContents: () => <></>,
@@ -204,6 +254,33 @@ export default function HazeEditor({ haze, onSaved, onValueChange, onUploadImage
       onScroll={maybeAutoScroll}
       onKeyUp={maybeAutoScroll}
     >
+      {escapedDocNotice !== null && haze?.id && (
+        <EscapedMarkdownBanner
+          onReview={() => {
+            const raw = escapedDocNotice;
+            const processed = unescapeMarkdown(raw);
+            setEscapedDialog({
+              mode: "document",
+              rawText: raw,
+              processedText: processed,
+              onConfirmClean: () => {
+                editorRef.current?.setMarkdown(processed);
+                onMdxChange(processed);
+                setEscapedDocNotice(null);
+                setEscapedDialog(null);
+              },
+            });
+          }}
+          onDismiss={() => {
+            try {
+              localStorage.setItem(escapedDismissKey(haze.id, escapedDocNotice), "1");
+            } catch {
+              /* noop */
+            }
+            setEscapedDocNotice(null);
+          }}
+        />
+      )}
       <MDXEditor
         ref={editorRef}
         markdown={value}
@@ -215,6 +292,17 @@ export default function HazeEditor({ haze, onSaved, onValueChange, onUploadImage
         }`}
         onChange={onMdxChange}
       />
+      {escapedDialog && (
+        <EscapedMarkdownDialog
+          open
+          mode={escapedDialog.mode}
+          rawText={escapedDialog.rawText}
+          processedText={escapedDialog.processedText}
+          onConfirmClean={escapedDialog.onConfirmClean}
+          onPasteAsIs={escapedDialog.onPasteAsIs}
+          onCancel={() => setEscapedDialog(null)}
+        />
+      )}
     </div>
   );
 }

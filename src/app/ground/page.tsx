@@ -54,7 +54,7 @@ type EditorWidth = "centered" | "full";
 function readStoredMode(): EditorMode {
   try {
     const v = localStorage.getItem(EDITOR_MODE_KEY);
-    if (v === "wysiwyg" || v === "split") return v;
+    if (v === "wysiwyg" || v === "raw" || v === "split") return v;
   } catch {
     /* SSR / storage no disponible */
   }
@@ -242,6 +242,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   });
   const [editorMode, setEditorMode] = useState<EditorMode>(readStoredMode);
   const [editorWidth, setEditorWidth] = useState<EditorWidth>(readStoredWidth);
+  const [isEscapedReviewOpen, setIsEscapedReviewOpen] = useState(false);
 
   // Deep link `?doc=` (R7): se resuelve antes de la primera carga del proyecto.
   const [ready, setReady] = useState(!openDocId);
@@ -1178,32 +1179,36 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                 {t("ground.widthFull")}
               </span>
             </button>
-            <button
-              className={`hidden md:flex items-center gap-1 rounded-md border border-default bg-surface px-1.5 py-1 text-xs text-ink-secondary hover:bg-surface-hover ${FOCUS_RING}`}
-              onClick={() =>
-                setEditorMode((m) => (m === "wysiwyg" ? "split" : "wysiwyg"))
-              }
+            <div
+              role="group"
               aria-label={t("ground.editorMode")}
+              className={`${
+                isEscapedReviewOpen ? "hidden" : "hidden md:flex"
+              } items-center gap-1 rounded-md border border-default bg-surface p-1 text-xs text-ink-secondary`}
             >
-              <span
-                className={`rounded px-1.5 py-0.5 ${
-                  editorMode === "wysiwyg"
-                    ? "bg-surface-inverse text-text-inverse"
-                    : "text-ink-muted"
-                }`}
-              >
-                WYSIWYG
-              </span>
-              <span
-                className={`rounded px-1.5 py-0.5 ${
-                  editorMode === "split"
-                    ? "bg-surface-inverse text-text-inverse"
-                    : "text-ink-muted"
-                }`}
-              >
-                Split
-              </span>
-            </button>
+              {(
+                [
+                  { id: "wysiwyg", label: t("ground.editorModeRendered") },
+                  { id: "raw", label: t("ground.editorModeRaw") },
+                  { id: "split", label: t("ground.editorModeSplit") },
+                ] as const
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  disabled={isEscapedReviewOpen}
+                  aria-pressed={editorMode === m.id}
+                  onClick={() => setEditorMode(m.id)}
+                  className={`rounded px-1.5 py-0.5 transition-colors ${FOCUS_RING} ${
+                    editorMode === m.id
+                      ? "bg-surface-inverse text-text-inverse"
+                      : "text-ink-muted hover:bg-surface-hover hover:text-ink-primary"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
           </div>
         </header>
         <div className="topbar-safe shrink-0 md:hidden" aria-hidden="true" />
@@ -1316,6 +1321,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           mode={editorMode}
                           onSaveStateChange={onEditorSaveStateChange}
                           insertRequest={insertRequest}
+                          onEscapedReviewChange={setIsEscapedReviewOpen}
                           onUploadImage={async (file) => {
                             const att = await api.uploadAttachment("document", selectedDoc.id, file);
                             setAttachmentsNonce((n) => n + 1);
