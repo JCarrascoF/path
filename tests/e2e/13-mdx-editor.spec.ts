@@ -15,6 +15,7 @@ import {
   editorPane,
   saveIndicator,
 } from "../helpers/project";
+import { createHazeApi } from "../helpers/haze";
 
 /** Selector de modo de editor (`Renderizado | Raw | Split`). */
 function modeToggle(page: import("@playwright/test").Page) {
@@ -571,6 +572,25 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await expect(saveIndicator(page, "Guardado")).toBeVisible();
     await page.reload();
     await expect(editorPane(page).locator("h1")).toContainText("Título");
+
+    // 4. Raw pane: escaped paste opens dialog and "Pegar tal cual" inserts literal text
+    await selectMode(page, "Raw").click();
+    const raw = rawPane(page);
+    await expect(raw).toBeVisible();
+    await raw.click();
+    await raw.evaluate((el, payload) => {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", payload);
+      el.dispatchEvent(
+        new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: dt })
+      );
+    }, escaped);
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Pegar tal cual" })
+      .click();
+    await expect(raw).toHaveValue(/\\# Título/);
   });
 
   test("T15: editor-open-escaped-markdown-banner (R19, X11)", async ({ page, request }) => {
@@ -622,5 +642,20 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
 
     await page.reload();
     await expect(page.getByTestId("escaped-markdown-banner")).toBeHidden();
+
+    // Haze editor (R19): banner on load + Revisar y limpiar applies clean Markdown
+    const haze = await createHazeApi(base, escapedContent);
+    await page.goto(`/haze/capture?haze=${haze.id}`);
+    const hazeBanner = page.getByTestId("escaped-markdown-banner");
+    await expect(hazeBanner).toBeVisible();
+    await hazeBanner.getByRole("button", { name: "Revisar y limpiar" }).click();
+    const hazeDialog = page.getByRole("dialog");
+    await expect(hazeDialog).toBeVisible();
+    await expect(hazeDialog.getByTestId("escaped-markdown-preview")).toContainText(
+      "# Encabezado"
+    );
+    await hazeDialog.getByRole("button", { name: "Limpiar y aplicar" }).click();
+    await expect(hazeBanner).toBeHidden();
+    await expect(page.locator(".mdxeditor [contenteditable]")).toContainText("Encabezado");
   });
 });
