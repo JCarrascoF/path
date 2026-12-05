@@ -86,6 +86,8 @@ git commit -m "chore(version): bump to v0.1.5"
 #    - construye la imagen, la arranca contra Postgres efímero y verifica
 #      GET /api/health (scripts/smoke.sh) — si falla, no se publica
 #    - publica ghcr.io/<user>/path:v0.1.5 + :latest
+#    - crea el GitHub Release del tag (notas autogeneradas; --prerelease
+#      si el tag contiene `-`)
 
 # 4. Despliegue (manual, en el destino)
 IMAGE_TAG=v0.1.5 GITHUB_USER=<user> \

@@ -1,5 +1,5 @@
 ---
-status: done
+status: in-progress
 owner: TBD
 ---
 
@@ -56,7 +56,8 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
   y por `workflow_call` (con input `tag`, por defecto `github.ref_name`).
   Ejecuta `docker build` → smoke del runtime → `docker push` de
   `ghcr.io/<owner>/path:<tag>`, y re-etiqueta `ghcr.io/<owner>/path:latest`
-  solo si `<tag>` no es prerelease (no contiene `-`).
+  solo si `<tag>` no es prerelease (no contiene `-`). Tras el push, crea el
+  GitHub Release del tag (ver R19–R23).
 - **R8:** `.github/workflows/main.yml` se dispara por `push branches: [main]`
   y ejecuta:
   1. Job `quality`: `tsc --noEmit` + `npm run lint` (sin Playwright).
@@ -66,6 +67,16 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
   3. Job `release` (`needs: auto-tag`, solo si se creó un tag `v*`):
      invoca `release.yml` vía `workflow_call` con el nuevo tag.
 - **R9:** El CI no hace despliegue. El deploy es manual.
+- **R19:** `release.yml` crea un GitHub Release tras el push de la imagen
+  (en el mismo job, tras `push image`).
+- **R20:** La creación del release usa `gh release create <tag> --generate-notes
+  --prerelease <bool> --title <tag>` (`GITHUB_TOKEN`, sin dependencias externas).
+  Las notes se autogeneran desde las PRs/commits del tag; no hay notas manuales.
+- **R21:** La flag `--prerelease` se activa si el tag contiene `-` (mismo
+  criterio que el `:latest`); si no, release estable.
+- **R22:** No se adjuntan assets al release (la imagen vive en GHCR).
+- **R23:** `release.yml` declara `contents: write` (además de
+  `packages: write`) para crear el release.
 
 ## §4 Despliegue
 
@@ -106,7 +117,6 @@ No hay UI que testar; la "E2E" es el flujo completo `bump → build → deploy`.
 - **X3:** No hay multi-servidor / multi-tenant.
 - **X4:** No hay secrets management (Vault, etc.).
 - **X5:** No hay `main` → `latest` en el registry.
-- **X6:** No hay release notes automátados.
 - **X7:** No hay versionado ni despliegue por sub-app. Path se versiona y
   despliega como una única unidad (`vX.Y.Z`): `package.json` + tag git `vX.Y.Z`
 
@@ -153,6 +163,17 @@ Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
   falla si `GET /api/health` no responde 200. Verificar por string matching
   sobre el YAML (igual que T3/T4); la ejecución real del smoke se verifica
   manualmente al primer release.
+- **T12:** `.github/workflows/release.yml` crea el GitHub Release tras el
+  push de la imagen, vía `gh release create` con `--generate-notes` y
+  `--prerelease` derivado de si el tag contiene `-`. Verificar por string
+  matching sobre el YAML (igual que T3/T4); la creación real del release se
+  verifica manualmente al primer release.
+- **T13:** `.github/workflows/release.yml` declara `contents: write` en
+  `permissions` (además de `packages: write`). Verificar por string matching
+  sobre el YAML.
+- **T14:** `.github/workflows/release.yml` no declara assets ni notas
+  manuales en la creación del release (solo `--generate-notes`). Verificar
+  por string matching sobre el YAML.
 
 ## §8 Notas
 
@@ -162,3 +183,5 @@ Verifican artefactos del pipeline (ficheros, scripts, imágenes, tags).
 - **Deploy end-to-end (T5):** el test inspecciona el contenido del script, no
   lo ejecuta (no hay BD de test en el entorno del test). La ejecución real se
   verifica manualmente al primer deploy.
+- **Release GitHub (T12):** el test inspecciona el YAML del workflow, no
+  crea el release. La creación real se verifica manualmente al primer release.
