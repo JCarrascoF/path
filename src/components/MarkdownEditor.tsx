@@ -31,7 +31,11 @@ import {
   EscapedMarkdownDialog,
 } from "@/components/EscapedMarkdownDialog";
 import { EscapedReviewSplit } from "@/components/EscapedReviewSplit";
-import { escapedPastePlugin, type EscapedPastePayload } from "@/components/EscapedPastePlugin";
+import {
+  buildEscapedPasteDialog,
+  escapedPastePlugin,
+  type EscapedPastePayload,
+} from "@/components/EscapedPastePlugin";
 import { looksEscaped, unescapeMarkdown } from "@/lib/normalizePastedMarkdown";
 
 export type SaveStatus = "idle" | "dirty" | "saving" | "saved" | "error";
@@ -318,25 +322,20 @@ export default function MarkdownEditor({
   onUploadImageRef.current = onUploadImage;
   const onEscapedPasteRef = useRef<(payload: EscapedPastePayload) => void>(() => {});
   onEscapedPasteRef.current = (payload) => {
-    setEscapedDialog({
-      mode: "paste",
-      rawText: payload.rawText,
-      processedText: payload.processedText,
-      onConfirmClean: (finalText?: string) => {
-        const textToInsert = finalText ?? payload.processedText;
-        editorRef.current?.focus(
-          () => editorRef.current?.insertMarkdown(textToInsert),
-          { defaultSelection: "rootEnd" }
-        );
-        setEscapedDialog(null);
-        setEscapedSplitReview(null);
-      },
-      onPasteAsIs: () => {
-        payload.insertAsIs();
-        setEscapedDialog(null);
-        setEscapedSplitReview(null);
-      },
-    });
+    setEscapedDialog(
+      buildEscapedPasteDialog(
+        payload,
+        (text) =>
+          editorRef.current?.focus(
+            () => editorRef.current?.insertMarkdown(text),
+            { defaultSelection: "rootEnd" }
+          ),
+        () => {
+          setEscapedDialog(null);
+          setEscapedSplitReview(null);
+        }
+      )
+    );
   };
 
   const plugins = useMemo(
@@ -400,9 +399,7 @@ export default function MarkdownEditor({
     <div
       ref={wrapperRef}
       style={{ fontSize: `${fontSize}px` }}
-      className={`relative h-full flex ${
-        isSplit ? "flex-row divide-x divide-border-subtle" : "flex-col"
-      }`}
+      className="relative h-full flex flex-col"
     >
       {selectionMenu && (
         <div
@@ -506,11 +503,45 @@ export default function MarkdownEditor({
           )}
         </div>
       )}
-      {/* Pane WYSIWYG (siempre montado para mantener sincronía: oculto en Raw; 50% en Split) */}
+      {escapedDocNotice !== null && (
+        <div className="shrink-0">
+        <EscapedMarkdownBanner
+          onReview={() => {
+            const raw = escapedDocNotice;
+            const processed = unescapeMarkdown(raw);
+            setEscapedSplitReview({
+              mode: "document",
+              rawText: raw,
+              processedText: processed,
+              onConfirmClean: (finalText?: string) => {
+                commit(finalText ?? processed, "raw");
+                setEscapedDocNotice(null);
+                setEscapedSplitReview(null);
+              },
+            });
+          }}
+          onDismiss={() => {
+            try {
+              localStorage.setItem(escapedDismissKey(docId, escapedDocNotice), "1");
+            } catch {
+              /* noop */
+            }
+            setEscapedDocNotice(null);
+          }}
+        />
+        </div>
+      )}
+      {/* Contenedor de panes (Split: lado a lado; Raw/WYSIWYG: columna) */}
       <div
-        className={`flex flex-col ${
-          isRaw ? "hidden" : isSplit ? "h-full w-1/2 min-w-0" : "h-full w-full"
+        className={`relative flex-1 min-h-0 flex ${
+          isSplit ? "flex-row divide-x divide-border-subtle" : "flex-col"
         }`}
+      >
+        {/* Pane WYSIWYG (siempre montado para mantener sincronía: oculto en Raw; 50% en Split) */}
+        <div
+          className={`flex flex-col ${
+            isRaw ? "hidden" : isSplit ? "h-full w-1/2 min-w-0" : "h-full w-full"
+          }`}
         onClick={(e) => {
           const target = e.target as HTMLElement | null;
           if (!target) return;
@@ -533,32 +564,6 @@ export default function MarkdownEditor({
             <p className="font-medium">{t("ground.mdxParseError")}</p>
             <p className="mt-0.5 font-mono opacity-90">{parseError}</p>
           </div>
-        )}
-        {escapedDocNotice !== null && (
-          <EscapedMarkdownBanner
-            onReview={() => {
-              const raw = escapedDocNotice;
-              const processed = unescapeMarkdown(raw);
-              setEscapedSplitReview({
-                mode: "document",
-                rawText: raw,
-                processedText: processed,
-                onConfirmClean: (finalText?: string) => {
-                  commit(finalText ?? processed, "raw");
-                  setEscapedDocNotice(null);
-                  setEscapedSplitReview(null);
-                },
-              });
-            }}
-            onDismiss={() => {
-              try {
-                localStorage.setItem(escapedDismissKey(docId, escapedDocNotice), "1");
-              } catch {
-                /* noop */
-              }
-              setEscapedDocNotice(null);
-            }}
-          />
         )}
         <div className="min-h-0 flex-1">
           <MDXEditor
@@ -610,26 +615,23 @@ export default function MarkdownEditor({
                   }
                 });
               };
-              setEscapedDialog({
-                mode: "paste",
-                rawText,
-                processedText: unescapeMarkdown(rawText),
-                onConfirmClean: (finalText?: string) => {
-                  insertIntoRaw(finalText ?? unescapeMarkdown(rawText));
-                  setEscapedDialog(null);
-                  setEscapedSplitReview(null);
-                },
-                onPasteAsIs: () => {
-                  insertIntoRaw(rawText);
-                  setEscapedDialog(null);
-                  setEscapedSplitReview(null);
-                },
-              });
+              const processedText = unescapeMarkdown(rawText);
+              setEscapedDialog(
+                buildEscapedPasteDialog(
+                  { rawText, processedText, insertAsIs: () => insertIntoRaw(rawText) },
+                  insertIntoRaw,
+                  () => {
+                    setEscapedDialog(null);
+                    setEscapedSplitReview(null);
+                  }
+                )
+              );
             }}
             className="h-full w-full resize-none bg-transparent p-4 font-mono text-[0.9em] text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
           />
         </div>
       )}
+      </div>
       {escapedDialog && (
         <EscapedMarkdownDialog
           open

@@ -1223,8 +1223,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                     data-testid="ground-doc-column"
                     onPaste={handleDocPaste}
                     className={`ground-doc-enter flex h-full w-full flex-col ${
-                      (editorMode === "wysiwyg" || isEscapedReviewOpen) &&
-                      editorWidth === "centered"
+                      editorMode === "wysiwyg" && editorWidth === "centered"
                         ? "mx-auto max-w-4xl"
                         : ""
                     }`}

@@ -92,3 +92,36 @@ export const escapedPastePlugin = realmPlugin<PluginParams>({
     realm.pub(addComposerChild$, Child);
   },
 });
+
+export type EscapedPasteDialogState = {
+  mode: "paste";
+  rawText: string;
+  processedText: string;
+  onConfirmClean: (finalText?: string) => void;
+  onPasteAsIs: () => void;
+};
+
+/**
+ * Builds the shared dialog state for escaped-Markdown paste confirmation (R18).
+ * `insert` receives the text to insert (clean processed text, optionally adjusted by the review split).
+ * `onClose` runs after any confirmation/cancel (clears dialog/review state).
+ */
+export function buildEscapedPasteDialog(
+  payload: EscapedPastePayload,
+  insert: (text: string) => void,
+  onClose: () => void
+): EscapedPasteDialogState {
+  return {
+    mode: "paste",
+    rawText: payload.rawText,
+    processedText: payload.processedText,
+    onConfirmClean: (finalText?: string) => {
+      insert(finalText ?? payload.processedText);
+      onClose();
+    },
+    onPasteAsIs: () => {
+      payload.insertAsIs();
+      onClose();
+    },
+  };
+}

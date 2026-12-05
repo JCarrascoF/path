@@ -19,7 +19,11 @@ import {
   EscapedMarkdownBanner,
   EscapedMarkdownDialog,
 } from "@/components/EscapedMarkdownDialog";
-import { escapedPastePlugin, type EscapedPastePayload } from "@/components/EscapedPastePlugin";
+import {
+  buildEscapedPasteDialog,
+  escapedPastePlugin,
+  type EscapedPastePayload,
+} from "@/components/EscapedPastePlugin";
 import { looksEscaped, unescapeMarkdown } from "@/lib/normalizePastedMarkdown";
 
 /**
@@ -192,22 +196,17 @@ export default function HazeEditor({ haze, onSaved, onValueChange, onUploadImage
   onUploadImageRef.current = onUploadImage;
   const onEscapedPasteRef = useRef<(payload: EscapedPastePayload) => void>(() => {});
   onEscapedPasteRef.current = (payload) => {
-    setEscapedDialog({
-      mode: "paste",
-      rawText: payload.rawText,
-      processedText: payload.processedText,
-      onConfirmClean: () => {
-        editorRef.current?.focus(
-          () => editorRef.current?.insertMarkdown(payload.processedText),
-          { defaultSelection: "rootEnd" }
-        );
-        setEscapedDialog(null);
-      },
-      onPasteAsIs: () => {
-        payload.insertAsIs();
-        setEscapedDialog(null);
-      },
-    });
+    setEscapedDialog(
+      buildEscapedPasteDialog(
+        payload,
+        (text) =>
+          editorRef.current?.focus(
+            () => editorRef.current?.insertMarkdown(text),
+            { defaultSelection: "rootEnd" }
+          ),
+        () => setEscapedDialog(null)
+      )
+    );
   };
 
   const plugins = useMemo(
