@@ -83,7 +83,7 @@ Next.js 15 (App Router, React 18) · Tailwind CSS · PostgreSQL 16 · Prisma 7 �
 
 ## Releases
 
-The app version lives in `package.json` and is published as a `vX.Y.Z` GitHub tag (releases) and Docker image `ghcr.io/<your-user>/path:vX.Y.Z`. Prereleases use the `vX.Y.Z-<suffix>` format (e.g. `v0.2.0-beta.0`):
+The app version lives in `package.json` and is published as a GitHub release (tag `vX.Y.Z`) and Docker image `ghcr.io/<your-user>/path:vX.Y.Z`. Prereleases use the `vX.Y.Z-<suffix>` format (e.g. `v0.2.0-beta.0`):
 
 ```bash
 npm version prerelease --preid=beta --no-git-tag-version
