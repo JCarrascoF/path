@@ -154,4 +154,31 @@ test.describe("release-pipeline", () => {
     // El push sigue pusheando el tag efectivo
     expect(wf).toMatch(/docker push/);
   });
+
+  test("T12: release.yml — crea el GitHub Release tras el push (gh release create + --generate-notes + --prerelease por tag con `-`)", () => {
+    const wf = readFile(".github/workflows/release.yml");
+    expect(wf).toMatch(/gh release create/);
+    expect(wf).toMatch(/--generate-notes/);
+    expect(wf).toMatch(/--prerelease/);
+    // --prerelease se activa si el tag contiene `-` (mismo criterio que latest)
+    expect(wf).toMatch(/TAG\"?\s*==\s*\*-\*/);
+    // El release se crea después del push de la imagen
+    const pushIdx = wf.indexOf("docker push");
+    const releaseIdx = wf.indexOf("gh release create");
+    expect(releaseIdx).toBeGreaterThan(pushIdx);
+  });
+
+  test("T13: release.yml — permissions: contents: write (además de packages: write)", () => {
+    const wf = readFile(".github/workflows/release.yml");
+    expect(wf).toMatch(/permissions:/);
+    expect(wf).toMatch(/contents:\s*write/);
+    expect(wf).toMatch(/packages:\s*write/);
+  });
+
+  test("T14: release.yml — sin assets ni notas manuales en la creación del release", () => {
+    const wf = readFile(".github/workflows/release.yml");
+    // No hay notas manuales ni assets en la creación del release
+    expect(wf).not.toMatch(/--notes/);
+    expect(wf).not.toMatch(/--assets|-F\s/);
+  });
 });

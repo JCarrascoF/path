@@ -19,7 +19,7 @@ jobs:
   build-push:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       packages: write
     steps:
       - uses: actions/checkout@v5
@@ -75,3 +75,17 @@ jobs:
             docker tag "${{ steps.image-tags.outputs.image_tag }}" "${{ steps.image-tags.outputs.latest_tag }}"
             docker push "${{ steps.image-tags.outputs.latest_tag }}"
           fi
+
+      - name: Create GitHub Release
+        env:
+          TAG: ${{ steps.image-tags.outputs.tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PRERELEASE=""
+          if [[ "$TAG" == *-* ]]; then
+            PRERELEASE="--prerelease"
+          fi
+          gh release create "$TAG" \
+            --title "$TAG" \
+            --generate-notes \
+            $PRERELEASE
