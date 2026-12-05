@@ -78,6 +78,19 @@ describe("normalizePastedMarkdown", () => {
       );
     });
 
+    it("compacts GFM table rows separated by blank lines", () => {
+      const input = [
+        "\\| Módulo \\| Estado \\|",
+        "",
+        "\\| \\--- \\| \\--- \\|",
+        "",
+        "\\| Ground \\| Activo \\|",
+      ].join("\n");
+      expect(unescapeMarkdown(input)).toBe(
+        ["| Módulo | Estado |", "| --- | --- |", "| Ground | Activo |"].join("\n")
+      );
+    });
+
     it("preserves content inside fenced code blocks", () => {
       const input = [
         "\\# Heading",
