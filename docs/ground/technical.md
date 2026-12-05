@@ -10,7 +10,7 @@
 | Capa | Decisión | Notas |
 |---|---|---|
 | Frontend | **Next.js 14 (App Router) + React + Tailwind CSS** | Un solo contenedor sirve UI + API |
-| Editor MDX | **MDXEditor** (`mdx-editor` npm — React, MDX-native, componentes, MIT) | WYSIWYG por defecto + Split toggleable. Alternativas evaluadas: Novel (TipTap, HTML-canónico, round-trip MD débil), Milkdown (MD plano, no MDX, sin componentes) |
+| Editor MDX | **MDXEditor** (`mdx-editor` npm — React, MDX-native, componentes, MIT) | Renderizado por defecto + selector Renderizado / Raw / Split. Alternativas evaluadas: Novel (TipTap, HTML-canónico, round-trip MD débil), Milkdown (MD plano, no MDX, sin componentes) |
 | Render MDX | In situ (editor) + sanitize de componentes | No hay HTML persistente. Los componentes (`<Task>`) se registran como plugins; la salida se sanitiza |
 | State | **TanStack Query** (React Query) | Datos de servidor + cache |
 | Backend | Next.js **API Routes** | Sin backend separado |
