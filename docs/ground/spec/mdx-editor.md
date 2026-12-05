@@ -5,7 +5,7 @@ owner: TBD
 
 # Ground — Spec del editor MDX (WYSIWYG)
 
-> La superficie de edición es **`@mdxeditor/editor`** (React, MDX-native — la lib npm `mdx-editor` está **abandonada**; se usa el fork activo `@mdxeditor/editor` v4.x, ver `functional.md §3.3` y `technical.md §1`) en **modo WYSIWYG por defecto** + **Split toggleable**. El contenido canónico es **MDX**
+> La superficie de edición es **`@mdxeditor/editor`** (React, MDX-native — la lib npm `mdx-editor` está **abandonada**; se usa el fork activo `@mdxeditor/editor` v4.x, ver `functional.md §3.3` y `technical.md §1`) en **modo Renderizado por defecto** + **selector Renderizado / Raw / Split**. El contenido canónico es **MDX**
 > (MD plano GFM + componentes embebidos). Ver `functional.md §3.3` y `technical.md §1` (MDXEditor).
 >
 > Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación E2E (Playwright, 1:1 con `tests/e2e/13-mdx-editor.spec.ts`).
@@ -38,7 +38,7 @@ owner: TBD
 - **X1:** No hay edición de MDX completo (arbitrario JSX + expresiones JavaScript). Solo el subconjunto GFM + el conjunto controlado de componentes.
 - **X2:** No hay exportación a MD plano de docs con componentes (1:1 para MD plano; lossy/placeholder para componentes).
 - **X3:** No hay scroll sincronizado vertical entre paneles en modo Split.
-- **X4:** No hay atajo de teclado para el toggle WYSIWYG/Split (se decide con el mapa de keybindings global).
+- **X4:** No hay atajo de teclado para el selector de modo Renderizado/Raw/Split (se decide con el mapa de keybindings global).
 - **X11:** No se normaliza Markdown escapado al guardar ni de forma silenciosa al pegar sin confirmación del usuario; tampoco se normaliza dentro de bloques de código o código inline.
 
 Tests:
