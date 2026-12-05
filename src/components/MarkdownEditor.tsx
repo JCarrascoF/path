@@ -26,6 +26,13 @@ import SubdocsNode from "@/components/SubdocsNode";
 import { quickCommandsPlugin } from "@/components/EditorQuickCommands";
 import { linkPreviewPlugin } from "@/components/LinkPreviewPlugin";
 import { MinimalCodeBlockEditor } from "@/components/MinimalCodeBlockEditor";
+import {
+  EscapedMarkdownBanner,
+  EscapedMarkdownDialog,
+} from "@/components/EscapedMarkdownDialog";
+import { EscapedReviewSplit } from "@/components/EscapedReviewSplit";
+import { escapedPastePlugin, type EscapedPastePayload } from "@/components/EscapedPastePlugin";
+import { looksEscaped, unescapeMarkdown } from "@/lib/normalizePastedMarkdown";
 
 export type SaveStatus = "idle" | "dirty" | "saving" | "saved" | "error";
 
@@ -34,7 +41,7 @@ export type EditorSaveState = {
   status: SaveStatus;
 };
 
-export type EditorMode = "wysiwyg" | "split";
+export type EditorMode = "wysiwyg" | "raw" | "split";
 
 type Props = {
   /** Id del recurso editado; se informa en cada cambio de estado de guardado. */
@@ -56,6 +63,7 @@ type Props = {
   onCreateTask?: (selectedText: string) => void;
   onInsertTask?: (selectedText: string) => void;
   onUploadImage?: (file: File) => Promise<string>;
+  onEscapedReviewChange?: (active: boolean) => void;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -126,6 +134,7 @@ export default function MarkdownEditor({
   onCreateTask,
   onInsertTask,
   onUploadImage,
+  onEscapedReviewChange,
 }: Props) {
   const { t } = useI18n();
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -145,6 +154,28 @@ export default function MarkdownEditor({
   const [value, setValue] = useState(contentMdx);
   const [tick, setTick] = useState(0);
   const [parseError, setParseError] = useState<string | null>(null);
+  const rawTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [escapedDocNotice, setEscapedDocNotice] = useState<string | null>(null);
+  type EscapedReviewState = {
+    mode: "paste" | "document";
+    rawText: string;
+    processedText: string;
+    onConfirmClean: (finalText?: string) => void;
+    onPasteAsIs?: () => void;
+  };
+  const [escapedDialog, setEscapedDialog] = useState<EscapedReviewState | null>(null);
+  const [escapedSplitReview, setEscapedSplitReview] = useState<EscapedReviewState | null>(null);
+
+  useEffect(() => {
+    onEscapedReviewChange?.(Boolean(escapedSplitReview));
+  }, [escapedSplitReview, onEscapedReviewChange]);
+
+  useEffect(() => {
+    return () => onEscapedReviewChange?.(false);
+  }, [onEscapedReviewChange]);
+
+  const escapedDismissKey = (id: string, text: string) =>
+    `path.escapedDismissed.${id}:${text.length}:${text.slice(0, 64)}`;
 
   // Reset local al cambiar de recurso (el flush del anterior se hace en el
   // cleanup del useEffect de [docId] más abajo, R13).
@@ -153,6 +184,19 @@ export default function MarkdownEditor({
     dirtyRef.current = false;
     setValue(contentMdx);
     setParseError(null);
+    setEscapedDialog(null);
+    setEscapedSplitReview(null);
+    if (looksEscaped(contentMdx)) {
+      let dismissed = false;
+      try {
+        dismissed = localStorage.getItem(escapedDismissKey(docId, contentMdx)) === "1";
+      } catch {
+        /* noop */
+      }
+      setEscapedDocNotice(dismissed ? null : contentMdx);
+    } else {
+      setEscapedDocNotice(null);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [docId]);
 
@@ -272,6 +316,28 @@ export default function MarkdownEditor({
   onInsertTaskRef.current = onInsertTask;
   const onUploadImageRef = useRef(onUploadImage);
   onUploadImageRef.current = onUploadImage;
+  const onEscapedPasteRef = useRef<(payload: EscapedPastePayload) => void>(() => {});
+  onEscapedPasteRef.current = (payload) => {
+    setEscapedDialog({
+      mode: "paste",
+      rawText: payload.rawText,
+      processedText: payload.processedText,
+      onConfirmClean: (finalText?: string) => {
+        const textToInsert = finalText ?? payload.processedText;
+        editorRef.current?.focus(
+          () => editorRef.current?.insertMarkdown(textToInsert),
+          { defaultSelection: "rootEnd" }
+        );
+        setEscapedDialog(null);
+        setEscapedSplitReview(null);
+      },
+      onPasteAsIs: () => {
+        payload.insertAsIs();
+        setEscapedDialog(null);
+        setEscapedSplitReview(null);
+      },
+    });
+  };
 
   const plugins = useMemo(
     () => [
@@ -313,6 +379,9 @@ export default function MarkdownEditor({
         onInsertTask: (text) => onInsertTaskRef.current?.(text),
       }),
       linkPreviewPlugin(),
+      escapedPastePlugin({
+        onEscapedPaste: (payload) => onEscapedPasteRef.current(payload),
+      }),
       toolbarPlugin({
         // Barra vacía: la UI de Path no tiene toolbar fija (spec §1).
         toolbarContents: () => <></>,
@@ -322,6 +391,8 @@ export default function MarkdownEditor({
   );
 
   const isSplit = mode === "split";
+  const isRaw = mode === "raw";
+  const showRaw = isRaw || isSplit;
   const dark = usePrefersDark();
   const [fontSize] = useEditorFontSize();
 
@@ -435,9 +506,11 @@ export default function MarkdownEditor({
           )}
         </div>
       )}
-      {/* Pane WYSIWYG (siempre montado: WYSIWYG ocupa todo; Split ocupa la mitad) */}
+      {/* Pane WYSIWYG (siempre montado para mantener sincronía: oculto en Raw; 50% en Split) */}
       <div
-        className={`flex flex-col ${isSplit ? "h-full w-1/2 min-w-0" : "h-full w-full"}`}
+        className={`flex flex-col ${
+          isRaw ? "hidden" : isSplit ? "h-full w-1/2 min-w-0" : "h-full w-full"
+        }`}
         onClick={(e) => {
           const target = e.target as HTMLElement | null;
           if (!target) return;
@@ -461,6 +534,32 @@ export default function MarkdownEditor({
             <p className="mt-0.5 font-mono opacity-90">{parseError}</p>
           </div>
         )}
+        {escapedDocNotice !== null && (
+          <EscapedMarkdownBanner
+            onReview={() => {
+              const raw = escapedDocNotice;
+              const processed = unescapeMarkdown(raw);
+              setEscapedSplitReview({
+                mode: "document",
+                rawText: raw,
+                processedText: processed,
+                onConfirmClean: (finalText?: string) => {
+                  commit(finalText ?? processed, "raw");
+                  setEscapedDocNotice(null);
+                  setEscapedSplitReview(null);
+                },
+              });
+            }}
+            onDismiss={() => {
+              try {
+                localStorage.setItem(escapedDismissKey(docId, escapedDocNotice), "1");
+              } catch {
+                /* noop */
+              }
+              setEscapedDocNotice(null);
+            }}
+          />
+        )}
         <div className="min-h-0 flex-1">
           <MDXEditor
             key={docId}
@@ -478,15 +577,90 @@ export default function MarkdownEditor({
         </div>
       </div>
 
-      {/* Pane raw (solo Split): texto MDX con guardado idéntico (R3) */}
-      {isSplit && (
-        <div className="h-full w-1/2 min-w-0 bg-surface-subtle">
+      {/* Pane raw (Raw a ancho completo o Split a 50%): texto MDX con guardado idéntico (R3) */}
+      {showRaw && (
+        <div
+          className={`h-full min-w-0 bg-surface-subtle ${isSplit ? "w-1/2" : "w-full"}`}
+        >
           <textarea
+            ref={rawTextareaRef}
             value={value}
             spellCheck={false}
             aria-label="MDX source"
             onChange={(e) => commit(e.target.value, "raw")}
+            onPaste={(e) => {
+              if (e.clipboardData.files && e.clipboardData.files.length > 0) return;
+              const rawText = e.clipboardData.getData("text/plain");
+              if (!rawText || !looksEscaped(rawText)) return;
+              e.preventDefault();
+              const start = e.currentTarget.selectionStart ?? valueRef.current.length;
+              const end = e.currentTarget.selectionEnd ?? valueRef.current.length;
+              const insertIntoRaw = (textToInsert: string) => {
+                const next =
+                  valueRef.current.slice(0, start) +
+                  textToInsert +
+                  valueRef.current.slice(end);
+                commit(next, "raw");
+                requestAnimationFrame(() => {
+                  const el = rawTextareaRef.current;
+                  if (el) {
+                    el.focus();
+                    const pos = start + textToInsert.length;
+                    el.setSelectionRange(pos, pos);
+                  }
+                });
+              };
+              setEscapedDialog({
+                mode: "paste",
+                rawText,
+                processedText: unescapeMarkdown(rawText),
+                onConfirmClean: (finalText?: string) => {
+                  insertIntoRaw(finalText ?? unescapeMarkdown(rawText));
+                  setEscapedDialog(null);
+                  setEscapedSplitReview(null);
+                },
+                onPasteAsIs: () => {
+                  insertIntoRaw(rawText);
+                  setEscapedDialog(null);
+                  setEscapedSplitReview(null);
+                },
+              });
+            }}
             className="h-full w-full resize-none bg-transparent p-4 font-mono text-[0.9em] text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+          />
+        </div>
+      )}
+      {escapedDialog && (
+        <EscapedMarkdownDialog
+          open
+          mode={escapedDialog.mode}
+          rawText={escapedDialog.rawText}
+          processedText={escapedDialog.processedText}
+          onConfirmClean={escapedDialog.onConfirmClean}
+          onPasteAsIs={escapedDialog.onPasteAsIs}
+          onCompareInSplit={
+            escapedDialog.mode === "paste"
+              ? () => {
+                  const current = escapedDialog;
+                  setEscapedDialog(null);
+                  setEscapedSplitReview(current);
+                }
+              : undefined
+          }
+          onCancel={() => setEscapedDialog(null)}
+        />
+      )}
+      {escapedSplitReview && (
+        <div className="absolute inset-0 z-20 bg-surface">
+          <EscapedReviewSplit
+            mode={escapedSplitReview.mode}
+            rawText={escapedSplitReview.rawText}
+            processedText={escapedSplitReview.processedText}
+            plugins={plugins}
+            dark={dark}
+            onConfirmClean={escapedSplitReview.onConfirmClean}
+            onPasteAsIs={escapedSplitReview.onPasteAsIs}
+            onCancel={() => setEscapedSplitReview(null)}
           />
         </div>
       )}

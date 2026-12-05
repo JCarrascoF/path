@@ -97,7 +97,7 @@ test.describe("mobile-usability", () => {
     await page.goto(`${getBaseUrl()}/ground`);
     const toggleBtn = page.getByRole("button", { name: /barra lateral/i });
     await expect(toggleBtn).toHaveAttribute("aria-pressed", "false");
-    await expect(page.getByRole("button", { name: "Cambiar modo de editor" })).toBeHidden();
+    await expect(page.getByRole("group", { name: "Cambiar modo de editor" })).toBeHidden();
 
     await toggleBtn.tap();
     await expect(toggleBtn).toHaveAttribute("aria-pressed", "true");

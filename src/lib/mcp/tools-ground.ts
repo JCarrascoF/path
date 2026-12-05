@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { citedCardIds } from "@/lib/docTasks";
 import { ALLOWED_JSX_HINT, validateDocContentMdx } from "@/lib/docContentValidation";
+import { looksEscaped } from "@/lib/normalizePastedMarkdown";
 import { prisma } from "@/lib/prisma";
 import { errorResult, jsonResult } from "./responses";
 import { nextDocumentSortOrder } from "./sort";
@@ -161,7 +162,15 @@ export function registerGroundTools(server: McpServer) {
       });
 
       const { docTags, ...rest } = doc;
-      return jsonResult({ ...rest, tags: docTags.map((dt) => dt.tag) });
+      const warnings =
+        contentMdx && looksEscaped(contentMdx)
+          ? ["contentMdx appears to contain escaped Markdown"]
+          : undefined;
+      return jsonResult({
+        ...rest,
+        tags: docTags.map((dt) => dt.tag),
+        ...(warnings ? { warnings } : {}),
+      });
     }
   );
 
@@ -247,7 +256,15 @@ export function registerGroundTools(server: McpServer) {
       });
       if (!updated) return errorResult(`Document not found: ${docId}`);
       const { docTags, ...rest } = updated;
-      return jsonResult({ ...rest, tags: docTags.map((dt) => dt.tag) });
+      const warnings =
+        nextContent && looksEscaped(nextContent)
+          ? ["contentMdx appears to contain escaped Markdown"]
+          : undefined;
+      return jsonResult({
+        ...rest,
+        tags: docTags.map((dt) => dt.tag),
+        ...(warnings ? { warnings } : {}),
+      });
     }
   );
 }
