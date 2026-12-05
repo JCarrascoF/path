@@ -55,7 +55,8 @@ Merge a main → CI (main.yml)
   ▼
 CI (release.yml, vía workflow_call o push tags v*)
   │  docker build → smoke del runtime (scripts/smoke.sh) → push ghcr.io:latest + ghcr.io:vX.Y.Z
-  │  (si el smoke falla, la imagen no se pushea)
+  │  → crea el GitHub Release del tag (notes autogeneradas, prerelease si el tag contiene `-`)
+  │  (si el smoke falla, la imagen no se pushea ni se crea el release)
   ▼
 Despliegue manual: IMAGE_TAG=vX.Y.Z docker compose -f docker-compose.<env>.yml up -d --force-recreate app
   │  docker compose pull → prisma migrate deploy (entrypoint) → up
@@ -116,6 +117,7 @@ Entorno con la versión exacta vX.Y.Z deployada
 
 - Se dispara por `push: tags: ['v*']` (tags manuales) y por `workflow_call` (invocado desde `main.yml` con `inputs.tag` cuando `auto-tag` crea un tag `v*`).
 - Ejecuta `docker/build-push-action` publicando `ghcr.io/<owner>/path:<tag>` y, si `<tag>` es estable (sin `-`), `ghcr.io/<owner>/path:latest`.
+- Tras el push, crea el GitHub Release del tag con `gh release create <tag> --generate-notes --prerelease <bool> --title <tag>` (`--prerelease` si el tag contiene `-`). Las notes se autogeneran desde las PRs/commits del tag; no hay assets ni notas manuales.
 
 #### 4.4.2 `main.yml` — CI de calidad + auto-tag
 
@@ -199,7 +201,6 @@ docker inspect ghcr.io/<user>/path:v0.2.0
 - **Rollback automático:** rollback = re-deploy con `IMAGE_TAG=<versión anterior> docker compose up -d --force-recreate app`.
 - **Secrets management:** GitHub Actions secrets + `.env` local.
 - **Load testing / staging:** el entorno `test` es un entorno de pruebas, no de staging de carga.
-- **Release notes automatizados:** se escriben manualmente en "Releases" de GitHub.
 
 ## 5. Migración de App + Contenido
 
