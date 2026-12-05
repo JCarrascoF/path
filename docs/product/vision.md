@@ -58,7 +58,7 @@ La herramienta se basa en la metáfora de **materializar**: tomar lo que flota e
 | # | Decisión | Default (si no se resuelve) |
 |---|---|---|
 | 1 | Auth: ¿single-user sin auth? | **Sí, sin auth** en Fase 1-3 |
-| 2 | Editor: **MDX WYSIWYG** (edición sobre el render) + **Split toggleable** | **MDX WYSIWYG** por defecto, `MDXEditor` (React, MDX-native, MIT). Ver spec `docs/ground/spec/mdx-editor.md` |
+| 2 | Editor: **MDX WYSIWYG** (edición sobre el render) + **selector Renderizado / Raw / Split** | **MDX WYSIWYG** por defecto, `MDXEditor` (React, MDX-native, MIT). Ver spec `docs/ground/spec/mdx-editor.md` |
 | 3 | Red: ¿Caddy/Nginx reverse proxy? | Para dogfooding: no. Para acceso externo: Caddy |
 | 4 | Backups automáticos | `pg_dump` nightly script (fase post-MVP) |
 

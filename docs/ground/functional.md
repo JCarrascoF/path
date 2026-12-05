@@ -19,7 +19,8 @@
     - Reordenar documentos mediante drag-and-drop (o botones subir/bajar para simplificar el MVP).
 3.  **Editor MDX (WYSIWYG):**
     - Editor **WYSIWYG por defecto**: se escribe sobre el texto ya renderizado (estilo Typora), sin MD crudo visible.
-    - **Modo Split toggleable**: el usuario puede alternar a una vista dividida (MDX crudo + render); la preferencia se persiste (`localStorage`).
+    - **Selector de modo Renderizado / Raw / Split**: el usuario alterna entre WYSIWYG (Renderizado, por defecto), MDX crudo (Raw) o vista dividida (Split); la preferencia se persiste (`localStorage`).
+    - **Markdown escapado**: si al pegar texto plano o al abrir un documento/haze se detecta Markdown escapado, se ofrece una confirmación con vista previa (Procesado/Original) y limpieza opcional; nada se reescribe silenciosamente.
     - **MD plano (GFM) + componentes MVP:** el contenido canónico es MDX — Markdown plano más un conjunto pequeño de componentes embebidos (MVP: `<Task>`).
     - **Autoguardado (Auto-save):** Persistencia del contenido sin necesidad de botón "Guardar" explícito (con indicador visual de estado: Guardando / Guardado).
 4.  **Vista de Árbol (Tree View):**
@@ -50,7 +51,7 @@ La interfaz se divide en tres zonas principales:
 | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Sidebar (Izquierda)** | **Navegación Global.** Lista de Proyectos. Al seleccionar un proyecto, despliega el **Tree View** de sus documentos.                                                 |
 | **Header (Superior)**   | **Contexto Actual.** Muestra la ruta del documento activo como breadcrumb (`Proyecto / Sección 1 / Subdoc`). Botón "+" para crear nuevo doc o subdoc. Ver `spec/doc-tree.md`. |
-| **Main Area (Centro)**  | **Ground Home o Editor MDX.** Sin documento activo muestra **Ground Home** (recientes, estantería de proyectos y creación rápida; ver `spec/ground-home.md`). Con documento activo muestra el editor WYSIWYG por defecto + modo Split toggleable. Ver `spec/mdx-editor.md`. |
+| **Main Area (Centro)**  | **Ground Home o Editor MDX.** Sin documento activo muestra **Ground Home** (recientes, estantería de proyectos y creación rápida; ver `spec/ground-home.md`). Con documento activo muestra el editor WYSIWYG (Renderizado, por defecto) con selector de modo Renderizado / Raw / Split. Ver `spec/mdx-editor.md`. |
 
 ### 2.2. Interacciones Clave
 
@@ -67,8 +68,8 @@ La interfaz se divide en tres zonas principales:
 
 1.  **Modo de Entrada:**
     - **Default: WYSIWYG.** El usuario escribe sobre el texto renderizado (los bloques se ve como el resultado final mientras se escribe).
-    - **Toggle Split:** el usuario puede activar el modo Split (MDX crudo + render lado a lado). La preferencia se persiste en `localStorage` y se aplica a todos los docs.
-    - **Ancho de lectura:** en `WYSIWYG` (desktop), un switch junto a `WYSIWYG | Split` alterna entre columna central por defecto y ancho completo, persistido en `localStorage` (`spec/mdx-editor.md` R9).
+    - **Selector de modo:** el usuario puede alternar entre `Renderizado` (por defecto), `Raw` (MDX crudo) y `Split` (MDX crudo + render lado a lado). La preferencia se persiste en `localStorage` y se aplica a todos los docs.
+    - **Ancho de lectura:** en `Renderizado` (desktop), un switch junto al selector alterna entre columna central por defecto y ancho completo, persistido en `localStorage` (`spec/mdx-editor.md` R9).
 2.  **Sintaxis Soportada (Mínimo):**
     - Encabezados (H1-H6).
     - Listas (ordenadas y desordenadas).

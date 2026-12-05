@@ -155,6 +155,29 @@ async function main() {
       },
     });
 
+    await prisma.document.create({
+      data: {
+        projectId: projTech.id,
+        title: "Ejemplo: Markdown escapado (revisar)",
+        sortOrder: 1,
+        contentMdx: [
+          "\\# Notas importadas con escapes",
+          "",
+          "Este documento simula contenido pegado o enviado vía MCP con \\*\\*Markdown escapado\\*\\*.",
+          "",
+          "\\- Punto uno con \\[enlace\\](https://example.com)",
+          "\\- Punto dos con \\`código inline\\`",
+          "",
+          "\\---",
+          "",
+          "\\| Columna A \\| Columna B \\|",
+          "\\| \\--- \\| \\--- \\|",
+          "\\| Valor 1 \\| Valor 2 \\|",
+        ].join("\n"),
+        docTags: { create: [{ tagId: tagResearch.id }] },
+      },
+    });
+
     console.log("Seeding Summit cards and comments...");
     const now = Date.now();
     const dayMs = 24 * 60 * 60 * 1000;
