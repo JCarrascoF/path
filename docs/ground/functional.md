@@ -49,7 +49,7 @@ La interfaz se divide en tres zonas principales:
 
 | Zona                    | Descripción                                                                                                                                                          |
 | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Sidebar (Izquierda)** | **Navegación Global.** Lista de Proyectos. Al seleccionar un proyecto, despliega el **Tree View** de sus documentos.                                                 |
+| **Sidebar (Izquierda)** | **Navegación Global.** Lista de Proyectos desplegable en árbol: cada proyecto tiene flecha para desplegar/colapsar sus documentos independientemente; click en el nombre despliega/colapsa y activa el proyecto. Ver `spec/project-tree.md` y `spec/doc-tree.md`. |
 | **Header (Superior)**   | **Contexto Actual.** Muestra la ruta del documento activo como breadcrumb (`Proyecto / Sección 1 / Subdoc`). Botón "+" para crear nuevo doc o subdoc. Ver `spec/doc-tree.md`. |
 | **Main Area (Centro)**  | **Ground Home o Editor MDX.** Sin documento activo muestra **Ground Home** (recientes, estantería de proyectos y creación rápida; ver `spec/ground-home.md`). Con documento activo muestra el editor WYSIWYG (Renderizado, por defecto) con selector de modo Renderizado / Raw / Split. Ver `spec/mdx-editor.md`. |
 
@@ -59,9 +59,9 @@ La interfaz se divide en tres zonas principales:
 
 1.  **Crear Proyecto:** Botón "New Project" en el sidebar. Pide título.
 2.  **Crear Documento:**
-    - Botón "+" junto al proyecto activo (crea doc raíz).
-    - Botón "+" junto a un documento seleccionado (crea sub-doc).
-    - _Default:_ Título "Untitled Document".
+    - Botón `+` en la fila de cada proyecto (crea doc raíz en ese proyecto) o desde el menú contextual del proyecto.
+    - Botón `+` junto a un documento (crea sub-doc).
+    - _Default:_ Título "Nuevo documento".
 3.  **Reordenar y mover documentos:** drag-and-drop en el árbol para reordenar documentos, moverlos bajo otro documento del mismo proyecto o moverlos a la raíz de otro proyecto soltándolos sobre su nombre. Para colocar un documento movido dentro del árbol de destino, primero se selecciona el proyecto destino y luego se hace un segundo drag. Cambiar el proyecto activo mientras se arrastra queda fuera del MVP.
 
 #### B. Edición de Contenido
