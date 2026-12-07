@@ -1217,12 +1217,14 @@ function Ground({ openDocId }: { openDocId: string | null }) {
           {selectedDoc ? (
             <div className="flex-1 overflow-hidden p-0 md:p-4">
               <div className="flex h-full flex-col overflow-hidden rounded-none border-0 bg-surface md:rounded-xl md:border md:border-subtle md:shadow-sm">
-                <div className="flex-1 overflow-y-auto px-3 py-3 md:px-6 md:py-4">
+                <div className="flex-1 overflow-y-auto px-3 md:px-6">
                   <div
                     key={selectedDoc.id}
                     data-testid="ground-doc-column"
                     onPaste={handleDocPaste}
-                    className={`ground-doc-enter flex h-full w-full flex-col ${
+                    className={`ground-doc-enter flex w-full flex-col py-3 md:py-4 ${
+                      isEscapedReviewOpen ? "min-h-full" : "h-full"
+                    } ${
                       editorMode === "wysiwyg" && editorWidth === "centered"
                         ? "mx-auto max-w-4xl"
                         : ""
@@ -1341,38 +1343,42 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                     </div>
                   </div>
                 </div>
-                <div
-                  className={`w-full px-3 pb-2 md:px-6 ${
-                    editorMode === "wysiwyg" && editorWidth === "centered"
-                      ? "mx-auto max-w-4xl"
-                      : ""
-                  }`}
-                >
-                  <AttachmentTray
-                    entityType="document"
-                    entityId={selectedDoc.id}
-                    refreshKey={attachmentsNonce}
-                  />
-                </div>
-                <div
-                  className={`w-full max-md:px-2 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] ${
-                    editorMode === "wysiwyg" && editorWidth === "centered"
-                      ? "mx-auto max-w-4xl md:px-6"
-                      : ""
-                  }`}
-                >
-                  <DocTasks
-                    docId={selectedDoc.id}
-                    contentMdx={selectedDoc.contentMdx}
-                    refreshKey={tasksNonce}
-                    onCreateTask={(selectedText) =>
-                      void createTask(selectedDoc.id, selectedText)
-                    }
-                    onInsertTask={(selectedText) =>
-                      void insertTask(selectedDoc.id, selectedText)
-                    }
-                  />
-                </div>
+                {!isEscapedReviewOpen && (
+                  <>
+                    <div
+                      className={`w-full px-3 pb-2 md:px-6 ${
+                        editorMode === "wysiwyg" && editorWidth === "centered"
+                          ? "mx-auto max-w-4xl"
+                          : ""
+                      }`}
+                    >
+                      <AttachmentTray
+                        entityType="document"
+                        entityId={selectedDoc.id}
+                        refreshKey={attachmentsNonce}
+                      />
+                    </div>
+                    <div
+                      className={`w-full max-md:px-2 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] ${
+                        editorMode === "wysiwyg" && editorWidth === "centered"
+                          ? "mx-auto max-w-4xl md:px-6"
+                          : ""
+                      }`}
+                    >
+                      <DocTasks
+                        docId={selectedDoc.id}
+                        contentMdx={selectedDoc.contentMdx}
+                        refreshKey={tasksNonce}
+                        onCreateTask={(selectedText) =>
+                          void createTask(selectedDoc.id, selectedText)
+                        }
+                        onInsertTask={(selectedText) =>
+                          void insertTask(selectedDoc.id, selectedText)
+                        }
+                      />
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           ) : (

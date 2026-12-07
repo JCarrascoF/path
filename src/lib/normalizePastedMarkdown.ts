@@ -85,10 +85,107 @@ export function looksEscaped(text: string): boolean {
 }
 
 /**
+ * Detects a GFM table header row: a line that starts and ends with `|`.
+ */
+function isTableLine(line: string): boolean {
+  const trimmed = line.trim();
+  return trimmed.startsWith("|") && trimmed.endsWith("|") && trimmed.length > 1;
+}
+
+/**
+ * Collapses blank lines between consecutive GFM table rows so the table is
+ * syntactically valid after unescaping. Only merges runs of lines that are
+ * table rows (or the separator row) with blank lines between them.
+ */
+function compactTableBlocks(text: string): string {
+  const lines = text.split("\n");
+  const out: string[] = [];
+  let i = 0;
+  let activeFence: string | null = null;
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const fenceMatch = line.trimStart().match(/^(`{3,}|~{3,})/);
+
+    if (activeFence) {
+      out.push(line);
+      if (
+        fenceMatch &&
+        fenceMatch[1][0] === activeFence[0] &&
+        fenceMatch[1].length >= activeFence.length
+      ) {
+        activeFence = null;
+      }
+      i++;
+      continue;
+    }
+
+    if (fenceMatch) {
+      activeFence = fenceMatch[1];
+      out.push(line);
+      i++;
+      continue;
+    }
+
+    if (!isTableLine(line)) {
+      out.push(line);
+      i++;
+      continue;
+    }
+
+    // Found a table row — collect the full table block, skipping blank lines
+    // between rows and collapsing them.
+    const block: string[] = [line];
+    i++;
+
+    while (i < lines.length) {
+      // Skip blank lines that sit between table rows
+      if (lines[i].trim() === "") {
+        // Look ahead: is there a table row after the blanks?
+        let j = i;
+        while (j < lines.length && lines[j].trim() === "") j++;
+        if (j < lines.length && isTableLine(lines[j])) {
+          // Skip the blanks and continue collecting
+          i = j;
+          block.push(lines[i]);
+          i++;
+          continue;
+        }
+        // No table row after blanks — emit the blanks and stop the block
+        while (i < lines.length && lines[i].trim() === "") {
+          block.push(lines[i]);
+          i++;
+        }
+        break;
+      }
+
+      if (isTableLine(lines[i])) {
+        block.push(lines[i]);
+        i++;
+        continue;
+      }
+
+      // Non-table, non-blank line — end the block
+      break;
+    }
+
+    out.push(...block);
+  }
+
+  return out.join("\n");
+}
+
+/**
  * Unescapes Markdown ASCII punctuation (`\X -> X`, `\\ -> \`) in a single pass,
  * preserving the interior of already-delimited code blocks (```` ``` ```` / `~~~`).
+ * Also compacts GFM table rows that were separated by blank lines so the
+ * resulting table is syntactically valid.
  */
 export function unescapeMarkdown(text: string): string {
   if (!text) return text;
-  return mapLinesOutsideFences(text, (line) => line.replace(ESCAPED_MD_PUNCT_RE, "$1"));
+  const unescaped = mapLinesOutsideFences(
+    text,
+    (line) => line.replace(ESCAPED_MD_PUNCT_RE, "$1")
+  );
+  return compactTableBlocks(unescaped);
 }
