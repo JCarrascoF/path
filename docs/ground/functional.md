@@ -70,6 +70,7 @@ La interfaz se divide en tres zonas principales:
     - **Default: WYSIWYG.** El usuario escribe sobre el texto renderizado (los bloques se ve como el resultado final mientras se escribe).
     - **Selector de modo:** el usuario puede alternar entre `Renderizado` (por defecto), `Raw` (MDX crudo) y `Split` (MDX crudo + render lado a lado). La preferencia se persiste en `localStorage` y se aplica a todos los docs.
     - **Ancho de lectura:** en `Renderizado` (desktop), un switch junto al selector alterna entre columna central por defecto y ancho completo, persistido en `localStorage` (`spec/mdx-editor.md` R9).
+    - **Copiar contenido:** botón de un clic junto al título del documento para copiar al portapapeles el cuerpo MDX actual del editor (`spec/mdx-editor.md §5`).
 2.  **Sintaxis Soportada (Mínimo):**
     - Encabezados (H1-H6).
     - Listas (ordenadas y desordenadas).

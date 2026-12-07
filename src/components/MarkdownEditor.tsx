@@ -68,6 +68,7 @@ type Props = {
   onInsertTask?: (selectedText: string) => void;
   onUploadImage?: (file: File) => Promise<string>;
   onEscapedReviewChange?: (active: boolean) => void;
+  onContentChange?: (contentMdx: string) => void;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -139,6 +140,7 @@ export default function MarkdownEditor({
   onInsertTask,
   onUploadImage,
   onEscapedReviewChange,
+  onContentChange,
 }: Props) {
   const { t } = useI18n();
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -152,6 +154,8 @@ export default function MarkdownEditor({
   const [linkUrl, setLinkUrl] = useState("");
   const contentRef = useRef(contentMdx);
   contentRef.current = contentMdx;
+  const onContentChangeRef = useRef(onContentChange);
+  onContentChangeRef.current = onContentChange;
   const valueRef = useRef(contentMdx);
   const dirtyRef = useRef(false);
   const autosaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -266,6 +270,7 @@ export default function MarkdownEditor({
     (next: string, source: "wysiwyg" | "raw" = "wysiwyg") => {
       valueRef.current = next;
       setValue(next);
+      onContentChangeRef.current?.(next);
       const wasDirty = dirtyRef.current;
       dirtyRef.current = next !== contentRef.current;
       if (dirtyRef.current && !wasDirty) {

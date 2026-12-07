@@ -685,4 +685,43 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await expect(hazeBanner).toBeHidden();
     await expect(page.locator(".mdxeditor [contenteditable]")).toContainText("Encabezado");
   });
+
+  test("T16: copiar contenido del documento al portapapeles (R20–R22, X12–X13)", async ({
+    page,
+  }) => {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createDocUi(page);
+
+    const copyBtn = page.getByTestId("ground-copy-content");
+    await expect(copyBtn).toBeVisible();
+    await expect(copyBtn).toBeDisabled();
+
+    await typeInEditor(page, "# Mi sección");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Texto de prueba");
+
+    await expect(copyBtn).toBeEnabled();
+    await copyBtn.click();
+    await expect(copyBtn).toHaveAttribute("aria-label", "Contenido copiado");
+
+    await expect(async () => {
+      const clip = await page.evaluate(() => navigator.clipboard.readText());
+      expect(clip).toContain("# Mi sección");
+      expect(clip).toContain("Texto de prueba");
+      expect(clip).not.toContain("Nuevo documento");
+    }).toPass({ timeout: 3_000 });
+
+    // Failure path (R22): clipboard write rejects -> no success feedback, UI intact.
+    await page.waitForTimeout(2_000);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator.clipboard, "writeText", {
+        value: () => Promise.reject(new Error("denied")),
+        configurable: true,
+      });
+    });
+    await copyBtn.click();
+    await expect(copyBtn).toHaveAttribute("aria-label", "Copiar contenido");
+  });
 });
