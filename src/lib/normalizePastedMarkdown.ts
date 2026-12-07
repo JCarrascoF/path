@@ -101,17 +101,41 @@ function compactTableBlocks(text: string): string {
   const lines = text.split("\n");
   const out: string[] = [];
   let i = 0;
+  let activeFence: string | null = null;
 
   while (i < lines.length) {
-    if (!isTableLine(lines[i])) {
-      out.push(lines[i]);
+    const line = lines[i];
+    const fenceMatch = line.trimStart().match(/^(`{3,}|~{3,})/);
+
+    if (activeFence) {
+      out.push(line);
+      if (
+        fenceMatch &&
+        fenceMatch[1][0] === activeFence[0] &&
+        fenceMatch[1].length >= activeFence.length
+      ) {
+        activeFence = null;
+      }
+      i++;
+      continue;
+    }
+
+    if (fenceMatch) {
+      activeFence = fenceMatch[1];
+      out.push(line);
+      i++;
+      continue;
+    }
+
+    if (!isTableLine(line)) {
+      out.push(line);
       i++;
       continue;
     }
 
     // Found a table row — collect the full table block, skipping blank lines
     // between rows and collapsing them.
-    const block: string[] = [lines[i]];
+    const block: string[] = [line];
     i++;
 
     while (i < lines.length) {
