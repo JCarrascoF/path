@@ -96,6 +96,7 @@ const MD_INLINE_RE = /(\*\*|__)(?=\S)[^\n]*?\S\1|\[[^\]\n]+\]\([^\s)]+\)|`[^`\n]
  */
 export function looksLikeMarkdown(text: string): boolean {
   if (!text || text.length < 4 || looksEscaped(text)) return false;
+  if (/^#!/.test(text.trimStart())) return false;
 
   const lines = text.split("\n");
   let activeFence: string | null = null;
