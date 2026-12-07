@@ -750,6 +750,8 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await editor.evaluate((el, payload) => {
       const dt = new DataTransfer();
       dt.setData("text/plain", payload);
+      // Simulate real OS/editor copy where plain wrappers also appear in text/html.
+      dt.setData("text/html", `<div><span>${payload.replace(/\n/g, "<br>")}</span></div>`);
       el.dispatchEvent(
         new ClipboardEvent("paste", {
           bubbles: true,

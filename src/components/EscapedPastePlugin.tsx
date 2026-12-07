@@ -17,6 +17,9 @@ type PluginParams = {
   onRawMarkdownPaste?: (markdown: string) => void;
 };
 
+const SEMANTIC_HTML_RE =
+  /<(?:h[1-6]|ul|ol|li|blockquote|table|thead|tbody|tr|td|th|strong|b|em|i|a|img|hr)\b/i;
+
 function EscapedPasteListener({ onEscapedPaste, onRawMarkdownPaste }: PluginParams) {
   const editor = useCellValue(activeEditor$);
   const callbackRef = useRef(onEscapedPaste);
@@ -35,11 +38,12 @@ function EscapedPasteListener({ onEscapedPaste, onRawMarkdownPaste }: PluginPara
         if (!rawText) return;
 
         const isEscaped = looksEscaped(rawText);
-        const hasHtml =
-          event.clipboardData.types.includes("text/html") &&
-          Boolean(event.clipboardData.getData("text/html"));
+        const htmlData = event.clipboardData.types.includes("text/html")
+          ? event.clipboardData.getData("text/html")
+          : "";
+        const hasSemanticHtml = Boolean(htmlData && SEMANTIC_HTML_RE.test(htmlData));
         const isRawMd =
-          !isEscaped && !hasHtml && Boolean(rawCallbackRef.current) && looksLikeMarkdown(rawText);
+          !isEscaped && !hasSemanticHtml && Boolean(rawCallbackRef.current) && looksLikeMarkdown(rawText);
 
         if (!isEscaped && !isRawMd) return;
 
