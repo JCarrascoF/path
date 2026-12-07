@@ -385,6 +385,7 @@ export default function MarkdownEditor({
       linkPreviewPlugin(),
       escapedPastePlugin({
         onEscapedPaste: (payload) => onEscapedPasteRef.current(payload),
+        onRawMarkdownPaste: (markdown) => editorRef.current?.insertMarkdown(markdown),
       }),
       toolbarPlugin({
         // Barra vacía: la UI de Path no tiene toolbar fija (spec §1).
