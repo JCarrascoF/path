@@ -150,8 +150,9 @@ describe("looksLikeMarkdown", () => {
     expect(looksLikeMarkdown("# Title\n\nSome **bold** text")).toBe(true);
   });
 
-  it("returns false for isolated # comments, plain prose, and escaped Markdown", () => {
+  it("returns false for isolated # comments, shebang scripts, plain prose, and escaped Markdown", () => {
     expect(looksLikeMarkdown("# just a single comment")).toBe(false);
+    expect(looksLikeMarkdown("#!/bin/bash\n# Step 1\n# Step 2\necho hi")).toBe(false);
     expect(looksLikeMarkdown("Plain paragraph without any markdown syntax.")).toBe(false);
     expect(looksLikeMarkdown(ESCAPED_DOC_FIXTURE)).toBe(false);
   });

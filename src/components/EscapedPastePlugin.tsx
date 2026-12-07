@@ -26,16 +26,25 @@ function EscapedPasteListener({ onEscapedPaste, onRawMarkdownPaste }: PluginPara
   callbackRef.current = onEscapedPaste;
   const rawCallbackRef = useRef(onRawMarkdownPaste);
   rawCallbackRef.current = onRawMarkdownPaste;
+  const plainPasteUntilRef = useRef(0);
 
   useEffect(() => {
     if (!editor) return;
     const attach = (rootEl: HTMLElement | null) => {
       if (!rootEl) return undefined;
+      const onKeyDown = (event: KeyboardEvent) => {
+        if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === "v") {
+          plainPasteUntilRef.current = Date.now() + 500;
+        }
+      };
       const onPaste = (event: ClipboardEvent) => {
         if (!event.clipboardData) return;
         if (event.clipboardData.files && event.clipboardData.files.length > 0) return;
         const rawText = event.clipboardData.getData("text/plain");
         if (!rawText) return;
+
+        const forceLiteral = Date.now() <= plainPasteUntilRef.current;
+        plainPasteUntilRef.current = 0;
 
         const isEscaped = looksEscaped(rawText);
         const htmlData = event.clipboardData.types.includes("text/html")
@@ -43,7 +52,11 @@ function EscapedPasteListener({ onEscapedPaste, onRawMarkdownPaste }: PluginPara
           : "";
         const hasSemanticHtml = Boolean(htmlData && SEMANTIC_HTML_RE.test(htmlData));
         const isRawMd =
-          !isEscaped && !hasSemanticHtml && Boolean(rawCallbackRef.current) && looksLikeMarkdown(rawText);
+          !forceLiteral &&
+          !isEscaped &&
+          !hasSemanticHtml &&
+          Boolean(rawCallbackRef.current) &&
+          looksLikeMarkdown(rawText);
 
         if (!isEscaped && !isRawMd) return;
 
@@ -83,8 +96,12 @@ function EscapedPasteListener({ onEscapedPaste, onRawMarkdownPaste }: PluginPara
           },
         });
       };
+      rootEl.addEventListener("keydown", onKeyDown, true);
       rootEl.addEventListener("paste", onPaste, true);
-      return () => rootEl.removeEventListener("paste", onPaste, true);
+      return () => {
+        rootEl.removeEventListener("keydown", onKeyDown, true);
+        rootEl.removeEventListener("paste", onPaste, true);
+      };
     };
 
     let detach = attach(editor.getRootElement());
