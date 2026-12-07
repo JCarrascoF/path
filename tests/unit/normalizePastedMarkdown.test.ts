@@ -105,3 +105,29 @@ describe("normalizePastedMarkdown", () => {
     });
   });
 });
+
+describe("compactTableBlocks fence preservation", () => {
+  it("does not compact table rows inside fenced code blocks", () => {
+    const input = [
+      "```",
+      "| a | b |",
+      "",
+      "| --- | --- |",
+      "",
+      "| c | d |",
+      "```",
+    ].join("\n");
+    expect(unescapeMarkdown(input)).toBe(input);
+  });
+
+  it("keeps blank lines before a non-table line", () => {
+    const input = [
+      "\\| a \\| b \\|",
+      "",
+      "not a table",
+    ].join("\n");
+    expect(unescapeMarkdown(input)).toBe(
+      ["| a | b |", "", "not a table"].join("\n")
+    );
+  });
+});
