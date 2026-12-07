@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { activeEditor$, addComposerChild$, realmPlugin, useCellValue } from "@mdxeditor/editor";
 import { $getSelection, $isRangeSelection } from "lexical";
 import { isInsideCode } from "@/components/LinkPreviewPlugin";
-import { looksEscaped, unescapeMarkdown } from "@/lib/normalizePastedMarkdown";
+import { looksEscaped, looksLikeMarkdown, unescapeMarkdown } from "@/lib/normalizePastedMarkdown";
 
 export type EscapedPastePayload = {
   rawText: string;
@@ -14,22 +14,51 @@ export type EscapedPastePayload = {
 
 type PluginParams = {
   onEscapedPaste: (payload: EscapedPastePayload) => void;
+  onRawMarkdownPaste?: (markdown: string) => void;
 };
 
-function EscapedPasteListener({ onEscapedPaste }: PluginParams) {
+const SEMANTIC_HTML_RE =
+  /<(?:h[1-6]|ul|ol|li|blockquote|table|thead|tbody|tr|td|th|strong|b|em|i|a|img|hr)\b/i;
+
+function EscapedPasteListener({ onEscapedPaste, onRawMarkdownPaste }: PluginParams) {
   const editor = useCellValue(activeEditor$);
   const callbackRef = useRef(onEscapedPaste);
   callbackRef.current = onEscapedPaste;
+  const rawCallbackRef = useRef(onRawMarkdownPaste);
+  rawCallbackRef.current = onRawMarkdownPaste;
+  const plainPasteUntilRef = useRef(0);
 
   useEffect(() => {
     if (!editor) return;
     const attach = (rootEl: HTMLElement | null) => {
       if (!rootEl) return undefined;
+      const onKeyDown = (event: KeyboardEvent) => {
+        if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === "v") {
+          plainPasteUntilRef.current = Date.now() + 500;
+        }
+      };
       const onPaste = (event: ClipboardEvent) => {
         if (!event.clipboardData) return;
         if (event.clipboardData.files && event.clipboardData.files.length > 0) return;
         const rawText = event.clipboardData.getData("text/plain");
-        if (!rawText || !looksEscaped(rawText)) return;
+        if (!rawText) return;
+
+        const forceLiteral = Date.now() <= plainPasteUntilRef.current;
+        plainPasteUntilRef.current = 0;
+
+        const isEscaped = looksEscaped(rawText);
+        const htmlData = event.clipboardData.types.includes("text/html")
+          ? event.clipboardData.getData("text/html")
+          : "";
+        const hasSemanticHtml = Boolean(htmlData && SEMANTIC_HTML_RE.test(htmlData));
+        const isRawMd =
+          !forceLiteral &&
+          !isEscaped &&
+          !hasSemanticHtml &&
+          Boolean(rawCallbackRef.current) &&
+          looksLikeMarkdown(rawText);
+
+        if (!isEscaped && !isRawMd) return;
 
         let insideCode = false;
         editor.getEditorState().read(() => {
@@ -42,6 +71,11 @@ function EscapedPasteListener({ onEscapedPaste }: PluginParams) {
 
         event.preventDefault();
         event.stopPropagation();
+
+        if (isRawMd) {
+          rawCallbackRef.current?.(rawText);
+          return;
+        }
 
         const processedText = unescapeMarkdown(rawText);
         callbackRef.current({
@@ -62,8 +96,12 @@ function EscapedPasteListener({ onEscapedPaste }: PluginParams) {
           },
         });
       };
+      rootEl.addEventListener("keydown", onKeyDown, true);
       rootEl.addEventListener("paste", onPaste, true);
-      return () => rootEl.removeEventListener("paste", onPaste, true);
+      return () => {
+        rootEl.removeEventListener("keydown", onKeyDown, true);
+        rootEl.removeEventListener("paste", onPaste, true);
+      };
     };
 
     let detach = attach(editor.getRootElement());
@@ -87,7 +125,10 @@ function EscapedPasteListener({ onEscapedPaste }: PluginParams) {
 export const escapedPastePlugin = realmPlugin<PluginParams>({
   init(realm, params) {
     const Child = () => (
-      <EscapedPasteListener onEscapedPaste={params?.onEscapedPaste ?? (() => {})} />
+      <EscapedPasteListener
+        onEscapedPaste={params?.onEscapedPaste ?? (() => {})}
+        onRawMarkdownPaste={params?.onRawMarkdownPaste}
+      />
     );
     realm.pub(addComposerChild$, Child);
   },

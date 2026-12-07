@@ -226,6 +226,7 @@ export default function HazeEditor({ haze, onSaved, onValueChange, onUploadImage
       linkPreviewPlugin(),
       escapedPastePlugin({
         onEscapedPaste: (payload) => onEscapedPasteRef.current(payload),
+        onRawMarkdownPaste: (markdown) => editorRef.current?.insertMarkdown(markdown),
       }),
       toolbarPlugin({
         // Barra vacía: la UI de Haze no tiene toolbar (capture.md §1, R2).

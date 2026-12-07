@@ -1,5 +1,5 @@
 /**
- * docs/ground/spec/mdx-editor.md — T1–T12 (R1–R15, X1–X10).
+ * docs/ground/spec/mdx-editor.md — T1–T15, T17 (R1–R15, R18–R23, X1–X10).
  *
  * Superficie de edición WYSIWYG (MDXEditor) + Split toggleable + componente
  * embebido `<Task>`. El estado de guardado (autosave, Ctrl+Enter, Ctrl+K,
@@ -11,11 +11,13 @@ import {
   gotoApp,
   createProjectUi,
   createDocUi,
+  renameDocUi,
+  docNameButton,
   typeInEditor,
   editorPane,
   saveIndicator,
 } from "../helpers/project";
-import { createHazeApi } from "../helpers/haze";
+import { createHazeApi, gotoHazeCapture } from "../helpers/haze";
 
 /** Selector de modo de editor (`Renderizado | Raw | Split`). */
 function modeToggle(page: import("@playwright/test").Page) {
@@ -723,5 +725,119 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     });
     await copyBtn.click();
     await expect(copyBtn).toHaveAttribute("aria-label", "Copiar contenido");
+  });
+
+  test("T17: editor-paste-raw-markdown (R23)", async ({ page }) => {
+    const rawMd = [
+      "# Project/task/ideas manager",
+      "",
+      "## gestión de nube de ideas",
+      "",
+      "Texto con **negrita**.",
+    ].join("\n");
+
+    await gotoApp(page);
+    await createProjectUi(page, "PasteRawMdProj");
+    await createDocUi(page);
+    await renameDocUi(page, "Nuevo documento", "D1");
+    await createDocUi(page);
+    await renameDocUi(page, "Nuevo documento", "D2");
+
+    await docNameButton(page, "D1").click();
+    const editor = editorPane(page);
+    await editor.click();
+
+    await editor.evaluate((el, payload) => {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", payload);
+      // Simulate real OS/editor copy where plain wrappers also appear in text/html.
+      dt.setData("text/html", `<div><span>${payload.replace(/\n/g, "<br>")}</span></div>`);
+      el.dispatchEvent(
+        new ClipboardEvent("paste", {
+          bubbles: true,
+          cancelable: true,
+          clipboardData: dt,
+        })
+      );
+    }, rawMd);
+
+    // No confirmation dialog; headings render directly in WYSIWYG.
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(editor.locator("h1")).toContainText("Project/task/ideas manager");
+    await expect(editor.locator("h2")).toContainText("gestión de nube de ideas");
+
+    // Wait for autosave, switch to D2 and back to D1: no escaped-markdown banner.
+    await expect(page.getByText("Guardado")).toBeVisible({ timeout: 5000 });
+    await docNameButton(page, "D2").click();
+    await docNameButton(page, "D1").click();
+    await expect(page.getByTestId("escaped-markdown-banner")).toHaveCount(0);
+    await expect(editor.locator("h1")).toContainText("Project/task/ideas manager");
+
+    // Verify persisted contentMdx has unescaped `#`.
+    await page.getByRole("button", { name: "Raw", exact: true }).click();
+    const rawArea = page.locator("main textarea");
+    await expect(rawArea).toHaveValue(/# Project\/task\/ideas manager/);
+    await expect(rawArea).not.toHaveValue(/\\#/);
+
+    // Isolated `# comentario` in WYSIWYG stays literal (not converted to h1).
+    await page.getByRole("button", { name: "Renderizado", exact: true }).click();
+    await createDocUi(page);
+    await editor.click();
+    await editor.evaluate((el, payload) => {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", payload);
+      el.dispatchEvent(
+        new ClipboardEvent("paste", {
+          bubbles: true,
+          cancelable: true,
+          clipboardData: dt,
+        })
+      );
+    }, "# comentario aislado");
+    await expect(editor.locator("h1")).toHaveCount(0);
+    await expect(editor).toContainText("# comentario aislado");
+
+    // Inside a code block the raw-markdown paste stays literal (plugin bails out).
+    const codeProject = await createProject(getBaseUrl(), "CodePasteProj");
+    const codeDoc = await createDoc(getBaseUrl(), codeProject.id, "CodePaste");
+    await page.request.put(`/api/docs/${codeDoc.id}`, {
+      data: { contentMdx: "```\nconst x = 1;\n```" },
+    });
+    await page.goto(`/ground?doc=${codeDoc.id}`);
+    await editorPane(page).waitFor({ state: "visible" });
+    const codeBlock = page.locator(".mdxeditor textarea");
+    await codeBlock.click();
+    await editorPane(page).evaluate((el, payload) => {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", payload);
+      el.dispatchEvent(
+        new ClipboardEvent("paste", {
+          bubbles: true,
+          cancelable: true,
+          clipboardData: dt,
+        })
+      );
+    }, "# Title\n\nSome **bold** text");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(editorPane(page).locator("h1")).toHaveCount(0);
+
+    // HazeEditor: raw-markdown paste renders directly (R23).
+    await gotoHazeCapture(page);
+    const hazeEditor = page.locator(".mdxeditor [contenteditable]");
+    await hazeEditor.waitFor({ state: "visible" });
+    await hazeEditor.click();
+    await hazeEditor.evaluate((el, payload) => {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", payload);
+      el.dispatchEvent(
+        new ClipboardEvent("paste", {
+          bubbles: true,
+          cancelable: true,
+          clipboardData: dt,
+        })
+      );
+    }, rawMd);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(hazeEditor.locator("h1")).toContainText("Project/task/ideas manager");
   });
 });

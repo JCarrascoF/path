@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { looksEscaped, unescapeMarkdown } from "@/lib/normalizePastedMarkdown";
+import { looksEscaped, looksLikeMarkdown, unescapeMarkdown } from "@/lib/normalizePastedMarkdown";
 
 const ESCAPED_DOC_FIXTURE = [
   "\\# Arquitectura de Path",
@@ -129,5 +129,31 @@ describe("compactTableBlocks fence preservation", () => {
     expect(unescapeMarkdown(input)).toBe(
       ["| a | b |", "", "not a table"].join("\n")
     );
+  });
+});
+
+describe("looksLikeMarkdown", () => {
+  it("detects unescaped Markdown with headings and paragraphs", () => {
+    const md = [
+      "# Project/task/ideas manager",
+      "",
+      "## gestión de nube de ideas",
+      "",
+      "app que permite input simple y rápido de notas.",
+    ].join("\n");
+    expect(looksLikeMarkdown(md)).toBe(true);
+  });
+
+  it("detects lists, fenced code blocks, and heading + inline formatting", () => {
+    expect(looksLikeMarkdown("- item 1\n- item 2")).toBe(true);
+    expect(looksLikeMarkdown("```ts\nconst x = 1;\n```")).toBe(true);
+    expect(looksLikeMarkdown("# Title\n\nSome **bold** text")).toBe(true);
+  });
+
+  it("returns false for isolated # comments, shebang scripts, plain prose, and escaped Markdown", () => {
+    expect(looksLikeMarkdown("# just a single comment")).toBe(false);
+    expect(looksLikeMarkdown("#!/bin/bash\n# Step 1\n# Step 2\necho hi")).toBe(false);
+    expect(looksLikeMarkdown("Plain paragraph without any markdown syntax.")).toBe(false);
+    expect(looksLikeMarkdown(ESCAPED_DOC_FIXTURE)).toBe(false);
   });
 });
