@@ -91,6 +91,19 @@ Tests:
 - **T11** (`editor-emoji-command`, R12, R15, X8): en WYSIWYG, escribir `:roc` abre el popover con `🚀` y confirmar con `Enter` lo reemplaza por `🚀` persistiendo en `contentMdx`; escribir `:rocket:` lo convierte automáticamente; dentro de un bloque de código o en el textarea de Split no se abre el popover.
 - **T12** (`editor-slash-commands`, R13–R15, X8): en WYSIWYG, escribir `/h2` o `/todo` abre el popover localizado; filtrar funciona tanto con alias EN (`/todo`) como ES (`/lista` / `/tarea`); confirmar con `Enter` elimina el `/...` y crea el bloque correspondiente; `/subdocs` inserta `<Subdocs />`.
 
+## §5 Copiar contenido del documento
+
+- **R20 (Botón de copiar contenido en la línea del título):** Cuando hay un documento activo en Ground (fuera de la vista split de revisión de Markdown escapado, `R18`/`R19`), la línea del título del documento muestra un botón de un clic (junto al botón de ajustes del documento) para copiar todo el contenido del documento al portapapeles. Al completar la copia, el icono cambia temporalmente (`Copy` → `Check` verde durante ~1.5–2 s) con `aria-label` y `title` localizados en `es`/`en` (p. ej. *Copiar contenido* / *Contenido copiado*).
+- **R21 (Contenido copiado):** Al pulsar el botón, se copia al portapapeles (`navigator.clipboard.writeText`) el cuerpo MDX actual en el editor (`contentMdx` vivo, incluidos cambios recientes aún pendientes de autoguardado), sin añadir el título del documento ni modificar el contenido ni la selección del editor.
+- **R22 (Estado vacío y fallo de portapapeles):** Si el contenido actual del editor está vacío (`content.trim().length === 0`), el botón permanece visible pero `disabled` (no dispara copia ni feedback de éxito). Si `navigator.clipboard.writeText` falla o no está disponible, no se muestra el estado de confirmación (`Check`) ni se rompe la UI.
+
+- **X12:** No se incluye el título del documento (`# Título`), metadatos, subdocumentos (`<Subdocs />` resueltos) ni tareas (`DocTasks` resueltas) en el texto copiado; se copia literalmente el `contentMdx` del editor.
+- **X13:** No hay menú desplegable de formatos de exportación (Markdown plano sin componentes, HTML, PDF) en este botón; es una acción directa de un clic (ver `X2`).
+
+Tests:
+
+- **T16** (`editor-copy-content`, R20–R22, X12–X13): con un documento vacío, el botón de copiar contenido junto al título está visible y deshabilitado; tras escribir contenido MDX en el editor (antes incluso de recargar), el botón se habilita, y al pulsarlo copia el `contentMdx` vivo al portapapeles y muestra el feedback visual de copiado sin incluir el título ni alterar el documento; si el portapapeles falla, el botón no muestra el estado de éxito y la UI permanece intacta.
+
 ## Pendiente
 
 Mientras quede una entrada aquí, la spec no puede marcarse `done`.

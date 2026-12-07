@@ -11,7 +11,7 @@ import {
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import { usePathname, useRouter } from "next/navigation";
-import { Check, ChevronLeft, Eye, EyeOff, FileText, Home, Link2, Menu, MoreVertical, Pencil, Plus, Settings, Trash2, X } from "lucide-react";
+import { Check, ChevronLeft, Copy, Eye, EyeOff, FileText, Home, Link2, Menu, MoreVertical, Pencil, Plus, Settings, Trash2, X } from "lucide-react";
 import {
   api,
   buildDocTree,
@@ -498,12 +498,23 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   } | null>(null);
   const [copiedDocId, setCopiedDocId] = useState<string | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [copiedContent, setCopiedContent] = useState(false);
+  const copyContentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [liveContent, setLiveContent] = useState<{ docId: string; content: string } | null>(null);
   const [docSettingsOpen, setDocSettingsOpen] = useState(false);
   const docSettingsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setDocSettingsOpen(false);
+    setCopiedContent(false);
+    if (copyContentTimerRef.current) clearTimeout(copyContentTimerRef.current);
   }, [selectedDocId]);
+
+  useEffect(() => {
+    return () => {
+      if (copyContentTimerRef.current) clearTimeout(copyContentTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!docSettingsOpen) return;
@@ -529,6 +540,18 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     setCopiedDocId(docId);
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     copyTimerRef.current = setTimeout(() => setCopiedDocId(null), 1500);
+  }, []);
+
+  const copyDocContent = useCallback(async (content: string) => {
+    if (!content.trim() || !navigator.clipboard?.writeText) return;
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopiedContent(true);
+      if (copyContentTimerRef.current) clearTimeout(copyContentTimerRef.current);
+      copyContentTimerRef.current = setTimeout(() => setCopiedContent(false), 1800);
+    } catch {
+      // Clipboard write denied or unavailable; keep UI intact without success state.
+    }
   }, []);
 
   const doDuplicateDoc = (docId: string) => {
@@ -1251,6 +1274,42 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                             (e.target as HTMLInputElement).blur();
                         }}
                       />
+                      {!isEscapedReviewOpen && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          disabled={
+                            (liveContent?.docId === selectedDoc.id
+                              ? liveContent.content
+                              : selectedDoc.contentMdx
+                            ).trim().length === 0
+                          }
+                          onClick={() =>
+                            void copyDocContent(
+                              liveContent?.docId === selectedDoc.id
+                                ? liveContent.content
+                                : selectedDoc.contentMdx
+                            )
+                          }
+                          aria-label={
+                            copiedContent
+                              ? t("ground.copiedContent")
+                              : t("ground.copyContent")
+                          }
+                          title={
+                            copiedContent
+                              ? t("ground.copiedContent")
+                              : t("ground.copyContent")
+                          }
+                          data-testid="ground-copy-content"
+                        >
+                          {copiedContent ? (
+                            <Check className="h-4 w-4 text-success" aria-hidden="true" />
+                          ) : (
+                            <Copy className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                          )}
+                        </Button>
+                      )}
                       <div ref={docSettingsRef} className="relative shrink-0">
                         <Button
                           variant="ghost"
@@ -1324,6 +1383,9 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           onSaveStateChange={onEditorSaveStateChange}
                           insertRequest={insertRequest}
                           onEscapedReviewChange={setIsEscapedReviewOpen}
+                          onContentChange={(content) =>
+                            setLiveContent({ docId: selectedDoc.id, content })
+                          }
                           onUploadImage={async (file) => {
                             const att = await api.uploadAttachment("document", selectedDoc.id, file);
                             setAttachmentsNonce((n) => n + 1);
