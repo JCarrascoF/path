@@ -500,7 +500,16 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [copiedContent, setCopiedContent] = useState(false);
   const copyContentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [liveContent, setLiveContent] = useState<{ docId: string; content: string } | null>(null);
+  const liveContentRef = useRef<{ docId: string; content: string } | null>(null);
+  const [contentNonEmpty, setContentNonEmpty] = useState(
+    () => (selectedDoc?.contentMdx?.trim().length ?? 0) > 0,
+  );
+  const [prevContentDocId, setPrevContentDocId] = useState(selectedDoc?.id);
+  if (selectedDoc?.id !== prevContentDocId) {
+    setPrevContentDocId(selectedDoc?.id);
+    liveContentRef.current = null;
+    setContentNonEmpty((selectedDoc?.contentMdx?.trim().length ?? 0) > 0);
+  }
   const [docSettingsOpen, setDocSettingsOpen] = useState(false);
   const docSettingsRef = useRef<HTMLDivElement | null>(null);
 
@@ -1278,19 +1287,13 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                         <Button
                           variant="ghost"
                           size="icon"
-                          disabled={
-                            (liveContent?.docId === selectedDoc.id
-                              ? liveContent.content
-                              : selectedDoc.contentMdx
-                            ).trim().length === 0
-                          }
-                          onClick={() =>
+                          disabled={!contentNonEmpty}
+                          onClick={() => {
+                            const live = liveContentRef.current;
                             void copyDocContent(
-                              liveContent?.docId === selectedDoc.id
-                                ? liveContent.content
-                                : selectedDoc.contentMdx
-                            )
-                          }
+                              live?.docId === selectedDoc.id ? live.content : selectedDoc.contentMdx,
+                            );
+                          }}
                           aria-label={
                             copiedContent
                               ? t("ground.copiedContent")
@@ -1383,9 +1386,10 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           onSaveStateChange={onEditorSaveStateChange}
                           insertRequest={insertRequest}
                           onEscapedReviewChange={setIsEscapedReviewOpen}
-                          onContentChange={(content) =>
-                            setLiveContent({ docId: selectedDoc.id, content })
-                          }
+                          onContentChange={(content) => {
+                            liveContentRef.current = { docId: selectedDoc.id, content };
+                            setContentNonEmpty(content.trim().length > 0);
+                          }}
                           onUploadImage={async (file) => {
                             const att = await api.uploadAttachment("document", selectedDoc.id, file);
                             setAttachmentsNonce((n) => n + 1);
