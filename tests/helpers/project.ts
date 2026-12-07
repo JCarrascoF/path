@@ -63,9 +63,17 @@ export function projectRow(page: Page, name: string): Locator {
     .locator("xpath=ancestor::div[contains(@class,'group')]");
 }
 
-/** Selects a project by clicking its name. */
+/** Selects a project by clicking its name (and ensures it is expanded). */
 export async function selectProject(page: Page, name: string): Promise<void> {
-  const button = projectRow(page, name).getByRole("button").first();
+  const row = projectRow(page, name);
+  const button = row.getByRole("button", { name, exact: true });
+  if ((await button.getAttribute("aria-current")) === "true") {
+    const toggle = row.locator("[data-testid^='project-toggle-']");
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+      await toggle.click();
+    }
+    return;
+  }
   // Justo después de un drop, dnd-kit se traga el primer clic: se reintenta
   // hasta que el botón se marca como proyecto activo (`aria-current`).
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -101,7 +109,10 @@ export async function expectRowVisible(page: Page, name: string): Promise<void> 
 
 /** The "Nuevo documento" button rendered under the active project. */
 export function newDocButton(page: Page): Locator {
-  return page.locator("aside nav").getByRole("button", { name: "Nuevo documento" });
+  return page
+    .locator("aside nav")
+    .getByRole("button", { name: "Nuevo documento", exact: true })
+    .last();
 }
 
 /**
