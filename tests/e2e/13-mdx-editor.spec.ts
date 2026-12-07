@@ -1,5 +1,5 @@
 /**
- * docs/ground/spec/mdx-editor.md — T1–T12 (R1–R15, X1–X10).
+ * docs/ground/spec/mdx-editor.md — T1–T15, T17 (R1–R15, R18–R23, X1–X10).
  *
  * Superficie de edición WYSIWYG (MDXEditor) + Split toggleable + componente
  * embebido `<Task>`. El estado de guardado (autosave, Ctrl+Enter, Ctrl+K,
@@ -17,7 +17,7 @@ import {
   editorPane,
   saveIndicator,
 } from "../helpers/project";
-import { createHazeApi } from "../helpers/haze";
+import { createHazeApi, gotoHazeCapture } from "../helpers/haze";
 
 /** Selector de modo de editor (`Renderizado | Raw | Split`). */
 function modeToggle(page: import("@playwright/test").Page) {
@@ -796,5 +796,48 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     }, "# comentario aislado");
     await expect(editor.locator("h1")).toHaveCount(0);
     await expect(editor).toContainText("# comentario aislado");
+
+    // Inside a code block the raw-markdown paste stays literal (plugin bails out).
+    const codeProject = await createProject(getBaseUrl(), "CodePasteProj");
+    const codeDoc = await createDoc(getBaseUrl(), codeProject.id, "CodePaste");
+    await page.request.put(`/api/docs/${codeDoc.id}`, {
+      data: { contentMdx: "```\nconst x = 1;\n```" },
+    });
+    await page.goto(`/ground?doc=${codeDoc.id}`);
+    await editorPane(page).waitFor({ state: "visible" });
+    const codeBlock = page.locator(".mdxeditor textarea");
+    await codeBlock.click();
+    await editorPane(page).evaluate((el, payload) => {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", payload);
+      el.dispatchEvent(
+        new ClipboardEvent("paste", {
+          bubbles: true,
+          cancelable: true,
+          clipboardData: dt,
+        })
+      );
+    }, "# Title\n\nSome **bold** text");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(editorPane(page).locator("h1")).toHaveCount(0);
+
+    // HazeEditor: raw-markdown paste renders directly (R23).
+    await gotoHazeCapture(page);
+    const hazeEditor = page.locator(".mdxeditor [contenteditable]");
+    await hazeEditor.waitFor({ state: "visible" });
+    await hazeEditor.click();
+    await hazeEditor.evaluate((el, payload) => {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", payload);
+      el.dispatchEvent(
+        new ClipboardEvent("paste", {
+          bubbles: true,
+          cancelable: true,
+          clipboardData: dt,
+        })
+      );
+    }, rawMd);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(hazeEditor.locator("h1")).toContainText("Project/task/ideas manager");
   });
 });
