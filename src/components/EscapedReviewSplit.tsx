@@ -59,9 +59,10 @@ export function EscapedReviewSplit({
   return (
     <div
       data-testid="escaped-review-split"
-      className="flex h-full w-full flex-col overflow-hidden"
+      className="flex min-h-full w-full flex-1 flex-col"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2">
+      <div className="sticky top-0 z-10 bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-xs font-medium text-ink-primary">
             {t("editor.escapedReviewBanner")}
@@ -119,19 +120,17 @@ export function EscapedReviewSplit({
             {confirmLabel}
           </button>
         </div>
+        </div>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-row divide-x divide-border-subtle">
         {/* Before (Original, read-only) */}
-        <div className="flex h-full w-1/2 min-w-0 flex-col bg-surface-subtle">
+        <div className="flex w-1/2 min-w-0 flex-col bg-surface-subtle">
           <div className="border-b border-subtle px-4 py-1.5 text-xs font-medium text-ink-muted">
             {t("editor.escapedBeforeOriginal")}
           </div>
           {viewMode === "rendered" ? (
-            <div
-              data-testid="escaped-review-before-rendered"
-              className="min-h-0 flex-1 overflow-y-auto"
-            >
+            <div data-testid="escaped-review-before-rendered" className="flex-1">
               <MDXEditor
                 key={`before-${rawText}`}
                 markdown={rawText}
@@ -145,7 +144,7 @@ export function EscapedReviewSplit({
           ) : (
             <pre
               data-testid="escaped-review-before"
-              className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words p-4 font-mono text-xs text-ink-primary"
+              className="flex-1 whitespace-pre-wrap break-words p-4 font-mono text-xs text-ink-primary"
             >
               {rawText}
             </pre>
@@ -153,15 +152,12 @@ export function EscapedReviewSplit({
         </div>
 
         {/* After (Clean, editable) */}
-        <div className="flex h-full w-1/2 min-w-0 flex-col bg-surface">
+        <div className="flex w-1/2 min-w-0 flex-col bg-surface">
           <div className="border-b border-subtle px-4 py-1.5 text-xs font-medium text-ink-muted">
             {t("editor.escapedAfterClean")}
           </div>
           {viewMode === "rendered" ? (
-            <div
-              data-testid="escaped-review-rendered"
-              className="min-h-0 flex-1 overflow-y-auto"
-            >
+            <div data-testid="escaped-review-rendered" className="flex-1">
               <MDXEditor
                 key={`after-rendered-${processedText}`}
                 markdown={draftText}
@@ -179,7 +175,7 @@ export function EscapedReviewSplit({
               spellCheck={false}
               aria-label={t("editor.escapedAfterClean")}
               onChange={(e) => setDraftText(e.target.value)}
-              className="min-h-0 flex-1 resize-none bg-transparent p-4 font-mono text-xs text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+              className="min-h-64 flex-1 resize-none bg-transparent p-4 font-mono text-xs text-ink-primary [field-sizing:content] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
             />
           )}
         </div>

@@ -595,7 +595,8 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
 
   test("T15: editor-open-escaped-markdown-banner (R19, X11)", async ({ page, request }) => {
     const base = getBaseUrl();
-    const escapedContent = "\\# Encabezado\n\n\\- Uno\n\\- Dos\n\n\\*\\*Fin\\*\\*";
+    const extraParagraphs = Array.from({ length: 60 }, (_, i) => `Párrafo de relleno ${i + 1}`).join("\n\n");
+    const escapedContent = `\\# Encabezado\n\n\\- Uno\n\\- Dos\n\n\\*\\*Fin\\*\\*\n\n${extraParagraphs}`;
     const proj = await createProject(base, "BannerEscapedProj");
     const docCleanable = await createDoc(base, proj.id, "DocEscaped1");
     const docDismissable = await createDoc(base, proj.id, "DocEscaped2");
@@ -615,6 +616,32 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     await banner.getByRole("button", { name: "Revisar y limpiar" }).click();
     const splitReview = page.getByTestId("escaped-review-split");
     await expect(splitReview).toBeVisible();
+    await expect(page.getByTestId("ground-doc-column")).toHaveClass(/max-w-4xl/);
+    await expect(page.getByTestId("attachment-tray")).toBeHidden();
+    // Scrolling the document container keeps the sticky review bar visible and reveals no editor content below
+    await page.getByTestId("ground-doc-column").evaluate((el) => {
+      const scroller = el.parentElement;
+      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+    });
+    await expect(splitReview.getByRole("button", { name: "Aplicar limpieza" })).toBeInViewport();
+    const stickyFlushAtTop = await splitReview.evaluate((el) => {
+      const scroller = el.closest(".overflow-y-auto");
+      const stickyBar = el.firstElementChild;
+      if (!scroller || !stickyBar) return false;
+      return (
+        Math.abs(stickyBar.getBoundingClientRect().top - scroller.getBoundingClientRect().top) <= 2
+      );
+    });
+    expect(stickyFlushAtTop).toBe(true);
+    const matchesColumnBottom = await splitReview.evaluate((el) => {
+      const col = el.closest('[data-testid="ground-doc-column"]');
+      if (!col) return false;
+      const padBottom = parseFloat(getComputedStyle(col).paddingBottom) || 0;
+      return (
+        Math.abs(el.getBoundingClientRect().bottom + padBottom - col.getBoundingClientRect().bottom) <= 2
+      );
+    });
+    expect(matchesColumnBottom).toBe(true);
     await expect(modeToggle(page)).toBeHidden();
     await expect(
       splitReview.getByTestId("escaped-review-before-rendered").locator("h1")
