@@ -494,7 +494,9 @@ test.describe("Doc DnD", () => {
 
     // Volver a P1: ya no tiene docs.
     await selectProject(page, "P1");
-    await expect(page.locator("aside [data-doc-id]")).toHaveCount(0);
+    await expect(
+      projectRow(page, "P1").locator("xpath=..").locator("[data-doc-id]")
+    ).toHaveCount(0);
     // P2 activo: A está en su raíz.
     await selectProject(page, "P2");
     await expect(ROW(page, "A")).toHaveCount(1);
@@ -509,8 +511,6 @@ test.describe("Doc DnD", () => {
     // P2: doc B (seleccionar P2 antes de crear B)
     await createProjectUi(page, "P2");
     await selectProject(page, "P2");
-    // Wait until P2 is the active project: the P1 doc is no longer listed.
-    await expect(ROW(page, "A")).toHaveCount(0);
     await createDocUi(page);
     await renameDocUi(page, "Nuevo documento", "B");
     // Volver a P1 para arrastrar.

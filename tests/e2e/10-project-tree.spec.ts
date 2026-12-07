@@ -40,21 +40,32 @@ test.describe("Create project", () => {
 });
 
 test.describe("Select project", () => {
-  test("T3: selecting a different project shows its docs", async ({ page }) => {
+  test("T3: independent project expand/collapse via arrow and name click", async ({ page }) => {
     await gotoApp(page);
     await createProjectUi(page, "P1");
     await createDocUi(page);
     await createProjectUi(page, "P2");
-    await selectProject(page, "P2");
     await expect(
       projectRow(page, "P2").getByRole("button", { name: "P2", exact: true })
     ).toHaveAttribute("aria-current", "true");
-    await expect(docRow(page, "Nuevo documento")).toHaveCount(0);
-    // R4: inactive project P1 must not appear duplicated inside P2's doc tree.
-    await expect(page.locator("aside nav").getByText("P1", { exact: true })).toHaveCount(1);
-    await selectProject(page, "P1");
-    await expect(page.locator("header nav")).toContainText("P1");
+    // R4: P1 remains expanded independently and is not duplicated inside P2's tree.
     await expect(docNameButton(page, "Nuevo documento")).toBeVisible();
+    await expect(page.locator("aside nav").getByText("P1", { exact: true })).toHaveCount(1);
+
+    // R5: clicking P1's arrow collapses P1 without changing active project (P2 stays active).
+    const p1Toggle = projectRow(page, "P1").locator("[data-testid^='project-toggle-']");
+    await p1Toggle.click();
+    await expect(docNameButton(page, "Nuevo documento")).toHaveCount(0);
+    await expect(
+      projectRow(page, "P2").getByRole("button", { name: "P2", exact: true })
+    ).toHaveAttribute("aria-current", "true");
+
+    // Clicking P1's arrow again expands P1 without changing active project.
+    await p1Toggle.click();
+    await expect(docNameButton(page, "Nuevo documento")).toBeVisible();
+    await expect(
+      projectRow(page, "P2").getByRole("button", { name: "P2", exact: true })
+    ).toHaveAttribute("aria-current", "true");
   });
 
   test("T4: switching project keeps current main view without auto-selecting a doc", async ({ page }) => {
@@ -69,6 +80,24 @@ test.describe("Select project", () => {
     // P2 activates in sidebar, while P1's open document stays in the main area.
     await expect(page.locator("header nav")).toContainText("Nuevo documento");
     await expect(page.getByTestId("ground-home")).toHaveCount(0);
+  });
+
+  test("T9: inline + button on project row creates root doc, expands project, and focuses title", async ({ page }) => {
+    await gotoApp(page);
+    await createProjectUi(page, "P1");
+    await createProjectUi(page, "P2");
+
+    // Collapse P1 first, then create a root doc in P1 via its inline + button.
+    const p1Row = projectRow(page, "P1");
+    await p1Row.locator("[data-testid^='project-toggle-']").click();
+    await p1Row.locator("[data-testid^='project-new-doc-']").click();
+
+    await expect(docNameButton(page, "Nuevo documento")).toBeVisible();
+    await expect(
+      p1Row.getByRole("button", { name: "P1", exact: true })
+    ).toHaveAttribute("aria-current", "true");
+    const titleInput = page.locator("main input[type='text']").first();
+    await expect(titleInput).toBeFocused();
   });
 });
 
