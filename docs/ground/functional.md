@@ -21,6 +21,7 @@
     - Editor **WYSIWYG por defecto**: se escribe sobre el texto ya renderizado (estilo Typora), sin MD crudo visible.
     - **Selector de modo Renderizado / Raw / Split**: el usuario alterna entre WYSIWYG (Renderizado, por defecto), MDX crudo (Raw) o vista dividida (Split); la preferencia se persiste (`localStorage`).
     - **Markdown escapado**: si al pegar texto plano o al abrir un documento/haze se detecta Markdown escapado, se ofrece una confirmación con vista previa (Procesado/Original) y limpieza opcional; nada se reescribe silenciosamente.
+    - **Markdown sin escapar**: al pegar texto plano con estructura clara de Markdown (headings, listas, citas, cercas, tablas o heading + formato inline), fuera de bloques/inline de código, se inserta directamente como Markdown renderizado, sin diálogo de confirmación ni escape de marcadores (`spec/mdx-editor.md` R23).
     - **MD plano (GFM) + componentes MVP:** el contenido canónico es MDX — Markdown plano más un conjunto pequeño de componentes embebidos (MVP: `<Task>`).
     - **Autoguardado (Auto-save):** Persistencia del contenido sin necesidad de botón "Guardar" explícito (con indicador visual de estado: Guardando / Guardado).
 4.  **Vista de Árbol (Tree View):**
