@@ -11,6 +11,8 @@ import {
   gotoApp,
   createProjectUi,
   createDocUi,
+  renameDocUi,
+  docNameButton,
   typeInEditor,
   editorPane,
   saveIndicator,
@@ -723,5 +725,74 @@ test.describe("MDXEditor (mdx-editor.md)", () => {
     });
     await copyBtn.click();
     await expect(copyBtn).toHaveAttribute("aria-label", "Copiar contenido");
+  });
+
+  test("T17: editor-paste-raw-markdown (R23)", async ({ page }) => {
+    const rawMd = [
+      "# Project/task/ideas manager",
+      "",
+      "## gestión de nube de ideas",
+      "",
+      "Texto con **negrita**.",
+    ].join("\n");
+
+    await gotoApp(page);
+    await createProjectUi(page, "PasteRawMdProj");
+    await createDocUi(page);
+    await renameDocUi(page, "Nuevo documento", "D1");
+    await createDocUi(page);
+    await renameDocUi(page, "Nuevo documento", "D2");
+
+    await docNameButton(page, "D1").click();
+    const editor = editorPane(page);
+    await editor.click();
+
+    await editor.evaluate((el, payload) => {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", payload);
+      el.dispatchEvent(
+        new ClipboardEvent("paste", {
+          bubbles: true,
+          cancelable: true,
+          clipboardData: dt,
+        })
+      );
+    }, rawMd);
+
+    // No confirmation dialog; headings render directly in WYSIWYG.
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(editor.locator("h1")).toContainText("Project/task/ideas manager");
+    await expect(editor.locator("h2")).toContainText("gestión de nube de ideas");
+
+    // Wait for autosave, switch to D2 and back to D1: no escaped-markdown banner.
+    await expect(page.getByText("Guardado")).toBeVisible({ timeout: 5000 });
+    await docNameButton(page, "D2").click();
+    await docNameButton(page, "D1").click();
+    await expect(page.getByTestId("escaped-markdown-banner")).toHaveCount(0);
+    await expect(editor.locator("h1")).toContainText("Project/task/ideas manager");
+
+    // Verify persisted contentMdx has unescaped `#`.
+    await page.getByRole("button", { name: "Raw", exact: true }).click();
+    const rawArea = page.locator("main textarea");
+    await expect(rawArea).toHaveValue(/# Project\/task\/ideas manager/);
+    await expect(rawArea).not.toHaveValue(/\\#/);
+
+    // Isolated `# comentario` in WYSIWYG stays literal (not converted to h1).
+    await page.getByRole("button", { name: "Renderizado", exact: true }).click();
+    await createDocUi(page);
+    await editor.click();
+    await editor.evaluate((el, payload) => {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", payload);
+      el.dispatchEvent(
+        new ClipboardEvent("paste", {
+          bubbles: true,
+          cancelable: true,
+          clipboardData: dt,
+        })
+      );
+    }, "# comentario aislado");
+    await expect(editor.locator("h1")).toHaveCount(0);
+    await expect(editor).toContainText("# comentario aislado");
   });
 });
