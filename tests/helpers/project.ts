@@ -109,10 +109,12 @@ export async function expectRowVisible(page: Page, name: string): Promise<void> 
 
 /** The "Nuevo documento" button rendered under the active project. */
 export function newDocButton(page: Page): Locator {
+  // Scope to the active project (its name button carries aria-current) so the
+  // locator stays stable when several projects are expanded.
   return page
-    .locator("aside nav")
-    .getByRole("button", { name: "Nuevo documento", exact: true })
-    .last();
+    .locator("aside nav button[aria-current='true']")
+    .locator("xpath=ancestor::div[contains(@class,'group')]/..")
+    .locator("[data-testid^='project-new-doc-root-']");
 }
 
 /**
