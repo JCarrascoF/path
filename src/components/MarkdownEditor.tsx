@@ -399,9 +399,9 @@ export default function MarkdownEditor({
     <div
       ref={wrapperRef}
       style={{ fontSize: `${fontSize}px` }}
-      className="relative h-full flex flex-col"
+      className={`relative flex flex-col ${escapedSplitReview ? "min-h-full" : "h-full"}`}
     >
-      {selectionMenu && (
+      {selectionMenu && !escapedSplitReview && (
         <div
           role="toolbar"
           aria-label={t("ground.toolbarLabel")}
@@ -503,7 +503,7 @@ export default function MarkdownEditor({
           )}
         </div>
       )}
-      {escapedDocNotice !== null && (
+      {escapedDocNotice !== null && !escapedSplitReview && (
         <div className="shrink-0">
         <EscapedMarkdownBanner
           onReview={() => {
@@ -533,8 +533,10 @@ export default function MarkdownEditor({
       )}
       {/* Contenedor de panes (Split: lado a lado; Raw/WYSIWYG: columna) */}
       <div
-        className={`relative flex-1 min-h-0 flex ${
-          isSplit ? "flex-row divide-x divide-border-subtle" : "flex-col"
+        className={`relative flex-1 min-h-0 ${
+          escapedSplitReview
+            ? "hidden"
+            : `flex ${isSplit ? "flex-row divide-x divide-border-subtle" : "flex-col"}`
         }`}
       >
         {/* Pane WYSIWYG (siempre montado para mantener sincronía: oculto en Raw; 50% en Split) */}
@@ -653,7 +655,7 @@ export default function MarkdownEditor({
         />
       )}
       {escapedSplitReview && (
-        <div className="absolute inset-0 z-20 bg-surface">
+        <div className="flex flex-1 flex-col bg-surface">
           <EscapedReviewSplit
             mode={escapedSplitReview.mode}
             rawText={escapedSplitReview.rawText}
