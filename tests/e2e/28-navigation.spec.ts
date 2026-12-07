@@ -1,5 +1,5 @@
 /**
- * Navigation — E2E tests (spec: docs/product/spec/navigation.md T1–T8, 1:1).
+ * Navigation — E2E tests (spec: docs/product/spec/navigation.md T1–T11, 1:1).
  */
 import { test, expect } from "../helpers/db-fixture";
 import { createProject, createDoc, getBaseUrl } from "../helpers/api";
@@ -142,5 +142,46 @@ test.describe("Navigation — §3 deep links", () => {
     await expect(dialog.getByPlaceholder(/Buscar documentos, hazes, cards/i)).toBeFocused();
     await page.keyboard.press("3");
     await expect(page).toHaveURL(/\/summit$/);
+  });
+
+  test("T11: command-palette-haze-content-search finds Haze by URL in body/markdown link and navigates", async ({
+    page,
+  }) => {
+    const bodyOnlyRes = await page.request.post(`${getBaseUrl()}/api/hazes`, {
+      data: {
+        contentMdx:
+          "Reels de referencia\n[Perfil](https://www.instagram.com/paraniiko/reels/)",
+      },
+    });
+    const bodyOnly = (await bodyOnlyRes.json()) as { id: string };
+    const titleMatchRes = await page.request.post(`${getBaseUrl()}/api/hazes`, {
+      data: {
+        contentMdx: "Parani reels\ncuerpo sin enlaces",
+      },
+    });
+    await titleMatchRes.json();
+
+    await page.goto(`${getBaseUrl()}/ground`);
+    await page.keyboard.press("Control+k");
+    const dialog = page.getByRole("dialog", { name: /Buscar documentos/i });
+    const input = dialog.getByPlaceholder(/Buscar documentos, hazes, cards/i);
+    await expect(input).toBeFocused();
+
+    await input.fill("parani");
+    const options = dialog.getByRole("option");
+    const titleOption = dialog.getByRole("option", { name: /Parani reels/ });
+    const bodyOption = dialog.getByRole("option", { name: /Reels de referencia/ });
+    await expect(titleOption).toBeVisible();
+    await expect(bodyOption).toBeVisible();
+    await expect(bodyOption).toContainText(/paraniiko/);
+    // Ranking: title match sorts before body-only match (R12)
+    const optionTexts = await options.allTextContents();
+    expect(optionTexts.findIndex((t) => t.includes("Parani reels"))).toBeLessThan(
+      optionTexts.findIndex((t) => t.includes("Reels de referencia"))
+    );
+
+    await bodyOption.click();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(new RegExp(`/haze/capture\\?haze=${bodyOnly.id}$`));
   });
 });
