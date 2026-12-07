@@ -1087,8 +1087,8 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
+                            switchProject(p.id);
                             setExpandedProjects((prev) => ({ ...prev, [p.id]: true }));
-                            setActiveProjectId(p.id);
                             createDocAndFocusTitle(() => api.createDoc(p.id));
                           }}
                           className={`rounded p-0.5 text-ink-muted opacity-0 hover:text-ink-primary group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100 ${FOCUS_RING}`}
@@ -1180,6 +1180,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                             switchProject(p.id);
                             createDocAndFocusTitle(() => api.createDoc(p.id));
                           }}
+                          data-testid={`project-new-doc-root-${p.id}`}
                           className={`mt-0.5 flex w-full items-center gap-1 rounded-md px-2.5 py-1 text-left text-xs text-ink-muted hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
                         >
                           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
