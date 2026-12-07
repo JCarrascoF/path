@@ -1,5 +1,5 @@
 ---
-status: defined
+status: done
 owner: TBD
 ---
 
@@ -122,8 +122,8 @@ Tests:
 ## §5 Paleta global (`⌘K` / `Ctrl+K`)
 
 - **R10:** Pulsar `⌘K` (macOS) o `Ctrl+K` (Windows/Linux) en cualquier sub-app (`/haze`, `/haze/capture`, `/ground`, `/summit`) abre una paleta modal centrada con foco inmediato en el campo de búsqueda. `Esc` o click fuera la cierra sin navegar.
-- **R11:** La paleta permite buscar en tiempo real sobre: documentos de Ground, hazes de Haze y cards de Summit, además de listar las sub-apps (`Haze`, `Ground`, `Summit`) y acciones rápidas (`Nuevo haze`, `Nuevo documento`, `Cambiar tema`, `Abrir Ajustes`).
-- **R12:** Seleccionar un resultado con `Enter` o click navega al recurso correspondiente (o ejecuta la acción) y cierra la paleta. Los resultados de la sub-app actual aparecen priorizados cuando no hay consulta o en empate.
+- **R11:** La paleta permite buscar en tiempo real (todos los términos de la consulta separados por espacios deben coincidir como subcadena case-insensitive, en cualquier orden) sobre: documentos de Ground (título y proyecto), hazes de Haze (título derivado y contenido completo `contentMdx`, incluyendo URLs en enlaces Markdown `[texto](url)`, líneas posteriores y texto más allá de los 100 caracteres, sin incluir tags) y cards de Summit (título y columna), además de listar las sub-apps (`Haze`, `Ground`, `Summit`) y acciones rápidas (`Nuevo haze`, `Nuevo documento`, `Cambiar tema`, `Abrir Ajustes`). Cuando un haze coincide fuera de su título derivado, se muestra el título derivado como etiqueta principal y un extracto centrado alrededor de la primera coincidencia (con `…` si se recorta, acotado en ancho para no aplastar el título) como subtítulo.
+- **R12:** Seleccionar un resultado con `Enter` o click navega al recurso correspondiente (o ejecuta la acción) y cierra la paleta. Los resultados de la sub-app actual aparecen priorizados cuando no hay consulta o en empate; dentro de los resultados de búsqueda de Hazes, las coincidencias en el título derivado se ordenan antes que las coincidencias únicamente en el cuerpo.
 - **R13:** Con la paleta abierta y la consulta vacía (sin modificadores), las teclas `1`/`2`/`3` navegan a Haze/Ground/Summit respectivamente y cierran la paleta. Los items de sub-app muestran el atajo como `<kbd>` en esa condición.
 - **X8:** No hay atajos numéricos con modificador (`⌘1`/`⌘2`/`⌘3` ni `Alt+1/2/3`) para cambiar de sub-app.
 
@@ -131,6 +131,7 @@ Tests:
 
 - **T9** (command-palette-search): en `/ground`, pulsar `Ctrl+K` / `Meta+K` abre la paleta; escribir el título de una card de Summit la muestra en resultados; pulsar `Enter` navega a `/summit/card/<id>` y cierra la paleta.
 - **T10** (command-palette-actions): abrir la paleta con `Ctrl+K`, seleccionar cambiar a `Haze` o `Abrir Ajustes` ejecuta la navegación o abre el modal correspondiente; `Esc` cierra la paleta sin efectos. Con la consulta vacía, pulsar `1`/`2`/`3` navega a Haze/Ground/Summit y cierra la paleta.
+- **T11** (command-palette-haze-content-search): con un haze que contiene un título en la primera línea y una URL (o enlace Markdown `[texto](url)`) en una línea posterior, abrir `Ctrl+K` y escribir un fragmento de la URL que no aparece en el título muestra ese haze con su título derivado y un subtítulo con el extracto coincidente; seleccionarlo navega a `/haze/capture?haze=<id>` y cierra la paleta. Además verifica el ordenamiento de R12: un haze cuyo título coincide aparece antes que uno que solo coincide en el cuerpo.
 
 ## Reglas de integración
 
@@ -144,6 +145,6 @@ Tests:
   `src/app/haze/HazeCapture.tsx`) y en el header de Summit
   (`src/app/summit/Board.tsx`).
 - **I3:** Los tests de esta spec viven en `tests/e2e/28-navigation.spec.ts`
-  (T1–T10, 1:1 con la spec). No hay helpers nuevos: se reutilizan
+  (T1–T11, 1:1 con la spec). No hay helpers nuevos: se reutilizan
   `gotoApp` (de `tests/helpers/project.ts`, que apunta a `/ground`)
   y `page.goto("/haze")` directamente.
