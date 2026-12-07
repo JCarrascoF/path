@@ -11,7 +11,7 @@ import {
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import { usePathname, useRouter } from "next/navigation";
-import { Check, ChevronLeft, Copy, Eye, EyeOff, FileText, Home, Link2, Menu, MoreVertical, Pencil, Plus, Settings, Trash2, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, Eye, EyeOff, FileText, Home, Link2, Menu, MoreVertical, Pencil, Plus, Settings, Trash2, X } from "lucide-react";
 import {
   api,
   buildDocTree,
@@ -150,6 +150,11 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [loadingProjectId, setLoadingProjectId] = useState<string | null>(null);
+  const [expandedProjects, setExpandedProjects] = useState<Record<string, boolean>>({});
+  const expandedProjectsRef = useRef(expandedProjects);
+  expandedProjectsRef.current = expandedProjects;
+  const [loadingProjects, setLoadingProjects] = useState<Record<string, boolean>>({});
+  const [, setCacheTick] = useState(0);
   const [docs, setDocs] = useState<Document[]>([]);
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
@@ -269,6 +274,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
         if (cancelled) return;
         pendingSelectRef.current = doc.id;
         setActiveProjectId(doc.projectId);
+        setExpandedProjects((prev) => ({ ...prev, [doc.projectId]: true }));
       })
       .catch(() => {
         if (cancelled) return;
@@ -346,13 +352,32 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     // Sin selección explícita, no se activa ningún proyecto (ground-home.md R1):
     // solo se conserva el vigente si sigue existiendo.
     const pid = current && p.some((x) => x.id === current) ? current : null;
+    const expandedIds = Object.keys(expandedProjectsRef.current).filter(
+      (id) => expandedProjectsRef.current[id] && id !== pid && p.some((x) => x.id === id)
+    );
+    const refreshExpanded = async () => {
+      if (expandedIds.length === 0) return;
+      await Promise.all(
+        expandedIds.map(async (eid) => {
+          const eProj = await api.getProject(eid).catch(() => null);
+          if (eProj) {
+            docsCacheRef.current.set(eid, eProj.docs.map((d) => ({ ...d, projectId: eid })));
+          }
+        })
+      );
+      setCacheTick((v) => v + 1);
+    };
     if (!pid) {
       if (current) setActiveProjectId(null);
       setDocs([]);
       setSelectedDocId(null);
+      await refreshExpanded();
       return;
     }
-    const withDocs = pid === current && prefetched ? prefetched : await api.getProject(pid);
+    const [withDocs] = await Promise.all([
+      pid === current && prefetched ? Promise.resolve(prefetched) : api.getProject(pid),
+      refreshExpanded(),
+    ]);
     // Cambio de proyecto durante la carga: la respuesta ya no es la vigente.
     if (activeProjectIdRef.current !== pid) return;
     const list = withDocs.docs.map((d) => ({ ...d, projectId: pid }));
@@ -563,8 +588,18 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     }
   }, []);
 
+  const findDocAnywhere = (docId: string): Document | undefined => {
+    const inActive = docs.find((d) => d.id === docId);
+    if (inActive) return inActive;
+    for (const cachedList of docsCacheRef.current.values()) {
+      const found = cachedList.find((d) => d.id === docId);
+      if (found) return found;
+    }
+    return undefined;
+  };
+
   const doDuplicateDoc = (docId: string) => {
-    const src = docs.find((d) => d.id === docId);
+    const src = findDocAnywhere(docId);
     if (!src) return;
     refreshAfter(async () => {
       const created = src.parentId
@@ -598,6 +633,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     refreshAfter(async () => {
       const p = await api.createProject(trimmed);
       setActiveProjectId(p.id);
+      setExpandedProjects((prev) => ({ ...prev, [p.id]: true }));
     });
   };
 
@@ -641,6 +677,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
   const openDocFromHome = (docId: string, projectId: string) => {
     noAutoSelectRef.current = false;
     setSaveState({ docId, status: "idle" });
+    setExpandedProjects((prev) => ({ ...prev, [projectId]: true }));
     if (projectId === activeProjectIdRef.current) {
       setSelectedDocId(docId);
       return;
@@ -656,6 +693,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     }
     noAutoSelectRef.current = false;
     setActiveProjectId(proj.id);
+    setExpandedProjects((prev) => ({ ...prev, [proj.id]: true }));
     void createDocAndFocusTitle(() => api.createDoc(proj.id));
   };
 
@@ -679,6 +717,28 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     });
   };
 
+  const fetchProjectDocs = useCallback(async (projectId: string) => {
+    setLoadingProjects((prev) => ({ ...prev, [projectId]: true }));
+    try {
+      const withDocs = await api.getProject(projectId);
+      const list = withDocs.docs.map((d) => ({ ...d, projectId }));
+      docsCacheRef.current.set(projectId, list);
+      if (activeProjectIdRef.current === projectId) {
+        setDocs(list);
+      }
+      setCacheTick((v) => v + 1);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoadingProjects((prev) => {
+        if (!prev[projectId]) return prev;
+        const next = { ...prev };
+        delete next[projectId];
+        return next;
+      });
+    }
+  }, []);
+
   const switchProject = (projectId: string) => {
     if (projectId === activeProjectIdRef.current) return;
     if (activeProjectIdRef.current) {
@@ -690,8 +750,29 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     setLoadingProjectId(cached ? null : projectId);
   };
 
+  const toggleProjectExpand = (projectId: string) => {
+    const nextOpen = !expandedProjectsRef.current[projectId];
+    setExpandedProjects((prev) => ({ ...prev, [projectId]: nextOpen }));
+    if (nextOpen && !docsCacheRef.current.has(projectId) && projectId !== activeProjectIdRef.current) {
+      void fetchProjectDocs(projectId);
+    }
+  };
+
+  const clickProjectName = (projectId: string) => {
+    if (projectId === activeProjectIdRef.current) {
+      toggleProjectExpand(projectId);
+      return;
+    }
+    if (!expandedProjectsRef.current[projectId]) {
+      setExpandedProjects((prev) => ({ ...prev, [projectId]: true }));
+      if (!docsCacheRef.current.has(projectId)) {
+        void fetchProjectDocs(projectId);
+      }
+    }
+    switchProject(projectId);
+  };
+
   const nodes = buildDocTree(docs.filter((d) => d.projectId === activeProjectId));
-  const otherProjects = projects.filter((p) => p.id !== activeProjectId);
   const directSubdocs = selectedDoc
     ? selectedDocProjectDocs
         .filter((d) => d.parentId === selectedDoc.id)
@@ -705,7 +786,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
     !hasSubdocsBlock(selectedDoc.contentMdx);
 
   const toggleShowSubdocs = async (docId: string) => {
-    const target = docs.find((d) => d.id === docId);
+    const target = findDocAnywhere(docId);
     if (!target) return;
     const next = target.showSubdocs === false;
     setDocs((prev) => {
@@ -715,6 +796,16 @@ function Ground({ openDocId }: { openDocId: string | null }) {
       }
       return updated;
     });
+    if (target.projectId !== activeProjectIdRef.current) {
+      const cached = docsCacheRef.current.get(target.projectId);
+      if (cached) {
+        docsCacheRef.current.set(
+          target.projectId,
+          cached.map((d) => (d.id === docId ? { ...d, showSubdocs: next } : d))
+        );
+        setCacheTick((v) => v + 1);
+      }
+    }
     try {
       await api.updateDoc(docId, { showSubdocs: next });
     } catch (e) {
@@ -920,10 +1011,15 @@ function Ground({ openDocId }: { openDocId: string | null }) {
             <div className="space-y-1 px-2">
               {projects.map((p) => {
                 const isActive = p.id === activeProjectId;
+                const isExpanded = !!expandedProjects[p.id];
+                const isLoadingThis = loadingProjectId === p.id || !!loadingProjects[p.id];
                 const isEditingProj = editingProjectId === p.id;
+                const projectDocsList = isActive
+                  ? docs
+                  : docsCacheRef.current.get(p.id) ?? [];
                 const projectNodes = isActive
                   ? nodes
-                  : buildDocTree(docsCacheRef.current.get(p.id) ?? []);
+                  : buildDocTree(projectDocsList);
                 return (
                   <div key={p.id}>
                     <div
@@ -937,12 +1033,30 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           y: e.clientY,
                         });
                       }}
-                      className={`group flex items-center justify-between rounded-md px-3 py-1.5 transition-colors duration-150 ${
+                      className={`group flex items-center gap-1 rounded-md py-1.5 pl-1.5 pr-2 transition-colors duration-150 ${
                         isActive
                           ? "bg-accent-soft text-accent-ink"
                           : "text-ink-primary hover:bg-surface-hover"
                       }`}
                     >
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleProjectExpand(p.id);
+                        }}
+                        aria-label={isExpanded ? t("ground.collapse") : t("ground.expand")}
+                        aria-expanded={isExpanded}
+                        data-testid={`project-toggle-${p.id}`}
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-muted hover:text-ink-primary ${FOCUS_RING}`}
+                      >
+                        <ChevronRight
+                          className={`h-3.5 w-3.5 transition-transform duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] ${
+                            isExpanded ? "rotate-90" : ""
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
                       {isEditingProj ? (
                         <input
                           autoFocus
@@ -957,7 +1071,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                         />
                       ) : (
                         <button
-                          onClick={() => switchProject(p.id)}
+                          onClick={() => clickProjectName(p.id)}
                           onDoubleClick={(e) => {
                             e.stopPropagation();
                             setEditingProjectId(p.id);
@@ -969,6 +1083,20 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                         </button>
                       )}
                       <div className="flex shrink-0 items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setExpandedProjects((prev) => ({ ...prev, [p.id]: true }));
+                            setActiveProjectId(p.id);
+                            createDocAndFocusTitle(() => api.createDoc(p.id));
+                          }}
+                          className={`rounded p-0.5 text-ink-muted opacity-0 hover:text-ink-primary group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100 ${FOCUS_RING}`}
+                          aria-label={t("ground.newDocInProject").replace("{name}", p.name)}
+                          data-testid={`project-new-doc-${p.id}`}
+                        >
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
                         <button
                           type="button"
                           onClick={(e) => {
@@ -996,9 +1124,9 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                         </button>
                       </div>
                     </div>
-                    <AccordionTree open={isActive}>
+                    <AccordionTree open={isExpanded}>
                       <div className="ml-3 mt-1 border-l border-subtle pl-1.5">
-                        {isActive && loadingProjectId === p.id && projectNodes.length === 0 ? (
+                        {isLoadingThis && projectNodes.length === 0 ? (
                           <div
                             aria-hidden="true"
                             className="space-y-1.5 py-1.5 pl-2 pr-2"
@@ -1011,13 +1139,17 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           <div key={p.id} className="ground-tree-enter">
                             <DocTree
                           nodes={projectNodes}
-                          selectedId={isActive ? selectedDocId : null}
-                          onSelect={openDoc}
-                          onCreateChild={(parentId) =>
-                            createDocAndFocusTitle(() => api.createChildDoc(parentId))
-                          }
+                          selectedId={selectedDocId}
+                          onSelect={(docId) => {
+                            switchProject(p.id);
+                            openDoc(docId);
+                          }}
+                          onCreateChild={(parentId) => {
+                            switchProject(p.id);
+                            createDocAndFocusTitle(() => api.createChildDoc(parentId));
+                          }}
                           onDelete={(docId, descendants) => {
-                            const d = docs.find((x) => x.id === docId);
+                            const d = projectDocsList.find((x) => x.id === docId);
                             doDeleteDoc(docId, d?.title || t("ground.untitled"), descendants);
                           }}
                           onRename={(docId, title) =>
@@ -1039,14 +1171,15 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                               await api.moveDocToProject(docId, projectId);
                             })
                           }
-                          otherProjects={otherProjects}
+                          otherProjects={projects.filter((other) => other.id !== p.id)}
                         />
                           </div>
                         )}
                         <button
-                          onClick={() =>
-                            createDocAndFocusTitle(() => api.createDoc(p.id))
-                          }
+                          onClick={() => {
+                            switchProject(p.id);
+                            createDocAndFocusTitle(() => api.createDoc(p.id));
+                          }}
                           className={`mt-0.5 flex w-full items-center gap-1 rounded-md px-2.5 py-1 text-left text-xs text-ink-muted hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
                         >
                           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1549,6 +1682,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
               label: t("ground.newDoc"),
               icon: <Plus className="h-3.5 w-3.5" aria-hidden="true" />,
               onSelect: () => {
+                setExpandedProjects((prev) => ({ ...prev, [projectMenu.projectId]: true }));
                 setActiveProjectId(projectMenu.projectId);
                 createDocAndFocusTitle(() => api.createDoc(projectMenu.projectId));
               },

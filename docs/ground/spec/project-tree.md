@@ -27,17 +27,21 @@ Tests:
 - **T1** (create-project): crear "P1" → aparece en la lista, está seleccionado, header muestra "P1".
 - **T2** (create-project): botón "Crear" deshabilitado con nombre vacío.
 
-## §2 Selección de proyecto
+## §2 Selección y despliegue de proyectos
 
-- **R4:** Click en un proyecto lo activa y carga sus documentos en el árbol. Los demás proyectos permanecen en sus propias filas del panel y **no** se muestran dentro del árbol de documentos del proyecto activo (salvo como destino temporal durante un drag & drop de documento).
-- **R5:** Seleccionar un proyecto distinto en el sidebar solo activa y despliega su árbol de documentos; **no** selecciona automáticamente el primer documento ni cambia el área principal (se mantiene Ground Home o el documento actualmente abierto de otro proyecto) hasta que el usuario seleccione explícitamente un documento o vuelva a Home.
+- **R4:** Cada proyecto muestra un toggle de despliegue/colapso (triangulito) y varios proyectos pueden permanecer desplegados simultáneamente. Al desplegar un proyecto por primera vez se cargan sus documentos (con caché en sesión). Los documentos de cada proyecto se muestran únicamente bajo su propia fila, nunca mezclados dentro del árbol de otro proyecto (los demás proyectos solo aparecen como destino temporal dentro de `DocTree` durante un drag & drop de documento).
+- **R5:**
+  - Click en la flecha (triangulito) alterna únicamente el despliegue/colapso de los documentos de ese proyecto, sin cambiar el proyecto activo (`?project=`).
+  - Click en el nombre del proyecto alterna su despliegue/colapso **y** lo activa (`?project=<id>`). Activar un proyecto distinto **no** selecciona automáticamente ningún documento ni cambia el área principal (se mantiene Ground Home o el documento actualmente abierto de otro proyecto) hasta que el usuario seleccione explícitamente un documento o vuelva a Home.
+- **R5b:** Cada fila de proyecto incluye un botón `+` inline que crea un documento raíz en ese proyecto, lo despliega y activa, y enfoca el título del nuevo documento (`doc-tree.md` R3).
 
-- **X3:** No hay "último proyecto" automático ni multi-selección.
+- **X3:** No hay "último proyecto" automático ni multi-selección de proyectos activos.
 
 Tests:
 
-- **T3** (select-project): con P1 y P2 creados, click en P2 → P2 activo, header "P2", árbol de P2 visible (sin documentos de P1 ni el nombre de P1 duplicado dentro del árbol de P2).
-- **T4** (select-project): documento abierto en P1, click en P2 → P2 se despliega en el sidebar sin auto-seleccionar ningún documento de P2 y el documento de P1 permanece abierto en el área principal.
+- **T3** (select-project): con P1 (con doc) y P2 creados, click en nombre de P2 → P2 activo, árbol de P2 vacío, P1 sigue desplegado independientemente; click en flecha de P1 → colapsa P1 sin cambiar el proyecto activo (P2 sigue activo); click en flecha de P1 → vuelve a desplegar P1.
+- **T4** (select-project): documento abierto en P1, click en P2 → P2 se despliega y activa en el sidebar sin auto-seleccionar ningún documento de P2 y el documento de P1 permanece abierto en el área principal.
+- **T9** (project-create-doc-inline): click en `+` de la fila de P1 → crea "Nuevo documento" dentro de P1, despliega P1 y enfoca el título en el editor.
 
 ## §3 Renombrar proyecto
 
