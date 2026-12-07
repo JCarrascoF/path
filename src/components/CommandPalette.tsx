@@ -24,8 +24,52 @@ type PaletteItem = {
   label: string;
   subtitle?: string;
   shortcut?: string;
+  searchText?: string;
+  matchRank?: number;
   onSelect: () => void;
 };
+
+function matchesAllTerms(text: string, terms: string[]): boolean {
+  const lower = text.toLowerCase();
+  return terms.every((term) => lower.includes(term));
+}
+
+function extractMatchSnippet(
+  contentMdx: string,
+  terms: string[],
+  maxLen = 48
+): string | undefined {
+  const lines = contentMdx.split(/\r?\n/);
+  for (const rawLine of lines) {
+    const normalized = rawLine.trim().replace(/\s+/g, " ");
+    if (!normalized) continue;
+    const lower = normalized.toLowerCase();
+    let firstIdx = -1;
+    let firstLen = 0;
+    for (const term of terms) {
+      const idx = lower.indexOf(term);
+      if (idx !== -1 && (firstIdx === -1 || idx < firstIdx)) {
+        firstIdx = idx;
+        firstLen = term.length;
+      }
+    }
+    if (firstIdx === -1) continue;
+    if (normalized.length <= maxLen) return normalized;
+
+    const center = firstIdx + Math.floor(firstLen / 2);
+    const half = Math.floor(maxLen / 2);
+    let start = Math.max(0, center - half);
+    let end = start + maxLen;
+    if (end > normalized.length) {
+      end = normalized.length;
+      start = Math.max(0, end - maxLen);
+    }
+    const prefix = start > 0 ? "…" : "";
+    const suffix = end < normalized.length ? "…" : "";
+    return `${prefix}${normalized.slice(start, end).trim()}${suffix}`;
+  }
+  return undefined;
+}
 
 const OPEN_PALETTE_EVENT = "path:open-command-palette";
 
@@ -63,7 +107,7 @@ export default function CommandPalette() {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [docs, setDocs] = useState<{ id: string; title: string; projectName: string }[]>([]);
-  const [hazes, setHazes] = useState<{ id: string; title: string }[]>([]);
+  const [hazes, setHazes] = useState<{ id: string; title: string; contentMdx: string }[]>([]);
   const [cards, setCards] = useState<{ id: string; title: string; columnName: string }[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -107,6 +151,7 @@ export default function CommandPalette() {
         list.map((h) => ({
           id: h.id,
           title: deriveTitleFromHaze(h.contentMdx) || t("cmd.untitled"),
+          contentMdx: h.contentMdx,
         }))
       ),
       api.getBoard().then((board) =>
@@ -136,6 +181,7 @@ export default function CommandPalette() {
 
   const items = useMemo<PaletteItem[]>(() => {
     const q = query.trim().toLowerCase();
+    const terms = q.split(/\s+/).filter(Boolean);
     const closeAnd = (fn: () => void) => () => {
       setOpen(false);
       fn();
@@ -188,12 +234,22 @@ export default function CommandPalette() {
         subtitle: d.projectName,
         onSelect: closeAnd(() => router.push(`/ground?doc=${d.id}`)),
       })),
-      ...hazes.map((h) => ({
-        id: `haze-${h.id}`,
-        group: "hazes" as const,
-        label: h.title,
-        onSelect: closeAnd(() => router.push(`/haze/capture?haze=${h.id}`)),
-      })),
+      ...hazes.map((h) => {
+        const titleLower = h.title.toLowerCase();
+        const missingTitleTerms = terms.filter((term) => !titleLower.includes(term));
+        const titleMatched = missingTitleTerms.length === 0;
+        return {
+          id: `haze-${h.id}`,
+          group: "hazes" as const,
+          label: h.title,
+          subtitle: !titleMatched
+            ? extractMatchSnippet(h.contentMdx, missingTitleTerms)
+            : undefined,
+          searchText: `${h.title}\n${h.contentMdx}`,
+          matchRank: titleMatched ? 0 : 1,
+          onSelect: closeAnd(() => router.push(`/haze/capture?haze=${h.id}`)),
+        };
+      }),
       ...cards.map((c) => ({
         id: `card-${c.id}`,
         group: "cards" as const,
@@ -203,15 +259,17 @@ export default function CommandPalette() {
       })),
     ];
 
-    const filtered = q
-      ? all.filter(
-          (item) =>
-            item.label.toLowerCase().includes(q) ||
-            (item.subtitle?.toLowerCase().includes(q) ?? false)
-        )
-      : all;
+    const filtered =
+      terms.length > 0
+        ? all.filter((item) =>
+            matchesAllTerms(
+              item.searchText ?? `${item.label} ${item.subtitle ?? ""}`,
+              terms
+            )
+          )
+        : all;
 
-    // Priorizar elementos de la sub-app actual (R12).
+    // Priorizar elementos de la sub-app actual (R12) y coincidencias en título.
     const currentGroup = pathname.startsWith("/ground")
       ? "docs"
       : pathname.startsWith("/summit")
@@ -222,7 +280,7 @@ export default function CommandPalette() {
       .sort((a, b) => {
         if (a.group === currentGroup && b.group !== currentGroup) return -1;
         if (b.group === currentGroup && a.group !== currentGroup) return 1;
-        return 0;
+        return (a.matchRank ?? 0) - (b.matchRank ?? 0);
       })
       .slice(0, 20);
   }, [query, docs, hazes, cards, pathname, router, t]);
@@ -319,7 +377,7 @@ export default function CommandPalette() {
                   {iconFor(item)}
                   <span className="flex-1 truncate font-medium">{item.label}</span>
                   {item.subtitle && (
-                    <span className="shrink-0 text-xs text-ink-muted">
+                    <span className={`shrink-0 truncate text-xs text-ink-muted ${item.group === "hazes" ? "max-w-[45%]" : ""}`}>
                       {item.subtitle}
                     </span>
                   )}
