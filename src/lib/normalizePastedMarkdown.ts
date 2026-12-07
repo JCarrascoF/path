@@ -84,6 +84,63 @@ export function looksEscaped(text: string): boolean {
   return allMatches.length >= 4 && densityPer100 >= 3;
 }
 
+const MD_HEADING_RE = /^\s{0,3}#{1,6}\s+\S/;
+const MD_BLOCK_RE =
+  /^\s{0,3}(?:[-*+]\s+(?:\[[ xX]\]\s*)?\S|\d{1,3}\.\s+\S|>\s+\S|(?:---+|\*\*\*+)\s*$|\|.+\|\s*$)/;
+const MD_INLINE_RE = /(\*\*|__)(?=\S)[^\n]*?\S\1|\[[^\]\n]+\]\([^\s)]+\)|`[^`\n]+`/;
+
+/**
+ * Conservatively detects whether plain text looks like unescaped Markdown
+ * (e.g. >= 2 block-level Markdown lines, a closed fenced code block, or a
+ * heading paired with inline Markdown) so WYSIWYG paste can render it directly.
+ */
+export function looksLikeMarkdown(text: string): boolean {
+  if (!text || text.length < 4 || looksEscaped(text)) return false;
+  if (/^#!/.test(text.trimStart())) return false;
+
+  const lines = text.split("\n");
+  let activeFence: string | null = null;
+  let closedFences = 0;
+  let headingCount = 0;
+  let blockSignals = 0;
+  let inlineSignals = 0;
+
+  for (const line of lines) {
+    const fenceMatch = line.trimStart().match(/^(`{3,}|~{3,})/);
+    if (activeFence) {
+      if (
+        fenceMatch &&
+        fenceMatch[1][0] === activeFence[0] &&
+        fenceMatch[1].length >= activeFence.length
+      ) {
+        activeFence = null;
+        closedFences++;
+      }
+      continue;
+    }
+    if (fenceMatch) {
+      activeFence = fenceMatch[1];
+      continue;
+    }
+
+    if (MD_HEADING_RE.test(line)) {
+      headingCount++;
+      blockSignals++;
+    } else if (MD_BLOCK_RE.test(line)) {
+      blockSignals++;
+    }
+
+    if (MD_INLINE_RE.test(line)) {
+      inlineSignals++;
+    }
+  }
+
+  if (closedFences >= 1) return true;
+  if (blockSignals >= 2) return true;
+  if (headingCount >= 1 && inlineSignals >= 1) return true;
+  return false;
+}
+
 /**
  * Detects a GFM table header row: a line that starts and ends with `|`.
  */
