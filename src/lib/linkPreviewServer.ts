@@ -1,7 +1,13 @@
 import dns from "node:dns/promises";
 import net from "node:net";
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { ExternalLinkPreview, InternalLinkPreview } from "@/lib/linkPreview";
+import {
+  extractFirstExternalUrl,
+  formatCleanUrl,
+  type LinkPreview,
+} from "@/lib/hazeLinkPreview";
 
 const FETCH_TIMEOUT_MS = 4500;
 const MAX_HTML_BYTES = 262_144; // 256 KB
@@ -337,4 +343,58 @@ export async function resolveExternalPreview(rawUrl: string): Promise<ExternalLi
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Triggers a non-blocking, best-effort refresh of `Haze.linkPreview` when the
+ * first external URL in `contentMdx` changes.
+ */
+export function scheduleHazeLinkPreviewRefresh(
+  hazeId: string,
+  contentMdx: string,
+  existingPreview?: unknown
+): void {
+  const firstUrl = extractFirstExternalUrl(contentMdx);
+  const prevUrl =
+    existingPreview &&
+    typeof existingPreview === "object" &&
+    "url" in existingPreview
+      ? (existingPreview as { url?: unknown }).url
+      : undefined;
+
+  if (!firstUrl) {
+    if (existingPreview != null) {
+      void prisma.haze
+        .update({ where: { id: hazeId }, data: { linkPreview: Prisma.DbNull } })
+        .catch(() => {});
+    }
+    return;
+  }
+
+  if (prevUrl === firstUrl) return;
+
+  void (async () => {
+    const { domain } = formatCleanUrl(firstUrl);
+    let preview: LinkPreview = { url: firstUrl, domain };
+    try {
+      const og = await resolveExternalPreview(firstUrl);
+      preview = {
+        url: firstUrl,
+        domain: og.domain || domain,
+        ...(og.title ? { title: og.title.slice(0, 200) } : {}),
+        ...(og.description ? { description: og.description.slice(0, 300) } : {}),
+        ...(og.image ? { imageUrl: og.image } : {}),
+      };
+    } catch {
+      // Fallback to { url, domain } when upstream blocks or times out.
+    }
+    try {
+      await prisma.haze.update({
+        where: { id: hazeId },
+        data: { linkPreview: preview as Prisma.InputJsonValue },
+      });
+    } catch {
+      // Never fail background refresh.
+    }
+  })();
 }

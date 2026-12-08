@@ -15,6 +15,7 @@ Haze usa el stack de Ground sin cambios (ver `docs/ground/technical.md §1`): Ne
 model Tag {
   id        String     @id @default(cuid())
   name      String     // único case-insensitive: índice @@unique([name(lower)]) — ver tabla abajo
+  color     String?    // clave de paleta predefinida (8 colores) o null
   createdAt DateTime   @default(now())
   hazeTags  HazeTag[]
 
@@ -26,12 +27,15 @@ model Tag {
 
 ```prisma
 model Haze {
-  id        String    @id @default(cuid())
-  contentMdx String   @default("")
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  hazeTags  HazeTag[]
+  id          String       @id @default(cuid())
+  contentMdx  String       @default("")
+  linkPreview Json?        // { url, domain, title?, description?, imageUrl? } — best-effort Open Graph de la primera URL externa
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  hazeTags    HazeTag[]
+  attachments Attachment[]
 
+  @@index([createdAt(sort: Desc)])
   @@map("hazes")
 }
 
@@ -67,14 +71,15 @@ No hay relación en el schema entre `Haze` y `Document`: el ground crea un `Docu
 
 | Método | Path | Body | Comportamiento |
 |---|---|---|---|
-| `GET` | `/api/hazes` | — | Lista hazes + sus tags. Query params: `q` (fuzzy sobre contenido, opcional), `tagsSelected` (ids, AND), `tagsExcluded` (ids, NOT-any: el haze **no debe tener ninguna** de las excluded), `dateFrom` / `dateTo` (ISO, sobre `createdAt`, ambos inclusive). Orden: `createdAt` desc. El fuzzy de `q` se aplica server-side in-memory (Fuse, umbral 0.6, `ignoreLocation`) sobre `contentMdx` **después** de la consulta SQL — aceptable para el volumen single-user (< 1000 hazes). Nota: los quickfilters `last24h` / `last7d` son toggles mutuamente excluyentes en la UI y se resuelven a `dateFrom`/`dateTo` en el cliente (`last24h` → `dateFrom = now − 24h`, `dateTo = now`; `last7d` → `dateFrom = now − 7×24h`, `dateTo = now`); activar uno desactiva el otro y el datepicker de rango, y viceversa. |
-| `POST` | `/api/hazes` | `{ contentMdx: string, tagIds?: string[] }` | Crea haze (al primer carácter, autosave). Devuelve `{ id }` |
-| `PATCH` | `/api/hazes/:id` | `{ contentMdx?: string, tagIds?: string[] }` | Actualiza contenido y/o tags. `tagIds` es el conjunto completo de tags del haze (replace, no diff): la app envía el array completo y el endpoint sincroniza `HazeTag` |
+| `GET` | `/api/hazes` | — | Lista hazes + sus tags + `linkPreview`. Query params: `q` (fuzzy sobre contenido, opcional), `tagsSelected` (ids, AND), `tagsExcluded` (ids, NOT-any: el haze **no debe tener ninguna** de las excluded), `untagged=true` (solo hazes sin tags; excluyente con `tagsSelected`/`tagsExcluded`), `dateFrom` / `dateTo` (ISO, sobre `createdAt`, ambos inclusive). Orden base: `createdAt` desc (la ordenación por fecha asc/desc y tamaño se aplica en cliente sobre la lista filtrada). El fuzzy de `q` se aplica server-side in-memory (Fuse, umbral 0.6, `ignoreLocation`) sobre `contentMdx` **después** de la consulta SQL — aceptable para el volumen single-user (< 1000 hazes). Nota: los quickfilters `last24h` / `last7d` son toggles mutuamente excluyentes en la UI y se resuelven a `dateFrom`/`dateTo` en el cliente (`last24h` → `dateFrom = now − 24h`, `dateTo = now`; `last7d` → `dateFrom = now − 7×24h`, `dateTo = now`); activar uno desactiva el otro y el datepicker de rango, y viceversa. |
+| `POST` | `/api/hazes` | `{ contentMdx: string, tagIds?: string[] }` | Crea haze (al primer carácter, autosave). Dispara extracción best-effort de `linkPreview` si hay URL externa. Devuelve `{ id }` |
+| `PATCH` | `/api/hazes/:id` | `{ contentMdx?: string, tagIds?: string[] }` | Actualiza contenido y/o tags. `tagIds` es el conjunto completo de tags del haze (replace, no diff): la app envía el array completo y el endpoint sincroniza `HazeTag`. Si cambia la primera URL externa de `contentMdx`, actualiza `linkPreview` (o lo limpia a `null` si ya no hay URLs). |
 | `POST` | `/api/hazes/merge` | `{ hazeIds: string[] }` | Merge transaccional (§4). `hazeIds.length < 2` → `400`. Devuelve `{ id }` del haze resultante |
 | `POST` | `/api/hazes/:id/ground` | `{ projectId?: string, projectName?: string }` | Ground individual transaccional (§4). `projectId` o `projectName` (create al vuelo, A7). Devuelve `{ docId }` |
 | `POST` | `/api/hazes/ground-batch` | `{ hazeIds: string[], projectId?: string, projectName?: string }` | Ground batch transaccional (§4). Mismo contrato que individual pero para varios hazes, un solo proyecto. Devuelve `{ docIds: string[] }` |
-| `GET` | `/api/tags` | — | Lista todos los tags (`{ id, name }[]`). Orden: `name` asc |
-| `POST` | `/api/tags` | `{ name: string }` | Crea tag. Valida 1–50 chars + charset. Si ya existe (case-insensitive) devuelve el existente (`200`, no `201`). |
+| `GET` | `/api/tags` | — | Lista todos los tags (`{ id, name, color }[]`). Orden: `name` asc |
+| `POST` | `/api/tags` | `{ name: string, color?: string \| null }` | Crea tag. Valida 1–50 chars + charset y clave de paleta `color` si se envía. Si ya existe (case-insensitive) devuelve el existente (`200`, no `201`). |
+| `PATCH` | `/api/tags/:id` | `{ color: string \| null }` | Actualiza `Tag.color` contra la paleta predefinida (o `null` para quitarlo). Devuelve `{ id, name, color }`. |
 
 ### Notas
 
@@ -83,6 +88,8 @@ No hay relación en el schema entre `Haze` y `Document`: el ground crea un `Docu
 - **Tags en el ground:** el endpoint `ground` y `ground-batch` no reciben `tagIds`: los tags del doc son los que ya tiene el haze (B6 E16).
 - **Título del doc al ground:** derivado de la primera línea no vacía del contenido (markdown eliminado, truncado a 100 caracteres + `…`), vía `deriveDocFromHaze` en `src/lib/hazeToDoc.ts` (A7 sub). Si el contenido está vacío o la primera línea no produce texto usable, el título es `"Untitled"`.
 - **Proyecto al vuelo (A7 E8):** si `projectName` coincide case-insensitive con un proyecto existente, se usa el existente (no se crea duplicado).
+- **Paleta de colores de tags (`src/lib/tagColors.ts`):** 8 claves predefinidas (`slate`, `blue`, `emerald`, `amber`, `rose`, `violet`, `cyan`, `orange`) con estilos para pill (fondo suave, borde/texto contrastado en light/dark) y color sólido/gradiente para la franja inferior de `HazeCard`. `GET /api/hazes` y `GET/PATCH /api/hazes/:id` incluyen `color` en cada item de `tags`.
+- **Extracción de `linkPreview`:** helper server-side (`src/lib/linkPreviewServer.ts`; extracción/limpieza de URL client-safe en `src/lib/hazeLinkPreview.ts`) que detecta la primera URL `http(s)://` en `contentMdx`, valida contra SSRF (rechaza IPs privadas/loopback/link-local y puertos no estándar), hace `fetch` con timeout corto (p. ej. 3 s) y parsea `<meta property="og:*">` / `<title>` para guardar `{ url, domain, title?, description?, imageUrl? }` en `Haze.linkPreview`. Se ejecuta en segundo plano tras responder al guardado (o con caché/evitación de re-fetch si `linkPreview.url` no cambió) para no bloquear nunca el autosave; si falla o el origen bloquea el scraping, persiste `{ url, domain }` o `null` y la UI degrada a URL limpia.
 
 ## 4. Transacciones
 
