@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-export type BadgeVariant = "neutral" | "accent" | "success" | "warning" | "danger";
+export type BadgeVariant = "neutral" | "accent" | "success" | "warning" | "danger" | "custom";
 
 const BADGE_VARIANTS: Record<BadgeVariant, string> = {
   neutral: "bg-surface-subtle text-ink-secondary",
@@ -10,6 +10,7 @@ const BADGE_VARIANTS: Record<BadgeVariant, string> = {
   success: "bg-emerald-500/12 text-success",
   warning: "bg-amber-500/12 text-warning",
   danger: "bg-red-500/12 text-danger",
+  custom: "",
 };
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {

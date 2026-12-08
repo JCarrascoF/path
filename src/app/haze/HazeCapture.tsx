@@ -453,6 +453,21 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
               <TagPicker
                 selected={haze?.tags ?? []}
                 disabled={!haze}
+                allowColor
+                onTagUpdated={(updated) => {
+                  setHaze((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          tags: prev.tags.map((tg) =>
+                            tg.id === updated.id
+                              ? { ...tg, color: updated.color ?? null }
+                              : tg
+                          ),
+                        }
+                      : prev
+                  );
+                }}
                 onChange={(tagIds) => {
                   if (!haze) return;
                   setError(null);

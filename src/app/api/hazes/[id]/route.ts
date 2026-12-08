@@ -1,19 +1,23 @@
 import { prisma } from "@/lib/prisma";
 import { cleanupStorageKeysBestEffort } from "@/lib/attachments-db";
+import type { LinkPreview } from "@/lib/hazeLinkPreview";
+import { scheduleHazeLinkPreviewRefresh } from "@/lib/linkPreviewServer";
 
 function toRow(h: {
   id: string;
   contentMdx: string;
+  linkPreview?: unknown;
   createdAt: Date;
   updatedAt: Date;
-  hazeTags: { tag: { id: string; name: string } }[];
+  hazeTags: { tag: { id: string; name: string; color: string | null } }[];
 }) {
   return {
     id: h.id,
     contentMdx: h.contentMdx,
+    linkPreview: (h.linkPreview as LinkPreview | null) ?? null,
     createdAt: h.createdAt.toISOString(),
     updatedAt: h.updatedAt.toISOString(),
-    tags: h.hazeTags.map((ht) => ({ id: ht.tag.id, name: ht.tag.name })),
+    tags: h.hazeTags.map((ht) => ({ id: ht.tag.id, name: ht.tag.name, color: ht.tag.color ?? null })),
   };
 }
 
@@ -59,9 +63,13 @@ export async function PATCH(
     return tx.haze.update({
       where: { id },
       data: contentMdx !== undefined ? { contentMdx } : {},
-      include: { hazeTags: { include: { tag: { select: { id: true, name: true } } } } },
+      include: { hazeTags: { include: { tag: { select: { id: true, name: true, color: true } } } } },
     });
   });
+
+  if (contentMdx !== undefined) {
+    scheduleHazeLinkPreviewRefresh(id, contentMdx, existing.linkPreview);
+  }
 
   return Response.json(toRow(updated));
 }
@@ -73,7 +81,7 @@ export async function GET(
   const { id } = await params;
   const h = await prisma.haze.findUnique({
     where: { id },
-    include: { hazeTags: { include: { tag: { select: { id: true, name: true } } } } },
+    include: { hazeTags: { include: { tag: { select: { id: true, name: true, color: true } } } } },
   });
   if (!h) return Response.json({ error: "Not found" }, { status: 404 });
   return Response.json(toRow(h));

@@ -360,5 +360,177 @@ test.describe("Haze — §7 Cross-cutting", () => {
     await expect(cb2).toHaveCSS("opacity", "1");
   });
 
-  // ── T13 ────────────────────────────────────────────────────────────
+  test("T14: overview-url-cleanup-and-link-preview", async ({ page }) => {
+    const rawUrl = "https://www.instagram.com/reel/DdYvrNLtxDM/?stkn\\=MXVjMngxdjI0MHNyMw\\=\\=";
+    await createHazeApi(getBaseUrl(), `${rawUrl}\n${rawUrl}`);
+
+    // Also verify rich linkPreview rendering deterministically without external network.
+    await page.route("**/api/hazes*", async (route) => {
+      if (route.request().method() !== "GET") return route.continue();
+      const response = await route.fetch();
+      const rows = (await response.json()) as Array<Record<string, unknown>>;
+      const enriched = rows.map((r, idx) =>
+        idx === 0
+          ? {
+              ...r,
+              linkPreview: {
+                url: "https://www.instagram.com/reel/DdYvrNLtxDM/?stkn=MXVjMngxdjI0MHNyMw==",
+                domain: "instagram.com",
+                title: "Reel de ejemplo",
+                description: "Descripción OG del enlace",
+              },
+            }
+          : r
+      );
+      await route.fulfill({ response, json: enriched });
+    });
+
+    await gotoHazeOverview(page);
+    const preview = page.locator('[data-testid="haze-link-preview"]').first();
+    await expect(preview).toBeVisible();
+    await expect(preview).toContainText("instagram.com");
+    await expect(preview).toContainText("Reel de ejemplo");
+    await expect(preview).toContainText("Descripción OG del enlace");
+    await expect(preview.locator('a[aria-label="Abrir enlace"]')).toHaveAttribute("target", "_blank");
+    await expect(page.locator("[data-haze-id]").first()).not.toContainText("\\=");
+    await expect(page.locator("[data-haze-id]").first()).not.toContainText("stkn=");
+  });
+
+  test("T15: overview-sort-by-date-and-size", async ({ page }) => {
+    await createHazeApi(getBaseUrl(), "medium length haze");
+    await new Promise((r) => setTimeout(r, 20));
+    await createHazeApi(getBaseUrl(), "this is the longest haze content for sorting verification");
+    await new Promise((r) => setTimeout(r, 20));
+    await createHazeApi(getBaseUrl(), "tiny");
+
+    await gotoHazeOverview(page);
+    const cards = page.locator("[data-haze-id]");
+    const sortSelect = page.locator('[data-testid="haze-sort-select"]');
+
+    // Default: newest first
+    await expect(cards.first()).toContainText("tiny");
+
+    await sortSelect.selectOption("oldest");
+    await expect(cards.first()).toContainText("medium length haze");
+
+    await sortSelect.selectOption("longest");
+    await expect(cards.first()).toContainText("this is the longest haze content");
+
+    await sortSelect.selectOption("shortest");
+    await expect(cards.first()).toContainText("tiny");
+
+    // Persists in sessionStorage across reload
+    await page.reload();
+    await expect(page.locator('[data-testid="haze-sort-select"]')).toHaveValue("shortest");
+    await expect(page.locator("[data-haze-id]").first()).toContainText("tiny");
+  });
+
+  test("T16: overview-filter-untagged", async ({ page }) => {
+    const tag = await createTagApi(getBaseUrl(), "work");
+    await createHazeApi(getBaseUrl(), "with-tag item", [tag.id]);
+    await createHazeApi(getBaseUrl(), "no-tag item");
+
+    await gotoHazeOverview(page);
+    const untaggedBtn = page.locator('button[data-filter-untagged="true"]');
+    await untaggedBtn.click();
+    await expect(untaggedBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("[data-haze-id]", { hasText: "no-tag item" })).toBeVisible();
+    await expect(page.locator("[data-haze-id]", { hasText: "with-tag item" })).toHaveCount(0);
+
+    // Selecting a tag in Tags (N) clears Untagged
+    await page.locator('button[data-filter-tags="true"]').click();
+    await toggleOverviewTag(page, "work");
+    await expect(untaggedBtn).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("[data-haze-id]", { hasText: "with-tag item" })).toBeVisible();
+    await expect(page.locator("[data-haze-id]", { hasText: "no-tag item" })).toHaveCount(0);
+  });
+
+  test("T17: overview-card-copy-and-sanitized-excerpt", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await createHazeApi(getBaseUrl(), "Linea\\=uno\n\n\nLinea dos");
+
+    await gotoHazeOverview(page);
+    const card = page.locator("[data-haze-id]").first();
+    await expect(card).toContainText("Linea=uno");
+    await expect(card).not.toContainText("\\=");
+
+    await card.hover();
+    await card.getByRole("button", { name: "Copiar haze" }).click();
+    await expect(card.getByRole("button", { name: "Copiado" })).toBeVisible();
+  });
+
+  test("T18: overview-card-tag-colors-and-gradient", async ({ page }) => {
+    const tBlue = await createTagApi(getBaseUrl(), "cblue", "blue");
+    const tRose = await createTagApi(getBaseUrl(), "crose", "rose");
+    const tPlain = await createTagApi(getBaseUrl(), "cplain");
+
+    await createHazeApi(getBaseUrl(), "card single color", [tBlue.id]);
+    await createHazeApi(getBaseUrl(), "card gradient color", [tBlue.id, tRose.id]);
+    await createHazeApi(getBaseUrl(), "card plain tag", [tPlain.id]);
+
+    await gotoHazeOverview(page);
+
+    const cardSingle = page.locator("[data-haze-id]", { hasText: "card single color" });
+    const barSingle = cardSingle.locator('[data-testid="haze-color-bar"]');
+    await expect(barSingle).toBeVisible();
+    await expect(cardSingle.locator('[data-testid="haze-card-footer"]')).toHaveCSS("opacity", "0");
+    await cardSingle.hover();
+    await expect(cardSingle.locator('[data-testid="haze-card-footer"]')).toHaveCSS("opacity", "1");
+    await expect(cardSingle.locator('[data-tag-color="blue"]')).toBeVisible();
+    await expect(cardSingle.locator("time")).toBeVisible();
+    const bgSingle = await barSingle.evaluate((el) => el.style.background);
+    expect(bgSingle).not.toContain("linear-gradient");
+
+    const cardGrad = page.locator("[data-haze-id]", { hasText: "card gradient color" });
+    const barGrad = cardGrad.locator('[data-testid="haze-color-bar"]');
+    await expect(barGrad).toBeVisible();
+    const bgGrad = await barGrad.evaluate((el) => el.style.background);
+    expect(bgGrad).toContain("linear-gradient");
+
+    const cardPlain = page.locator("[data-haze-id]", { hasText: "card plain tag" });
+    await expect(cardPlain.locator('[data-testid="haze-color-bar"]')).toHaveCount(0);
+  });
+
+  test("T19: overview-quick-colored-tag-pills", async ({ page }) => {
+    const tBlue = await createTagApi(getBaseUrl(), "qblue", "blue");
+    const tRose = await createTagApi(getBaseUrl(), "qrose", "rose");
+    await createHazeApi(getBaseUrl(), "haze azul", [tBlue.id]);
+    await createHazeApi(getBaseUrl(), "haze rosa", [tRose.id]);
+
+    await gotoHazeOverview(page);
+    const quickBlue = page.locator('[data-testid="quick-tag-qblue"]');
+    await expect(quickBlue).toBeVisible();
+    await quickBlue.click();
+    await expect(quickBlue).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("[data-haze-id]", { hasText: "haze azul" })).toBeVisible();
+    await expect(page.locator("[data-haze-id]", { hasText: "haze rosa" })).toHaveCount(0);
+  });
+
+  test("T20: overview-desk-shuffle", async ({ page }) => {
+    await createHazeApi(getBaseUrl(), "desk note one");
+    await createHazeApi(getBaseUrl(), "desk note two");
+    await createHazeApi(getBaseUrl(), "desk note three");
+
+    await gotoHazeOverview(page);
+    const cards = page.locator("[data-haze-id]");
+    await expect(cards).toHaveCount(3);
+
+    const before = await cards.evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return `${Math.round(r.left)},${Math.round(r.top)}`;
+      })
+    );
+    await page.locator('[data-testid="haze-shuffle-btn"]').click();
+    await expect
+      .poll(async () =>
+        cards.evaluateAll((els) =>
+          els.map((el) => {
+            const r = el.getBoundingClientRect();
+            return `${Math.round(r.left)},${Math.round(r.top)}`;
+          })
+        )
+      )
+      .not.toEqual(before);
+  });
 });
