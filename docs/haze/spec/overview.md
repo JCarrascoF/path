@@ -15,25 +15,35 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 ## §1 Masonry y acciones por card
 
-- **R1:** Layout *masonry* responsive (1 columna móvil, 2 tablet, 3–4 desktop) donde cada card adopta la altura natural de su contenido (sin `min-height` fijo uniforme). Orden: `createdAt` descendente.
-- **R2:** En cada card: click fuera del checkbox y botones de acción abre Capture con ese haze cargado; el checkbox hace toggle de selección sin propagar el click; las acciones de card (**Ground**, **Fullscreen** y **Borrar**) permanecen ocultas en reposo en desktop y se revelan al hacer *hover* o recibir foco por teclado (**Ground** como pill/icono sutil, sin botón primario sólido fijo). En viewports táctiles aplica menú `···` o el patrón de primer tap de [`mobile-usability.md`](../../product/spec/mobile-usability.md) R11. Fullscreen alterna el ring visual y el botón pasa a ✕; Ground ejecuta el ground individual de `capture.md` §4 (el haze se borra, se crea el doc y la UI **permanece** en Overview, con el fullscreen reseteado).
-- **R11:** Cada `HazeCard` destaca visualmente la primera línea no vacía como título; el cuerpo muestra texto limpio sin sintaxis cruda Markdown (`#`, `**`, `[]`, etc.), y las notas cortas (1–2 líneas sin imagen) usan tipografía ligeramente más grande y aireada. Si existe `previewImageUrl`, la imagen se renderiza a sangre en la parte superior de la card sin borde duro. Muestra la fecha de creación en formato relativo (con la fecha exacta en tooltip `title`), y el pie de card (tags, contador de adjuntos y fecha) se integra sin línea divisoria (`border-t`). Borrar pide confirmación y elimina vía `DELETE /api/hazes/:id`.
+- **R1:** Layout tipo escritorio orgánico responsive (en `< 640px` columna única; en `>= 640px` distribución 2D sin carriles ni filas rígidas con ancho proporcional al contenido, separación mínima garantizada sin solapar texto e inclinación sutil determinista que se endereza en hover/foco, sin `min-height` fijo uniforme). Incluye botón **Mezclar** en `FiltersBar` (`sm+`) para renovar la distribución 2D manteniendo los filtros y el orden lógico. Orden por defecto: `createdAt` descendente (configurable vía R14).
+- **R2:** En cada card: click fuera del checkbox y botones de acción abre Capture con ese haze cargado; el checkbox hace toggle de selección sin propagar el click; las acciones de card (**Copiar**, **Ground**, **Fullscreen** y **Borrar**) permanecen ocultas en reposo en desktop y se revelan al hacer *hover* o recibir foco por teclado (**Ground** como pill/icono sutil, sin botón primario sólido fijo). En viewports táctiles aplica menú `···` o el patrón de primer tap de [`mobile-usability.md`](../../product/spec/mobile-usability.md) R11. **Copiar** copia el contenido del haze al portapapeles sin abrir Capture; Fullscreen alterna el ring visual y el botón pasa a ✕; Ground ejecuta el ground individual de `capture.md` §4 (el haze se borra, se crea el doc y la UI **permanece** en Overview, con el fullscreen reseteado).
+- **R11:** Cada `HazeCard` destaca visualmente la primera línea no vacía como título; el cuerpo muestra texto limpio sin sintaxis cruda ni escapes residuales de Markdown (`#`, `**`, `[]`, `\=`, `\_`, etc.), colapsando saltos de línea vacíos múltiples, y las notas cortas (1–2 líneas sin imagen) usan tipografía ligeramente más grande y aireada. Cuando el cuerpo se trunca (`line-clamp-6`), aplica un *fade-out* sutil en el borde inferior. Si existe `previewImageUrl`, la imagen se renderiza a sangre en la parte superior de la card sin borde duro. Muestra la fecha de creación en formato relativo con `tabular-nums` (y fecha exacta en tooltip `title`), y el pie de card (tags del usuario, contador de adjuntos y fecha) se integra sin línea divisoria (`border-t`). Borrar pide confirmación y elimina vía `DELETE /api/hazes/:id`.
 - **R12:** El checkbox de selección de `HazeCard` permanece oculto en reposo (`opacity-0`) y se muestra únicamente al hacer *hover* sobre la card, al recibir foco por teclado, o cuando ya existe al menos un haze seleccionado (`selected.length > 0`).
+- **R13:** Si el haze contiene al menos una URL externa (`http(s)://`), el backend extrae de forma asíncrona/best-effort su `linkPreview` (`url`, `domain`, `title?`, `description?`, `imageUrl?`) para la primera URL. `HazeCard` lo renderiza como un bloque compacto separado del texto propio de la nota, con enlace/botón directo para abrir la URL externa en nueva pestaña sin abrir Capture. Si no hay metadata Open Graph (p. ej. origen bloqueado o fallo), degrada silenciosamente a URL limpia (sin `https://www.`, sin parámetros de tracking como `igsh`/`stkn`/`utm_*`, sin escapes `\=` y sin duplicar la misma URL en título y cuerpo). No existen "tipos de nota" ni badges de tipo; cualquier clasificación se hace con tags.
+- **R16:** En `HazeCard`, el footer (pills de tags, contador de adjuntos y fecha relativa) no ocupa altura en reposo (`opacity-0`, posicionado como extensión inferior superpuesta) y se despliega hacia abajo solapando sobre las cards contiguas al hacer *hover*, recibir foco o en el primer tap táctil (`touchHovered`) sin alterar el *masonry*; cada pill renderiza su `Tag.color` (neutra si `color === null`). Además, el borde izquierdo de la card muestra una franja vertical (5 px) como ayuda visual de escaneo: color sólido si el haze tiene 1 tag con color, gradiente vertical (`linear-gradient` con transición marcada entre tramos) entre los colores de todos los tags con color asociados si tiene 2 o más, o ausente si ninguno tiene color.
 
 - **X1:** No hay paginación.
-- **X2:** No hay reordenar hazes en Overview.
+- **X2:** No hay reordenación manual (drag & drop) de hazes en Overview.
 - **X3:** No hay drag & drop entre hazes.
 
 Tests:
 
 - **T1** (overview-grid): con 5 hazes de distinta longitud, `/haze` muestra 5 cards en layout masonry con alturas naturales distintas; la primera es la más reciente por `createdAt`.
 - **T6** (card-fullscreen-and-ground): en hover sobre una card se revelan las acciones; fullscreen → ring y botón ✕; "Ground" → picker → confirmar → el haze se borra, aparece el doc y la UI sigue en Overview con el fullscreen reseteado.
+- **T14** (overview-url-cleanup-and-link-preview): un haze con URL con parámetros de tracking/escapes (`?stkn\=...`) y `linkPreview` muestra el bloque compacto de preview y botón para abrir la URL sin `\=` ni duplicación; otro sin metadata OG degrada a URL limpia.
+- **T17** (overview-card-copy-and-sanitized-excerpt): en hover sobre `HazeCard`, el botón Copiar copia el contenido al portapapeles; los escapes `\=` y saltos de línea vacíos múltiples no aparecen en el extracto.
+- **T18** (overview-card-tag-colors-and-gradient): una card con 1 tag con color muestra la franja izquierda sólida (`data-testid="haze-color-bar"`) y su pill oculta en reposo (`opacity: 0`), revelándose en hover (`opacity: 1`); una card con 2 tags con color muestra franja izquierda con `linear-gradient`; una card sin tags con color no renderiza franja.
+- **T19** (overview-quick-colored-tag-pills): con tags con color definidos, `FiltersBar` muestra sus pills rápidas coloreadas y hacer click en una filtra los hazes por ese tag.
+- **T20** (overview-desk-shuffle): en desktop, pulsar el botón **Mezclar** renueva las coordenadas 2D de las cards en el escritorio sin perder los hazes visibles.
 
 ## §2 Filtros
 
 - **R3:** Barra de filtros (`FiltersBar`) estilizada con pills ligeras/flotantes bajo la topbar; incluye filtro de texto libre por contenido.
 - **R4:** Filtro de tags **tri-state**: `selected` = AND (el haze debe tener **todas** las tags seleccionadas); `excluded` = NOT-any (el haze no debe tener **ninguna** de las excluidas). Un tag puede estar en uno de los tres estados.
 - **R5:** Filtros de fecha mutuamente excluyentes: "Last 24h", "Last 7 days" (ventana de 7×24 h desde ahora) y rango manual desde/hasta.
+- **R14:** Selector compacto de ordenación en `FiltersBar` con 4 opciones: **Más recientes** (`createdAt` desc, default), **Más antiguas** (`createdAt` asc), **Más largas** (longitud del texto visible desc) y **Más cortas** (longitud del texto visible asc). Se persiste en `sessionStorage` junto con los filtros.
+- **R15:** Pill toggle **`Sin tag`** en `FiltersBar` que filtra para mostrar únicamente hazes sin ningún tag (`untagged=true`). Es mutuamente excluyente con `Tags (N)` (activar `Sin tag` limpia `selected`/`excluded`, y seleccionar/excluir un tag desactiva `Sin tag`).
+- **R17:** `FiltersBar` muestra hasta 3–5 pills rápidas de tags con color (3 en `sm`, 4 en `md`, 5 en `lg+`) como leyenda visual de la paleta y filtro rápido en un clic (toggle en `selected`, desactivando `Sin tag`).
 
 - **X4:** No hay búsqueda semántica.
 - **X5:** No hay persistencia de filtros entre sesiones (sí dentro de la sesión, vía `sessionStorage`, para conservarlos al volver de Capture).
@@ -43,6 +53,8 @@ Tests:
 - **T2** (overview-filter-text): hazes "hola mundo" y "foo bar" → filtrar "hola" → solo aparece "hola mundo".
 - **T3** (overview-filter-tags-tri-state): `selected` "a" → ambos hazes; `selected` "a"+"b" → solo `["a","b"]` (AND); `excluded` "a" → ninguno; `excluded` "d" (inexistente) → ambos.
 - **T5** (overview-filter-date-last7d): un haze de ahora y otro de hace 8 días → "Last 7 days" muestra solo el reciente.
+- **T15** (overview-sort-by-date-and-size): cambiar ordenación entre `Más recientes`, `Más antiguas`, `Más largas` y `Más cortas` reordena las cards en `/haze` y persiste en `sessionStorage` al volver de Capture.
+- **T16** (overview-filter-untagged): activar `Sin tag` muestra solo hazes sin tags y limpia la selección activa de `Tags (N)`.
 
 ## §3 Selección y barra de batch
 
