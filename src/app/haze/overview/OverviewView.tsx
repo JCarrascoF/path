@@ -4,12 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { usePathname, useRouter } from "next/navigation";
 import { api, type Haze } from "@/lib/api";
 import FiltersBar, { type OverviewFilters } from "./FiltersBar";
-import HazeCard from "../HazeCard";
+import HazeCard, { getHazeContentWeight } from "../HazeCard";
 import BatchBar from "./BatchBar";
 import ProjectPicker from "../ProjectPicker";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { useI18n } from "@/lib/i18n";
 import { AlertBanner, EmptyState } from "@/components/ui/EmptyState";
+import { unescapeMarkdown } from "@/lib/hazeLinkPreview";
+import { computeDeskLayout } from "./deskLayout";
 
 /**
  * Haze Overview — cuerpo de la vista (grid + filtros + batch), sin header.
@@ -27,10 +29,12 @@ const DEFAULT_FILTERS: OverviewFilters = {
   q: "",
   tagsSelected: [],
   tagsExcluded: [],
+  untagged: false,
   dateFrom: "",
   dateTo: "",
   last24h: false,
   last7d: false,
+  sortBy: "newest",
 };
 
 function readFilters(): OverviewFilters {
@@ -99,8 +103,12 @@ export function OverviewView() {
     const seq = ++loadSeqRef.current;
     const params: NonNullable<Parameters<typeof api.getHazes>[0]> = {};
     if (filters.q.trim()) params.q = filters.q.trim();
-    if (filters.tagsSelected.length) params.tagsSelected = [...filters.tagsSelected];
-    if (filters.tagsExcluded.length) params.tagsExcluded = [...filters.tagsExcluded];
+    if (filters.untagged) {
+      params.untagged = true;
+    } else {
+      if (filters.tagsSelected.length) params.tagsSelected = [...filters.tagsSelected];
+      if (filters.tagsExcluded.length) params.tagsExcluded = [...filters.tagsExcluded];
+    }
 
     const dateFrom = filters.last24h
       ? new Date(Date.now() - 24 * 3600 * 1000).toISOString()
@@ -144,6 +152,60 @@ export function OverviewView() {
   const [groundTarget, setGroundTarget] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const gridRef = useRef<HTMLDivElement | null>(null);
+  const [containerWidth, setContainerWidth] = useState(0);
+  const [cardHeights, setCardHeights] = useState<Record<string, number>>({});
+  const [shuffleNonce, setShuffleNonce] = useState(0);
+
+  useEffect(() => {
+    const el = gridRef.current;
+    if (!el) return;
+    const update = () => setContainerWidth(el.clientWidth);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hazes.length]);
+
+  const handleHeightChange = useCallback((id: string, height: number) => {
+    setCardHeights((prev) => {
+      if (Math.abs((prev[id] ?? 0) - height) <= 2) return prev;
+      return { ...prev, [id]: height };
+    });
+  }, []);
+
+  const sortedHazes = useMemo(() => {
+    const copy = [...hazes];
+    if (filters.sortBy === "newest") {
+      copy.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    } else if (filters.sortBy === "oldest") {
+      copy.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    } else {
+      const len = (h: Haze) => unescapeMarkdown(h.contentMdx).trim().length;
+      copy.sort((a, b) => {
+        const diff = filters.sortBy === "longest" ? len(b) - len(a) : len(a) - len(b);
+        return diff !== 0
+          ? diff
+          : new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
+    }
+    return copy;
+  }, [hazes, filters.sortBy]);
+
+  const isDeskMode = containerWidth >= 640;
+
+  const deskLayout = useMemo(() => {
+    if (!isDeskMode) return null;
+    return computeDeskLayout(
+      sortedHazes.map((h) => ({
+        id: h.id,
+        contentWeight: getHazeContentWeight(h),
+        measuredHeight: cardHeights[h.id],
+      })),
+      containerWidth,
+      shuffleNonce
+    );
+  }, [isDeskMode, sortedHazes, cardHeights, containerWidth, shuffleNonce]);
 
   const selectedHazes = useMemo(
     () => selected.map((id) => hazes.find((h) => h.id === id)).filter(Boolean) as Haze[],
@@ -159,7 +221,11 @@ export function OverviewView() {
   return (
     <>
       {/* Filtros (R20) */}
-      <FiltersBar filters={filters} onChange={setFilters} />
+      <FiltersBar
+        filters={filters}
+        onChange={setFilters}
+        onShuffle={() => setShuffleNonce((n) => n + 1)}
+      />
 
       {/* Batch bar (R23) */}
       {selected.length > 0 && (
@@ -188,18 +254,27 @@ export function OverviewView() {
           </div>
         ) : (
           <div
-            className="content-enter columns-1 gap-3.5 md:columns-2 lg:columns-3 xl:columns-4"
+            ref={gridRef}
+            style={deskLayout ? { height: `${deskLayout.totalHeight}px` } : undefined}
+            className={
+              deskLayout
+                ? "content-enter relative w-full"
+                : "content-enter flex flex-col gap-3 pt-2.5"
+            }
             onClick={(e) => {
               if (e.target === e.currentTarget) setTouchHoveredId(null);
             }}
           >
-            {hazes.map((h) => (
+            {sortedHazes.map((h) => (
               <HazeCard
                 key={h.id}
                 haze={h}
                 selected={selected.includes(h.id)}
                 hasSelection={selected.length > 0}
                 touchHovered={touchHoveredId === h.id}
+                deskPosition={deskLayout?.positions[h.id]}
+                shuffleNonce={shuffleNonce}
+                onHeightChange={handleHeightChange}
                 onToggleSelect={toggleSelect}
                 onTouchHover={() => setTouchHoveredId(h.id)}
                 onOpen={openCard}

@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, X } from "lucide-react";
-import { api } from "@/lib/api";
+import { ArrowRight, ArrowUpDown, Check, Shuffle, X } from "lucide-react";
+import { api, type Tag } from "@/lib/api";
 import Fuse from "fuse.js";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Popover } from "@/components/ui/Popover";
 import { AlertBanner } from "@/components/ui/EmptyState";
 import { useI18n } from "@/lib/i18n";
+import { getTagColorDef } from "@/lib/tagColors";
 
 /**
  * FiltersBar — topbar sticky de Overview (overview.md §2, R3–R5).
@@ -17,25 +18,30 @@ import { useI18n } from "@/lib/i18n";
  * - Fecha: quickfilters Last 24h / Last 7d (toggles) + rango de fechas. Los toggles
  *   se desactivan al elegir rango.
  */
+export type HazeSortOrder = "newest" | "oldest" | "longest" | "shortest";
+
 export type OverviewFilters = {
   q: string;
   tagsSelected: string[];
   tagsExcluded: string[];
+  untagged: boolean;
   dateFrom: string;
   dateTo: string;
   last24h: boolean;
   last7d: boolean;
+  sortBy: HazeSortOrder;
 };
 
 type Props = {
   filters: OverviewFilters;
   onChange: (f: OverviewFilters) => void;
+  onShuffle?: () => void;
 };
 
 const FUZZY_THRESHOLD = 0.6;
 
-export default function FiltersBar({ filters, onChange }: Props) {
-  const [tags, setTags] = useState<{ id: string; name: string }[]>([]);
+export default function FiltersBar({ filters, onChange, onShuffle }: Props) {
+  const [tags, setTags] = useState<Tag[]>([]);
   const [tagQuery, setTagQuery] = useState("");
   const [tagOpen, setTagOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,11 +75,11 @@ export default function FiltersBar({ filters, onChange }: Props) {
 
   const cycleTag = (id: string) => {
     if (filters.tagsSelected.includes(id)) {
-      onChange({ ...filters, tagsSelected: filters.tagsSelected.filter((x) => x !== id), tagsExcluded: [...filters.tagsExcluded, id] });
+      onChange({ ...filters, untagged: false, tagsSelected: filters.tagsSelected.filter((x) => x !== id), tagsExcluded: [...filters.tagsExcluded, id] });
     } else if (filters.tagsExcluded.includes(id)) {
-      onChange({ ...filters, tagsExcluded: filters.tagsExcluded.filter((x) => x !== id), tagsSelected: [...filters.tagsSelected, id] });
+      onChange({ ...filters, untagged: false, tagsExcluded: filters.tagsExcluded.filter((x) => x !== id), tagsSelected: [...filters.tagsSelected, id] });
     } else {
-      onChange({ ...filters, tagsSelected: [...filters.tagsSelected, id] });
+      onChange({ ...filters, untagged: false, tagsSelected: [...filters.tagsSelected, id] });
     }
     setTagQuery("");
   };
@@ -83,6 +89,20 @@ export default function FiltersBar({ filters, onChange }: Props) {
 
   const tagState = (id: string) =>
     filters.tagsSelected.includes(id) ? "selected" : filters.tagsExcluded.includes(id) ? "excluded" : "none";
+
+  const quickColoredTags = tags.filter((tg) => Boolean(getTagColorDef(tg.color))).slice(0, 5);
+
+  const toggleQuickTag = (id: string) => {
+    const isSel = filters.tagsSelected.includes(id);
+    onChange({
+      ...filters,
+      untagged: false,
+      tagsExcluded: filters.tagsExcluded.filter((x) => x !== id),
+      tagsSelected: isSel
+        ? filters.tagsSelected.filter((x) => x !== id)
+        : [...filters.tagsSelected, id],
+    });
+  };
 
   return (
     <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 bg-canvas/85 px-3 py-1.5 backdrop-blur-md md:px-4 md:py-2">
@@ -142,6 +162,54 @@ export default function FiltersBar({ filters, onChange }: Props) {
       </div>
 
       <Button
+        variant={filters.untagged ? "primary" : "secondary"}
+        size="xs"
+        data-filter-untagged="true"
+        className={filters.untagged ? "rounded-full shadow-sm" : "rounded-full bg-surface shadow-sm"}
+        onClick={() => {
+          const next = !filters.untagged;
+          onChange({
+            ...filters,
+            untagged: next,
+            tagsSelected: next ? [] : filters.tagsSelected,
+            tagsExcluded: next ? [] : filters.tagsExcluded,
+          });
+        }}
+        aria-pressed={filters.untagged}
+      >
+        {t("haze.filterUntagged")}
+      </Button>
+
+      {quickColoredTags.length > 0 && (
+        <div
+          data-testid="haze-quick-tag-pills"
+          className="hidden items-center gap-1 sm:flex"
+        >
+          {quickColoredTags.map((tg, idx) => {
+            const colorDef = getTagColorDef(tg.color)!;
+            const active = filters.tagsSelected.includes(tg.id);
+            const responsiveCls =
+              idx === 3 ? "hidden md:inline-flex" : idx === 4 ? "hidden lg:inline-flex" : "inline-flex";
+            return (
+              <button
+                key={tg.id}
+                type="button"
+                data-testid={`quick-tag-${tg.name}`}
+                aria-pressed={active}
+                onClick={() => toggleQuickTag(tg.id)}
+                style={colorDef.pillStyle}
+                className={`${responsiveCls} items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-all ${colorDef.pillClass} ${FOCUS_RING} ${
+                  active ? "ring-2 ring-accent ring-offset-1 ring-offset-canvas" : "opacity-85 hover:opacity-100"
+                }`}
+              >
+                <span>{tg.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <Button
         variant={filters.last24h ? "primary" : "secondary"}
         size="xs"
         className={filters.last24h ? "rounded-full shadow-sm" : "rounded-full bg-surface shadow-sm"}
@@ -185,6 +253,42 @@ export default function FiltersBar({ filters, onChange }: Props) {
           className="rounded-full bg-surface shadow-sm"
         />
       </div>
+
+      <div className="relative flex items-center">
+        <ArrowUpDown
+          className="pointer-events-none absolute left-2.5 h-3 w-3 text-ink-muted"
+          aria-hidden="true"
+        />
+        <select
+          data-testid="haze-sort-select"
+          aria-label={t("haze.sortLabel")}
+          value={filters.sortBy}
+          onChange={(e) =>
+            onChange({ ...filters, sortBy: e.target.value as HazeSortOrder })
+          }
+          className={`h-7 cursor-pointer appearance-none rounded-full border border-subtle bg-surface pl-7 pr-3 text-xs font-medium text-ink-primary shadow-sm transition-colors hover:border-default ${FOCUS_RING}`}
+        >
+          <option value="newest">{t("haze.sortNewest")}</option>
+          <option value="oldest">{t("haze.sortOldest")}</option>
+          <option value="longest">{t("haze.sortLongest")}</option>
+          <option value="shortest">{t("haze.sortShortest")}</option>
+        </select>
+      </div>
+
+      {onShuffle && (
+        <Button
+          variant="secondary"
+          size="xs"
+          data-testid="haze-shuffle-btn"
+          aria-label={t("haze.shuffle")}
+          title={t("haze.shuffle")}
+          onClick={onShuffle}
+          className="hidden rounded-full bg-surface shadow-sm sm:inline-flex"
+        >
+          <Shuffle className="h-3 w-3" aria-hidden="true" />
+          <span>{t("haze.shuffle")}</span>
+        </Button>
+      )}
     </div>
   );
 }

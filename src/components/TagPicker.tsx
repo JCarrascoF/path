@@ -9,6 +9,12 @@ import { Badge } from "./ui/Badge";
 import { Popover } from "./ui/Popover";
 import { AlertBanner } from "./ui/EmptyState";
 import { useI18n } from "@/lib/i18n";
+import {
+  getTagColorDef,
+  TAG_COLOR_KEYS,
+  TAG_COLORS,
+  type TagColorKey,
+} from "@/lib/tagColors";
 
 /**
  * TagPicker — botón "tags" + dropdown fuzzy.
@@ -25,6 +31,9 @@ type Props = {
   setOpen: (open: boolean) => void;
   /** Sin recurso sobre el que operar (p. ej. Haze aún no guardado). */
   disabled?: boolean;
+  /** Permite elegir/editar `Tag.color` desde la paleta predefinida (capture.md R34). */
+  allowColor?: boolean;
+  onTagUpdated?: (tag: Tag) => void;
 };
 
 const FUZZY_THRESHOLD = 0.6;
@@ -36,11 +45,15 @@ export default function TagPicker({
   open,
   setOpen,
   disabled = false,
+  allowColor = false,
+  onTagUpdated,
 }: Props) {
   const { t } = useI18n();
   const [tags, setTags] = useState<Tag[]>([]);
   const [query, setQuery] = useState("");
   const [highlightIdx, setHighlightIdx] = useState(0);
+  const [createColor, setCreateColor] = useState<TagColorKey | null>(null);
+  const [editingColorTagId, setEditingColorTagId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -58,6 +71,8 @@ export default function TagPicker({
       inputRef.current.focus();
       setQuery("");
       setHighlightIdx(0);
+      setCreateColor(null);
+      setEditingColorTagId(null);
     }
   }, [open]);
 
@@ -113,12 +128,25 @@ export default function TagPicker({
 
   const createTag = async (name: string) => {
     if (disabled || !name.trim()) return;
-    const created = await api.createTag(name.trim());
+    const created = await api.createTag(name.trim(), allowColor ? createColor : undefined);
     const next = new Set(currentTagIds);
     next.add(created.id);
     onChange([...next]);
     setTags((prev) => (prev.some((t) => t.id === created.id) ? prev : [...prev, created]));
+    setCreateColor(null);
     setOpen(false);
+  };
+
+  const updateColor = async (tag: Tag, color: TagColorKey | null) => {
+    try {
+      const updated = await api.updateTagColor(tag.id, color);
+      setTags((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+      onTagUpdated?.(updated);
+      setEditingColorTagId(null);
+    } catch (err) {
+      console.error("[TagPicker]", err);
+      setError(t("tag.errorLoad"));
+    }
   };
 
   const removePill = (tagId: string) => {
@@ -162,20 +190,29 @@ export default function TagPicker({
         <span>{t("tag.button")}</span>
       </button>
 
-      {/* Pills (R9) */}
+      {/* Pills (R9, R34) */}
       <div className="flex flex-wrap items-center gap-1">
-        {selected.map((tag) => (
-          <Badge key={tag.id} className="group">
-            {tag.name}
-            <button
-              className={`hidden rounded text-ink-muted hover:text-danger group-hover:block focus-visible:block ${FOCUS_RING}`}
-              onClick={() => removePill(tag.id)}
-              aria-label={t("tag.remove").replace("{name}", tag.name)}
+        {selected.map((tag) => {
+          const colorDef = getTagColorDef(tag.color);
+          return (
+            <Badge
+              key={tag.id}
+              variant={colorDef ? "custom" : "neutral"}
+              data-tag-color={tag.color ?? ""}
+              style={colorDef?.pillStyle}
+              className={`group ${colorDef ? `border ${colorDef.pillClass}` : ""}`}
             >
-              <X className="h-3 w-3" aria-hidden="true" />
-            </button>
-          </Badge>
-        ))}
+              {tag.name}
+              <button
+                className={`hidden rounded text-ink-muted hover:text-danger group-hover:block focus-visible:block ${FOCUS_RING}`}
+                onClick={() => removePill(tag.id)}
+                aria-label={t("tag.remove").replace("{name}", tag.name)}
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+              </button>
+            </Badge>
+          );
+        })}
       </div>
 
       {/* Dropdown */}
@@ -199,27 +236,106 @@ export default function TagPicker({
             )}
             {visible.map((item, i) => {
               const isCreate = "__create" in item && item.__create;
-              const name = isCreate ? t("tag.create").replace("{name}", item.name) : (item as Tag).name;
-              const exact = !isCreate && query.trim().toLowerCase() === (item as Tag).name.toLowerCase();
-              const isSelected = currentTagIds.has((item as Tag).id ?? "");
+              const tagItem = isCreate ? null : (item as Tag);
+              const name = isCreate ? t("tag.create").replace("{name}", item.name) : tagItem!.name;
+              const exact = !isCreate && query.trim().toLowerCase() === tagItem!.name.toLowerCase();
+              const isSelected = tagItem ? currentTagIds.has(tagItem.id) : false;
+              const tagColorDef = tagItem ? getTagColorDef(tagItem.color) : null;
               return (
-                <li key={isCreate ? `create-${item.name}` : (item as Tag).id}>
-                  <button
-                    className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-ink-primary ${FOCUS_RING} ${
-                      i === highlightIdx ? "bg-surface-hover" : ""
-                    } ${exact ? "font-semibold" : ""}`}
-                    onClick={() => {
-                      if (isCreate) void createTag(item.name);
-                      else toggleTag(item as Tag);
-                    }}
-                  >
-                    {isSelected ? (
-                      <Check className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
-                    ) : (
-                      <Dot className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+                <li key={isCreate ? `create-${item.name}` : tagItem!.id}>
+                  <div className="flex items-center">
+                    <button
+                      className={`flex min-w-0 flex-1 items-center gap-2 px-3 py-1.5 text-left text-ink-primary ${FOCUS_RING} ${
+                        i === highlightIdx ? "bg-surface-hover" : ""
+                      } ${exact ? "font-semibold" : ""}`}
+                      onClick={() => {
+                        if (isCreate) void createTag(item.name);
+                        else toggleTag(tagItem!);
+                      }}
+                    >
+                      {isSelected ? (
+                        <Check className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
+                      ) : (
+                        <Dot className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+                      )}
+                      <span className="truncate">{name}</span>
+                    </button>
+                    {allowColor && tagItem && (
+                      <button
+                        type="button"
+                        data-testid={`tag-color-btn-${tagItem.name}`}
+                        aria-label={t("tag.color")}
+                        title={t("tag.color")}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingColorTagId((prev) => (prev === tagItem.id ? null : tagItem.id));
+                        }}
+                        className={`mr-2 flex h-5 w-5 shrink-0 items-center justify-center rounded-full hover:bg-surface-hover ${FOCUS_RING}`}
+                      >
+                        <span
+                          className={`h-3 w-3 rounded-full ${
+                            tagColorDef ? tagColorDef.dotClass : "border border-default bg-transparent"
+                          }`}
+                        />
+                      </button>
                     )}
-                    {name}
-                  </button>
+                  </div>
+                  {allowColor && isCreate && (
+                    <div
+                      data-testid="tag-create-colors"
+                      className="flex items-center gap-1.5 border-t border-subtle/60 px-3 py-1.5"
+                    >
+                      <button
+                        type="button"
+                        aria-label={t("tag.noColor")}
+                        title={t("tag.noColor")}
+                        onClick={() => setCreateColor(null)}
+                        className={`h-3.5 w-3.5 rounded-full border border-default ${
+                          createColor === null ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : ""
+                        }`}
+                      />
+                      {TAG_COLOR_KEYS.map((key) => (
+                        <button
+                          key={key}
+                          type="button"
+                          data-testid={`tag-create-color-${key}`}
+                          aria-label={key}
+                          onClick={() => setCreateColor(key)}
+                          className={`h-3.5 w-3.5 rounded-full ${TAG_COLORS[key].dotClass} ${
+                            createColor === key ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : ""
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  )}
+                  {allowColor && tagItem && editingColorTagId === tagItem.id && (
+                    <div
+                      data-testid={`tag-edit-colors-${tagItem.name}`}
+                      className="flex items-center gap-1.5 border-t border-subtle/60 bg-surface-subtle/50 px-3 py-1.5"
+                    >
+                      <button
+                        type="button"
+                        aria-label={t("tag.noColor")}
+                        title={t("tag.noColor")}
+                        onClick={() => void updateColor(tagItem, null)}
+                        className={`h-3.5 w-3.5 rounded-full border border-default ${
+                          !tagItem.color ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : ""
+                        }`}
+                      />
+                      {TAG_COLOR_KEYS.map((key) => (
+                        <button
+                          key={key}
+                          type="button"
+                          data-testid={`tag-edit-color-${tagItem.name}-${key}`}
+                          aria-label={key}
+                          onClick={() => void updateColor(tagItem, key)}
+                          className={`h-3.5 w-3.5 rounded-full ${TAG_COLORS[key].dotClass} ${
+                            tagItem.color === key ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : ""
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  )}
                 </li>
               );
             })}

@@ -58,10 +58,10 @@ async function main() {
     console.log("Seeding tags...");
     const [tagArch, tagUx, tagBackend, tagIdea, tagUrgent, tagResearch] = await Promise.all([
       prisma.tag.create({ data: { name: "arquitectura", color: "blue" } }),
-      prisma.tag.create({ data: { name: "ux", color: "purple" } }),
+      prisma.tag.create({ data: { name: "ux", color: "violet" } }),
       prisma.tag.create({ data: { name: "backend", color: "emerald" } }),
       prisma.tag.create({ data: { name: "idea", color: "amber" } }),
-      prisma.tag.create({ data: { name: "urgente", color: "red" } }),
+      prisma.tag.create({ data: { name: "urgente", color: "rose" } }),
       prisma.tag.create({ data: { name: "investigación", color: "cyan" } }),
     ]);
 
@@ -327,6 +327,236 @@ async function main() {
         hazeTags: { create: [{ tagId: tagUrgent.id }] },
       },
     });
+
+    await prisma.haze.create({
+      data: {
+        contentMdx:
+          "https://www.burningroadstore.com/mochilas-alforjas-viaje?utm_source=ig&utm_medium=social",
+        linkPreview: {
+          url: "https://www.burningroadstore.com/mochilas-alforjas-viaje?utm_source=ig&utm_medium=social",
+          domain: "burningroadstore.com",
+          title: "Mochilas y alforjas para viaje en moto — Burning Road",
+          description:
+            "Equipaje impermeable y alforjas modulares para rutas largas sin soporte fijo.",
+        },
+      },
+    });
+
+    await prisma.haze.create({
+      data: {
+        contentMdx: [
+          "https://www.instagram.com/reel/DdYvrNLtxDM/?stkn\\=MXVjMngxdjI0MHNyMw\\=\\=",
+          "https://www.instagram.com/reel/DdYvrNLtxDM/?stkn\\=MXVjMngxdjI0MHNyMw\\=\\=",
+        ].join("\n"),
+      },
+    });
+
+    await prisma.haze.create({
+      data: {
+        contentMdx: [
+          "Resumen del análisis bioclimático y picos de consumo",
+          "",
+          "",
+          "1. Diagnóstico inicial\\=consumo anómalo lunes y martes a las 13:40.",
+          "2. Revisar aislamiento de fachada sur y ventilación cruzada nocturna.",
+          "3. Comparar curvas de temperatura interior vs exterior durante ola de calor.",
+          "4. Validar consumo base de bomba de calor en modo eco durante la madrugada.",
+          "5. Documentar conclusiones en Ground y crear tareas de ajuste en Summit.",
+        ].join("\n"),
+        hazeTags: { create: [{ tagId: tagResearch.id }] },
+      },
+    });
+
+    const seedNow = Date.now();
+    const hoursAgo = (h: number) => new Date(seedNow - h * 3600 * 1000);
+    const extraHazes: {
+      contentMdx: string;
+      tagIds?: string[];
+      hoursBack: number;
+      linkPreview?: {
+        url: string;
+        domain: string;
+        title?: string;
+        description?: string;
+      };
+    }[] = [
+      {
+        contentMdx: "Remotion + hyperframes",
+        tagIds: [tagIdea.id],
+        hoursBack: 0.5,
+      },
+      {
+        contentMdx: "Mcp INE",
+        tagIds: [tagBackend.id, tagIdea.id],
+        hoursBack: 1.2,
+      },
+      {
+        contentMdx: "S-Pen tab\nGH96-16685A",
+        hoursBack: 2,
+      },
+      {
+        contentMdx: [
+          "Obrasmenos",
+          "REDUCTOR DE PRESIÓN 3/4\" 2 BAR | Obramat",
+          "2x ADAPTADOR UNIVERSAL GRIFO 1/2\"- 3/4\" | Obramat",
+          "CONECTOR RÁPIDO ROSCA HEMBRA 3/4\" | Obramat",
+        ].join("\n"),
+        tagIds: [tagUrgent.id],
+        hoursBack: 3.5,
+      },
+      {
+        contentMdx:
+          "https://www.obramat.es/productos/espuma-de-poliuretano-650ml-manual-25055900.html",
+        hoursBack: 5,
+        linkPreview: {
+          url: "https://www.obramat.es/productos/espuma-de-poliuretano-650ml-manual-25055900.html",
+          domain: "obramat.es",
+          title: "Espuma de poliuretano 650 ml manual — Obramat",
+          description: "Espuma aislante y selladora de poliuretano para juntas y huecos.",
+        },
+      },
+      {
+        contentMdx:
+          "Revisar si el `ResizeObserver` en Overview recalcula bien cuando cambia el ancho de la ventana sin disparar re-renders en bucle.",
+        tagIds: [tagUx.id, tagArch.id],
+        hoursBack: 8,
+      },
+      {
+        contentMdx:
+          "Probar `font-variant-numeric: tabular-nums` también en los contadores de tarjetas de Summit.",
+        tagIds: [tagUx.id],
+        hoursBack: 12,
+      },
+      {
+        contentMdx: "https://www.instagram.com/reel/DW6cfUxk8ze/?igsh=MWYwMmhyGw0aTM0dg==",
+        hoursBack: 18,
+      },
+      {
+        contentMdx: [
+          "Checklist antes de release v0.17:",
+          "- Verificar migraciones Prisma en Docker limpio",
+          "- Revisar smoke check /api/health",
+          "- Confirmar que seed-dev arranca sin errores",
+        ].join("\n"),
+        tagIds: [tagUrgent.id, tagBackend.id],
+        hoursBack: 26,
+      },
+      {
+        contentMdx: "Preguntar por la revisión anual de la caldera antes del viernes.",
+        hoursBack: 32,
+      },
+      {
+        contentMdx: [
+          "Comparativa de embeddings locales en CPU",
+          "multilingual-e5-small (INT8) ocupa ~115 MB y resuelve en ~40 ms en CPU sin GPU.",
+          "Ideal si algún día se añade sugerencia de tags opcional post-MVP.",
+        ].join("\n"),
+        tagIds: [tagResearch.id, tagBackend.id, tagArch.id],
+        hoursBack: 48,
+      },
+      {
+        contentMdx: "https://news.ycombinator.com/item?id=42000001",
+        tagIds: [tagResearch.id],
+        hoursBack: 64,
+        linkPreview: {
+          url: "https://news.ycombinator.com/item?id=42000001",
+          domain: "news.ycombinator.com",
+          title: "Local-first software and SQLite/Postgres sync patterns",
+          description: "Discussion on pragmatic single-user architectures without cloud lock-in.",
+        },
+      },
+      {
+        contentMdx: "Recordatorio: exportar backup semanal de Ground en .zip.",
+        tagIds: [tagUrgent.id],
+        hoursBack: 80,
+      },
+      {
+        contentMdx: [
+          "Notas rápidas de lectura — Diseño de interfaces tranquilas:",
+          "Menos bordes duros, menos texto repetido en tarjetas y jerarquía clara entre contenido primario y metadatos secundarios.",
+        ].join("\n"),
+        tagIds: [tagUx.id, tagIdea.id],
+        hoursBack: 110,
+      },
+      {
+        contentMdx: "Microtubo presión (hembra) <-> (macho) machón 1/4\"",
+        hoursBack: 140,
+      },
+      {
+        contentMdx: "https://github.com/mdx-editor/editor",
+        tagIds: [tagArch.id],
+        hoursBack: 190,
+        linkPreview: {
+          url: "https://github.com/mdx-editor/editor",
+          domain: "github.com",
+          title: "mdx-editor/editor: Rich text editor for Markdown & MDX",
+          description: "A React component that allows users to author markdown documents naturally.",
+        },
+      },
+      {
+        contentMdx: "Anotar ideas sueltas mientras cocino con captura por voz en móvil.",
+        tagIds: [tagIdea.id],
+        hoursBack: 220,
+      },
+      {
+        contentMdx: [
+          "Reflexión sobre flujo Haze → Ground → Summit:",
+          "Haze tiene que sentirse como un escritorio ligero donde tiras notas sin pensar; Ground es donde cristalizan en documentos estructurados y Summit donde se ejecutan.",
+        ].join("\n"),
+        tagIds: [tagArch.id, tagUx.id, tagIdea.id],
+        hoursBack: 260,
+      },
+    ];
+
+    for (const item of extraHazes) {
+      await prisma.haze.create({
+        data: {
+          contentMdx: item.contentMdx,
+          createdAt: hoursAgo(item.hoursBack),
+          updatedAt: hoursAgo(item.hoursBack),
+          ...(item.linkPreview ? { linkPreview: item.linkPreview } : {}),
+          ...(item.tagIds?.length
+            ? { hazeTags: { create: item.tagIds.map((tagId) => ({ tagId })) } }
+            : {}),
+        },
+      });
+    }
+
+    const loremHazes: { contentMdx: string; tagIds: string[]; hoursBack: number }[] = [
+      { contentMdx: "Lorem ipsum dolor", tagIds: [tagIdea.id], hoursBack: 270 },
+      { contentMdx: "Consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.", tagIds: [tagUx.id, tagArch.id], hoursBack: 280 },
+      { contentMdx: "Ut enim ad minim veniam\n- Quis nostrud exercitation\n- Ullamco laboris nisi\n- Aliquip ex ea commodo", tagIds: [tagBackend.id], hoursBack: 290 },
+      { contentMdx: "Duis aute irure dolor in reprehenderit", tagIds: [], hoursBack: 300 },
+      { contentMdx: "Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.", tagIds: [tagResearch.id, tagUrgent.id], hoursBack: 310 },
+      { contentMdx: "Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium.", tagIds: [tagArch.id], hoursBack: 320 },
+      { contentMdx: "Nemo enim ipsam voluptatem", tagIds: [tagIdea.id, tagUx.id], hoursBack: 330 },
+      { contentMdx: "Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit.\nSed quia non numquam eius modi tempora incidunt ut labore et dolore magnam aliquam quaerat voluptatem.", tagIds: [tagResearch.id], hoursBack: 340 },
+      { contentMdx: "Ut enim ad minima veniam, quis nostrum exercitationem ullam corporis suscipit laboriosam.", tagIds: [], hoursBack: 350 },
+      { contentMdx: "Quis autem vel eum iure reprehenderit", tagIds: [tagUrgent.id], hoursBack: 360 },
+      { contentMdx: "At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti.\n\nQuos dolores et quas molestias excepturi sint occaecati cupiditate non provident.", tagIds: [tagBackend.id, tagArch.id], hoursBack: 370 },
+      { contentMdx: "Similique sunt in culpa", tagIds: [tagUx.id], hoursBack: 380 },
+      { contentMdx: "Et harum quidem rerum facilis est et expedita distinctio. Nam libero tempore, cum soluta nobis est eligendi optio.", tagIds: [tagIdea.id, tagResearch.id], hoursBack: 390 },
+      { contentMdx: "Temporibus autem quibusdam\n1. Aut officiis debitis\n2. Rerum necessitatibus\n3. Saepe eveniet ut et voluptates", tagIds: [tagUrgent.id, tagBackend.id], hoursBack: 400 },
+      { contentMdx: "Itaque earum rerum hic tenetur a sapiente delectus", tagIds: [], hoursBack: 410 },
+      { contentMdx: "Maecenas faucibus mollis interdum. Cras justo odio, dapibus ac facilisis in, egestas eget quam.", tagIds: [tagArch.id, tagUx.id, tagIdea.id], hoursBack: 420 },
+      { contentMdx: "Donec id elit non mi porta gravida at eget metus.", tagIds: [tagResearch.id], hoursBack: 430 },
+      { contentMdx: "Vivamus sagittis lacus vel augue laoreet rutrum faucibus dolor auctor.\nInteger posuere erat a ante venenatis dapibus posuere velit aliquet.", tagIds: [tagBackend.id], hoursBack: 440 },
+      { contentMdx: "Nullam quis risus eget urna mollis ornare", tagIds: [tagIdea.id], hoursBack: 450 },
+      { contentMdx: "Praesent commodo cursus magna, vel scelerisque nisl consectetur et. Fusce dapibus, tellus ac cursus commodo, tortor mauris condimentum nibh.", tagIds: [tagUx.id, tagUrgent.id], hoursBack: 460 },
+    ];
+
+    for (const item of loremHazes) {
+      await prisma.haze.create({
+        data: {
+          contentMdx: item.contentMdx,
+          createdAt: hoursAgo(item.hoursBack),
+          updatedAt: hoursAgo(item.hoursBack),
+          ...(item.tagIds.length
+            ? { hazeTags: { create: item.tagIds.map((tagId) => ({ tagId })) } }
+            : {}),
+        },
+      });
+    }
 
     console.log("Seeding Summit saved views...");
     await prisma.savedView.createMany({

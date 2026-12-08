@@ -1,12 +1,15 @@
 import { prisma } from "@/lib/prisma";
 import Fuse from "fuse.js";
+import type { LinkPreview } from "@/lib/hazeLinkPreview";
+import { scheduleHazeLinkPreviewRefresh } from "@/lib/linkPreviewServer";
 
 type HazeRow = {
   id: string;
   contentMdx: string;
+  linkPreview?: unknown;
   createdAt: Date;
   updatedAt: Date;
-  hazeTags: { tag: { id: string; name: string } }[];
+  hazeTags: { tag: { id: string; name: string; color: string | null } }[];
   _count?: { attachments: number };
   attachments?: { id: string; mimeType: string }[];
 };
@@ -21,9 +24,10 @@ function toRow(h: HazeRow) {
   return {
     id: h.id,
     contentMdx: h.contentMdx,
+    linkPreview: (h.linkPreview as LinkPreview | null) ?? null,
     createdAt: h.createdAt.toISOString(),
     updatedAt: h.updatedAt.toISOString(),
-    tags: h.hazeTags.map((ht) => ({ id: ht.tag.id, name: ht.tag.name })),
+    tags: h.hazeTags.map((ht) => ({ id: ht.tag.id, name: ht.tag.name, color: ht.tag.color ?? null })),
     attachmentsCount: h._count?.attachments ?? 0,
     previewImageUrl: firstImg ? `/api/attachments/${firstImg.id}` : null,
   };
@@ -34,30 +38,35 @@ export async function GET(req: Request) {
   const q = url.searchParams.get("q") ?? "";
   const tagsSelected = parseCsv(url.searchParams.get("tagsSelected"));
   const tagsExcluded = parseCsv(url.searchParams.get("tagsExcluded"));
+  const untagged = url.searchParams.get("untagged") === "true";
   const dateFrom = url.searchParams.get("dateFrom");
   const dateTo = url.searchParams.get("dateTo");
 
   const where: Record<string, unknown> = {};
 
-  if (tagsSelected.length > 0) {
-    // AND: el haze debe tener TODAS las tags seleccionadas.
-    // Se implementa como una lista de condiciones `some` (una por tag).
-    const selectedConditions = tagsSelected.map((tagId) => ({
-      hazeTags: { some: { tagId } },
-    }));
-    where.AND = [...(Array.isArray(where.AND) ? where.AND : []), ...selectedConditions];
-  }
-  if (tagsExcluded.length > 0) {
-    // OR de exclusiones: el haze NO debe tener ninguna de las tags excluidas.
-    // Se implementa como `none` por cada tag excluida (AND de none).
-    const excludedConditions = tagsExcluded.map((tagId) => ({
-      hazeTags: { none: { tagId } },
-    }));
-    const existing = where.AND;
-    where.AND = [
-      ...(Array.isArray(existing) ? existing : []),
-      ...excludedConditions,
-    ];
+  if (untagged) {
+    where.hazeTags = { none: {} };
+  } else {
+    if (tagsSelected.length > 0) {
+      // AND: el haze debe tener TODAS las tags seleccionadas.
+      // Se implementa como una lista de condiciones `some` (una por tag).
+      const selectedConditions = tagsSelected.map((tagId) => ({
+        hazeTags: { some: { tagId } },
+      }));
+      where.AND = [...(Array.isArray(where.AND) ? where.AND : []), ...selectedConditions];
+    }
+    if (tagsExcluded.length > 0) {
+      // OR de exclusiones: el haze NO debe tener ninguna de las tags excluidas.
+      // Se implementa como `none` por cada tag excluida (AND de none).
+      const excludedConditions = tagsExcluded.map((tagId) => ({
+        hazeTags: { none: { tagId } },
+      }));
+      const existing = where.AND;
+      where.AND = [
+        ...(Array.isArray(existing) ? existing : []),
+        ...excludedConditions,
+      ];
+    }
   }
 
   if (dateFrom || dateTo) {
@@ -70,7 +79,7 @@ export async function GET(req: Request) {
   let rows = await prisma.haze.findMany({
     where,
     include: {
-      hazeTags: { include: { tag: { select: { id: true, name: true } } } },
+      hazeTags: { include: { tag: { select: { id: true, name: true, color: true } } } },
       _count: { select: { attachments: true } },
       attachments: {
         where: { mimeType: { startsWith: "image/" } },
@@ -120,8 +129,10 @@ export async function POST(req: Request) {
       contentMdx,
       hazeTags: tagIdsToLink.length > 0 ? { create: tagIdsToLink.map((tagId) => ({ tagId })) } : undefined,
     },
-    include: { hazeTags: { include: { tag: { select: { id: true, name: true } } } } },
+    include: { hazeTags: { include: { tag: { select: { id: true, name: true, color: true } } } } },
   });
+
+  scheduleHazeLinkPreviewRefresh(haze.id, contentMdx);
 
   return Response.json(toRow(haze), { status: 201 });
 }
