@@ -41,6 +41,7 @@ export type HazeMaxAggregateOutputType = {
 export type HazeCountAggregateOutputType = {
   id: number
   contentMdx: number
+  linkPreview: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -64,6 +65,7 @@ export type HazeMaxAggregateInputType = {
 export type HazeCountAggregateInputType = {
   id?: true
   contentMdx?: true
+  linkPreview?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -144,6 +146,7 @@ export type HazeGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
 export type HazeGroupByOutputType = {
   id: string
   contentMdx: string
+  linkPreview: runtime.JsonValue | null
   createdAt: Date
   updatedAt: Date
   _count: HazeCountAggregateOutputType | null
@@ -172,6 +175,7 @@ export type HazeWhereInput = {
   NOT?: Prisma.HazeWhereInput | Prisma.HazeWhereInput[]
   id?: Prisma.StringFilter<"Haze"> | string
   contentMdx?: Prisma.StringFilter<"Haze"> | string
+  linkPreview?: Prisma.JsonNullableFilter<"Haze">
   createdAt?: Prisma.DateTimeFilter<"Haze"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Haze"> | Date | string
   hazeTags?: Prisma.HazeTagListRelationFilter
@@ -181,6 +185,7 @@ export type HazeWhereInput = {
 export type HazeOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   contentMdx?: Prisma.SortOrder
+  linkPreview?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   hazeTags?: Prisma.HazeTagOrderByRelationAggregateInput
@@ -193,6 +198,7 @@ export type HazeWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.HazeWhereInput[]
   NOT?: Prisma.HazeWhereInput | Prisma.HazeWhereInput[]
   contentMdx?: Prisma.StringFilter<"Haze"> | string
+  linkPreview?: Prisma.JsonNullableFilter<"Haze">
   createdAt?: Prisma.DateTimeFilter<"Haze"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Haze"> | Date | string
   hazeTags?: Prisma.HazeTagListRelationFilter
@@ -202,6 +208,7 @@ export type HazeWhereUniqueInput = Prisma.AtLeast<{
 export type HazeOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   contentMdx?: Prisma.SortOrder
+  linkPreview?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.HazeCountOrderByAggregateInput
@@ -215,6 +222,7 @@ export type HazeScalarWhereWithAggregatesInput = {
   NOT?: Prisma.HazeScalarWhereWithAggregatesInput | Prisma.HazeScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"Haze"> | string
   contentMdx?: Prisma.StringWithAggregatesFilter<"Haze"> | string
+  linkPreview?: Prisma.JsonNullableWithAggregatesFilter<"Haze">
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Haze"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Haze"> | Date | string
 }
@@ -222,6 +230,7 @@ export type HazeScalarWhereWithAggregatesInput = {
 export type HazeCreateInput = {
   id?: string
   contentMdx?: string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   hazeTags?: Prisma.HazeTagCreateNestedManyWithoutHazeInput
@@ -231,6 +240,7 @@ export type HazeCreateInput = {
 export type HazeUncheckedCreateInput = {
   id?: string
   contentMdx?: string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   hazeTags?: Prisma.HazeTagUncheckedCreateNestedManyWithoutHazeInput
@@ -240,6 +250,7 @@ export type HazeUncheckedCreateInput = {
 export type HazeUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hazeTags?: Prisma.HazeTagUpdateManyWithoutHazeNestedInput
@@ -249,6 +260,7 @@ export type HazeUpdateInput = {
 export type HazeUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hazeTags?: Prisma.HazeTagUncheckedUpdateManyWithoutHazeNestedInput
@@ -258,6 +270,7 @@ export type HazeUncheckedUpdateInput = {
 export type HazeCreateManyInput = {
   id?: string
   contentMdx?: string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -265,6 +278,7 @@ export type HazeCreateManyInput = {
 export type HazeUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -272,6 +286,7 @@ export type HazeUpdateManyMutationInput = {
 export type HazeUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -279,6 +294,7 @@ export type HazeUncheckedUpdateManyInput = {
 export type HazeCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   contentMdx?: Prisma.SortOrder
+  linkPreview?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -340,6 +356,7 @@ export type HazeUpdateOneWithoutAttachmentsNestedInput = {
 export type HazeCreateWithoutHazeTagsInput = {
   id?: string
   contentMdx?: string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   attachments?: Prisma.AttachmentCreateNestedManyWithoutHazeInput
@@ -348,6 +365,7 @@ export type HazeCreateWithoutHazeTagsInput = {
 export type HazeUncheckedCreateWithoutHazeTagsInput = {
   id?: string
   contentMdx?: string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutHazeInput
@@ -372,6 +390,7 @@ export type HazeUpdateToOneWithWhereWithoutHazeTagsInput = {
 export type HazeUpdateWithoutHazeTagsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attachments?: Prisma.AttachmentUpdateManyWithoutHazeNestedInput
@@ -380,6 +399,7 @@ export type HazeUpdateWithoutHazeTagsInput = {
 export type HazeUncheckedUpdateWithoutHazeTagsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutHazeNestedInput
@@ -388,6 +408,7 @@ export type HazeUncheckedUpdateWithoutHazeTagsInput = {
 export type HazeCreateWithoutAttachmentsInput = {
   id?: string
   contentMdx?: string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   hazeTags?: Prisma.HazeTagCreateNestedManyWithoutHazeInput
@@ -396,6 +417,7 @@ export type HazeCreateWithoutAttachmentsInput = {
 export type HazeUncheckedCreateWithoutAttachmentsInput = {
   id?: string
   contentMdx?: string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   hazeTags?: Prisma.HazeTagUncheckedCreateNestedManyWithoutHazeInput
@@ -420,6 +442,7 @@ export type HazeUpdateToOneWithWhereWithoutAttachmentsInput = {
 export type HazeUpdateWithoutAttachmentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hazeTags?: Prisma.HazeTagUpdateManyWithoutHazeNestedInput
@@ -428,6 +451,7 @@ export type HazeUpdateWithoutAttachmentsInput = {
 export type HazeUncheckedUpdateWithoutAttachmentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hazeTags?: Prisma.HazeTagUncheckedUpdateManyWithoutHazeNestedInput
@@ -476,6 +500,7 @@ export type HazeCountOutputTypeCountAttachmentsArgs<ExtArgs extends runtime.Type
 export type HazeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   contentMdx?: boolean
+  linkPreview?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   hazeTags?: boolean | Prisma.Haze$hazeTagsArgs<ExtArgs>
@@ -486,6 +511,7 @@ export type HazeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
 export type HazeSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   contentMdx?: boolean
+  linkPreview?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["haze"]>
@@ -493,6 +519,7 @@ export type HazeSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
 export type HazeSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   contentMdx?: boolean
+  linkPreview?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["haze"]>
@@ -500,11 +527,12 @@ export type HazeSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
 export type HazeSelectScalar = {
   id?: boolean
   contentMdx?: boolean
+  linkPreview?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type HazeOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "contentMdx" | "createdAt" | "updatedAt", ExtArgs["result"]["haze"]>
+export type HazeOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "contentMdx" | "linkPreview" | "createdAt" | "updatedAt", ExtArgs["result"]["haze"]>
 export type HazeInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   hazeTags?: boolean | Prisma.Haze$hazeTagsArgs<ExtArgs>
   attachments?: boolean | Prisma.Haze$attachmentsArgs<ExtArgs>
@@ -522,6 +550,7 @@ export type $HazePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     contentMdx: string
+    linkPreview: runtime.JsonValue | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["haze"]>
@@ -951,6 +980,7 @@ export interface Prisma__HazeClient<T, Null = never, ExtArgs extends runtime.Typ
 export interface HazeFieldRefs {
   readonly id: Prisma.FieldRef<"Haze", 'String'>
   readonly contentMdx: Prisma.FieldRef<"Haze", 'String'>
+  readonly linkPreview: Prisma.FieldRef<"Haze", 'Json'>
   readonly createdAt: Prisma.FieldRef<"Haze", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Haze", 'DateTime'>
 }

@@ -46,11 +46,15 @@ export async function createHazeApi(
 }
 
 /** Create a tag via API. */
-export async function createTagApi(base: string, name: string): Promise<HazeTag> {
+export async function createTagApi(
+  base: string,
+  name: string,
+  color?: string | null
+): Promise<HazeTag> {
   const res = await fetch(`${base}/api/tags`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name }),
+    body: JSON.stringify(color !== undefined ? { name, color } : { name }),
   });
   if (!res.ok) throw new Error(`createTagApi: ${res.status} ${await res.text()}`);
   return res.json() as Promise<HazeTag>;

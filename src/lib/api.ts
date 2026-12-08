@@ -45,14 +45,18 @@ export type GroundHomeData = {
   projects: GroundHomeProject[];
 };
 
+import type { LinkPreview } from "@/lib/hazeLinkPreview";
+
 export type HazeTag = {
   id: string;
   name: string;
+  color?: string | null;
 };
 
 export type Haze = {
   id: string;
   contentMdx: string;
+  linkPreview?: LinkPreview | null;
   createdAt: string;
   updatedAt: string;
   tags: HazeTag[];
@@ -63,6 +67,7 @@ export type Haze = {
 export type Tag = {
   id: string;
   name: string;
+  color?: string | null;
 };
 
 export type SummitPriority = "low" | "medium" | "high";
@@ -181,6 +186,7 @@ export const api = {
     q?: string;
     tagsSelected?: string[];
     tagsExcluded?: string[];
+    untagged?: boolean;
     dateFrom?: string;
     dateTo?: string;
   }) => {
@@ -188,6 +194,7 @@ export const api = {
     if (params?.q) qs.set("q", params.q);
     if (params?.tagsSelected?.length) qs.set("tagsSelected", params.tagsSelected.join(","));
     if (params?.tagsExcluded?.length) qs.set("tagsExcluded", params.tagsExcluded.join(","));
+    if (params?.untagged) qs.set("untagged", "true");
     if (params?.dateFrom) qs.set("dateFrom", params.dateFrom);
     if (params?.dateTo) qs.set("dateTo", params.dateTo);
     const suffix = qs.toString() ? `?${qs.toString()}` : "";
@@ -212,7 +219,10 @@ export const api = {
 
   // Tags
   getTags: () => request<Tag[]>("/api/tags"),
-  createTag: (name: string) => request<Tag>("/api/tags", post({ name })),
+  createTag: (name: string, color?: string | null) =>
+    request<Tag>("/api/tags", post(color !== undefined ? { name, color } : { name })),
+  updateTagColor: (id: string, color: string | null) =>
+    request<Tag>(`/api/tags/${id}`, patch({ color })),
 
   // Summit — tablero (docs/summit/spec/board.md)
   getBoard: (params?: { includeArchived?: boolean; order?: SummitOrder }) => {
