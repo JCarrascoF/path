@@ -49,7 +49,7 @@ export const TAG_COLORS: Record<TagColorKey, TagColorDef> = {
 };
 
 export function isValidTagColor(value: unknown): value is TagColorKey {
-  return typeof value === "string" && value in TAG_COLORS;
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(TAG_COLORS, value);
 }
 
 export function getTagColorDef(color?: string | null): TagColorDef | null {
