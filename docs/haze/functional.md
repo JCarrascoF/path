@@ -39,7 +39,7 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 - Sharing / multiusuario.
 - Búsqueda semántica / IA.
 - Export de hazes.
-- Reordenar hazes en Overview.
+- Reordenar hazes manualmente en Overview (drag-and-drop).
 - Drag-and-drop entre hazes.
 - Multi-proyecto en batch ground (A4: un solo proyecto).
 - Rename de tags.
@@ -104,7 +104,7 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
   - "Create 'X' tag" en la última posición, salvo que haya exact match.
   - La opción "Create" solo aparece cuando hay texto escrito; con query vacío no aparece la opción Create — el campo de búsqueda es a la vez el input del posible create (G1). Si el query no produce matches, la opción "Create" es la preseleccionada.
   - `Enter`: con exact match, selecciona ese tag; sin exact match, crea el tag con el nombre del query (G2).
-- Selección: click en un tag lo marca/desmarca (toggle). Click fuera del input → los tags seleccionados se muestran como pills horizontales a la derecha del botón (que sigue disponible para añadir/quitar). Borrar una pill: hover muestra "delete"; click elimina el tag de ese haze (solo se elimina la relación `HazeTag`, A6).
+- Selección: click en un tag lo marca/desmarca (toggle). Click fuera del input → los tags seleccionados se muestran como pills horizontales (con su `Tag.color` si lo tienen) a la derecha del botón (que sigue disponible para añadir/quitar). Al crear un tag o desde el selector rápido de cada fila en la lista del picker se puede asignar/quitar un color de la paleta predefinida de 8 colores (`Tag.color`). Borrar una pill: hover muestra "delete"; click elimina el tag de ese haze (solo se elimina la relación `HazeTag`, A6).
 
 ### 3.6. "Add to Ground project"
 
@@ -133,24 +133,24 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 
 ### 4.1. Grid
 
-- Todos los hazes a pantalla completa, en cards de **tamaño uniforme** (mismas cards = misma "importancia"), scrolleable.
-- Responsive: 1 columna móvil, 2 tablet, 3–4 desktop; `min-height: 200px` con `line-clamp` (C1).
-- Orden: `createdAt` desc (C8).
+- Todos los hazes a pantalla completa, en un lienzo tipo **escritorio con notas** (en móvil 1 columna; en tablet/desktop distribución 2D orgánica sin carriles ni filas rígidas, con ancho proporcional al contenido, separación mínima sin solapamiento de texto e inclinación sutil `-2.1°` a `+2.2°` que se endereza en hover), scrolleable.
+- Ordenación seleccionable: **Más recientes** (`createdAt` desc, por defecto), **Más antiguas** (`createdAt` asc), **Más largas** y **Más cortas** (por longitud de contenido).
 - Sin paginación (D3).
 
 ### 4.2. Card
 
-- Contenido del haze.
-- Tags abajo a la izquierda (solo lectura; no se pueden añadir desde esta vista).
+- Contenido del haze con extracto saneado (sin escapes Markdown residuales ni saltos de línea vacíos múltiples) y *fade-out* sutil al truncarse.
+- **Formateo de URLs y link preview:** si el haze contiene al menos una URL externa, se extrae de forma asíncrona/best-effort su metadata Open Graph (`title`, `description`, `domain`, `imageUrl`) para la primera URL y se muestra como un bloque compacto dentro de la card (con acción directa para abrir el enlace). Si el sitio bloquea o falla la extracción, se degrada silenciosamente a URL limpia (sin `https://www.`, sin parámetros de tracking ni duplicación entre título y cuerpo). No existen "tipos de nota": todas las cards son hazes; cualquier clasificación se hace con tags.
+- Tags abajo a la izquierda y fecha relativa en `tabular-nums` abajo a la derecha dentro de un pie expandible (en reposo no ocupan espacio en la card; al hacer hover, foco o primer tap en móvil se despliegan hacia abajo solapando sobre las cards contiguas sin mover el masonry; tags solo lectura), cada pill pintada con su `Tag.color` (neutra si `null`). Como ayuda visual, el borde izquierdo de la card muestra una franja vertical fina (5 px): color sólido si hay 1 tag con color, gradiente vertical con los colores de todos los tags asociados si hay 2 o más, o ausente si ninguno tiene color.
 - Checkbox esquina superior izquierda: toggle de selección sin propagar (C5).
-- Botón fullscreen esquina superior derecha (mismo comportamiento que en Capture, B3).
-- Botón "Ground" (mismo comportamiento que en Capture, §3.6).
-- Click en la card (fuera del checkbox) = abrir Capture con el haze cargado (C5).
+- Acciones en hover/foco: **Copiar** (contenido del haze), **Borrar**, **Fullscreen** y **Ground**.
+- Click en la card (fuera del checkbox y botones) = abrir Capture con el haze cargado (C5).
 
 ### 4.3. Filtros (topbar sticky)
 
 - **Texto:** input con búsqueda directa (no dropdown) que actualiza la vista en vivo. Busca **solo en el contenido** del haze, no en tags (C2, C3 E17).
-- **Tags:** picker fuzzy como en Capture pero **sin poder crear tags**. Tri-state por tag (C3): `non-selected → selected → excluded`. Semántica: AND entre tags selected; el haze no debe tener ninguna de las excluded (NOT-any).
+- **Tags:** picker fuzzy como en Capture pero **sin poder crear tags**. Tri-state por tag (C3): `non-selected → selected → excluded`. Semántica: AND entre tags selected; el haze no debe tener ninguna de las excluded (NOT-any). Además, pill toggle **`Sin tag`** en la barra para mostrar solo hazes sin ningún tag (mutuamente excluyente con `Tags (N)`), y hasta 3–5 pills rápidas de tags con color (según ancho de pantalla) en la propia barra como leyenda visual y filtro directo en un clic.
+- **Ordenación:** selector compacto en la barra con las 4 opciones (`Más recientes`, `Más antiguas`, `Más largas`, `Más cortas`), persistido en `sessionStorage` junto con los filtros.
 - **Fecha:** sobre `createdAt` (C4):
   - Quickfilter "Last 24h" (`createdAt ∈ [now − 24h, now]`).
   - Quickfilter "Last 7 days" (`createdAt ∈ [now − 7×24h, now]`).
