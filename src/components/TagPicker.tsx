@@ -39,6 +39,44 @@ type Props = {
 const FUZZY_THRESHOLD = 0.6;
 const MAX_RESULTS = 16;
 
+function ColorDotRow({
+  testIdPrefix,
+  current,
+  onPick,
+  noColorLabel,
+}: {
+  testIdPrefix: string;
+  current: TagColorKey | null;
+  onPick: (color: TagColorKey | null) => void;
+  noColorLabel: string;
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={noColorLabel}
+        title={noColorLabel}
+        onClick={() => onPick(null)}
+        className={`h-3.5 w-3.5 rounded-full border border-default ${
+          current === null ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : ""
+        }`}
+      />
+      {TAG_COLOR_KEYS.map((key) => (
+        <button
+          key={key}
+          type="button"
+          data-testid={`${testIdPrefix}-${key}`}
+          aria-label={key}
+          onClick={() => onPick(key)}
+          className={`h-3.5 w-3.5 rounded-full ${TAG_COLORS[key].dotClass} ${
+            current === key ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : ""
+          }`}
+        />
+      ))}
+    </>
+  );
+}
+
 export default function TagPicker({
   selected,
   onChange,
@@ -285,27 +323,12 @@ export default function TagPicker({
                       data-testid="tag-create-colors"
                       className="flex items-center gap-1.5 border-t border-subtle/60 px-3 py-1.5"
                     >
-                      <button
-                        type="button"
-                        aria-label={t("tag.noColor")}
-                        title={t("tag.noColor")}
-                        onClick={() => setCreateColor(null)}
-                        className={`h-3.5 w-3.5 rounded-full border border-default ${
-                          createColor === null ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : ""
-                        }`}
+                      <ColorDotRow
+                        testIdPrefix="tag-create-color"
+                        current={createColor}
+                        onPick={setCreateColor}
+                        noColorLabel={t("tag.noColor")}
                       />
-                      {TAG_COLOR_KEYS.map((key) => (
-                        <button
-                          key={key}
-                          type="button"
-                          data-testid={`tag-create-color-${key}`}
-                          aria-label={key}
-                          onClick={() => setCreateColor(key)}
-                          className={`h-3.5 w-3.5 rounded-full ${TAG_COLORS[key].dotClass} ${
-                            createColor === key ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : ""
-                          }`}
-                        />
-                      ))}
                     </div>
                   )}
                   {allowColor && tagItem && editingColorTagId === tagItem.id && (
@@ -313,27 +336,12 @@ export default function TagPicker({
                       data-testid={`tag-edit-colors-${tagItem.name}`}
                       className="flex items-center gap-1.5 border-t border-subtle/60 bg-surface-subtle/50 px-3 py-1.5"
                     >
-                      <button
-                        type="button"
-                        aria-label={t("tag.noColor")}
-                        title={t("tag.noColor")}
-                        onClick={() => void updateColor(tagItem, null)}
-                        className={`h-3.5 w-3.5 rounded-full border border-default ${
-                          !tagItem.color ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : ""
-                        }`}
+                      <ColorDotRow
+                        testIdPrefix={`tag-edit-color-${tagItem.name}`}
+                        current={(tagItem.color as TagColorKey | null) ?? null}
+                        onPick={(color) => void updateColor(tagItem, color)}
+                        noColorLabel={t("tag.noColor")}
                       />
-                      {TAG_COLOR_KEYS.map((key) => (
-                        <button
-                          key={key}
-                          type="button"
-                          data-testid={`tag-edit-color-${tagItem.name}-${key}`}
-                          aria-label={key}
-                          onClick={() => void updateColor(tagItem, key)}
-                          className={`h-3.5 w-3.5 rounded-full ${TAG_COLORS[key].dotClass} ${
-                            tagItem.color === key ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : ""
-                          }`}
-                        />
-                      ))}
                     </div>
                   )}
                 </li>
