@@ -1,6 +1,6 @@
 {
   "name": "path",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "private": true,
   "description": "Sistema operativo para el trabajo intelectual: captura ideas (Haze), documéntalas (Ground) y ejecútalas (Summit). Single-user, self-hosted.",
   "license": "Apache-2.0",
