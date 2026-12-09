@@ -52,6 +52,7 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   Project: 'Project',
+  HazeDesk: 'HazeDesk',
   Haze: 'Haze',
   Tag: 'Tag',
   HazeTag: 'HazeTag',
@@ -91,10 +92,21 @@ export const ProjectScalarFieldEnum = {
 export type ProjectScalarFieldEnum = (typeof ProjectScalarFieldEnum)[keyof typeof ProjectScalarFieldEnum]
 
 
+export const HazeDeskScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  order: 'order',
+  createdAt: 'createdAt'
+} as const
+
+export type HazeDeskScalarFieldEnum = (typeof HazeDeskScalarFieldEnum)[keyof typeof HazeDeskScalarFieldEnum]
+
+
 export const HazeScalarFieldEnum = {
   id: 'id',
   contentMdx: 'contentMdx',
   linkPreview: 'linkPreview',
+  deskId: 'deskId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -249,6 +261,14 @@ export const QueryMode = {
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
 
 
+export const NullsOrder = {
+  first: 'first',
+  last: 'last'
+} as const
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
 export const JsonNullValueFilter = {
   DbNull: DbNull,
   JsonNull: JsonNull,
@@ -256,12 +276,4 @@ export const JsonNullValueFilter = {
 } as const
 
 export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
-
-
-export const NullsOrder = {
-  first: 'first',
-  last: 'last'
-} as const
-
-export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 

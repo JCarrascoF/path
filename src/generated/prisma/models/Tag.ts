@@ -309,10 +309,6 @@ export type TagScalarRelationFilter = {
   isNot?: Prisma.TagWhereInput
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
 export type TagCreateNestedOneWithoutHazeTagsInput = {
   create?: Prisma.XOR<Prisma.TagCreateWithoutHazeTagsInput, Prisma.TagUncheckedCreateWithoutHazeTagsInput>
   connectOrCreate?: Prisma.TagCreateOrConnectWithoutHazeTagsInput

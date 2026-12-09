@@ -398,6 +398,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 export const ModelName = {
   Project: 'Project',
+  HazeDesk: 'HazeDesk',
   Haze: 'Haze',
   Tag: 'Tag',
   HazeTag: 'HazeTag',
@@ -424,7 +425,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "project" | "haze" | "tag" | "hazeTag" | "document" | "documentTag" | "column" | "card" | "cardTag" | "comment" | "savedView" | "attachment"
+    modelProps: "project" | "hazeDesk" | "haze" | "tag" | "hazeTag" | "document" | "documentTag" | "column" | "card" | "cardTag" | "comment" | "savedView" | "attachment"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -499,6 +500,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.ProjectCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.ProjectCountAggregateOutputType> | number
+        }
+      }
+    }
+    HazeDesk: {
+      payload: Prisma.$HazeDeskPayload<ExtArgs>
+      fields: Prisma.HazeDeskFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.HazeDeskFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeDeskPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.HazeDeskFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeDeskPayload>
+        }
+        findFirst: {
+          args: Prisma.HazeDeskFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeDeskPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.HazeDeskFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeDeskPayload>
+        }
+        findMany: {
+          args: Prisma.HazeDeskFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeDeskPayload>[]
+        }
+        create: {
+          args: Prisma.HazeDeskCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeDeskPayload>
+        }
+        createMany: {
+          args: Prisma.HazeDeskCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.HazeDeskCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeDeskPayload>[]
+        }
+        delete: {
+          args: Prisma.HazeDeskDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeDeskPayload>
+        }
+        update: {
+          args: Prisma.HazeDeskUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeDeskPayload>
+        }
+        deleteMany: {
+          args: Prisma.HazeDeskDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.HazeDeskUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.HazeDeskUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeDeskPayload>[]
+        }
+        upsert: {
+          args: Prisma.HazeDeskUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeDeskPayload>
+        }
+        aggregate: {
+          args: Prisma.HazeDeskAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateHazeDesk>
+        }
+        groupBy: {
+          args: Prisma.HazeDeskGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.HazeDeskGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.HazeDeskCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.HazeDeskCountAggregateOutputType> | number
         }
       }
     }
@@ -1365,10 +1440,21 @@ export const ProjectScalarFieldEnum = {
 export type ProjectScalarFieldEnum = (typeof ProjectScalarFieldEnum)[keyof typeof ProjectScalarFieldEnum]
 
 
+export const HazeDeskScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  order: 'order',
+  createdAt: 'createdAt'
+} as const
+
+export type HazeDeskScalarFieldEnum = (typeof HazeDeskScalarFieldEnum)[keyof typeof HazeDeskScalarFieldEnum]
+
+
 export const HazeScalarFieldEnum = {
   id: 'id',
   contentMdx: 'contentMdx',
   linkPreview: 'linkPreview',
+  deskId: 'deskId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1523,6 +1609,14 @@ export const QueryMode = {
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
 
 
+export const NullsOrder = {
+  first: 'first',
+  last: 'last'
+} as const
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
 export const JsonNullValueFilter = {
   DbNull: DbNull,
   JsonNull: JsonNull,
@@ -1530,14 +1624,6 @@ export const JsonNullValueFilter = {
 } as const
 
 export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
-
-
-export const NullsOrder = {
-  first: 'first',
-  last: 'last'
-} as const
-
-export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 
 
 
@@ -1575,20 +1661,6 @@ export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
 
 
 /**
- * Reference to a field of type 'Json'
- */
-export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
-    
-
-
-/**
- * Reference to a field of type 'QueryMode'
- */
-export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
-    
-
-
-/**
  * Reference to a field of type 'Int'
  */
 export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
@@ -1599,6 +1671,20 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Json'
+ */
+export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
+    
+
+
+/**
+ * Reference to a field of type 'QueryMode'
+ */
+export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
     
 
 
@@ -1788,6 +1874,7 @@ export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions 
 export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter
 export type GlobalOmitConfig = {
   project?: Prisma.ProjectOmit
+  hazeDesk?: Prisma.HazeDeskOmit
   haze?: Prisma.HazeOmit
   tag?: Prisma.TagOmit
   hazeTag?: Prisma.HazeTagOmit
