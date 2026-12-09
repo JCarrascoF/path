@@ -418,6 +418,13 @@ export function OverviewView() {
       return;
     }
 
+    // Wait until every unpositioned haze has a measured height before
+    // deciding to persist a split (estimated heights may overflow spuriously).
+    const unpositionedHazes = hazes.filter((h) => h.posX == null || h.posY == null);
+    if (unpositionedHazes.some((h) => cardHeights[h.id] == null)) {
+      return;
+    }
+
     const pendingSplits: {
       deskId: string;
       chunks: { name: string | null; hazeIds: string[] }[];
