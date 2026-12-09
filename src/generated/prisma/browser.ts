@@ -23,6 +23,11 @@ export * from './enums';
  */
 export type Project = Prisma.ProjectModel
 /**
+ * Model HazeDesk
+ * 
+ */
+export type HazeDesk = Prisma.HazeDeskModel
+/**
  * Model Haze
  * 
  */

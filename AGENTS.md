@@ -13,6 +13,8 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
   - `chore/release-vX.Y.Z` — release ad-hoc desde `main` (bump de versión)
 - Commits atómicos dentro de la rama: uno por cambio lógico, mensaje
   `<type>(<scope>): <desc>` (~50 chars, imperativo, minúsculas, sin punto final).
+  - `<type>`: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`.
+  - `<scope>` de dominio (como en `git log`): `haze`, `ground`, `summit`, `editor`, `nav`, `product`, `version`, `ci`, `repo`.
 - El PR lleva el diff completo de la rama: código + tests T#1:1 + doc alignment.
 - Tags `vX.Y.Z` solo de `main` (ver `docs/product/spec/release-pipeline.md` R5).
 - **Idioma:** commit messages, branch names, PR titles/descriptions y toda la

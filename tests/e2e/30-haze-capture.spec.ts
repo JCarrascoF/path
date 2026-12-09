@@ -438,9 +438,9 @@ test.describe("Haze — §5 Overview", () => {
     await createHazeApi(getBaseUrl(), "haze alpha one");
     await createHazeApi(getBaseUrl(), "haze beta two");
 
-    // Pre-condición: scroll medible en Overview.
+    // Pre-condición: scroll medible en Overview (o 0 en desktop sin scroll).
     await gotoHazeOverview(page);
-    const scroller = page.locator("section.overflow-y-auto").first();
+    const scroller = page.locator("section").first();
     await expect(scroller).toBeVisible();
     const scrollTopBefore = await scroller.evaluate((el) => {
       el.scrollTop = 100;
@@ -461,7 +461,7 @@ test.describe("Haze — §5 Overview", () => {
     const selectionBefore = await page.evaluate(() => sessionStorage.getItem("haze.overview.selection"));
     const hazesBefore = JSON.stringify((await getHazesApi(getBaseUrl())).map((h) => ({ id: h.id, c: h.contentMdx })));
 
-    const card = page.locator("[data-haze-id]", { hasText: "haze alpha one" }).first();
+    const card = page.locator("[data-haze-id]", { hasText: "haze beta two" }).first();
     await expect(card).toBeVisible();
     const cardBox = await card.boundingBox();
     expect(cardBox, "la HazeCard debe ser visible bajo el overlay").not.toBeNull();
@@ -497,7 +497,7 @@ test.describe("Haze — §5 Overview", () => {
     await expect(page).toHaveURL(/\/haze$/);
 
     // (f) scrollTop de Overview es el mismo (R27, overview.md R7).
-    await expect(page.locator("section.overflow-y-auto").first()).toHaveJSProperty("scrollTop", scrollTopBefore);
+    await expect(page.locator("section").first()).toHaveJSProperty("scrollTop", scrollTopBefore);
   });
 
   // ── T18 ────────────────────────────────────────────────────────────

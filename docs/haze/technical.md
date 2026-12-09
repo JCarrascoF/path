@@ -26,15 +26,29 @@ model Tag {
 > **Unicidad case-insensitive (H9):** la unicidad de `Tag.name` es case-insensitive. Se implementa con un **índice único funcional** `@@unique([name(lower)])` (equivalente en PostgreSQL: `lower(name)`), **no** con `@unique` (que es case-sensitive en Prisma y no permite unicidad case-insensitive sin un índice funcional). La validación en la app (1–50 chars, alfanumérico + espacio + guion + guion bajo, trimming) sigue vigente.
 
 ```prisma
+model HazeDesk {
+  id        String   @id @default(cuid())
+  name      String?  // nombre corto opcional; null = mostrar número de orden (1, 2, 3...)
+  order     Int
+  createdAt DateTime @default(now())
+  hazes     Haze[]
+
+  @@index([order])
+  @@map("haze_desks")
+}
+
 model Haze {
   id          String       @id @default(cuid())
   contentMdx  String       @default("")
   linkPreview Json?        // { url, domain, title?, description?, imageUrl? } — best-effort Open Graph de la primera URL externa
+  deskId      String
+  desk        HazeDesk     @relation(fields: [deskId], references: [id])
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   hazeTags    HazeTag[]
   attachments Attachment[]
 
+  @@index([deskId])
   @@index([createdAt(sort: Desc)])
   @@map("hazes")
 }
@@ -71,9 +85,16 @@ No hay relación en el schema entre `Haze` y `Document`: el ground crea un `Docu
 
 | Método | Path | Body | Comportamiento |
 |---|---|---|---|
-| `GET` | `/api/hazes` | — | Lista hazes + sus tags + `linkPreview`. Query params: `q` (fuzzy sobre contenido, opcional), `tagsSelected` (ids, AND), `tagsExcluded` (ids, NOT-any: el haze **no debe tener ninguna** de las excluded), `untagged=true` (solo hazes sin tags; excluyente con `tagsSelected`/`tagsExcluded`), `dateFrom` / `dateTo` (ISO, sobre `createdAt`, ambos inclusive). Orden base: `createdAt` desc (la ordenación por fecha asc/desc y tamaño se aplica en cliente sobre la lista filtrada). El fuzzy de `q` se aplica server-side in-memory (Fuse, umbral 0.6, `ignoreLocation`) sobre `contentMdx` **después** de la consulta SQL — aceptable para el volumen single-user (< 1000 hazes). Nota: los quickfilters `last24h` / `last7d` son toggles mutuamente excluyentes en la UI y se resuelven a `dateFrom`/`dateTo` en el cliente (`last24h` → `dateFrom = now − 24h`, `dateTo = now`; `last7d` → `dateFrom = now − 7×24h`, `dateTo = now`); activar uno desactiva el otro y el datepicker de rango, y viceversa. |
-| `POST` | `/api/hazes` | `{ contentMdx: string, tagIds?: string[] }` | Crea haze (al primer carácter, autosave). Dispara extracción best-effort de `linkPreview` si hay URL externa. Devuelve `{ id }` |
-| `PATCH` | `/api/hazes/:id` | `{ contentMdx?: string, tagIds?: string[] }` | Actualiza contenido y/o tags. `tagIds` es el conjunto completo de tags del haze (replace, no diff): la app envía el array completo y el endpoint sincroniza `HazeTag`. Si cambia la primera URL externa de `contentMdx`, actualiza `linkPreview` (o lo limpia a `null` si ya no hay URLs). |
+| `GET` | `/api/hazes` | — | Lista hazes + sus tags + `linkPreview` + `deskId`. Query params: `q` (fuzzy sobre contenido, opcional), `tagsSelected` (ids, AND), `tagsExcluded` (ids, NOT-any: el haze **no debe tener ninguna** de las excluded), `untagged=true` (solo hazes sin tags; excluyente con `tagsSelected`/`tagsExcluded`), `dateFrom` / `dateTo` (ISO, sobre `createdAt`, ambos inclusive). Orden base: `createdAt` desc (la ordenación por fecha asc/desc y tamaño se aplica en cliente sobre la lista filtrada). El fuzzy de `q` se aplica server-side in-memory (Fuse, umbral 0.6, `ignoreLocation`) sobre `contentMdx` **después** de la consulta SQL — aceptable para el volumen single-user (< 1000 hazes). Nota: los quickfilters `last24h` / `last7d` son toggles mutuamente excluyentes en la UI y se resuelven a `dateFrom`/`dateTo` en el cliente (`last24h` → `dateFrom = now − 24h`, `dateTo = now`; `last7d` → `dateFrom = now − 7×24h`, `dateTo = now`); activar uno desactiva el otro y el datepicker de rango, y viceversa. |
+| `POST` | `/api/hazes` | `{ contentMdx: string, tagIds?: string[], deskId?: string }` | Crea haze (al primer carácter, autosave). Asigna `deskId` al especificado (o al primer escritorio por `order` si se omite). Dispara extracción best-effort de `linkPreview` si hay URL externa. Devuelve `{ id, deskId }` |
+| `PATCH` | `/api/hazes/:id` | `{ contentMdx?: string, tagIds?: string[], deskId?: string }` | Actualiza contenido, tags y/o `deskId`. `tagIds` es el conjunto completo de tags del haze (replace, no diff): la app envía el array completo y el endpoint sincroniza `HazeTag`. Si cambia la primera URL externa de `contentMdx`, actualiza `linkPreview` (o lo limpia a `null` si ya no hay URLs). |
+| `GET` | `/api/haze-desks` | — | Lista los escritorios ordenados por `order` asc (`{ id, name, order }[]`). Garantiza al menos un escritorio por defecto si la tabla está vacía. |
+| `POST` | `/api/haze-desks` | `{ name?: string }` | Crea un nuevo escritorio al final (`order = max + 1`). Devuelve `{ id, name, order }`. |
+| `PATCH` | `/api/haze-desks/:id` | `{ name?: string \| null }` | Renombra un escritorio (`null`/vacío limpia el nombre). |
+| `DELETE` | `/api/haze-desks/:id` | — | Elimina un escritorio vacío. `400` si es el único escritorio o si tiene hazes, `404` si no existe. |
+| `POST` | `/api/haze-desks/move-hazes` | `{ hazeIds: string[], targetDeskId: string }` | Mueve en transacción los hazes indicados a `targetDeskId` y elimina escritorios origen que queden vacíos (salvo que solo quede uno). |
+| `POST` | `/api/haze-desks/merge` | `{ sourceDeskIds: string[], targetDeskId: string }` | Combina en transacción todos los hazes de `sourceDeskIds` hacia `targetDeskId` y elimina los escritorios origen. |
+| `POST` | `/api/haze-desks/group-by-tags` | — | Redistribuye en transacción los hazes entre escritorios según su tag principal (y los `Sin tag` al primer escritorio), eliminando escritorios vacíos. |
 | `POST` | `/api/hazes/merge` | `{ hazeIds: string[] }` | Merge transaccional (§4). `hazeIds.length < 2` → `400`. Devuelve `{ id }` del haze resultante |
 | `POST` | `/api/hazes/:id/ground` | `{ projectId?: string, projectName?: string }` | Ground individual transaccional (§4). `projectId` o `projectName` (create al vuelo, A7). Devuelve `{ docId }` |
 | `POST` | `/api/hazes/ground-batch` | `{ hazeIds: string[], projectId?: string, projectName?: string }` | Ground batch transaccional (§4). Mismo contrato que individual pero para varios hazes, un solo proyecto. Devuelve `{ docIds: string[] }` |

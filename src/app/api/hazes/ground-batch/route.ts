@@ -1,5 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { cleanupEmptyDesks } from "@/lib/hazeDesks";
 import { deriveDocFromHaze } from "@/lib/hazeToDoc";
 
 async function findOrCreateProject(
@@ -67,6 +68,7 @@ export async function POST(req: Request) {
         await tx.haze.delete({ where: { id } });
         ids.push(doc.id);
       }
+      await cleanupEmptyDesks(tx);
       return ids;
     });
 
