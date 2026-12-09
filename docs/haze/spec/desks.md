@@ -1,5 +1,5 @@
 ---
-status: done
+status: in-progress
 owner: TBD
 ---
 
@@ -31,6 +31,9 @@ Tests:
   1. **Drag & drop:** arrastrar una `HazeCard` y soltarla sobre la miniatura de otro escritorio en el switcher la mueve a ese escritorio sin cambiar de vista. Si la tira de miniaturas estaba plegada, se **auto-despliega** automáticamente al iniciar el arrastre.
   2. **Acción "Mover a escritorio…":** disponible en la card (hover/foco) y en la barra de batch (para mover toda la selección activa a la vez).
 - **R5:** Cuando al mover o crear un haze en un escritorio destino en desktop (`>= 640px`) la nueva card no cabe en el viewport sin provocar scroll vertical, el sistema coloca ese haze en un escritorio nuevo creado al final (o en el siguiente escritorio con hueco). Al cambiar de `deskId`, `posX` y `posY` se limpian a `null` para que el haze ocupe un hueco libre en el escritorio destino.
+  - **Auto-división por desbordamiento (hazes sin posición manual):** Cuando un escritorio en modo Personalizado (`>= 640px`) contiene hazes sin posición manual (`posX/posY = null`) que exceden la capacidad visible del viewport sin scroll (p. ej. tras la migración inicial, tras **Combinar** escritorios o tras **Agrupar por tags**), el sistema los reparte automáticamente y de forma persistente en `X` escritorios consecutivos para mostrar todas las cards sin scroll ni solapamiento, ordenados por `createdAt` descendente (los más recientes en los primeros escritorios).
+  - Los hazes que ya tienen posición manual (`posX/posY != null`) no provocan la creación automática de escritorios persistentes al cambiar el tamaño de la ventana.
+  - **Nomenclatura al dividir un escritorio:** si el escritorio origen no tenía nombre (`name: null`, incluidos los `Sin tag`), los nuevos escritorios conservan `name: null` (mostrándose como `1`, `2`, `3`…); si tenía nombre (`<nombre>`), el primero mantiene `<nombre>` y los siguientes reciben `<nombre> (2)`, `<nombre> (3)`…
 - **R11:** **Movimiento libre de papeles y aterrizaje inteligente (`>= 640px`, modo personalizado):**
   - Arrastrar una `HazeCard` y soltarla dentro del lienzo del escritorio sigue al cursor 1:1 durante el vuelo (`pointermove`) sin provocar re-layout del resto, y al soltar (`pointerup`) actualiza únicamente esa card (`posX`, `posY` normalizados en `[0..1]` y `posZ` incrementado para quedar al frente) vía `PATCH /api/hazes/:id`, **sin recalcular ni mover ninguna de las demás cards del escritorio**.
   - Al mantener la card quieta ~180 ms encima de otras durante el arrastre (o al soltarla encima), las cards directamente tocadas se apartan suavemente en **1 solo nivel** (sin efecto dominó, y reversible si sigues moviendo la card) hacia el hueco libre cercano para hacerle sitio; si alguna no tiene hueco libre cercano, aplica **Smart Settle** sobre la card soltada con tope de solape **≤ 25%** del área de la menor y desplazamiento mínimo (`≥ 36 px`) para que títulos y cabeceras nunca queden ocultos.
@@ -41,6 +44,7 @@ Tests:
 - **T3** (desks-move-card-and-batch): arrastrar una card sobre el tab del Escritorio 2 y usar "Mover a escritorio…" en la barra de batch con 2 cards seleccionadas mueve los hazes al escritorio destino y actualiza los contadores.
 - **T4** (desks-overflow-to-new-desk): al llenar un escritorio hasta el límite visible del viewport sin scroll e intentar añadir/mover una card más a ese escritorio, se crea un escritorio nuevo al final y la card aterriza en él.
 - **T10** (desks-paper-drag-and-smart-settle): arrastrar una card a una esquina en modo personalizado persiste su posición (`posX`/`posY`, sobrevive a recarga) sin desplazar las demás cards del escritorio; soltar otra card encima de ella la acomoda al lado sin solaparla (o con solape ≤ 25% si no hay hueco); pulsar **Reordenar** limpia las posiciones manuales restaurando la distribución automática.
+- **T11** (desks-auto-split-overflow): con un escritorio que contiene más hazes sin posición manual (`posX/posY = null`) de los que caben en el viewport sin scroll (con o sin tags), al abrir Overview en desktop (`>= 640px`) se crean automáticamente los escritorios necesarios (`1`, `2`, `3`… o `<nombre>`, `<nombre> (2)`…), colocando los hazes más recientes en los primeros escritorios y persistiendo el reparto en base de datos.
 
 ## §3 Modo Filtrado / Ordenado vs. Modo Personalizado
 
@@ -57,7 +61,7 @@ Tests:
 - **R9:** Desde el switcher de escritorios (selección múltiple de tabs o menú de escritorio) el usuario puede:
   - **Combinar / Mergear escritorios:** seleccionar 2 o más escritorios y combinarlos en uno (todos sus hazes pasan al escritorio destino y los escritorios origen se eliminan).
   - **Groundear escritorio:** pasar todos los hazes de un escritorio a un proyecto de Ground en una sola transacción (mismo flujo de picker de proyecto que batch ground; al quedar vacío, el escritorio se elimina salvo que sea el único).
-  - **Agrupar por tags:** acción explícita (con confirmación si ya hay más de 1 escritorio personalizado) que redistribuye los hazes entre escritorios según su tag principal (y los `Sin tag` al primer escritorio). Esta agrupación nunca se ejecuta de forma automática sobre hazes ya colocados manualmente.
+  - **Agrupar por tags:** acción explícita (con confirmación si ya hay más de 1 escritorio personalizado) que redistribuye los hazes entre escritorios según su tag principal (y los `Sin tag` al primer escritorio, dividiendo en varios escritorios consecutivos según R5 si un grupo desborda el viewport). Esta agrupación nunca se ejecuta de forma automática sobre hazes ya colocados manualmente.
 - **R10:** Ubicación de `+ Nuevo haze` creado desde Overview:
   - En **modo personalizado**: aterriza en el escritorio activo en el momento de pulsar `+ Nuevo haze` (o en uno nuevo al final si no cabe sin scroll).
   - En **modo filtrado/ordenado**: aterriza en el escritorio personalizado que contenga **más cards** de las que cumplen el filtro actual (en caso de empate, el primero por orden; si no hay coincidencias o no hay filtro, en el escritorio más afín por tag o el Escritorio 1; si no cabe, en uno nuevo al final).
