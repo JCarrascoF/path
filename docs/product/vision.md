@@ -90,7 +90,7 @@ Ver [`product/technical.md`](technical.md) §4 (release) y §5 (export/import), 
 
 ## 8. Out of Scope Global (todas las fases)
 
-- **IA / LLM** — No hay integración de inteligencia artificial en el MVP.
+- **IA / LLM en Ground y Summit** — No hay integración generativa en Ground ni Summit en el MVP; en Haze se admite únicamente el auto-etiquetado local opt-in vía sidecar ([`docs/haze/spec/auto-tagging.md`](../haze/spec/auto-tagging.md)).
 - **MDX completo** (cualquier JSX + expresiones) — el MVP limita a MD plano (GFM) + un conjunto pequeño y definido de componentes.
 - **Export a MD plano con componentes** — el MD plano exporta 1:1; un doc con componentes embebidos exporta lossy/placeholder (post-MVP).
 - Multi-usuario / colab en tiempo real.

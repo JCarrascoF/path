@@ -106,3 +106,11 @@ Para futuras iteraciones, revisar los supuestos y decisiones de esta variante, i
 ## Export PDF
 
 - **Export PDF** (`functional.md` out of scope): hoy solo copy-paste. Revisar si `marked` + `@react-pdf/renderer` o `html2pdf` encajan con la visión "Markdown puro" o si es mejor exportar a HTML imprimible.
+
+## Modelos decisores (System-1 / Jev) en otros flujos
+
+Si el cliente System-1 local de [`haze/spec/auto-tagging.md`](haze/spec/auto-tagging.md) demuestra buena precisión y latencia, valorar extender el mismo adaptador desacoplado (`choice` / `noul` / `score`) a otros puntos de Path:
+
+- **Haze → Ground (`ProjectPicker`):** preseleccionar o destacar el proyecto de Ground más probable al hacer *Add to Ground project*.
+- **Haze (triaje y escritorios):** detectar hazes redundantes o complementarios para sugerir **Merge**, y asignar un haze nuevo al escritorio (`HazeDesk`) más afín por contenido cuando aún no tiene tags.
+- **Summit (triage de cards):** sugerir `priority` (`low` / `medium` / `high`) o columna inicial al crear una card desde Ground o desde el tablero.

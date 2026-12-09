@@ -44,7 +44,7 @@ Cada sub-app se sirve en su path propio: `/haze`, `/ground`, `/summit`. **No hay
 
 **Estado:** `defined` — `Tag.color` se implementa con Summit; el render del color en Haze y Ground queda pendiente (P4).
 
-Los tags son **una entidad única compartida** por Haze, Ground y Summit: `Tag` con `name` único (`prisma/schema.prisma`), API en `src/app/api/tags/` (validación `validateTagName`, reutilización case-insensitive `findTagIgnoreCase`) y una tabla pivote por entidad (`HazeTag`, `DocumentTag`, y `CardTag` para Summit). No hay pantalla global de gestión de tags, y ninguna sub-app define un modelo de tag propio.
+Los tags son **una entidad única compartida** por Haze, Ground y Summit: `Tag` con `name` único (`prisma/schema.prisma`), API en `src/app/api/tags/` (validación `validateTagName`, reutilización case-insensitive `findTagIgnoreCase`) y una tabla pivote por entidad (`HazeTag`, `DocumentTag`, y `CardTag` para Summit). La administración global del catálogo (renombrar, cambiar color, fusionar, borrar y revisar propuestas de limpieza) se realiza desde Ajustes y `⌘K` según [`spec/tag-management.md`](spec/tag-management.md). Ninguna sub-app define un modelo de tag propio.
 
 Decisión de producto: **`Tag.color` opcional** sobre una paleta predefinida (~8 colores), elegido al crear el tag. El color es una propiedad **del tag**, no de cada uso: si un tag se ve de una forma en Summit y de otra en Ground, es una inconsistencia temporal aceptada mientras P4 no se cierre.
 
@@ -62,7 +62,7 @@ Decisión de producto: **un único sistema visual y de interacción** compartido
 
 **Estado:** `done` — [`spec/settings-i18n.md`](spec/settings-i18n.md).
 
-Modal global de Ajustes accesible desde el menú de `AppSwitcher` y desde `⌘K` / `Ctrl+K`. Centraliza las preferencias de usuario: **idioma de interfaz** (`es` por defecto o `en`, manteniendo los nombres propios *Haze*, *Ground* y *Summit*), **tema** (`system` / `light` / `dark`), tamaño de fuente del editor, **previews de enlaces** (`off` / `compact` / `rich`, por defecto `compact`, ver §2.11) y **app de inicio** (`Haze` por defecto, `Ground` o `Summit` para la redirección de `/` y apertura de PWA). **Luminancia de tags** (`path.tagLuminanceCap`, 20–100 %, por defecto 70 %; atenúa la saturación de los colores de tags en la UI). El header del modal muestra además la versión actual de la app y permite comprobar/aplicar actualizaciones frente al servidor.
+Modal global de Ajustes accesible desde el menú de `AppSwitcher` y desde `⌘K` / `Ctrl+K`. Centraliza las preferencias de usuario: **idioma de interfaz** (`es` por defecto o `en`, manteniendo los nombres propios *Haze*, *Ground* y *Summit*), **tema** (`system` / `light` / `dark`), tamaño de fuente del editor, **previews de enlaces** (`off` / `compact` / `rich`, por defecto `compact`, ver §2.11), **brillo en tags auto-asignados** (`path.autoTagGlow`, activado por defecto, ver [`haze/spec/auto-tagging.md`](../haze/spec/auto-tagging.md)), **gestión global de tags** ([`spec/tag-management.md`](spec/tag-management.md)) y **app de inicio** (`Haze` por defecto, `Ground` o `Summit` para la redirección de `/` y apertura de PWA). **Luminancia de tags** (`path.tagLuminanceCap`, 20–100 %, por defecto 70 %; atenúa la saturación de los colores de tags en la UI). El header del modal muestra además la versión actual de la app y permite comprobar/aplicar actualizaciones frente al servidor.
 
 ### 2.7 Portabilidad de datos (export / import)
 
@@ -131,5 +131,5 @@ Decisión de producto: **previews visuales ligeras y configurables para enlaces 
 ## 4. Out of scope (decisión global)
 
 - Colaboración multiusuario.
-- IA / LLM en el flujo Haze→Ground (se menciona en `vision.md §4` como *sugestión* pero queda out de scope MVP).
+- IA / LLM para resumir o estructurar documentos en Ground y en el flujo Haze→Ground (el auto-etiquetado local opt-in en Haze se define en [`docs/haze/spec/auto-tagging.md`](../haze/spec/auto-tagging.md)).
 - Modo multi-skin / personalización de paleta.
