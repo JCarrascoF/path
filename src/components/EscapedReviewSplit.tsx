@@ -175,6 +175,9 @@ export function EscapedReviewSplit({
               spellCheck={false}
               aria-label={t("editor.escapedAfterClean")}
               onChange={(e) => setDraftText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") e.currentTarget.blur();
+              }}
               className="min-h-64 flex-1 resize-none bg-transparent p-4 font-mono text-xs text-ink-primary [field-sizing:content] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
             />
           )}

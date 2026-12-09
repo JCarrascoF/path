@@ -14,11 +14,18 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
  * Shared Input primitive with uniform border, surface, and focus-visible ring.
  */
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ uiSize = "sm", className = "", ...props }, ref) => {
+  ({ uiSize = "sm", className = "", onKeyDown, ...props }, ref) => {
     const sizeCls = uiSize === "xs" ? "px-2.5 py-1.5 text-xs" : "px-3 py-1.5 text-sm";
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+      onKeyDown?.(e);
+      if (!e.defaultPrevented && e.key === "Escape") {
+        e.currentTarget.blur();
+      }
+    };
     return (
       <input
         ref={ref}
+        onKeyDown={handleKeyDown}
         className={`${BASE_FIELD} ${sizeCls} ${className}`}
         {...props}
       />
@@ -33,10 +40,17 @@ export type TextareaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement>;
  * Shared Textarea primitive.
  */
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ className = "", ...props }, ref) => {
+  ({ className = "", onKeyDown, ...props }, ref) => {
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      onKeyDown?.(e);
+      if (!e.defaultPrevented && e.key === "Escape") {
+        e.currentTarget.blur();
+      }
+    };
     return (
       <textarea
         ref={ref}
+        onKeyDown={handleKeyDown}
         className={`${BASE_FIELD} px-2.5 py-1.5 text-sm ${className}`}
         {...props}
       />
