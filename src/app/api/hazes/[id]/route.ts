@@ -2,11 +2,13 @@ import { prisma } from "@/lib/prisma";
 import { cleanupStorageKeysBestEffort } from "@/lib/attachments-db";
 import type { LinkPreview } from "@/lib/hazeLinkPreview";
 import { scheduleHazeLinkPreviewRefresh } from "@/lib/linkPreviewServer";
+import { cleanupEmptyDesks } from "@/lib/hazeDesks";
 
 function toRow(h: {
   id: string;
   contentMdx: string;
   linkPreview?: unknown;
+  deskId: string;
   createdAt: Date;
   updatedAt: Date;
   hazeTags: { tag: { id: string; name: string; color: string | null } }[];
@@ -15,6 +17,7 @@ function toRow(h: {
     id: h.id,
     contentMdx: h.contentMdx,
     linkPreview: (h.linkPreview as LinkPreview | null) ?? null,
+    deskId: h.deskId,
     createdAt: h.createdAt.toISOString(),
     updatedAt: h.updatedAt.toISOString(),
     tags: h.hazeTags.map((ht) => ({ id: ht.tag.id, name: ht.tag.name, color: ht.tag.color ?? null })),
@@ -34,16 +37,22 @@ export async function PATCH(
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const b = body as { contentMdx?: unknown; tagIds?: unknown };
+  const b = body as { contentMdx?: unknown; tagIds?: unknown; deskId?: unknown };
   const contentMdx = typeof b.contentMdx === "string" ? b.contentMdx : undefined;
   const tagIds = Array.isArray(b.tagIds) ? (b.tagIds as string[]).filter((t) => typeof t === "string") : undefined;
+  const deskId = typeof b.deskId === "string" && b.deskId.trim() ? b.deskId.trim() : undefined;
 
-  if (contentMdx === undefined && tagIds === undefined) {
-    return Response.json({ error: "contentMdx or tagIds required" }, { status: 400 });
+  if (contentMdx === undefined && tagIds === undefined && deskId === undefined) {
+    return Response.json({ error: "contentMdx, tagIds or deskId required" }, { status: 400 });
   }
 
   const existing = await prisma.haze.findUnique({ where: { id } });
   if (!existing) return Response.json({ error: "Not found" }, { status: 404 });
+
+  if (deskId !== undefined) {
+    const deskExists = await prisma.hazeDesk.findUnique({ where: { id: deskId }, select: { id: true } });
+    if (!deskExists) return Response.json({ error: "Desk not found" }, { status: 404 });
+  }
 
   // G4: filtrar contra tags existentes antes de crear links.
   let tagIdsToLink = tagIds;
@@ -60,11 +69,18 @@ export async function PATCH(
         await tx.hazeTag.createMany({ data: tagIdsToLink.map((tagId) => ({ hazeId: id, tagId })) });
       }
     }
-    return tx.haze.update({
+    const updatedRow = await tx.haze.update({
       where: { id },
-      data: contentMdx !== undefined ? { contentMdx } : {},
+      data: {
+        ...(contentMdx !== undefined ? { contentMdx } : {}),
+        ...(deskId !== undefined ? { deskId } : {}),
+      },
       include: { hazeTags: { include: { tag: { select: { id: true, name: true, color: true } } } } },
     });
+    if (deskId !== undefined && deskId !== existing.deskId) {
+      await cleanupEmptyDesks(tx);
+    }
+    return updatedRow;
   });
 
   if (contentMdx !== undefined) {
@@ -99,6 +115,7 @@ export async function DELETE(
     select: { storageKey: true },
   });
   await prisma.haze.delete({ where: { id } });
+  await cleanupEmptyDesks(prisma);
   await cleanupStorageKeysBestEffort(atts.map((a) => a.storageKey));
   return Response.json({ ok: true });
 }

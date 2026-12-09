@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { cleanupEmptyDesks } from "@/lib/hazeDesks";
 
 export async function POST(req: Request) {
   let body: unknown;
@@ -34,6 +35,7 @@ export async function POST(req: Request) {
     const merged = await tx.haze.create({
       data: {
         contentMdx: mergedContent,
+        deskId: ordered[0].deskId,
         createdAt: oldest,
         hazeTags: allTagIds.length > 0 ? { create: allTagIds.map((tagId) => ({ tagId })) } : undefined,
       },
@@ -46,6 +48,7 @@ export async function POST(req: Request) {
     });
 
     await tx.haze.deleteMany({ where: { id: { in: hazeIds } } });
+    await cleanupEmptyDesks(tx);
 
     return merged;
   });
@@ -54,6 +57,7 @@ export async function POST(req: Request) {
     {
       id: result.id,
       contentMdx: result.contentMdx,
+      deskId: result.deskId,
       createdAt: result.createdAt.toISOString(),
       updatedAt: result.updatedAt.toISOString(),
       tags: result.hazeTags.map((ht) => ({ id: ht.tag.id, name: ht.tag.name })),
