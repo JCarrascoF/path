@@ -142,7 +142,7 @@ Tests:
 
 Tests:
 
-- **T12** (direct-subapp-shortcuts): en `/ground` (con un documento abierto pero el foco fuera del editor), pulsar `3` navega a `/summit`; en `/summit` (sin input activo), pulsar `1` navega a `/haze`; en `/haze`, pulsar `2` navega a `/ground`; con el foco dentro del editor MDX de Ground o de un `input` de búsqueda/título, pulsar `1`/`2`/`3` escribe el carácter y **no** navega; con un `Dialog` abierto (p. ej. Ajustes), pulsar `1`/`2`/`3` **no** navega.
+- **T12** (direct-subapp-shortcuts): en `/ground` (con un documento abierto pero el foco fuera del editor), pulsar `3` navega a `/summit`; en `/summit` (sin input activo), pulsar `1` navega a `/haze`; en `/haze`, pulsar `2` navega a `/ground`; en `/haze/capture` (sin foco en el editor), pulsar `3` navega a `/summit`; con el foco dentro del editor MDX de Ground o de un `input` de búsqueda/título, pulsar `1`/`2`/`3` escribe el carácter y **no** navega; con un `Dialog` abierto (p. ej. Ajustes), pulsar `1`/`2`/`3` **no** navega.
 
 ## Reglas de integración
 
