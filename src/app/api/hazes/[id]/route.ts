@@ -114,8 +114,10 @@ export async function DELETE(
     where: { hazeId: id },
     select: { storageKey: true },
   });
-  await prisma.haze.delete({ where: { id } });
-  await cleanupEmptyDesks(prisma);
+  await prisma.$transaction(async (tx) => {
+    await tx.haze.delete({ where: { id } });
+    await cleanupEmptyDesks(tx);
+  });
   await cleanupStorageKeysBestEffort(atts.map((a) => a.storageKey));
   return Response.json({ ok: true });
 }
