@@ -4,7 +4,7 @@
 **Objetivo:** Espacio de captura extra-rápida y ágil de conceptos/ideas/notas, revisión rápida y organización de esas ideas, y el puente Haze → Ground para empezar a darle sentido a la idea.
 **MVP Goal:** "Poder capturar ideas sin fricción, organizarlas con tags y filtros, y pasarlas a Ground como documentos de un proyecto en una sola interacción."
 
-**Fuentes:** decisiones H1 cerradas (registradas en `spec/capture.md` y `spec/overview.md`). Los detalles de implementación (API, modelo, editor) viven en `docs/haze/technical.md` (H3).
+**Fuentes:** decisiones H1 cerradas (registradas en `spec/capture.md`, `spec/overview.md` y `spec/desks.md`). Los detalles de implementación (API, modelo, editor) viven en `docs/haze/technical.md` (H3).
 
 ---
 
@@ -39,8 +39,8 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 - Sharing / multiusuario.
 - Búsqueda semántica / IA.
 - Export de hazes.
-- Reordenar hazes manualmente en Overview (drag-and-drop).
-- Drag-and-drop entre hazes.
+- Reordenar hazes manualmente píxel a píxel dentro de un mismo escritorio.
+- Drag-and-drop entre hazes (el drag & drop para mover hazes entre escritorios en desktop sí está cubierto en `spec/desks.md`).
 - Multi-proyecto en batch ground (A4: un solo proyecto).
 - Rename de tags.
 - Eliminación de tags de la DB (solo se elimina la relación `HazeTag`; ver A6).
@@ -49,7 +49,7 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 - Recovery de haze no-guardado tras re-abrir la app (B2 E11: se pierde si no está en localStorage/sessionStorage).
 - Atajos de teclado de formato en Haze (B2 E12). Los atajos de flujo son `Cmd/Ctrl+Enter` (guardar y volver a Overview) y `Esc` (flush y volver a Overview).
 - Filtro "grounded/ungrounded" (no aplica: al groundear el haze se borra, ver A3).
-- Paginación en Overview (D3).
+- Paginación clásica en móvil (en desktop `>= 640px` se divide en escritorios sin scroll según `spec/desks.md`).
 - Persistencia de filtros de Overview entre sesiones.
 - Persistencia del fullscreen (B3: efímero).
 
@@ -131,17 +131,19 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 
 ## 4. Vista Overview
 
-### 4.1. Grid
+### 4.1. Grid y Escritorios
 
 - Todos los hazes a pantalla completa, en un lienzo tipo **escritorio con notas** (en móvil 1 columna; en tablet/desktop distribución 2D orgánica sin carriles ni filas rígidas, con ancho proporcional al contenido, separación mínima sin solapamiento de texto e inclinación sutil `-2.1°` a `+2.2°` que se endereza en hover), scrolleable.
-- Ordenación seleccionable: **Más recientes** (`createdAt` desc, por defecto), **Más antiguas** (`createdAt` asc), **Más largas** y **Más cortas** (por longitud de contenido).
-- Sin paginación (D3).
+- En móvil (`< 640px`), columna única scrolleable.
+- En tablet/desktop (`>= 640px`), lienzo tipo **escritorio con notas** sin scroll vertical, dividido en **escritorios** con switcher superior (`spec/desks.md`):
+  - **Modo Personalizado (default):** escritorios persistentes donde el usuario puede mover notas (drag & drop sobre tabs o "Mover a escritorio…"), combinar escritorios, groundear un escritorio completo o agrupar por tags bajo demanda. No hay autorrelleno al vaciar un escritorio; los escritorios vacíos desaparecen automáticamente.
+  - **Modo Filtrado / Ordenado:** al aplicar filtros o seleccionar ordenación (`Más recientes`, `Más antiguas`, `Más largas`, `Más cortas`), esa vista prima y repagina dinámicamente el resultado en escritorios temporales sin scroll, con retorno en un clic a la vista personalizada.
 
 ### 4.2. Card
 
 - Contenido del haze con extracto saneado (sin escapes Markdown residuales ni saltos de línea vacíos múltiples) y *fade-out* sutil al truncarse.
 - **Formateo de URLs y link preview:** si el haze contiene al menos una URL externa, se extrae de forma asíncrona/best-effort su metadata Open Graph (`title`, `description`, `domain`, `imageUrl`) para la primera URL y se muestra como un bloque compacto dentro de la card (con acción directa para abrir el enlace). Si el sitio bloquea o falla la extracción, se degrada silenciosamente a URL limpia (sin `https://www.`, sin parámetros de tracking ni duplicación entre título y cuerpo). No existen "tipos de nota": todas las cards son hazes; cualquier clasificación se hace con tags.
-- Tags abajo a la izquierda y fecha relativa en `tabular-nums` abajo a la derecha dentro de un pie expandible (en reposo no ocupan espacio en la card; al hacer hover, foco o primer tap en móvil se despliegan hacia abajo solapando sobre las cards contiguas sin mover el masonry; tags solo lectura), cada pill pintada con su `Tag.color` (neutra si `null`). Como ayuda visual, el borde izquierdo de la card muestra una franja vertical fina (5 px): color sólido si hay 1 tag con color, gradiente vertical con los colores de todos los tags asociados si hay 2 o más, o ausente si ninguno tiene color.
+- Tags abajo a la izquierda y fecha relativa en `tabular-nums` abajo a la derecha dentro de un pie expandible (en reposo no ocupan espacio en la card; al hacer hover, foco o primer tap en móvil se despliegan hacia abajo solapando sobre las cards contiguas sin mover el masonry; tags solo lectura), cada pill pintada con su `Tag.color` (neutra si `null`). Como ayuda visual, la card muestra una barra en L (4 px en borde izquierdo e inferior): color sólido si hay 1 tag con color, gradiente especular (`to bottom` en el lateral y `to left` en el borde inferior, tanto en reposo como en el pie expandible en hover) entre los colores de todos los tags asociados si hay 2 o más, o ausente si ninguno tiene color.
 - Checkbox esquina superior izquierda: toggle de selección sin propagar (C5).
 - Acciones en hover/foco: **Copiar** (contenido del haze), **Borrar**, **Fullscreen** y **Ground**.
 - Click en la card (fuera del checkbox y botones) = abrir Capture con el haze cargado (C5).
@@ -150,7 +152,7 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 
 - **Texto:** input con búsqueda directa (no dropdown) que actualiza la vista en vivo. Busca **solo en el contenido** del haze, no en tags (C2, C3 E17).
 - **Tags:** picker fuzzy como en Capture pero **sin poder crear tags**. Tri-state por tag (C3): `non-selected → selected → excluded`. Semántica: AND entre tags selected; el haze no debe tener ninguna de las excluded (NOT-any). Además, pill toggle **`Sin tag`** en la barra para mostrar solo hazes sin ningún tag (mutuamente excluyente con `Tags (N)`), y hasta 3–5 pills rápidas de tags con color (según ancho de pantalla) en la propia barra como leyenda visual y filtro directo en un clic.
-- **Ordenación:** selector compacto en la barra con las 4 opciones (`Más recientes`, `Más antiguas`, `Más largas`, `Más cortas`), persistido en `sessionStorage` junto con los filtros.
+- **Ordenación:** selector compacto en la barra con las 5 opciones (`Personalizado` por defecto para escritorios, `Más recientes`, `Más antiguas`, `Más largas`, `Más cortas`), persistido en `sessionStorage` junto con los filtros.
 - **Fecha:** sobre `createdAt` (C4):
   - Quickfilter "Last 24h" (`createdAt ∈ [now − 24h, now]`).
   - Quickfilter "Last 7 days" (`createdAt ∈ [now − 7×24h, now]`).

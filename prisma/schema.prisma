@@ -17,15 +17,29 @@ model Project {
   @@map("projects")
 }
 
+model HazeDesk {
+  id        String   @id @default(cuid())
+  name      String?
+  order     Int
+  createdAt DateTime @default(now())
+  hazes     Haze[]
+
+  @@index([order])
+  @@map("haze_desks")
+}
+
 model Haze {
   id          String       @id @default(cuid())
   contentMdx  String       @default("")
   linkPreview Json?
+  deskId      String
+  desk        HazeDesk     @relation(fields: [deskId], references: [id])
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   hazeTags    HazeTag[]
   attachments Attachment[]
 
+  @@index([deskId])
   @@index([createdAt(sort: Desc)])
   @@map("hazes")
 }

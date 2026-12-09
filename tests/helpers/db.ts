@@ -19,7 +19,7 @@ export const EPHEMERAL_DB_PORT = 5435;
 export const EPHEMERAL_DATABASE_URL =
   `postgresql://path:path@localhost:${EPHEMERAL_DB_PORT}/path?schema=public`;
 
-const TRUNCATE_SQL = `TRUNCATE "documents" RESTART IDENTITY CASCADE; TRUNCATE "projects" RESTART IDENTITY CASCADE; TRUNCATE "hazes" RESTART IDENTITY CASCADE; TRUNCATE "tags" RESTART IDENTITY CASCADE; TRUNCATE "haze_tags" CASCADE; TRUNCATE "columns" RESTART IDENTITY CASCADE; TRUNCATE "saved_views" CASCADE;`;
+const TRUNCATE_SQL = `TRUNCATE "documents" RESTART IDENTITY CASCADE; TRUNCATE "projects" RESTART IDENTITY CASCADE; TRUNCATE "hazes" RESTART IDENTITY CASCADE; TRUNCATE "haze_desks" RESTART IDENTITY CASCADE; TRUNCATE "tags" RESTART IDENTITY CASCADE; TRUNCATE "haze_tags" CASCADE; TRUNCATE "columns" RESTART IDENTITY CASCADE; TRUNCATE "saved_views" CASCADE;`;
 
 /** Removes the ephemeral Playwright Postgres container if present. */
 export function stopEphemeralDatabase(container = EPHEMERAL_DB_CONTAINER): void {

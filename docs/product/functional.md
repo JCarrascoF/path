@@ -62,7 +62,7 @@ Decisión de producto: **un único sistema visual y de interacción** compartido
 
 **Estado:** `done` — [`spec/settings-i18n.md`](spec/settings-i18n.md).
 
-Modal global de Ajustes accesible desde el menú de `AppSwitcher` y desde `⌘K` / `Ctrl+K`. Centraliza las preferencias de usuario: **idioma de interfaz** (`es` por defecto o `en`, manteniendo los nombres propios *Haze*, *Ground* y *Summit*), **tema** (`system` / `light` / `dark`), tamaño de fuente del editor, **previews de enlaces** (`off` / `compact` / `rich`, por defecto `compact`, ver §2.11) y **app de inicio** (`Haze` por defecto, `Ground` o `Summit` para la redirección de `/` y apertura de PWA). El header del modal muestra además la versión actual de la app y permite comprobar/aplicar actualizaciones frente al servidor.
+Modal global de Ajustes accesible desde el menú de `AppSwitcher` y desde `⌘K` / `Ctrl+K`. Centraliza las preferencias de usuario: **idioma de interfaz** (`es` por defecto o `en`, manteniendo los nombres propios *Haze*, *Ground* y *Summit*), **tema** (`system` / `light` / `dark`), tamaño de fuente del editor, **previews de enlaces** (`off` / `compact` / `rich`, por defecto `compact`, ver §2.11) y **app de inicio** (`Haze` por defecto, `Ground` o `Summit` para la redirección de `/` y apertura de PWA). **Luminancia de tags** (`path.tagLuminanceCap`, 20–100 %, por defecto 70 %; atenúa la saturación de los colores de tags en la UI). El header del modal muestra además la versión actual de la app y permite comprobar/aplicar actualizaciones frente al servidor.
 
 ### 2.7 Portabilidad de datos (export / import)
 

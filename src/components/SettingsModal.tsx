@@ -22,6 +22,13 @@ import {
 } from "@/lib/theme";
 import { getStoredHomeApp, setStoredHomeApp, type HomeApp } from "@/lib/homeApp";
 import { useLinkPreviewMode, type LinkPreviewMode } from "@/lib/linkPreview";
+import {
+  getTagColorDef,
+  TAG_COLOR_KEYS,
+  TAG_LUMINANCE_MAX,
+  TAG_LUMINANCE_MIN,
+} from "@/lib/tagColors";
+import { useTagLuminanceCap } from "@/lib/useTagLuminanceCap";
 import type { ImportSummary } from "@/lib/data-portability";
 
 export function openSettingsModal() {
@@ -43,6 +50,7 @@ export default function SettingsModal({
   const { locale, setLocale, t } = useI18n();
   const [themePref, setThemePref] = useThemePreference();
   const [editorFontSize, setEditorFontSize] = useEditorFontSize();
+  const [tagLuminanceCap, setTagLuminanceCap] = useTagLuminanceCap();
   const [linkPreviewMode, setLinkPreviewMode] = useLinkPreviewMode();
   const [homeApp, setHomeApp] = useState<HomeApp>(() => getStoredHomeApp());
   const [checkingVersion, setCheckingVersion] = useState(false);
@@ -306,6 +314,39 @@ export default function SettingsModal({
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
+          <div className="flex flex-col gap-1">
+            <span>{t("settings.tagLuminance")}</span>
+            <div className="flex items-center gap-1" aria-hidden="true">
+              {TAG_COLOR_KEYS.map((key) => {
+                const hex = getTagColorDef(key, tagLuminanceCap)?.hex;
+                return (
+                  <span
+                    key={key}
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={hex ? { backgroundColor: hex } : undefined}
+                  />
+                );
+              })}
+            </div>
+          </div>
+          <div className="flex w-40 items-center gap-2">
+            <input
+              type="range"
+              aria-label={t("settings.tagLuminance")}
+              min={TAG_LUMINANCE_MIN}
+              max={TAG_LUMINANCE_MAX}
+              step={5}
+              value={tagLuminanceCap}
+              onChange={(e) => setTagLuminanceCap(Number(e.target.value))}
+              className="h-1.5 flex-1 cursor-pointer accent-accent"
+            />
+            <span className="w-9 text-right tabular-nums text-xs font-medium text-ink-primary">
+              {tagLuminanceCap}%
+            </span>
           </div>
         </div>
 

@@ -1,0 +1,301 @@
+/**
+ * Haze — Escritorios (desks).
+ * Spec: docs/haze/spec/desks.md — T1–T8, 1:1.
+ */
+import { test, expect } from "../helpers/db-fixture";
+import { getBaseUrl } from "../helpers/api";
+import {
+  gotoHazeOverview,
+  createHazeApi,
+  createTagApi,
+  createProjectApi,
+  getDocsByProjectId,
+  toggleOverviewTag,
+} from "../helpers/haze";
+
+async function createDeskApi(baseUrl: string, name?: string) {
+  const res = await fetch(`${baseUrl}/api/haze-desks`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(name ? { name } : {}),
+  });
+  expect(res.ok).toBeTruthy();
+  return (await res.json()) as { id: string; name: string | null; order: number };
+}
+
+async function createHazeInDeskApi(
+  baseUrl: string,
+  contentMdx: string,
+  deskId: string,
+  tagIds: string[] = []
+) {
+  const res = await fetch(`${baseUrl}/api/hazes`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ contentMdx, deskId, tagIds }),
+  });
+  expect(res.ok).toBeTruthy();
+  return (await res.json()) as { id: string; deskId: string };
+}
+
+test.describe("Haze — Desks", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("T1: desks-switcher-and-no-refill", async ({ page }) => {
+    const baseUrl = getBaseUrl();
+    const d1 = await createDeskApi(baseUrl);
+    const d2 = await createDeskApi(baseUrl, "Segundo");
+    await createHazeInDeskApi(baseUrl, "nota desk1 a", d1.id);
+    await createHazeInDeskApi(baseUrl, "nota desk1 b", d1.id);
+    await createHazeInDeskApi(baseUrl, "nota desk2", d2.id);
+
+    await gotoHazeOverview(page);
+
+    const tabs = page.locator('[data-testid="desk-tab"]');
+    await expect(tabs).toHaveCount(2);
+    await expect(page.locator("div[data-haze-id]")).toHaveCount(2);
+
+    // Delete one haze from desk 1 -> desk 2 haze does NOT jump into desk 1
+    const cardA = page.locator("div[data-haze-id]", { hasText: "nota desk1 a" });
+    await cardA.hover();
+    await cardA.getByRole("button", { name: "Borrar haze" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Borrar" }).click();
+
+    await expect(page.locator("div[data-haze-id]")).toHaveCount(1);
+    await expect(tabs).toHaveCount(2);
+
+    // Delete last haze from desk 1 -> empty desk 1 disappears, view switches to desk 2
+    const cardB = page.locator("div[data-haze-id]", { hasText: "nota desk1 b" });
+    await cardB.hover();
+    await cardB.getByRole("button", { name: "Borrar haze" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Borrar" }).click();
+
+    await expect(tabs).toHaveCount(1);
+    await expect(page.locator("div[data-haze-id]", { hasText: "nota desk2" })).toBeVisible();
+  });
+
+  test("T2: desks-create-and-rename", async ({ page }) => {
+    const baseUrl = getBaseUrl();
+    await createHazeApi(baseUrl, "nota inicial");
+
+    await gotoHazeOverview(page);
+    await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(1);
+
+    // Create new desk via +
+    await page.locator('[data-testid="create-desk-btn"]').click();
+    await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(2);
+
+    // Rename active desk
+    await page.locator('[data-testid="desk-actions-btn"]').click();
+    await page.locator('[data-testid="rename-desk-btn"]').click();
+    const input = page.locator('[data-testid="desk-rename-input"]');
+    await input.fill("Ideas");
+    await input.press("Enter");
+    await expect(page.locator('[data-testid="desk-tab"]').nth(1)).toContainText("Ideas");
+
+    // Navigate back and forth with ArrowLeft / ArrowRight
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.locator('[data-testid="desk-tab"]').nth(0)).toHaveAttribute(
+      "data-active",
+      "true"
+    );
+    await expect(page.locator("div[data-haze-id]", { hasText: "nota inicial" })).toBeVisible();
+  });
+
+  test("T3: desks-move-card-and-batch", async ({ page }) => {
+    const baseUrl = getBaseUrl();
+    const d1 = await createDeskApi(baseUrl);
+    const d2 = await createDeskApi(baseUrl, "Destino");
+    await createHazeInDeskApi(baseUrl, "drag me", d1.id);
+    await createHazeInDeskApi(baseUrl, "batch one", d1.id);
+    await createHazeInDeskApi(baseUrl, "batch two", d1.id);
+
+    await gotoHazeOverview(page);
+    await expect(page.locator("div[data-haze-id]")).toHaveCount(3);
+
+    // Drag first card onto Desk 2 tab
+    const dragCard = page.locator("div[data-haze-id]", { hasText: "drag me" });
+    const targetTab = page.locator(`[data-testid="desk-tab"][data-desk-id="${d2.id}"]`);
+    const cardBox = await dragCard.boundingBox();
+    const tabBox = await targetTab.boundingBox();
+    expect(cardBox).not.toBeNull();
+    expect(tabBox).not.toBeNull();
+
+    await page.mouse.move(cardBox!.x + cardBox!.width / 2, cardBox!.y + cardBox!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(tabBox!.x + tabBox!.width / 2, tabBox!.y + tabBox!.height / 2, {
+      steps: 10,
+    });
+    await page.mouse.up();
+
+    await expect(page.locator("div[data-haze-id]")).toHaveCount(2);
+
+    // Select remaining 2 cards and move via BatchBar
+    for (const txt of ["batch one", "batch two"]) {
+      const c = page.locator("div[data-haze-id]", { hasText: txt });
+      await c.hover();
+      await c.locator('input[type="checkbox"]').check({ force: true });
+    }
+    await page.locator('[data-testid="batch-move-desk-btn"]').click();
+    await page.locator(`[data-testid="batch-move-desk-option"][data-desk-id="${d2.id}"]`).click();
+
+    // Desk 1 emptied -> auto-removed, now on Destino with 3 cards
+    await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(1);
+    await expect(page.locator("div[data-haze-id]")).toHaveCount(3);
+  });
+
+  test("T4: desks-overflow-to-new-desk", async ({ page }) => {
+    const baseUrl = getBaseUrl();
+    const d1 = await createDeskApi(baseUrl);
+    const d2 = await createDeskApi(baseUrl, "Extra");
+    // Fill d1 with enough tall cards so adding another overflows 800px viewport
+    for (let i = 1; i <= 10; i++) {
+      await createHazeInDeskApi(
+        baseUrl,
+        `Card llena ${i}\nLínea 2 de relleno\nLínea 3 de relleno\nLínea 4 de relleno`,
+        d1.id
+      );
+    }
+    await createHazeInDeskApi(baseUrl, "Card que desborda", d2.id);
+
+    await gotoHazeOverview(page);
+    await page.locator(`[data-testid="desk-tab"][data-desk-id="${d2.id}"]`).click();
+    const overflowCard = page.locator("div[data-haze-id]", { hasText: "Card que desborda" });
+    await overflowCard.hover();
+    await overflowCard.locator('[data-testid="card-move-desk-btn"]').click();
+    await overflowCard.locator(`[data-testid="card-move-desk-option"][data-desk-id="${d1.id}"]`).click();
+
+    // Since d1 is full, it creates a new desk at the end rather than overflowing d1
+    await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(2);
+    const allTabs = page.locator('[data-testid="desk-tab"]');
+    await expect(allTabs.nth(0)).toContainText("10");
+    await expect(allTabs.nth(1)).toContainText("1");
+  });
+
+  test("T5: desks-filtered-mode-override-and-restore", async ({ page }) => {
+    const baseUrl = getBaseUrl();
+    const tag = await createTagApi(baseUrl, "foco");
+    const d1 = await createDeskApi(baseUrl, "Mesa A");
+    const d2 = await createDeskApi(baseUrl, "Mesa B");
+    await createHazeInDeskApi(baseUrl, "uno foco", d1.id, [tag.id]);
+    await createHazeInDeskApi(baseUrl, "uno sin", d1.id);
+    await createHazeInDeskApi(baseUrl, "dos foco", d2.id, [tag.id]);
+
+    await gotoHazeOverview(page);
+    await expect(page.locator('[data-testid="desk-switcher"]')).toHaveAttribute(
+      "data-mode",
+      "custom"
+    );
+
+    await toggleOverviewTag(page, "foco");
+    await expect(page.locator('[data-testid="desk-switcher"]')).toHaveAttribute(
+      "data-mode",
+      "temporal"
+    );
+    await expect(page.locator("div[data-haze-id]")).toHaveCount(2);
+
+    // Restore custom desks
+    await page.locator('[data-testid="restore-desks-btn"]').click();
+    await expect(page.locator('[data-testid="desk-switcher"]')).toHaveAttribute(
+      "data-mode",
+      "custom"
+    );
+    await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(2);
+  });
+
+  test("T6: desks-cross-desk-selection", async ({ page }) => {
+    const baseUrl = getBaseUrl();
+    const d1 = await createDeskApi(baseUrl, "Uno");
+    const d2 = await createDeskApi(baseUrl, "Dos");
+    await createHazeInDeskApi(baseUrl, "sel uno", d1.id);
+    await createHazeInDeskApi(baseUrl, "sel dos", d2.id);
+
+    await gotoHazeOverview(page);
+    const c1 = page.locator("div[data-haze-id]", { hasText: "sel uno" });
+    await c1.hover();
+    await c1.locator('input[type="checkbox"]').check();
+
+    // Switch to desk 2 and select second haze
+    await page.locator(`[data-testid="desk-tab"][data-desk-id="${d2.id}"]`).click();
+    const c2 = page.locator("div[data-haze-id]", { hasText: "sel dos" });
+    await c2.hover();
+    await c2.locator('input[type="checkbox"]').check();
+
+    await expect(page.locator('[data-testid="batch-other-desks-count"]')).toBeVisible();
+    await page.getByRole("button", { name: "Merge" }).click();
+
+    // Merged into 1 haze, empty desk cleaned up
+    await expect(page.locator("div[data-haze-id]")).toHaveCount(1);
+    await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(1);
+  });
+
+  test("T7: desks-merge-and-ground-desk", async ({ page }) => {
+    const baseUrl = getBaseUrl();
+    const proj = await createProjectApi(baseUrl, "Proyecto Desk");
+    const d1 = await createDeskApi(baseUrl, "A");
+    const d2 = await createDeskApi(baseUrl, "B");
+    const d3 = await createDeskApi(baseUrl, "C");
+    await createHazeInDeskApi(baseUrl, "haze A", d1.id);
+    await createHazeInDeskApi(baseUrl, "haze B", d2.id);
+    await createHazeInDeskApi(baseUrl, "haze C", d3.id);
+
+    await gotoHazeOverview(page);
+    await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(3);
+
+    // Select desks A and B and merge
+    const tabs = page.locator('[data-testid="desk-tab"]');
+    await tabs.nth(0).hover();
+    await tabs.nth(0).locator('[data-testid="desk-select-checkbox"]').click();
+    await tabs.nth(1).hover();
+    await tabs.nth(1).locator('[data-testid="desk-select-checkbox"]').click();
+    await page.locator('[data-testid="merge-desks-btn"]').click();
+
+    await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(2);
+    await expect(page.locator("div[data-haze-id]")).toHaveCount(2);
+
+    // Ground the remaining active desk
+    await page.locator('[data-testid="desk-actions-btn"]').click();
+    await page.locator('[data-testid="ground-desk-btn"]').click();
+    await page.getByText("Proyecto Desk").click();
+    await page.getByRole("dialog").getByRole("button", { name: "Confirmar" }).click();
+
+    await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(1);
+    const docs = await getDocsByProjectId(baseUrl, proj.id);
+    expect(docs.length).toBe(2);
+  });
+
+  test("T8: desks-new-haze-landing-and-tag-group", async ({ page }) => {
+    const baseUrl = getBaseUrl();
+    const tagAlpha = await createTagApi(baseUrl, "alpha");
+    const tagBeta = await createTagApi(baseUrl, "beta");
+    const d1 = await createDeskApi(baseUrl, "D1");
+    const d2 = await createDeskApi(baseUrl, "D2");
+    await createHazeInDeskApi(baseUrl, "d1 alpha", d1.id, [tagAlpha.id]);
+    await createHazeInDeskApi(baseUrl, "d2 beta 1", d2.id, [tagBeta.id]);
+    await createHazeInDeskApi(baseUrl, "d2 beta 2", d2.id, [tagBeta.id]);
+
+    await gotoHazeOverview(page);
+
+    // Filter by beta (most matches are in D2), then create a new haze -> lands in D2
+    await toggleOverviewTag(page, "beta");
+    await page.locator('button[aria-label="Nuevo haze"]').click();
+    await page.waitForURL("**/haze/capture");
+    const editor = page.locator('[contenteditable="true"]').first();
+    await editor.click();
+    await editor.fill("nueva idea en beta");
+    await page.waitForTimeout(700);
+    await page.keyboard.press("Escape");
+    await page.waitForURL("**/haze");
+
+    await page.locator('[data-testid="restore-desks-btn"]').click();
+    await page.locator(`[data-testid="desk-tab"][data-desk-id="${d2.id}"]`).click();
+    await expect(page.locator("div[data-haze-id]", { hasText: "nueva idea en beta" })).toBeVisible();
+
+    // Group by tags explicitly
+    await page.locator('[data-testid="desk-actions-btn"]').click();
+    await page.locator('[data-testid="group-desks-by-tags-btn"]').click();
+    await page.getByRole("button", { name: "Agrupar por tags", exact: true }).click();
+
+    await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(2);
+  });
+});

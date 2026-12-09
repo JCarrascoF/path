@@ -2,11 +2,13 @@ import { prisma } from "@/lib/prisma";
 import Fuse from "fuse.js";
 import type { LinkPreview } from "@/lib/hazeLinkPreview";
 import { scheduleHazeLinkPreviewRefresh } from "@/lib/linkPreviewServer";
+import { ensureDefaultDesk, pickDeskByTagAffinity } from "@/lib/hazeDesks";
 
 type HazeRow = {
   id: string;
   contentMdx: string;
   linkPreview?: unknown;
+  deskId: string;
   createdAt: Date;
   updatedAt: Date;
   hazeTags: { tag: { id: string; name: string; color: string | null } }[];
@@ -25,6 +27,7 @@ function toRow(h: HazeRow) {
     id: h.id,
     contentMdx: h.contentMdx,
     linkPreview: (h.linkPreview as LinkPreview | null) ?? null,
+    deskId: h.deskId,
     createdAt: h.createdAt.toISOString(),
     updatedAt: h.updatedAt.toISOString(),
     tags: h.hazeTags.map((ht) => ({ id: ht.tag.id, name: ht.tag.name, color: ht.tag.color ?? null })),
@@ -110,6 +113,7 @@ export async function POST(req: Request) {
 
   const contentMdx = (body as { contentMdx?: unknown })?.contentMdx;
   const tagIds = (body as { tagIds?: unknown })?.tagIds;
+  const requestedDeskId = (body as { deskId?: unknown })?.deskId;
 
   if (typeof contentMdx !== "string") {
     return Response.json({ error: "contentMdx must be a string" }, { status: 400 });
@@ -124,9 +128,26 @@ export async function POST(req: Request) {
   const existingTagIds = new Set(existingTags.map((t) => t.id));
   const tagIdsToLink = validTagIds.filter((id) => existingTagIds.has(id));
 
+  let resolvedDeskId: string | null = null;
+  if (typeof requestedDeskId === "string" && requestedDeskId.trim()) {
+    const desk = await prisma.hazeDesk.findUnique({
+      where: { id: requestedDeskId.trim() },
+      select: { id: true },
+    });
+    if (desk) resolvedDeskId = desk.id;
+  }
+  if (!resolvedDeskId) {
+    const targetDesk =
+      tagIdsToLink.length > 0
+        ? await pickDeskByTagAffinity(tagIdsToLink)
+        : await ensureDefaultDesk();
+    resolvedDeskId = targetDesk.id;
+  }
+
   const haze = await prisma.haze.create({
     data: {
       contentMdx,
+      deskId: resolvedDeskId,
       hazeTags: tagIdsToLink.length > 0 ? { create: tagIdsToLink.map((tagId) => ({ tagId })) } : undefined,
     },
     include: { hazeTags: { include: { tag: { select: { id: true, name: true, color: true } } } } },

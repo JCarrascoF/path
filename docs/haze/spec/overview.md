@@ -7,7 +7,8 @@ owner: TBD
 
 > **Capacidad:** ver y operar la lista de hazes: grid, filtros, selección,
 > acciones por card y barra de batch (tags, merge, ground batch).
-> La captura y su overlay están en [`capture.md`](capture.md).
+> La captura y su overlay están en [`capture.md`](capture.md); la organización
+> en escritorios sin scroll en desktop está en [`desks.md`](desks.md).
 
 Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación (E2E Playwright, 1:1 con `tests/e2e/31-haze-overview.spec.ts`).
 
@@ -20,10 +21,10 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 - **R11:** Cada `HazeCard` destaca visualmente la primera línea no vacía como título; el cuerpo muestra texto limpio sin sintaxis cruda ni escapes residuales de Markdown (`#`, `**`, `[]`, `\=`, `\_`, etc.), colapsando saltos de línea vacíos múltiples, y las notas cortas (1–2 líneas sin imagen) usan tipografía ligeramente más grande y aireada. Cuando el cuerpo se trunca (`line-clamp-6`), aplica un *fade-out* sutil en el borde inferior. Si existe `previewImageUrl`, la imagen se renderiza a sangre en la parte superior de la card sin borde duro. Muestra la fecha de creación en formato relativo con `tabular-nums` (y fecha exacta en tooltip `title`), y el pie de card (tags del usuario, contador de adjuntos y fecha) se integra sin línea divisoria (`border-t`). Borrar pide confirmación y elimina vía `DELETE /api/hazes/:id`.
 - **R12:** El checkbox de selección de `HazeCard` permanece oculto en reposo (`opacity-0`) y se muestra únicamente al hacer *hover* sobre la card, al recibir foco por teclado, o cuando ya existe al menos un haze seleccionado (`selected.length > 0`).
 - **R13:** Si el haze contiene al menos una URL externa (`http(s)://`), el backend extrae de forma asíncrona/best-effort su `linkPreview` (`url`, `domain`, `title?`, `description?`, `imageUrl?`) para la primera URL. `HazeCard` lo renderiza como un bloque compacto separado del texto propio de la nota, con enlace/botón directo para abrir la URL externa en nueva pestaña sin abrir Capture. Si no hay metadata Open Graph (p. ej. origen bloqueado o fallo), degrada silenciosamente a URL limpia (sin `https://www.`, sin parámetros de tracking como `igsh`/`stkn`/`utm_*`, sin escapes `\=` y sin duplicar la misma URL en título y cuerpo). No existen "tipos de nota" ni badges de tipo; cualquier clasificación se hace con tags.
-- **R16:** En `HazeCard`, el footer (pills de tags, contador de adjuntos y fecha relativa) no ocupa altura en reposo (`opacity-0`, posicionado como extensión inferior superpuesta) y se despliega hacia abajo solapando sobre las cards contiguas al hacer *hover*, recibir foco o en el primer tap táctil (`touchHovered`) sin alterar el *masonry*; cada pill renderiza su `Tag.color` (neutra si `color === null`). Además, el borde izquierdo de la card muestra una franja vertical (5 px) como ayuda visual de escaneo: color sólido si el haze tiene 1 tag con color, gradiente vertical (`linear-gradient` con transición marcada entre tramos) entre los colores de todos los tags con color asociados si tiene 2 o más, o ausente si ninguno tiene color.
+- **R16:** En `HazeCard`, el footer (pills de tags, contador de adjuntos y fecha relativa) no ocupa altura en reposo (`opacity-0`, posicionado como extensión inferior superpuesta) y se despliega hacia abajo solapando sobre las cards contiguas al hacer *hover*, recibir foco o en el primer tap táctil (`touchHovered`) sin alterar el *masonry*; cada pill renderiza su `Tag.color` (neutra si `color === null`). Además, la card muestra una **barra de color en L (4 px en borde izquierdo e inferior)** como ayuda visual de escaneo: color sólido si el haze tiene 1 tag con color, gradiente especular (`linear-gradient(to bottom, ...)` en el borde izquierdo y `linear-gradient(to left, ...)` en el borde inferior, encontrándose en el último color en la esquina inferior izquierda) entre los colores de todos los tags con color asociados si tiene 2 o más, o ausente si ninguno tiene color; el footer expandible en hover continúa la franja inferior con el mismo gradiente especular.
 
-- **X1:** No hay paginación.
-- **X2:** No hay reordenación manual (drag & drop) de hazes en Overview.
+- **X1:** Sin paginación clásica por número de página en móvil (`< 640px`); en desktop (`>= 640px`) la separación espacial en escritorios sin scroll se rige por [`desks.md`](desks.md).
+- **X2:** No hay posicionamiento manual X/Y píxel a píxel dentro de un mismo escritorio (el movimiento entre escritorios se rige por [`desks.md`](desks.md)).
 - **X3:** No hay drag & drop entre hazes.
 
 Tests:
@@ -41,7 +42,7 @@ Tests:
 - **R3:** Barra de filtros (`FiltersBar`) estilizada con pills ligeras/flotantes bajo la topbar; incluye filtro de texto libre por contenido.
 - **R4:** Filtro de tags **tri-state**: `selected` = AND (el haze debe tener **todas** las tags seleccionadas); `excluded` = NOT-any (el haze no debe tener **ninguna** de las excluidas). Un tag puede estar en uno de los tres estados.
 - **R5:** Filtros de fecha mutuamente excluyentes: "Last 24h", "Last 7 days" (ventana de 7×24 h desde ahora) y rango manual desde/hasta.
-- **R14:** Selector compacto de ordenación en `FiltersBar` con 4 opciones: **Más recientes** (`createdAt` desc, default), **Más antiguas** (`createdAt` asc), **Más largas** (longitud del texto visible desc) y **Más cortas** (longitud del texto visible asc). Se persiste en `sessionStorage` junto con los filtros.
+- **R14:** Selector compacto de ordenación en `FiltersBar` con 5 opciones: **Personalizado** (default para el modo escritorios, ver [`desks.md`](desks.md)), **Más recientes** (`createdAt` desc), **Más antiguas** (`createdAt` asc), **Más largas** (longitud del texto visible desc) y **Más cortas** (longitud del texto visible asc). Se persiste en `sessionStorage` junto con los filtros.
 - **R15:** Pill toggle **`Sin tag`** en `FiltersBar` que filtra para mostrar únicamente hazes sin ningún tag (`untagged=true`). Es mutuamente excluyente con `Tags (N)` (activar `Sin tag` limpia `selected`/`excluded`, y seleccionar/excluir un tag desactiva `Sin tag`).
 - **R17:** `FiltersBar` muestra hasta 3–5 pills rápidas de tags con color (3 en `sm`, 4 en `md`, 5 en `lg+`) como leyenda visual de la paleta y filtro rápido en un clic (toggle en `selected`, desactivando `Sin tag`).
 
