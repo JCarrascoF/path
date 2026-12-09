@@ -1,11 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { ensureDefaultDesk } from "@/lib/hazeDesks";
-
-function normalizeDeskName(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const trimmed = raw.trim().slice(0, 40);
-  return trimmed.length > 0 ? trimmed : null;
-}
+import { ensureDefaultDesk, normalizeDeskName } from "@/lib/hazeDesks";
 
 export async function GET() {
   await ensureDefaultDesk();
