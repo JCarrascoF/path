@@ -53,10 +53,18 @@ export type HazeTag = {
   color?: string | null;
 };
 
+export type HazeDesk = {
+  id: string;
+  name: string | null;
+  order: number;
+  hazeCount: number;
+};
+
 export type Haze = {
   id: string;
   contentMdx: string;
   linkPreview?: LinkPreview | null;
+  deskId: string;
   createdAt: string;
   updatedAt: string;
   tags: HazeTag[];
@@ -200,9 +208,9 @@ export const api = {
     const suffix = qs.toString() ? `?${qs.toString()}` : "";
     return request<Haze[]>(`/api/hazes${suffix}`);
   },
-  createHaze: (data: { contentMdx: string; tagIds?: string[] }) =>
+  createHaze: (data: { contentMdx: string; tagIds?: string[]; deskId?: string }) =>
     request<Haze>("/api/hazes", post(data)),
-  updateHaze: (id: string, data: { contentMdx?: string; tagIds?: string[] }) =>
+  updateHaze: (id: string, data: { contentMdx?: string; tagIds?: string[]; deskId?: string }) =>
     request<Haze>(`/api/hazes/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -216,6 +224,24 @@ export const api = {
     request<{ docId: string }>(`/api/hazes/${id}/ground`, post(target)),
   groundHazes: (hazeIds: string[], target: { projectId?: string; projectName?: string }) =>
     request<{ docIds: string[] }>("/api/hazes/ground-batch", post({ hazeIds, ...target })),
+
+  // Haze Desks
+  getHazeDesks: () => request<HazeDesk[]>("/api/haze-desks"),
+  createHazeDesk: (name?: string) =>
+    request<HazeDesk>("/api/haze-desks", post(name !== undefined ? { name } : {})),
+  renameHazeDesk: (id: string, name: string | null) =>
+    request<HazeDesk>(`/api/haze-desks/${id}`, patch({ name })),
+  deleteHazeDesk: (id: string) =>
+    request<{ ok: boolean }>(`/api/haze-desks/${id}`, { method: "DELETE" }),
+  moveHazesToDesk: (hazeIds: string[], targetDeskId: string) =>
+    request<{ ok: boolean }>("/api/haze-desks/move-hazes", post({ hazeIds, targetDeskId })),
+  mergeHazeDesks: (sourceDeskIds: string[], targetDeskId: string) =>
+    request<{ ok: boolean; targetDeskId: string }>(
+      "/api/haze-desks/merge",
+      post({ sourceDeskIds, targetDeskId })
+    ),
+  groupHazeDesksByTags: () =>
+    request<{ ok: boolean }>("/api/haze-desks/group-by-tags", post({})),
 
   // Tags
   getTags: () => request<Tag[]>("/api/tags"),
