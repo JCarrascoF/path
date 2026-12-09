@@ -473,6 +473,9 @@ export default function MarkdownEditor({
                 autoFocus
                 value={linkUrl}
                 onChange={(e) => setLinkUrl(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") e.currentTarget.blur();
+                }}
                 placeholder="https://..."
                 className="w-36 rounded border border-default bg-surface-subtle px-1.5 py-0.5 text-xs text-ink-primary"
               />
@@ -601,6 +604,9 @@ export default function MarkdownEditor({
             spellCheck={false}
             aria-label="MDX source"
             onChange={(e) => commit(e.target.value, "raw")}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") e.currentTarget.blur();
+            }}
             onPaste={(e) => {
               if (e.clipboardData.files && e.clipboardData.files.length > 0) return;
               const rawText = e.clipboardData.getData("text/plain");

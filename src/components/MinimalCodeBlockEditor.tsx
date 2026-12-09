@@ -22,7 +22,10 @@ export function MinimalCodeBlockEditor({ code, focusEmitter }: CodeBlockEditorPr
       ref={ref}
       value={code}
       onChange={(e) => setCode(e.target.value)}
-      onKeyDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Escape") e.currentTarget.blur();
+      }}
       aria-label={t("ground.slash.code")}
       spellCheck={false}
       rows={Math.max(3, code.split("\n").length)}

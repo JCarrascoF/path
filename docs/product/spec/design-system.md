@@ -38,7 +38,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 ## §3 Interacción, accesibilidad y feedback
 
-- **R8 (Foco visible y acciones en hover):** todos los elementos interactivos muestran anillo de foco visible en navegación por teclado (`focus-visible:ring-2 focus-visible:ring-blue-500`). Las acciones reveladas por hover (p. ej. botón de borrar proyecto en Ground) también se muestran con `focus-visible` y en viewports táctiles (`max-md:`).
+- **R8 (Foco visible y acciones en hover):** todos los elementos interactivos muestran anillo de foco visible en navegación por teclado (`focus-visible:ring-2 focus-visible:ring-blue-500`). Las acciones reveladas por hover (p. ej. botón de borrar proyecto en Ground) también se muestran con `focus-visible` y en viewports táctiles (`max-md:`). Los campos de texto (`Input`, `Textarea` y `<input>`/`<textarea>` editables) pierden el foco al pulsar `Esc` (cuando `Esc` no cierra antes un overlay contenedor ni cancela una edición inline).
 - **R9 (Comportamiento uniforme de overlays y tarjetas):**
   - Todo popover y diálogo (`AppSwitcher`, `ColumnMenu`, `TagPicker`, `FiltersBar` tag popover, `ProjectPicker`, `ConfirmDialog`, `CardPanel`) cierra con `Esc` y con click fuera/backdrop.
   - Todo diálogo modal/drawer (`ConfirmDialog`, `ProjectPicker`, `CardPanel`, diálogo de nuevo proyecto) expone `role="dialog"` y `aria-modal="true"`.
