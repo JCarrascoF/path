@@ -426,4 +426,44 @@ test.describe("Haze — Desks", () => {
     const alfaReset = await page.locator("div[data-haze-id]", { hasText: "papel alfa" }).boundingBox();
     expect(alfaReset!.x).not.toEqual(alfaReloaded!.x);
   });
+
+  test("T11: desks-auto-split-overflow", async ({ page }) => {
+    const baseUrl = getBaseUrl();
+    const initialRes = await fetch(`${baseUrl}/api/haze-desks`);
+    const desks = (await initialRes.json()) as { id: string; name: string | null; hazeCount: number }[];
+    const d1 = desks[0];
+
+    await page.setViewportSize({ width: 1024, height: 640 });
+
+    // Create 18 untagged hazes in Desk 1 (newest is overflow item 18)
+    for (let i = 1; i <= 18; i++) {
+      await createHazeInDeskApi(baseUrl, `overflow item ${i}`, d1.id);
+    }
+
+    await gotoHazeOverview(page);
+
+    const tabs = page.locator('[data-testid="desk-tab"]');
+    await expect(async () => {
+      expect(await tabs.count()).toBeGreaterThan(1);
+    }).toPass({ timeout: 10000 });
+
+    const splitCount = await tabs.count();
+
+    // Newest haze is placed on Desk 1
+    await expect(page.locator("div[data-haze-id]", { hasText: "overflow item 18" })).toBeVisible();
+
+    // Persisted in DB across reload
+    await page.reload();
+    await expect(tabs).toHaveCount(splitCount);
+
+    const updatedRes = await fetch(`${baseUrl}/api/haze-desks`);
+    const updatedDesks = (await updatedRes.json()) as {
+      id: string;
+      name: string | null;
+      hazeCount: number;
+    }[];
+    const totalHazes = updatedDesks.reduce((sum, d) => sum + d.hazeCount, 0);
+    expect(totalHazes).toBe(18);
+    expect(updatedDesks.every((d) => d.name === null)).toBe(true);
+  });
 });
