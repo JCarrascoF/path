@@ -209,6 +209,16 @@ test.describe("Navigation — §3 deep links", () => {
     await page.keyboard.press("2");
     await expect(page).toHaveURL(/\/ground$/);
 
+    // In /haze/capture with focus outside the editor: pressing 3 goes to /summit
+    const hazeRes = await page.request.post(`${getBaseUrl()}/api/hazes`, {
+      data: { contentMdx: "NavShortcutHaze\ncuerpo" },
+    });
+    const haze = (await hazeRes.json()) as { id: string };
+    await page.goto(`${getBaseUrl()}/haze/capture?haze=${haze.id}`);
+    await page.locator("header").click();
+    await page.keyboard.press("3");
+    await expect(page).toHaveURL(/\/summit$/);
+
     // Inside Ground MDX editor: pressing 1 types into editor and does NOT navigate
     await page.goto(`${getBaseUrl()}/ground?doc=${doc.id}`);
     await expect(editor).toBeVisible();
