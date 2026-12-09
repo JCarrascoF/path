@@ -25,7 +25,7 @@ import { useTagLuminanceCap } from "@/lib/useTagLuminanceCap";
  * FiltersBar — barra única sticky de Overview (overview.md §2, R3–R5, R14–R17).
  * - Izquierda: buscador (`/`, botón `×`), popover único de `Tags` (con `Sin tag` y pills de color), popover de `Fecha`, `Limpiar`.
  * - Centro (`centerSlot`): `DeskSwitcher` inline con miniaturas centradas.
- * - Derecha: ordenación con chevron visible y botón `Mezclar`.
+ * - Derecha: ordenación con chevron visible y botón `Reordenar`.
  */
 export type HazeSortOrder = "custom" | "newest" | "oldest" | "longest" | "shortest";
 

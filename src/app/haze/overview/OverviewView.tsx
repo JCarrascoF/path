@@ -17,7 +17,6 @@ import {
   computeDisplacedNeighbors,
   paginateItemsIntoDesks,
   resolveSmartSettlePosition,
-  toNormalizedDeskPos,
 } from "./deskLayout";
 
 /**
@@ -464,30 +463,13 @@ export function OverviewView() {
 
       const nextZ = Math.max(0, ...visibleHazes.map((h) => h.posZ ?? 0)) + 1;
 
-      // Materialize positions of any sibling papers on this desk that still had null posX/posY,
-      // plus any neighbors that moved aside to make room for the dropped paper.
+      // Only persist the dropped card and any neighbors that moved aside;
+      // remaining unpositioned hazes keep flowing automatically (desks.md R11).
       const updates: Record<string, { posX: number; posY: number; posZ?: number }> = {
         [id]: { posX: settled.posX, posY: settled.posY, posZ: nextZ },
       };
       for (const [neighborId, d] of Object.entries(displaced)) {
         updates[neighborId] = { posX: d.posX, posY: d.posY };
-      }
-      for (const h of visibleHazes) {
-        if (h.id === id || updates[h.id]) continue;
-        if (h.posX == null || h.posY == null) {
-          const p = deskLayout.positions[h.id];
-          if (p) {
-            const norm = toNormalizedDeskPos(
-              p.left,
-              p.top,
-              p.width,
-              cardHeights[h.id] ?? 120,
-              containerWidth,
-              availableHeight
-            );
-            updates[h.id] = { posX: norm.posX, posY: norm.posY };
-          }
-        }
       }
 
       setHazes((prev) =>
