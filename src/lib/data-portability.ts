@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+import { ensureDefaultDesk } from "@/lib/hazeDesks";
 
 export const EXPORT_SCHEMA_VERSION = 1 as const;
 export const EXPORT_ZIP_SCHEMA_VERSION = 2 as const;
@@ -486,6 +487,7 @@ export async function importMergeData(
       }
     }
 
+    const defaultDesk = await ensureDefaultDesk(tx);
     const existingHazeIds = new Set(
       (await tx.haze.findMany({ select: { id: true } })).map((h) => h.id)
     );
@@ -497,6 +499,7 @@ export async function importMergeData(
           data: {
             id: haze.id,
             contentMdx: haze.contentMdx,
+            deskId: defaultDesk.id,
             createdAt: toDate(haze.createdAt),
             updatedAt: toDate(haze.updatedAt),
           },

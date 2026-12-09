@@ -44,6 +44,7 @@ async function main() {
       prisma.project.deleteMany(),
       prisma.hazeTag.deleteMany(),
       prisma.haze.deleteMany(),
+      prisma.hazeDesk.deleteMany(),
       prisma.tag.deleteMany(),
       prisma.savedView.deleteMany(),
     ]);
@@ -289,9 +290,16 @@ async function main() {
       },
     });
 
-    console.log("Seeding Haze items...");
+    console.log("Seeding Haze desks & items...");
+    const [desk1, desk2, desk3] = await Promise.all([
+      prisma.hazeDesk.create({ data: { order: 0 } }),
+      prisma.hazeDesk.create({ data: { order: 1, name: "Producto / UX" } }),
+      prisma.hazeDesk.create({ data: { order: 2, name: "Archivo rápido" } }),
+    ]);
+
     await prisma.haze.create({
       data: {
+        deskId: desk1.id,
         contentMdx: [
           "Idea: permitir arrastrar enlaces desde el navegador directamente al editor de Haze.",
           "",
@@ -303,6 +311,7 @@ async function main() {
 
     await prisma.haze.create({
       data: {
+        deskId: desk1.id,
         contentMdx:
           "Explorar atajos de teclado para mover cards entre columnas en Summit sin usar ratón (P5).",
         hazeTags: { create: [{ tagId: tagIdea.id }, { tagId: tagResearch.id }] },
@@ -311,6 +320,7 @@ async function main() {
 
     await prisma.haze.create({
       data: {
+        deskId: desk1.id,
         contentMdx: [
           "Nota rápida sobre caché de previews:",
           "",
@@ -323,6 +333,7 @@ async function main() {
 
     await prisma.haze.create({
       data: {
+        deskId: desk1.id,
         contentMdx: `Revisar el documento de visión antes de la próxima iteración:\n\n[${devOrigin}/ground?doc=${docVision.id}](${devOrigin}/ground?doc=${docVision.id})`,
         hazeTags: { create: [{ tagId: tagUrgent.id }] },
       },
@@ -330,6 +341,7 @@ async function main() {
 
     await prisma.haze.create({
       data: {
+        deskId: desk1.id,
         contentMdx:
           "https://www.burningroadstore.com/mochilas-alforjas-viaje?utm_source=ig&utm_medium=social",
         linkPreview: {
@@ -344,6 +356,7 @@ async function main() {
 
     await prisma.haze.create({
       data: {
+        deskId: desk1.id,
         contentMdx: [
           "https://www.instagram.com/reel/DdYvrNLtxDM/?stkn\\=MXVjMngxdjI0MHNyMw\\=\\=",
           "https://www.instagram.com/reel/DdYvrNLtxDM/?stkn\\=MXVjMngxdjI0MHNyMw\\=\\=",
@@ -353,6 +366,7 @@ async function main() {
 
     await prisma.haze.create({
       data: {
+        deskId: desk1.id,
         contentMdx: [
           "Resumen del análisis bioclimático y picos de consumo",
           "",
@@ -511,6 +525,7 @@ async function main() {
     for (const item of extraHazes) {
       await prisma.haze.create({
         data: {
+          deskId: desk2.id,
           contentMdx: item.contentMdx,
           createdAt: hoursAgo(item.hoursBack),
           updatedAt: hoursAgo(item.hoursBack),
@@ -548,6 +563,7 @@ async function main() {
     for (const item of loremHazes) {
       await prisma.haze.create({
         data: {
+          deskId: desk3.id,
           contentMdx: item.contentMdx,
           createdAt: hoursAgo(item.hoursBack),
           updatedAt: hoursAgo(item.hoursBack),
