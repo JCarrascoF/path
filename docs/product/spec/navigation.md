@@ -133,6 +133,17 @@ Tests:
 - **T10** (command-palette-actions): abrir la paleta con `Ctrl+K`, seleccionar cambiar a `Haze` o `Abrir Ajustes` ejecuta la navegación o abre el modal correspondiente; `Esc` cierra la paleta sin efectos. Con la consulta vacía, pulsar `1`/`2`/`3` navega a Haze/Ground/Summit y cierra la paleta.
 - **T11** (command-palette-haze-content-search): con un haze que contiene un título en la primera línea y una URL (o enlace Markdown `[texto](url)`) en una línea posterior, abrir `Ctrl+K` y escribir un fragmento de la URL que no aparece en el título muestra ese haze con su título derivado y un subtítulo con el extracto coincidente; seleccionarlo navega a `/haze/capture?haze=<id>` y cierra la paleta. Además verifica el ordenamiento de R12: un haze cuyo título coincide aparece antes que uno que solo coincide en el cuerpo.
 
+## §6 Atajos numéricos directos (`1` / `2` / `3`)
+
+- **R14:** En cualquier sub-app (`/haze`, `/haze/capture`, `/ground`, `/summit`), pulsar `1`, `2` o `3` **sin modificadores** (`Ctrl`, `Meta`, `Alt`, `Shift`) navega a Haze (`/haze`), Ground (`/ground`) o Summit (`/summit`) respectivamente, **siempre que**:
+  1. el foco no esté dentro de un campo o editor de texto activo (`input`, `textarea`, `select` o `[contenteditable]`, incluidos los editores de Ground y Haze Capture);
+  2. no haya ningún modal/diálogo abierto (`Dialog` o paleta `⌘K`, que conserva su propio manejo en R13).
+  Si el usuario ya se encuentra en la ruta destino de esa sub-app, la pulsación no produce efecto.
+
+Tests:
+
+- **T12** (direct-subapp-shortcuts): en `/ground` (con un documento abierto pero el foco fuera del editor), pulsar `3` navega a `/summit`; en `/summit` (sin input activo), pulsar `1` navega a `/haze`; en `/haze`, pulsar `2` navega a `/ground`; en `/haze/capture` (sin foco en el editor), pulsar `3` navega a `/summit`; con el foco dentro del editor MDX de Ground o de un `input` de búsqueda/título, pulsar `1`/`2`/`3` escribe el carácter y **no** navega; con un `Dialog` abierto (p. ej. Ajustes), pulsar `1`/`2`/`3` **no** navega.
+
 ## Reglas de integración
 
 - **I1:** El render direct de `/` (HTTP 200, sin redirección; `homeApp` cookie) vive
@@ -145,6 +156,6 @@ Tests:
   `src/app/haze/HazeCapture.tsx`) y en el header de Summit
   (`src/app/summit/Board.tsx`).
 - **I3:** Los tests de esta spec viven en `tests/e2e/28-navigation.spec.ts`
-  (T1–T11, 1:1 con la spec). No hay helpers nuevos: se reutilizan
+  (T1–T12, 1:1 con la spec). No hay helpers nuevos: se reutilizan
   `gotoApp` (de `tests/helpers/project.ts`, que apunta a `/ground`)
   y `page.goto("/haze")` directamente.

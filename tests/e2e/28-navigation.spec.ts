@@ -1,5 +1,5 @@
 /**
- * Navigation — E2E tests (spec: docs/product/spec/navigation.md T1–T11, 1:1).
+ * Navigation — E2E tests (spec: docs/product/spec/navigation.md T1–T12, 1:1).
  */
 import { test, expect } from "../helpers/db-fixture";
 import { createProject, createDoc, getBaseUrl } from "../helpers/api";
@@ -183,5 +183,65 @@ test.describe("Navigation — §3 deep links", () => {
     await bodyOption.click();
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(new RegExp(`/haze/capture\\?haze=${bodyOnly.id}$`));
+  });
+
+  test("T12: direct-subapp-shortcuts — 1/2/3 rotate between sub-apps outside text inputs and dialogs", async ({
+    page,
+  }) => {
+    const project = await createProject(getBaseUrl(), "NavShortcutProj");
+    const doc = await createDoc(getBaseUrl(), project.id, "NavShortcutDoc");
+
+    // In /ground with a doc open, focus outside editor: pressing 3 goes to /summit
+    await page.goto(`${getBaseUrl()}/ground?doc=${doc.id}`);
+    const editor = page.locator('[contenteditable="true"]').first();
+    await expect(editor).toBeVisible();
+    await page.locator("header").click();
+    await page.keyboard.press("3");
+    await expect(page).toHaveURL(/\/summit$/);
+
+    // In /summit without active input: pressing 1 goes to /haze
+    await expect(page.getByTestId("summit-canvas")).toBeVisible();
+    await page.keyboard.press("1");
+    await expect(page).toHaveURL(/\/haze$/);
+
+    // In /haze: pressing 2 goes to /ground
+    await expect(page.getByRole("button", { name: "Nuevo haze" })).toBeVisible();
+    await page.keyboard.press("2");
+    await expect(page).toHaveURL(/\/ground$/);
+
+    // In /haze/capture with focus outside the editor: pressing 3 goes to /summit
+    const hazeRes = await page.request.post(`${getBaseUrl()}/api/hazes`, {
+      data: { contentMdx: "NavShortcutHaze\ncuerpo" },
+    });
+    const haze = (await hazeRes.json()) as { id: string };
+    await page.goto(`${getBaseUrl()}/haze/capture?haze=${haze.id}`);
+    await page.locator("header").click();
+    await page.keyboard.press("3");
+    await expect(page).toHaveURL(/\/summit$/);
+
+    // Inside Ground MDX editor: pressing 1 types into editor and does NOT navigate
+    await page.goto(`${getBaseUrl()}/ground?doc=${doc.id}`);
+    await expect(editor).toBeVisible();
+    await editor.click();
+    await page.keyboard.press("1");
+    await expect(page).toHaveURL(new RegExp(`/ground\\?doc=${doc.id}$`));
+    await expect(editor).toContainText("1");
+
+    // Inside a text input (Summit search): pressing 2 types into input and does NOT navigate
+    await page.goto(`${getBaseUrl()}/summit`);
+    const searchInput = page.getByPlaceholder(/Buscar en título y descripción/i);
+    await searchInput.click();
+    await page.keyboard.press("2");
+    await expect(page).toHaveURL(/\/summit$/);
+    await expect(searchInput).toHaveValue("2");
+
+    // With a Dialog open (Settings): pressing 1 does NOT navigate
+    await page.keyboard.press("Escape");
+    const menu = await openAppMenu(page);
+    await menu.getByRole("menuitem", { name: "Ajustes" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("dialog").click();
+    await page.keyboard.press("1");
+    await expect(page).toHaveURL(/\/summit$/);
   });
 });
