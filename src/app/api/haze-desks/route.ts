@@ -5,7 +5,24 @@ export async function GET() {
   await ensureDefaultDesk();
   const desks = await prisma.hazeDesk.findMany({
     orderBy: { order: "asc" },
-    include: { _count: { select: { hazes: true } } },
+    include: {
+      _count: { select: { hazes: true } },
+      hazes: {
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          contentMdx: true,
+          posX: true,
+          posY: true,
+          posZ: true,
+          hazeTags: {
+            select: {
+              tag: { select: { id: true, color: true } },
+            },
+          },
+        },
+      },
+    },
   });
   return Response.json(
     desks.map((d) => ({
@@ -13,6 +30,18 @@ export async function GET() {
       name: d.name ?? null,
       order: d.order,
       hazeCount: d._count.hazes,
+      hazes: d.hazes.map((h) => {
+        const colors = h.hazeTags.map((ht) => ht.tag.color).filter((c): c is string => Boolean(c));
+        return {
+          id: h.id,
+          color: colors[0] ?? null,
+          contentWeight: Math.min(400, h.contentMdx.trim().length),
+          tagIds: h.hazeTags.map((ht) => ht.tag.id),
+          posX: h.posX ?? null,
+          posY: h.posY ?? null,
+          posZ: h.posZ ?? 0,
+        };
+      }),
     }))
   );
 }
@@ -37,7 +66,7 @@ export async function POST(req: Request) {
   });
 
   return Response.json(
-    { id: desk.id, name: desk.name ?? null, order: desk.order, hazeCount: 0 },
+    { id: desk.id, name: desk.name ?? null, order: desk.order, hazeCount: 0, hazes: [] },
     { status: 201 }
   );
 }

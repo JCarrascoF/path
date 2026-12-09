@@ -33,6 +33,9 @@ model Haze {
   contentMdx  String       @default("")
   linkPreview Json?
   deskId      String
+  posX        Float?
+  posY        Float?
+  posZ        Int          @default(0)
   desk        HazeDesk     @relation(fields: [deskId], references: [id])
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
