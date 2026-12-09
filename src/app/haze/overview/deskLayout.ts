@@ -577,3 +577,64 @@ export function paginateItemsIntoDesks(
 
   return pages;
 }
+
+/**
+ * Partitions overflowing unpositioned hazes (`posX == null || posY == null`) on a
+ * desk into consecutive desk chunks that fit within `maxHeight` on desktop
+ * (`>= 640px`). Positioned hazes stay on the source desk and never trigger a split
+ * on their own. Returns an empty array if nothing overflows.
+ */
+export function partitionDeskOverflow(
+  items: DeskLayoutInput[],
+  containerWidth: number,
+  maxHeight: number,
+  shuffleNonce = 0
+): string[][] {
+  if (items.length <= 1 || containerWidth < 640 || maxHeight <= 120) {
+    return [];
+  }
+
+  const positioned = items.filter((it) => it.posX != null && it.posY != null);
+  const unpositioned = items.filter((it) => it.posX == null || it.posY == null);
+  if (unpositioned.length === 0) {
+    return [];
+  }
+
+  // Fast path: check if everything already fits on the source desk.
+  const full = computeDeskLayout(items, containerWidth, shuffleNonce, maxHeight);
+  if (full.totalHeight <= maxHeight) {
+    return [];
+  }
+
+  const kept: DeskLayoutInput[] = [...positioned];
+  let splitIdx = 0;
+
+  for (let i = 0; i < unpositioned.length; i++) {
+    const candidateItem = unpositioned[i];
+    if (kept.length === 0) {
+      // Always keep at least 1 card on the source desk.
+      kept.push(candidateItem);
+      splitIdx = i + 1;
+      continue;
+    }
+    const candidate = [...kept, candidateItem];
+    const { totalHeight } = computeDeskLayout(
+      candidate,
+      containerWidth,
+      shuffleNonce,
+      maxHeight
+    );
+    if (totalHeight > maxHeight) {
+      break;
+    }
+    kept.push(candidateItem);
+    splitIdx = i + 1;
+  }
+
+  const overflowing = unpositioned.slice(splitIdx);
+  if (overflowing.length === 0) {
+    return [];
+  }
+
+  return paginateItemsIntoDesks(overflowing, containerWidth, maxHeight, shuffleNonce);
+}
