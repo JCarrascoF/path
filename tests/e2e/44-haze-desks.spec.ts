@@ -421,7 +421,7 @@ test.describe("Haze — Desks", () => {
     expect(overlapX * overlapY).toBe(0);
 
     // Click Reordenar -> clears manual positions back to automatic layout
-    await page.locator('[data-testid="haze-shuffle-btn"]').click();
+    await page.locator('[data-testid="haze-reorder-btn"]').click();
     await page.waitForTimeout(250);
     const alfaReset = await page.locator("div[data-haze-id]", { hasText: "papel alfa" }).boundingBox();
     expect(alfaReset!.x).not.toEqual(alfaReloaded!.x);
