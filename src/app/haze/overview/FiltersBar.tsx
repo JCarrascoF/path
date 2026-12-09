@@ -10,6 +10,7 @@ import { Popover } from "@/components/ui/Popover";
 import { AlertBanner } from "@/components/ui/EmptyState";
 import { useI18n } from "@/lib/i18n";
 import { getTagColorDef } from "@/lib/tagColors";
+import { useTagLuminanceCap } from "@/lib/useTagLuminanceCap";
 
 /**
  * FiltersBar — topbar sticky de Overview (overview.md §2, R3–R5).
@@ -18,7 +19,7 @@ import { getTagColorDef } from "@/lib/tagColors";
  * - Fecha: quickfilters Last 24h / Last 7d (toggles) + rango de fechas. Los toggles
  *   se desactivan al elegir rango.
  */
-export type HazeSortOrder = "newest" | "oldest" | "longest" | "shortest";
+export type HazeSortOrder = "custom" | "newest" | "oldest" | "longest" | "shortest";
 
 export type OverviewFilters = {
   q: string;
@@ -36,11 +37,13 @@ type Props = {
   filters: OverviewFilters;
   onChange: (f: OverviewFilters) => void;
   onShuffle?: () => void;
+  onHoverTagChange?: (tagId: string | null) => void;
 };
 
 const FUZZY_THRESHOLD = 0.6;
 
-export default function FiltersBar({ filters, onChange, onShuffle }: Props) {
+export default function FiltersBar({ filters, onChange, onShuffle, onHoverTagChange }: Props) {
+  const [tagLuminanceCap] = useTagLuminanceCap();
   const [tags, setTags] = useState<Tag[]>([]);
   const [tagQuery, setTagQuery] = useState("");
   const [tagOpen, setTagOpen] = useState(false);
@@ -186,7 +189,7 @@ export default function FiltersBar({ filters, onChange, onShuffle }: Props) {
           className="hidden items-center gap-1 sm:flex"
         >
           {quickColoredTags.map((tg, idx) => {
-            const colorDef = getTagColorDef(tg.color)!;
+            const colorDef = getTagColorDef(tg.color, tagLuminanceCap)!;
             const active = filters.tagsSelected.includes(tg.id);
             const responsiveCls =
               idx === 3 ? "hidden md:inline-flex" : idx === 4 ? "hidden lg:inline-flex" : "inline-flex";
@@ -197,6 +200,10 @@ export default function FiltersBar({ filters, onChange, onShuffle }: Props) {
                 data-testid={`quick-tag-${tg.name}`}
                 aria-pressed={active}
                 onClick={() => toggleQuickTag(tg.id)}
+                onMouseEnter={() => onHoverTagChange?.(tg.id)}
+                onMouseLeave={() => onHoverTagChange?.(null)}
+                onFocus={() => onHoverTagChange?.(tg.id)}
+                onBlur={() => onHoverTagChange?.(null)}
                 style={colorDef.pillStyle}
                 className={`${responsiveCls} items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-all ${colorDef.pillClass} ${FOCUS_RING} ${
                   active ? "ring-2 ring-accent ring-offset-1 ring-offset-canvas" : "opacity-85 hover:opacity-100"
@@ -268,6 +275,7 @@ export default function FiltersBar({ filters, onChange, onShuffle }: Props) {
           }
           className={`h-7 cursor-pointer appearance-none rounded-full border border-subtle bg-surface pl-7 pr-3 text-xs font-medium text-ink-primary shadow-sm transition-colors hover:border-default ${FOCUS_RING}`}
         >
+          <option value="custom">{t("haze.sortCustom")}</option>
           <option value="newest">{t("haze.sortNewest")}</option>
           <option value="oldest">{t("haze.sortOldest")}</option>
           <option value="longest">{t("haze.sortLongest")}</option>

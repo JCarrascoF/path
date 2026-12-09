@@ -12,7 +12,28 @@ import ProjectPicker from "./ProjectPicker";
 import FullscreenButton from "./FullscreenButton";
 import NewHazeButton from "./NewHazeButton";
 import AttachmentTray from "@/components/AttachmentTray";
-import { getCachedHaze, useHazesCount } from "./overview/OverviewView";
+import {
+  getCachedHaze,
+  TARGET_DESK_KEY,
+  TARGET_DESK_OVERFLOW_KEY,
+  useHazesCount,
+} from "./overview/OverviewView";
+
+async function resolveCaptureDeskId(): Promise<string | undefined> {
+  try {
+    const overflow = sessionStorage.getItem(TARGET_DESK_OVERFLOW_KEY) === "1";
+    if (overflow) {
+      sessionStorage.setItem(TARGET_DESK_OVERFLOW_KEY, "0");
+      const created = await api.createHazeDesk();
+      sessionStorage.setItem(TARGET_DESK_KEY, created.id);
+      return created.id;
+    }
+    const targetId = sessionStorage.getItem(TARGET_DESK_KEY);
+    return targetId || undefined;
+  } catch {
+    return undefined;
+  }
+}
 import { useI18n } from "@/lib/i18n";
 import { useImagePaste } from "@/lib/useImagePaste";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
@@ -74,7 +95,8 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
 
   const ensureHazeId = useCallback(async (): Promise<string | null> => {
     if (hazeRef.current) return hazeRef.current.id;
-    const created = await api.createHaze({ contentMdx: editorValueRef.current });
+    const deskId = await resolveCaptureDeskId();
+    const created = await api.createHaze({ contentMdx: editorValueRef.current, deskId });
     hazeRef.current = created;
     setHaze(created);
     return created.id;
@@ -96,7 +118,8 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
         setSaveState("saved");
       } else if (next.length > 0) {
         setSaveState("saving");
-        const created = await api.createHaze({ contentMdx: next });
+        const deskId = await resolveCaptureDeskId();
+        const created = await api.createHaze({ contentMdx: next, deskId });
         setHaze(created);
         dirtyRef.current = false;
         setSaveState("saved");

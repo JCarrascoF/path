@@ -2,6 +2,12 @@ export type DeskLayoutInput = {
   id: string;
   contentWeight: number;
   measuredHeight?: number;
+  tagIds?: string[];
+};
+
+export type DeskPinnedPosition = {
+  xRatio: number;
+  top: number;
 };
 
 export type DeskCardPosition = {
@@ -33,7 +39,8 @@ export function hashHazeId(id: string): number {
 export function computeDeskLayout(
   items: DeskLayoutInput[],
   containerWidth: number,
-  shuffleNonce = 0
+  shuffleNonce = 0,
+  pinnedPositions?: Record<string, DeskPinnedPosition>
 ): DeskLayoutResult {
   if (items.length === 0 || containerWidth < 640) {
     return { positions: {}, totalHeight: 0 };
@@ -46,12 +53,11 @@ export function computeDeskLayout(
 
   const positions: Record<string, DeskCardPosition> = {};
   const recentPlaced: { left: number; centerX: number; bottom: number }[] = [];
+  const placedForAffinity: { centerX: number; tagIds: string[] }[] = [];
+  const pinnedRects: { left: number; right: number; top: number; bottom: number }[] = [];
   const salt = Math.imul(shuffleNonce, 0x9e3779b9) >>> 0;
 
-  for (let idx = 0; idx < items.length; idx++) {
-    const item = items[idx];
-    const seed = (hashHazeId(item.id) ^ salt) >>> 0;
-
+  const getDims = (item: DeskLayoutInput, seed: number) => {
     // Organic card width between 185px and 420px based on content + jitter.
     const baseW = 195 + Math.min(185, Math.round(item.contentWeight * 0.6));
     const jitterW = ((seed % 9) - 4) * 10; // -40..+40px
@@ -59,11 +65,40 @@ export function computeDeskLayout(
       usableWidth,
       Math.max(185, Math.min(420, baseW + jitterW))
     );
-
     const estHeight =
       item.measuredHeight && item.measuredHeight > 0
         ? item.measuredHeight
         : 92 + Math.min(160, Math.round(item.contentWeight * 0.32));
+    return { width, estHeight };
+  };
+
+  // Pass 1: Place manually pinned cards first so auto cards flow around them.
+  for (let idx = 0; idx < items.length; idx++) {
+    const item = items[idx];
+    const pin = pinnedPositions?.[item.id];
+    if (!pin) continue;
+    const seed = (hashHazeId(item.id) ^ salt) >>> 0;
+    const { width, estHeight } = getDims(item, seed);
+    const maxX = Math.max(paddingX, containerWidth - paddingX - width);
+    const left = Math.round(paddingX + Math.max(0, Math.min(1, pin.xRatio)) * (maxX - paddingX));
+    const top = Math.max(4, Math.round(pin.top));
+    positions[item.id] = { left, top, width };
+    pinnedRects.push({
+      left,
+      right: left + width,
+      top,
+      bottom: top + estHeight,
+    });
+    if (item.tagIds && item.tagIds.length > 0) {
+      placedForAffinity.push({ centerX: left + width / 2, tagIds: item.tagIds });
+    }
+  }
+
+  for (let idx = 0; idx < items.length; idx++) {
+    const item = items[idx];
+    if (positions[item.id]) continue;
+    const seed = (hashHazeId(item.id) ^ salt) >>> 0;
+    const { width, estHeight } = getDims(item, seed);
 
     const maxX = Math.max(paddingX, containerWidth - paddingX - width);
     const step = 8;
@@ -81,12 +116,25 @@ export function computeDeskLayout(
         bucketCount - 1,
         Math.ceil((x + width - insetX) / BUCKET_PX) - 1
       );
-      let maxSky = 0;
+      let y = 0;
       for (let b = startB; b <= endB; b++) {
-        if (skyline[b] > maxSky) maxSky = skyline[b];
+        if (skyline[b] > y) y = skyline[b];
       }
-      if (maxSky < minY) minY = maxSky;
-      candidates.push({ x, y: maxSky });
+      // Push below any manually pinned card that overlaps this (x, y) box.
+      let shifted = true;
+      while (shifted) {
+        shifted = false;
+        for (const rect of pinnedRects) {
+          const overlapsX = x + width - 4 > rect.left && x + 4 < rect.right;
+          const overlapsY = y + estHeight + 8 > rect.top && y < rect.bottom + 8;
+          if (overlapsX && overlapsY) {
+            y = rect.bottom + 10;
+            shifted = true;
+          }
+        }
+      }
+      if (y < minY) minY = y;
+      candidates.push({ x, y });
     }
 
     const band = candidates.filter((c) => c.y <= minY + 32);
@@ -111,7 +159,41 @@ export function computeDeskLayout(
     });
     const finalPool = nonAligned.length > 0 ? nonAligned : pool;
 
-    const chosen = finalPool[seed % finalPool.length];
+    // Soft tag-affinity gravity: attract cards with shared tags toward the
+    // centroid of already-placed cards with those tags (or a tag-derived anchor).
+    let chosen = finalPool[seed % finalPool.length];
+    const tags = item.tagIds ?? [];
+    if (tags.length > 0 && finalPool.length > 1) {
+      let weightedSumX = 0;
+      let totalWeight = 0;
+      for (const placed of placedForAffinity) {
+        let shared = 0;
+        for (const tid of tags) {
+          if (placed.tagIds.includes(tid)) shared++;
+        }
+        if (shared > 0) {
+          weightedSumX += placed.centerX * shared;
+          totalWeight += shared;
+        }
+      }
+      const tagSeed = (hashHazeId(tags[0]) ^ salt) >>> 0;
+      const anchorX =
+        totalWeight > 0
+          ? weightedSumX / totalWeight
+          : paddingX + width / 2 + ((tagSeed % 100) / 100) * Math.max(0, maxX - paddingX);
+      const jitterOffset = ((seed % 5) - 2) * 28;
+      const targetCenterX = anchorX + jitterOffset;
+
+      let bestDist = Infinity;
+      for (const c of finalPool) {
+        const dist = Math.abs(c.x + width / 2 - targetCenterX);
+        if (dist < bestDist) {
+          bestDist = dist;
+          chosen = c;
+        }
+      }
+    }
+
     const organicGapY = 10 + ((seed >> 4) % 12); // 10..21px vertical breathing room
     const organicJitterX = ((seed >> 8) % 9) - 4; // -4..+4px subtle X jitter (stays inside padding)
     const left = Math.round(
@@ -128,6 +210,9 @@ export function computeDeskLayout(
       centerX: left + width / 2,
       bottom: top + estHeight,
     });
+    if (tags.length > 0) {
+      placedForAffinity.push({ centerX: left + width / 2, tagIds: tags });
+    }
 
     const occupyBottom = top + estHeight + 8;
     const startB = Math.max(0, Math.floor((left + insetX) / BUCKET_PX));
@@ -144,6 +229,50 @@ export function computeDeskLayout(
   for (let b = 0; b < bucketCount; b++) {
     if (skyline[b] > totalHeight) totalHeight = skyline[b];
   }
+  for (const rect of pinnedRects) {
+    if (rect.bottom + 8 > totalHeight) totalHeight = rect.bottom + 8;
+  }
 
   return { positions, totalHeight: Math.ceil(totalHeight + 48) };
+}
+
+/**
+ * Splits `items` into virtual desk pages so each page fits within `maxHeight`
+ * without vertical scroll on desktop (`>= 640px`). Always places at least 1
+ * item per page.
+ */
+export function paginateItemsIntoDesks(
+  items: DeskLayoutInput[],
+  containerWidth: number,
+  maxHeight: number,
+  shuffleNonce = 0
+): string[][] {
+  if (items.length === 0) return [[]];
+  if (containerWidth < 640 || maxHeight <= 120) {
+    return [items.map((it) => it.id)];
+  }
+
+  const pages: string[][] = [];
+  let current: DeskLayoutInput[] = [];
+
+  for (const item of items) {
+    if (current.length === 0) {
+      current.push(item);
+      continue;
+    }
+    const candidate = [...current, item];
+    const { totalHeight } = computeDeskLayout(candidate, containerWidth, shuffleNonce);
+    if (totalHeight > maxHeight) {
+      pages.push(current.map((c) => c.id));
+      current = [item];
+    } else {
+      current = candidate;
+    }
+  }
+
+  if (current.length > 0) {
+    pages.push(current.map((c) => c.id));
+  }
+
+  return pages;
 }
