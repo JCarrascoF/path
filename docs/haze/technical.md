@@ -91,6 +91,7 @@ No hay relación en el schema entre `Haze` y `Document`: el ground crea un `Docu
 | `GET` | `/api/haze-desks` | — | Lista los escritorios ordenados por `order` asc (`{ id, name, order }[]`). Garantiza al menos un escritorio por defecto si la tabla está vacía. |
 | `POST` | `/api/haze-desks` | `{ name?: string }` | Crea un nuevo escritorio al final (`order = max + 1`). Devuelve `{ id, name, order }`. |
 | `PATCH` | `/api/haze-desks/:id` | `{ name?: string \| null }` | Renombra un escritorio (`null`/vacío limpia el nombre). |
+| `DELETE` | `/api/haze-desks/:id` | — | Elimina un escritorio vacío. `400` si es el único escritorio o si tiene hazes, `404` si no existe. |
 | `POST` | `/api/haze-desks/move-hazes` | `{ hazeIds: string[], targetDeskId: string }` | Mueve en transacción los hazes indicados a `targetDeskId` y elimina escritorios origen que queden vacíos (salvo que solo quede uno). |
 | `POST` | `/api/haze-desks/merge` | `{ sourceDeskIds: string[], targetDeskId: string }` | Combina en transacción todos los hazes de `sourceDeskIds` hacia `targetDeskId` y elimina los escritorios origen. |
 | `POST` | `/api/haze-desks/group-by-tags` | — | Redistribuye en transacción los hazes entre escritorios según su tag principal (y los `Sin tag` al primer escritorio), eliminando escritorios vacíos. |
