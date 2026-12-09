@@ -1,10 +1,5 @@
 import { prisma } from "@/lib/prisma";
-
-function normalizeDeskName(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const trimmed = raw.trim().slice(0, 40);
-  return trimmed.length > 0 ? trimmed : null;
-}
+import { normalizeDeskName } from "@/lib/hazeDesks";
 
 export async function PATCH(
   req: Request,
