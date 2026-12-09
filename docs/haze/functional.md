@@ -40,7 +40,7 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 - Búsqueda semántica / IA.
 - Export de hazes.
 - Reordenar hazes manualmente píxel a píxel dentro de un mismo escritorio.
-- Drag-and-drop entre hazes (el drag & drop para mover hazes entre escritorios en desktop sí está cubierto en `spec/desks.md`).
+- Reordenación por drag & drop en móvil (`< 640px`); en desktop (`>= 640px`) sí se permite colocar libremente hazes como papeles dentro del escritorio y moverlos entre escritorios (`spec/desks.md`).
 - Multi-proyecto en batch ground (A4: un solo proyecto).
 - Rename de tags.
 - Eliminación de tags de la DB (solo se elimina la relación `HazeTag`; ver A6).
@@ -133,11 +133,11 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 
 ### 4.1. Grid y Escritorios
 
-- Todos los hazes a pantalla completa, en un lienzo tipo **escritorio con notas** (en móvil 1 columna; en tablet/desktop distribución 2D orgánica sin carriles ni filas rígidas, con ancho proporcional al contenido, separación mínima sin solapamiento de texto e inclinación sutil `-2.1°` a `+2.2°` que se endereza en hover), scrolleable.
+- Todos los hazes a pantalla completa, en un lienzo tipo **escritorio con notas** (en móvil 1 columna scrolleable; en tablet/desktop distribución 2D orgánica **rectangular expandida** —sin forma de rombo ni agrupación estricta en torno a un punto— con aire adaptativo según la densidad, ancho proporcional al contenido, separación sin solapamiento de texto e inclinación sutil `-2.1°` a `+2.2°` que se endereza en hover).
 - En móvil (`< 640px`), columna única scrolleable.
-- En tablet/desktop (`>= 640px`), lienzo tipo **escritorio con notas** sin scroll vertical, dividido en **escritorios** con switcher superior (`spec/desks.md`):
-  - **Modo Personalizado (default):** escritorios persistentes donde el usuario puede mover notas (drag & drop sobre tabs o "Mover a escritorio…"), combinar escritorios, groundear un escritorio completo o agrupar por tags bajo demanda. No hay autorrelleno al vaciar un escritorio; los escritorios vacíos desaparecen automáticamente.
-  - **Modo Filtrado / Ordenado:** al aplicar filtros o seleccionar ordenación (`Más recientes`, `Más antiguas`, `Más largas`, `Más cortas`), esa vista prima y repagina dinámicamente el resultado en escritorios temporales sin scroll, con retorno en un clic a la vista personalizada.
+- En tablet/desktop (`>= 640px`), lienzo tipo **escritorio con notas** sin scroll vertical, dividido en **escritorios** con un dock centrado plegable de miniaturas (minimapa 2D fiel a la posición real y colores de tags) integrado en la barra superior (`spec/desks.md`):
+  - **Modo Personalizado (default):** escritorios persistentes donde el usuario puede colocar cada nota libremente como un papel (`posX`/`posY`/`posZ` persistidos en BD, sin mover las demás notas y con *Smart Settle* al soltar: 0% solape si hay hueco cercano, o ≤ 25% manteniendo títulos visibles si está lleno), mover notas a otro escritorio (drag & drop sobre miniaturas —con auto-despliegue si el dock está plegado— o "Mover a escritorio…"), pulsar **Reordenar** para restaurar o variar la distribución automática, combinar escritorios, groundear un escritorio completo o agrupar por tags bajo demanda. No hay autorrelleno al vaciar un escritorio; los escritorios vacíos desaparecen automáticamente.
+  - **Modo Filtrado / Ordenado:** al aplicar filtros o seleccionar ordenación (`Más recientes`, `Más antiguas`, `Más largas`, `Más cortas`), esa vista prima y repagina dinámicamente el resultado en escritorios temporales sin scroll, con retorno en un clic a la vista personalizada (y miniaturas atenuadas resaltando coincidencias cuando hay filtro activo).
 
 ### 4.2. Card
 
@@ -150,15 +150,11 @@ Lista cerrada (proviene de la decisión D4 y de los sub-puntos decididos):
 
 ### 4.3. Filtros (topbar sticky)
 
-- **Texto:** input con búsqueda directa (no dropdown) que actualiza la vista en vivo. Busca **solo en el contenido** del haze, no en tags (C2, C3 E17).
-- **Tags:** picker fuzzy como en Capture pero **sin poder crear tags**. Tri-state por tag (C3): `non-selected → selected → excluded`. Semántica: AND entre tags selected; el haze no debe tener ninguna de las excluded (NOT-any). Además, pill toggle **`Sin tag`** en la barra para mostrar solo hazes sin ningún tag (mutuamente excluyente con `Tags (N)`), y hasta 3–5 pills rápidas de tags con color (según ancho de pantalla) en la propia barra como leyenda visual y filtro directo en un clic.
-- **Ordenación:** selector compacto en la barra con las 5 opciones (`Personalizado` por defecto para escritorios, `Más recientes`, `Más antiguas`, `Más largas`, `Más cortas`), persistido en `sessionStorage` junto con los filtros.
-- **Fecha:** sobre `createdAt` (C4):
-  - Quickfilter "Last 24h" (`createdAt ∈ [now − 24h, now]`).
-  - Quickfilter "Last 7 days" (`createdAt ∈ [now − 7×24h, now]`).
-  - Botón calendario → datepicker de rango (inicio/fin).
-  - Los quickfilters son toggles mutuamente excluyentes: activar uno desactiva el otro y el datepicker de rango. Elegir un rango en el datepicker desactiva ambos quickfilters (C3 E19).
-- **Combinación:** los filtros se combinan (text AND tags AND date) (C4 sub).
+- **Texto:** input con búsqueda directa (icono de lupa, botón `×` para limpiar y atajo `/`) que actualiza la vista en vivo. Busca **solo en el contenido** del haze, no en tags (C2, C3 E17).
+- **Tags:** popover único (`Tags`, con foco automático al buscador y navegación por teclado) sin poder crear tags. Incluye la opción **`Sin tag`** en la parte superior (mutuamente excluyente con tags seleccionados/excluidos), pills de color tintado en cada tag de la lista y ciclo tri-state (`none → selected → excluded → none`, AND entre `selected`, NOT-any en `excluded`).
+- **Ordenación y Reordenar:** selector compacto a la derecha en la barra (junto al botón único **Reordenar**) con las 5 opciones (`Personalizado` por defecto para escritorios, `Más recientes`, `Más antiguas`, `Más largas`, `Más cortas`), persistido en `sessionStorage` junto con los filtros.
+- **Fecha:** un único pill `Fecha` que abre un popover con presets rápidos ("Últimas 24 h", "Últimos 7 días") y rango manual (`Desde` / `Hasta`) mutuamente excluyentes, mostrando el resumen activo con `×` para limpiar en un clic.
+- **Combinación y limpieza:** los filtros se combinan (`text AND tags AND date`); cuando hay algún filtro activo, aparece un botón `Limpiar` y un contador discreto de resultados (`aria-live="polite"`).
 - **Selección:** los filtros no afectan la selección activa de hazes (C3 E18, C6).
 - **Persistencia:** la selección persiste al cambiar filtros; hay botón "clear selection" (C6). Los filtros no persisten después de cerrar la pestaña (no `localStorage`; out of scope, §1).
 

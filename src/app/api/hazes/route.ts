@@ -9,6 +9,9 @@ type HazeRow = {
   contentMdx: string;
   linkPreview?: unknown;
   deskId: string;
+  posX: number | null;
+  posY: number | null;
+  posZ: number;
   createdAt: Date;
   updatedAt: Date;
   hazeTags: { tag: { id: string; name: string; color: string | null } }[];
@@ -28,6 +31,9 @@ function toRow(h: HazeRow) {
     contentMdx: h.contentMdx,
     linkPreview: (h.linkPreview as LinkPreview | null) ?? null,
     deskId: h.deskId,
+    posX: h.posX ?? null,
+    posY: h.posY ?? null,
+    posZ: h.posZ ?? 0,
     createdAt: h.createdAt.toISOString(),
     updatedAt: h.updatedAt.toISOString(),
     tags: h.hazeTags.map((ht) => ({ id: ht.tag.id, name: ht.tag.name, color: ht.tag.color ?? null })),

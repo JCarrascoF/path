@@ -9,6 +9,9 @@ function toRow(h: {
   contentMdx: string;
   linkPreview?: unknown;
   deskId: string;
+  posX: number | null;
+  posY: number | null;
+  posZ: number;
   createdAt: Date;
   updatedAt: Date;
   hazeTags: { tag: { id: string; name: string; color: string | null } }[];
@@ -18,6 +21,9 @@ function toRow(h: {
     contentMdx: h.contentMdx,
     linkPreview: (h.linkPreview as LinkPreview | null) ?? null,
     deskId: h.deskId,
+    posX: h.posX ?? null,
+    posY: h.posY ?? null,
+    posZ: h.posZ ?? 0,
     createdAt: h.createdAt.toISOString(),
     updatedAt: h.updatedAt.toISOString(),
     tags: h.hazeTags.map((ht) => ({ id: ht.tag.id, name: ht.tag.name, color: ht.tag.color ?? null })),
@@ -37,13 +43,44 @@ export async function PATCH(
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const b = body as { contentMdx?: unknown; tagIds?: unknown; deskId?: unknown };
+  const b = body as {
+    contentMdx?: unknown;
+    tagIds?: unknown;
+    deskId?: unknown;
+    posX?: unknown;
+    posY?: unknown;
+    posZ?: unknown;
+  };
   const contentMdx = typeof b.contentMdx === "string" ? b.contentMdx : undefined;
   const tagIds = Array.isArray(b.tagIds) ? (b.tagIds as string[]).filter((t) => typeof t === "string") : undefined;
   const deskId = typeof b.deskId === "string" && b.deskId.trim() ? b.deskId.trim() : undefined;
+  const posX =
+    b.posX === null
+      ? null
+      : typeof b.posX === "number" && Number.isFinite(b.posX)
+        ? Math.max(0, Math.min(1, b.posX))
+        : undefined;
+  const posY =
+    b.posY === null
+      ? null
+      : typeof b.posY === "number" && Number.isFinite(b.posY)
+        ? Math.max(0, Math.min(1, b.posY))
+        : undefined;
+  const posZ =
+    typeof b.posZ === "number" && Number.isFinite(b.posZ) ? Math.round(b.posZ) : undefined;
 
-  if (contentMdx === undefined && tagIds === undefined && deskId === undefined) {
-    return Response.json({ error: "contentMdx, tagIds or deskId required" }, { status: 400 });
+  if (
+    contentMdx === undefined &&
+    tagIds === undefined &&
+    deskId === undefined &&
+    posX === undefined &&
+    posY === undefined &&
+    posZ === undefined
+  ) {
+    return Response.json(
+      { error: "contentMdx, tagIds, deskId or position required" },
+      { status: 400 }
+    );
   }
 
   const existing = await prisma.haze.findUnique({ where: { id } });
@@ -69,11 +106,15 @@ export async function PATCH(
         await tx.hazeTag.createMany({ data: tagIdsToLink.map((tagId) => ({ hazeId: id, tagId })) });
       }
     }
+    const deskChanged = deskId !== undefined && deskId !== existing.deskId;
     const updatedRow = await tx.haze.update({
       where: { id },
       data: {
         ...(contentMdx !== undefined ? { contentMdx } : {}),
         ...(deskId !== undefined ? { deskId } : {}),
+        ...(posX !== undefined ? { posX } : deskChanged ? { posX: null } : {}),
+        ...(posY !== undefined ? { posY } : deskChanged ? { posY: null } : {}),
+        ...(posZ !== undefined ? { posZ } : deskChanged ? { posZ: 0 } : {}),
       },
       include: { hazeTags: { include: { tag: { select: { id: true, name: true, color: true } } } } },
     });

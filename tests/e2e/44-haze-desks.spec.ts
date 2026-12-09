@@ -50,6 +50,7 @@ test.describe("Haze — Desks", () => {
     await createHazeInDeskApi(baseUrl, "nota desk2", d2.id);
 
     await gotoHazeOverview(page);
+    await page.waitForTimeout(200);
 
     const tabs = page.locator('[data-testid="desk-tab"]');
     await expect(tabs).toHaveCount(2);
@@ -79,6 +80,7 @@ test.describe("Haze — Desks", () => {
     await createHazeApi(baseUrl, "nota inicial");
 
     await gotoHazeOverview(page);
+    await page.waitForTimeout(200);
     await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(1);
 
     // Create new desk via +
@@ -111,6 +113,7 @@ test.describe("Haze — Desks", () => {
     await createHazeInDeskApi(baseUrl, "batch two", d1.id);
 
     await gotoHazeOverview(page);
+    await page.waitForTimeout(200);
     await expect(page.locator("div[data-haze-id]")).toHaveCount(3);
 
     // Drag first card onto Desk 2 tab
@@ -159,6 +162,7 @@ test.describe("Haze — Desks", () => {
     await createHazeInDeskApi(baseUrl, "Card que desborda", d2.id);
 
     await gotoHazeOverview(page);
+    await page.waitForTimeout(200);
     await page.locator(`[data-testid="desk-tab"][data-desk-id="${d2.id}"]`).click();
     const overflowCard = page.locator("div[data-haze-id]", { hasText: "Card que desborda" });
     await overflowCard.hover();
@@ -182,6 +186,7 @@ test.describe("Haze — Desks", () => {
     await createHazeInDeskApi(baseUrl, "dos foco", d2.id, [tag.id]);
 
     await gotoHazeOverview(page);
+    await page.waitForTimeout(200);
     await expect(page.locator('[data-testid="desk-switcher"]')).toHaveAttribute(
       "data-mode",
       "custom"
@@ -193,6 +198,10 @@ test.describe("Haze — Desks", () => {
       "temporal"
     );
     await expect(page.locator("div[data-haze-id]")).toHaveCount(2);
+    await expect(page.locator('[data-testid="filtered-desk-thumbnail"]')).toHaveCount(2);
+    await expect(
+      page.locator(`[data-testid="filtered-desk-thumbnail"][data-desk-id="${d1.id}"] [data-testid="desk-match-badge"]`)
+    ).toHaveText("1");
 
     // Restore custom desks
     await page.locator('[data-testid="restore-desks-btn"]').click();
@@ -211,6 +220,7 @@ test.describe("Haze — Desks", () => {
     await createHazeInDeskApi(baseUrl, "sel dos", d2.id);
 
     await gotoHazeOverview(page);
+    await page.waitForTimeout(200);
     const c1 = page.locator("div[data-haze-id]", { hasText: "sel uno" });
     await c1.hover();
     await c1.locator('input[type="checkbox"]').check();
@@ -240,6 +250,7 @@ test.describe("Haze — Desks", () => {
     await createHazeInDeskApi(baseUrl, "haze C", d3.id);
 
     await gotoHazeOverview(page);
+    await page.waitForTimeout(200);
     await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(3);
 
     // Select desks A and B and merge
@@ -275,6 +286,7 @@ test.describe("Haze — Desks", () => {
     await createHazeInDeskApi(baseUrl, "d2 beta 2", d2.id, [tagBeta.id]);
 
     await gotoHazeOverview(page);
+    await page.waitForTimeout(200);
 
     // Filter by beta (most matches are in D2), then create a new haze -> lands in D2
     await toggleOverviewTag(page, "beta");
@@ -297,5 +309,121 @@ test.describe("Haze — Desks", () => {
     await page.getByRole("button", { name: "Agrupar por tags", exact: true }).click();
 
     await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(2);
+  });
+
+  test("T9: desks-collapse-and-auto-expand-on-drag", async ({ page }) => {
+    const baseUrl = getBaseUrl();
+    const d1 = await createDeskApi(baseUrl, "Origen");
+    const d2 = await createDeskApi(baseUrl, "Destino");
+    await createHazeInDeskApi(baseUrl, "nota movible", d1.id);
+    await createHazeInDeskApi(baseUrl, "nota fija", d2.id);
+
+    await gotoHazeOverview(page);
+    await page.waitForTimeout(200);
+    await page.locator('[data-testid="toggle-desks-collapse-btn"]').click();
+    await expect(page.locator('[data-testid="desk-switcher"]')).toHaveAttribute(
+      "data-collapsed",
+      "true"
+    );
+
+    // Start dragging card -> desk switcher auto-expands
+    const card = page.locator("div[data-haze-id]", { hasText: "nota movible" });
+    const cardBox = await card.boundingBox();
+    expect(cardBox).not.toBeNull();
+    const startX = cardBox!.x + cardBox!.width / 2;
+    const startY = cardBox!.y + cardBox!.height / 2;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX + 30, startY + 30, { steps: 5 });
+
+    await expect(page.locator('[data-testid="desk-switcher"]')).toHaveAttribute(
+      "data-collapsed",
+      "false"
+    );
+
+    const targetTab = page.locator(`[data-testid="desk-tab"][data-desk-id="${d2.id}"]`);
+    const tabBox = await targetTab.boundingBox();
+    expect(tabBox).not.toBeNull();
+    await page.mouse.move(tabBox!.x + tabBox!.width / 2, tabBox!.y + tabBox!.height / 2, {
+      steps: 5,
+    });
+    await page.mouse.up();
+
+    await expect(page.locator(`[data-testid="desk-tab"][data-desk-id="${d2.id}"]`)).toContainText("2");
+  });
+
+  test("T10: desks-paper-drag-and-smart-settle", async ({ page }) => {
+    const baseUrl = getBaseUrl();
+    const d1 = await createDeskApi(baseUrl, "Mesa");
+    await createHazeInDeskApi(baseUrl, "papel alfa", d1.id);
+    await createHazeInDeskApi(baseUrl, "papel beta", d1.id);
+    await createHazeInDeskApi(baseUrl, "papel gamma", d1.id);
+
+    await gotoHazeOverview(page);
+    await page.waitForTimeout(200);
+
+    const alfa = page.locator("div[data-haze-id]", { hasText: "papel alfa" });
+    const beta = page.locator("div[data-haze-id]", { hasText: "papel beta" });
+    const gamma = page.locator("div[data-haze-id]", { hasText: "papel gamma" });
+
+    const betaBefore = await beta.boundingBox();
+    const gammaBefore = await gamma.boundingBox();
+    const alfaBefore = await alfa.boundingBox();
+    expect(alfaBefore && betaBefore && gammaBefore).toBeTruthy();
+
+    // Drag papel alfa toward top-left corner -> other papers must stay put
+    await page.mouse.move(
+      alfaBefore!.x + alfaBefore!.width / 2,
+      alfaBefore!.y + alfaBefore!.height - 16
+    );
+    await page.mouse.down();
+    await page.mouse.move(60, 140, { steps: 6 });
+    await page.mouse.up();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(300);
+
+    const alfaAfter = await alfa.boundingBox();
+    const betaAfter = await beta.boundingBox();
+    const gammaAfter = await gamma.boundingBox();
+    expect(alfaAfter!.x).toBeLessThan(120);
+    expect(Math.abs(betaAfter!.x - betaBefore!.x)).toBeLessThanOrEqual(8);
+    expect(Math.abs(gammaAfter!.x - gammaBefore!.x)).toBeLessThanOrEqual(8);
+
+    // Reload -> persisted position survives
+    await page.reload();
+    await page.waitForTimeout(200);
+    const alfaReloaded = await page.locator("div[data-haze-id]", { hasText: "papel alfa" }).boundingBox();
+    expect(Math.abs(alfaReloaded!.x - alfaAfter!.x)).toBeLessThanOrEqual(8);
+
+    // Drag papel beta right on top of papel alfa -> Smart Settle avoids overlap when space is free
+    const betaCur = await page.locator("div[data-haze-id]", { hasText: "papel beta" }).boundingBox();
+    await page.mouse.move(betaCur!.x + betaCur!.width / 2, betaCur!.y + betaCur!.height - 16);
+    await page.mouse.down();
+    await page.mouse.move(
+      alfaReloaded!.x + alfaReloaded!.width / 2,
+      alfaReloaded!.y + alfaReloaded!.height / 2,
+      { steps: 6 }
+    );
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+
+    const betaSettled = await page.locator("div[data-haze-id]", { hasText: "papel beta" }).boundingBox();
+    const overlapX = Math.max(
+      0,
+      Math.min(alfaReloaded!.x + alfaReloaded!.width, betaSettled!.x + betaSettled!.width) -
+        Math.max(alfaReloaded!.x, betaSettled!.x)
+    );
+    const overlapY = Math.max(
+      0,
+      Math.min(alfaReloaded!.y + alfaReloaded!.height, betaSettled!.y + betaSettled!.height) -
+        Math.max(alfaReloaded!.y, betaSettled!.y)
+    );
+    expect(overlapX * overlapY).toBe(0);
+
+    // Click Reordenar -> clears manual positions back to automatic layout
+    await page.locator('[data-testid="haze-reorder-btn"]').click();
+    await page.waitForTimeout(250);
+    const alfaReset = await page.locator("div[data-haze-id]", { hasText: "papel alfa" }).boundingBox();
+    expect(alfaReset!.x).not.toEqual(alfaReloaded!.x);
   });
 });

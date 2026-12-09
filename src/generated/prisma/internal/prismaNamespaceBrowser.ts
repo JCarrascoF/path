@@ -107,6 +107,9 @@ export const HazeScalarFieldEnum = {
   contentMdx: 'contentMdx',
   linkPreview: 'linkPreview',
   deskId: 'deskId',
+  posX: 'posX',
+  posY: 'posY',
+  posZ: 'posZ',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

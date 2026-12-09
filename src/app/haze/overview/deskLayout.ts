@@ -3,17 +3,16 @@ export type DeskLayoutInput = {
   contentWeight: number;
   measuredHeight?: number;
   tagIds?: string[];
-};
-
-export type DeskPinnedPosition = {
-  xRatio: number;
-  top: number;
+  posX?: number | null;
+  posY?: number | null;
+  posZ?: number;
 };
 
 export type DeskCardPosition = {
   left: number;
   top: number;
   width: number;
+  zIndex: number;
 };
 
 export type DeskLayoutResult = {
@@ -21,7 +20,20 @@ export type DeskLayoutResult = {
   totalHeight: number;
 };
 
-const BUCKET_PX = 8;
+type PlacedRect = {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  width: number;
+  height: number;
+  centerX: number;
+  centerY: number;
+  tagIds: string[];
+};
+
+const PADDING_X = 12;
+const PADDING_Y = 12;
 
 export function hashHazeId(id: string): number {
   let h = 0;
@@ -31,209 +43,493 @@ export function hashHazeId(id: string): number {
   return Math.abs(h);
 }
 
+function clamp01(v: number): number {
+  return Math.max(0, Math.min(1, v));
+}
+
+export function getEstimatedCardDims(
+  item: DeskLayoutInput,
+  usableWidth: number,
+  seed: number
+): { width: number; estHeight: number } {
+  const baseW = 195 + Math.min(185, Math.round(item.contentWeight * 0.6));
+  const jitterW = ((seed % 9) - 4) * 10;
+  const width = Math.min(usableWidth, Math.max(185, Math.min(420, baseW + jitterW)));
+  const estHeight =
+    item.measuredHeight && item.measuredHeight > 0
+      ? item.measuredHeight
+      : 92 + Math.min(160, Math.round(item.contentWeight * 0.32));
+  return { width, estHeight };
+}
+
 /**
- * Computes a collision-free 2D organic scatter layout for desktop viewports
- * (>= 640px) using a continuous skyline profile so cards do not snap into
- * rigid vertical columns or horizontal rows.
+ * Converts pixel coordinates `(left, top)` into normalized `[0..1]` desk coordinates.
+ */
+export function toNormalizedDeskPos(
+  left: number,
+  top: number,
+  width: number,
+  estHeight: number,
+  containerWidth: number,
+  availableHeight: number
+): { posX: number; posY: number } {
+  const maxX = Math.max(PADDING_X, containerWidth - PADDING_X - width);
+  const spanX = Math.max(1, maxX - PADDING_X);
+  const effectiveH = Math.max(260, availableHeight);
+  const maxY = Math.max(PADDING_Y, effectiveH - estHeight - PADDING_Y);
+  const spanY = Math.max(1, maxY - PADDING_Y);
+  return {
+    posX: clamp01((left - PADDING_X) / spanX),
+    posY: clamp01((top - PADDING_Y) / spanY),
+  };
+}
+
+/**
+ * Computes a collision-free 2D organic rectangular layout for desktop viewports
+ * (>= 640px). Cards with persisted `posX`/`posY` stay locked in place; cards
+ * without coordinates settle into available rectangular slots without moving
+ * existing papers.
  */
 export function computeDeskLayout(
   items: DeskLayoutInput[],
   containerWidth: number,
   shuffleNonce = 0,
-  pinnedPositions?: Record<string, DeskPinnedPosition>
+  availableHeight = 640
 ): DeskLayoutResult {
   if (items.length === 0 || containerWidth < 640) {
     return { positions: {}, totalHeight: 0 };
   }
 
-  const paddingX = 4;
-  const usableWidth = Math.max(320, containerWidth - paddingX * 2);
-  const bucketCount = Math.max(1, Math.ceil(containerWidth / BUCKET_PX));
-  const skyline = new Float64Array(bucketCount).fill(4);
+  const usableWidth = Math.max(320, containerWidth - PADDING_X * 2);
+  const effectiveHeight = Math.max(260, availableHeight);
+  const deskCenterX = containerWidth / 2;
+  const deskCenterY = effectiveHeight / 2;
 
   const positions: Record<string, DeskCardPosition> = {};
-  const recentPlaced: { left: number; centerX: number; bottom: number }[] = [];
-  const placedForAffinity: { centerX: number; tagIds: string[] }[] = [];
-  const pinnedRects: { left: number; right: number; top: number; bottom: number }[] = [];
+  const placedRects: PlacedRect[] = [];
   const salt = Math.imul(shuffleNonce, 0x9e3779b9) >>> 0;
 
-  const getDims = (item: DeskLayoutInput, seed: number) => {
-    // Organic card width between 185px and 420px based on content + jitter.
-    const baseW = 195 + Math.min(185, Math.round(item.contentWeight * 0.6));
-    const jitterW = ((seed % 9) - 4) * 10; // -40..+40px
-    const width = Math.min(
-      usableWidth,
-      Math.max(185, Math.min(420, baseW + jitterW))
-    );
-    const estHeight =
-      item.measuredHeight && item.measuredHeight > 0
-        ? item.measuredHeight
-        : 92 + Math.min(160, Math.round(item.contentWeight * 0.32));
-    return { width, estHeight };
+  const overlapsAny = (x: number, y: number, width: number, height: number): boolean => {
+    const gapX = 14;
+    const gapY = 14;
+    const insetX = 4;
+    const l = x + insetX;
+    const r = x + width - insetX;
+    const t = y;
+    const b = y + height;
+    for (const rect of placedRects) {
+      if (
+        r + gapX > rect.left &&
+        l - gapX < rect.right &&
+        b + gapY > rect.top &&
+        t - gapY < rect.bottom
+      ) {
+        return true;
+      }
+    }
+    return false;
   };
 
-  // Pass 1: Place manually pinned cards first so auto cards flow around them.
-  for (let idx = 0; idx < items.length; idx++) {
-    const item = items[idx];
-    const pin = pinnedPositions?.[item.id];
-    if (!pin) continue;
+  // Pass 1: Place cards with persisted normalized coordinates (never disturbed).
+  for (const item of items) {
+    if (item.posX == null || item.posY == null) continue;
     const seed = (hashHazeId(item.id) ^ salt) >>> 0;
-    const { width, estHeight } = getDims(item, seed);
-    const maxX = Math.max(paddingX, containerWidth - paddingX - width);
-    const left = Math.round(paddingX + Math.max(0, Math.min(1, pin.xRatio)) * (maxX - paddingX));
-    const top = Math.max(4, Math.round(pin.top));
-    positions[item.id] = { left, top, width };
-    pinnedRects.push({
+    const { width, estHeight } = getEstimatedCardDims(item, usableWidth, seed);
+    const maxX = Math.max(PADDING_X, containerWidth - PADDING_X - width);
+    const maxY = Math.max(PADDING_Y, effectiveHeight - estHeight - PADDING_Y);
+    const left = Math.round(PADDING_X + clamp01(item.posX) * Math.max(0, maxX - PADDING_X));
+    const top = Math.round(PADDING_Y + clamp01(item.posY) * Math.max(0, maxY - PADDING_Y));
+    positions[item.id] = { left, top, width, zIndex: 1 + (item.posZ ?? 0) };
+    placedRects.push({
       left,
       right: left + width,
       top,
       bottom: top + estHeight,
+      width,
+      height: estHeight,
+      centerX: left + width / 2,
+      centerY: top + estHeight / 2,
+      tagIds: item.tagIds ?? [],
     });
-    if (item.tagIds && item.tagIds.length > 0) {
-      placedForAffinity.push({ centerX: left + width / 2, tagIds: item.tagIds });
-    }
   }
 
-  for (let idx = 0; idx < items.length; idx++) {
-    const item = items[idx];
+  // Pass 2: Place remaining cards into an expanded rectangular distribution.
+  const autoCount = items.filter((it) => it.posX == null || it.posY == null).length;
+  // Adaptive rectangular spread: slightly inset when few cards, full desk when dense
+  const spreadFactor = autoCount <= 4 ? 0.68 : autoCount <= 9 ? 0.84 : 1.0;
+
+  for (const item of items) {
     if (positions[item.id]) continue;
     const seed = (hashHazeId(item.id) ^ salt) >>> 0;
-    const { width, estHeight } = getDims(item, seed);
+    const { width, estHeight } = getEstimatedCardDims(item, usableWidth, seed);
+    const maxX = Math.max(PADDING_X, containerWidth - PADDING_X - width);
+    const maxYInViewport = Math.max(PADDING_Y, effectiveHeight - estHeight - PADDING_Y);
 
-    const maxX = Math.max(paddingX, containerWidth - paddingX - width);
-    const step = 8;
-
-    const candidates: { x: number; y: number }[] = [];
-    let minY = Infinity;
-
-    // Check collision against the card's inner text area (8px inset on sides,
-    // inside the 16px horizontal padding) so borders/corners can tuck
-    // naturally by up to ~8px without ever covering text.
-    const insetX = 8;
-    for (let x = paddingX; x <= maxX; x += step) {
-      const startB = Math.max(0, Math.floor((x + insetX) / BUCKET_PX));
-      const endB = Math.min(
-        bucketCount - 1,
-        Math.ceil((x + width - insetX) / BUCKET_PX) - 1
-      );
-      let y = 0;
-      for (let b = startB; b <= endB; b++) {
-        if (skyline[b] > y) y = skyline[b];
-      }
-      // Push below any manually pinned card that overlaps this (x, y) box.
-      let shifted = true;
-      while (shifted) {
-        shifted = false;
-        for (const rect of pinnedRects) {
-          const overlapsX = x + width - 4 > rect.left && x + 4 < rect.right;
-          const overlapsY = y + estHeight + 8 > rect.top && y < rect.bottom + 8;
-          if (overlapsX && overlapsY) {
-            y = rect.bottom + 10;
-            shifted = true;
-          }
-        }
-      }
-      if (y < minY) minY = y;
-      candidates.push({ x, y });
-    }
-
-    const band = candidates.filter((c) => c.y <= minY + 32);
-    const pool = band.length > 0 ? band : candidates;
-
-    // Anti-column guard: reject candidates whose left edge or center aligns
-    // closely with any recent card directly above them (or the previous card).
-    const recentSlice = recentPlaced.slice(-10);
-    const nonAligned = pool.filter((c) => {
-      const cx = c.x + width / 2;
-      if (
-        recentSlice.length > 0 &&
-        Math.abs(cx - recentSlice[recentSlice.length - 1].centerX) <= 56
-      ) {
-        return false;
-      }
-      return !recentSlice.some(
-        (p) =>
-          Math.abs(p.bottom - c.y) < 140 &&
-          (Math.abs(c.x - p.left) < 28 || Math.abs(cx - p.centerX) < 36)
-      );
-    });
-    const finalPool = nonAligned.length > 0 ? nonAligned : pool;
-
-    // Soft tag-affinity gravity: attract cards with shared tags toward the
-    // centroid of already-placed cards with those tags (or a tag-derived anchor).
-    let chosen = finalPool[seed % finalPool.length];
+    // Soft tag-affinity target inside the rectangular region
+    let targetCX = deskCenterX;
+    let targetCY = deskCenterY;
     const tags = item.tagIds ?? [];
-    if (tags.length > 0 && finalPool.length > 1) {
-      let weightedSumX = 0;
+    if (tags.length > 0 && placedRects.length > 0) {
+      let sumX = 0;
+      let sumY = 0;
       let totalWeight = 0;
-      for (const placed of placedForAffinity) {
+      for (const rect of placedRects) {
         let shared = 0;
         for (const tid of tags) {
-          if (placed.tagIds.includes(tid)) shared++;
+          if (rect.tagIds.includes(tid)) shared++;
         }
         if (shared > 0) {
-          weightedSumX += placed.centerX * shared;
+          sumX += rect.centerX * shared;
+          sumY += rect.centerY * shared;
           totalWeight += shared;
         }
       }
-      const tagSeed = (hashHazeId(tags[0]) ^ salt) >>> 0;
-      const anchorX =
-        totalWeight > 0
-          ? weightedSumX / totalWeight
-          : paddingX + width / 2 + ((tagSeed % 100) / 100) * Math.max(0, maxX - paddingX);
-      const jitterOffset = ((seed % 5) - 2) * 28;
-      const targetCenterX = anchorX + jitterOffset;
+      if (totalWeight > 0) {
+        targetCX = deskCenterX * 0.55 + (sumX / totalWeight) * 0.45;
+        targetCY = deskCenterY * 0.55 + (sumY / totalWeight) * 0.45;
+      }
+    }
 
-      let bestDist = Infinity;
-      for (const c of finalPool) {
-        const dist = Math.abs(c.x + width / 2 - targetCenterX);
-        if (dist < bestDist) {
-          bestDist = dist;
+    // Rectangular sampling grid with deterministic per-card offset
+    const spanX = Math.max(0, maxX - PADDING_X);
+    const spanY = Math.max(0, maxYInViewport - PADDING_Y);
+    const regionMinX = PADDING_X + ((1 - spreadFactor) * spanX) / 2;
+    const regionMaxX = maxX - ((1 - spreadFactor) * spanX) / 2;
+    const regionMinY = PADDING_Y + ((1 - spreadFactor) * spanY) / 2;
+    const regionMaxY = maxYInViewport - ((1 - spreadFactor) * spanY) / 2;
+
+    const candidates: { x: number; y: number }[] = [];
+    const cols = Math.max(3, Math.round(usableWidth / 160));
+    const rows = Math.max(3, Math.round(effectiveHeight / 120));
+    const stepX = Math.max(24, (regionMaxX - regionMinX) / cols);
+    const stepY = Math.max(24, (regionMaxY - regionMinY) / rows);
+
+    for (let r = 0; r <= rows; r++) {
+      for (let c = 0; c <= cols; c++) {
+        const cellSeed = (seed ^ Math.imul(r * 31 + c, 0x85ebca6b)) >>> 0;
+        const jx = (((cellSeed % 11) - 5) / 10) * stepX * 0.65;
+        const jy = ((((cellSeed >> 4) % 11) - 5) / 10) * stepY * 0.65;
+        const cx = Math.round(
+          Math.max(PADDING_X, Math.min(maxX, regionMinX + c * stepX + jx))
+        );
+        const cy = Math.round(
+          Math.max(PADDING_Y, Math.min(maxYInViewport, regionMinY + r * stepY + jy))
+        );
+        if (!overlapsAny(cx, cy, width, estHeight)) {
+          candidates.push({ x: cx, y: cy });
+        }
+      }
+    }
+
+    // Also probe full desk edges + tangent positions if the inset region is getting full
+    if (candidates.length < 6) {
+      const gap = 16;
+      for (const rect of placedRects) {
+        const probes = [
+          { x: rect.right + gap, y: rect.top },
+          { x: rect.left - width - gap, y: rect.top },
+          { x: rect.left, y: rect.bottom + gap },
+          { x: rect.left, y: rect.top - estHeight - gap },
+        ];
+        for (const p of probes) {
+          const px = Math.round(Math.max(PADDING_X, Math.min(maxX, p.x)));
+          const py = Math.round(p.y);
+          if (py >= PADDING_Y && py <= maxYInViewport && !overlapsAny(px, py, width, estHeight)) {
+            candidates.push({ x: px, y: py });
+          }
+        }
+      }
+    }
+
+    let chosen: { x: number; y: number } | null = null;
+    if (candidates.length > 0) {
+      let bestScore = Infinity;
+      const recentSlice = placedRects.slice(-8);
+      for (const c of candidates) {
+        const cx = c.x + width / 2;
+        const cy = c.y + estHeight / 2;
+        // Chebyshev (L∞) normalized distance produces natural rectangular expansion instead of a diamond
+        const dx = Math.abs(cx - deskCenterX) / Math.max(1, containerWidth * 0.5);
+        const dy = Math.abs(cy - deskCenterY) / Math.max(1, effectiveHeight * 0.5);
+        const rectDist = Math.max(dx, dy) * 0.75 + (dx + dy) * 0.15;
+
+        const tdx = Math.abs(cx - targetCX) / Math.max(1, containerWidth * 0.5);
+        const tdy = Math.abs(cy - targetCY) / Math.max(1, effectiveHeight * 0.5);
+        const tagDist = Math.max(tdx, tdy);
+
+        let alignPenalty = 0;
+        for (const p of recentSlice) {
+          if (Math.abs(c.x - p.left) < 22 || Math.abs(cx - p.centerX) < 28) alignPenalty += 0.25;
+          if (Math.abs(c.y - p.top) < 18) alignPenalty += 0.2;
+        }
+
+        const score = rectDist * 0.55 + tagDist * 0.35 + alignPenalty;
+        if (score < bestScore) {
+          bestScore = score;
           chosen = c;
         }
       }
     }
 
-    const organicGapY = 10 + ((seed >> 4) % 12); // 10..21px vertical breathing room
-    const organicJitterX = ((seed >> 8) % 9) - 4; // -4..+4px subtle X jitter (stays inside padding)
-    const left = Math.round(
-      Math.max(paddingX, Math.min(maxX, chosen.x + organicJitterX))
-    );
-    const top = Math.max(
-      4,
-      Math.round(chosen.y + (idx < 4 ? (seed >> 6) % 16 : organicGapY))
-    );
+    // Fallback below viewport when desk is full so overflow/pagination detects it
+    if (!chosen) {
+      let lowestBottom = PADDING_Y;
+      for (const rect of placedRects) {
+        if (rect.bottom + 16 > lowestBottom) lowestBottom = rect.bottom + 16;
+      }
+      const fallbackX = Math.round(
+        PADDING_X + ((seed % 100) / 100) * Math.max(0, maxX - PADDING_X)
+      );
+      chosen = { x: fallbackX, y: Math.round(lowestBottom) };
+    }
 
-    positions[item.id] = { left, top, width };
-    recentPlaced.push({
+    const left = Math.round(Math.max(PADDING_X, Math.min(maxX, chosen.x)));
+    const top = Math.max(PADDING_Y, Math.round(chosen.y));
+
+    positions[item.id] = { left, top, width, zIndex: 1 + (item.posZ ?? 0) };
+    placedRects.push({
       left,
-      centerX: left + width / 2,
+      right: left + width,
+      top,
       bottom: top + estHeight,
+      width,
+      height: estHeight,
+      centerX: left + width / 2,
+      centerY: top + estHeight / 2,
+      tagIds: tags,
     });
-    if (tags.length > 0) {
-      placedForAffinity.push({ centerX: left + width / 2, tagIds: tags });
-    }
-
-    const occupyBottom = top + estHeight + 8;
-    const startB = Math.max(0, Math.floor((left + insetX) / BUCKET_PX));
-    const endB = Math.min(
-      bucketCount - 1,
-      Math.ceil((left + width - insetX) / BUCKET_PX) - 1
-    );
-    for (let b = startB; b <= endB; b++) {
-      if (occupyBottom > skyline[b]) skyline[b] = occupyBottom;
-    }
   }
 
   let totalHeight = 0;
-  for (let b = 0; b < bucketCount; b++) {
-    if (skyline[b] > totalHeight) totalHeight = skyline[b];
-  }
-  for (const rect of pinnedRects) {
-    if (rect.bottom + 8 > totalHeight) totalHeight = rect.bottom + 8;
+  for (const rect of placedRects) {
+    if (rect.bottom > totalHeight) totalHeight = rect.bottom;
   }
 
-  return { positions, totalHeight: Math.ceil(totalHeight + 48) };
+  return { positions, totalHeight: Math.ceil(totalHeight + 24) };
+}
+
+/**
+ * Computes 1-level reversible displacements for cards directly overlapped by a dragged card,
+ * sliding each overlapped card into the nearest free space without cascading into a domino effect.
+ */
+export function computeDisplacedNeighbors(params: {
+  dragRect: { left: number; top: number; width: number; height: number };
+  otherCards: { id: string; left: number; top: number; width: number; height: number }[];
+  containerWidth: number;
+  availableHeight: number;
+}): Record<string, { left: number; top: number; posX: number; posY: number }> {
+  const { dragRect, otherCards, containerWidth, availableHeight } = params;
+  const effectiveH = Math.max(260, availableHeight);
+  const gap = 12;
+
+  const overlaps = (
+    a: { left: number; top: number; width: number; height: number },
+    b: { left: number; top: number; width: number; height: number },
+    margin = gap
+  ) =>
+    a.left + a.width + margin > b.left &&
+    a.left - margin < b.left + b.width &&
+    a.top + a.height + margin > b.top &&
+    a.top - margin < b.top + b.height;
+
+  const touched = otherCards.filter((c) => overlaps(dragRect, c, gap));
+  if (touched.length === 0) return {};
+
+  const displaced: Record<string, { left: number; top: number; posX: number; posY: number }> = {};
+  const occupied: { id: string; left: number; top: number; width: number; height: number }[] = [
+    { id: "__drag__", ...dragRect },
+    ...otherCards.filter((c) => !touched.some((t) => t.id === c.id)),
+  ];
+
+  const dragCX = dragRect.left + dragRect.width / 2;
+  const dragCY = dragRect.top + dragRect.height / 2;
+
+  for (const card of touched) {
+    const maxX = Math.max(PADDING_X, containerWidth - PADDING_X - card.width);
+    const maxY = Math.max(PADDING_Y, effectiveH - card.height - PADDING_Y);
+    const cardCX = card.left + card.width / 2;
+    const cardCY = card.top + card.height / 2;
+
+    // Candidate escape directions: push along least-penetration axis first, then radial away from drag center
+    const pushLeft = dragRect.left - card.width - gap - card.left;
+    const pushRight = dragRect.left + dragRect.width + gap - card.left;
+    const pushUp = dragRect.top - card.height - gap - card.top;
+    const pushDown = dragRect.top + dragRect.height + gap - card.top;
+
+    const axisMoves = [
+      { x: card.left, y: card.top + pushUp },
+      { x: card.left, y: card.top + pushDown },
+      { x: card.left + pushLeft, y: card.top },
+      { x: card.left + pushRight, y: card.top },
+    ].sort((a, b) => {
+      const da = Math.hypot(a.x - card.left, a.y - card.top);
+      const db = Math.hypot(b.x - card.left, b.y - card.top);
+      return da - db;
+    });
+
+    const baseAngle = Math.atan2(cardCY - dragCY, cardCX - dragCX);
+    const candidates: { x: number; y: number }[] = [];
+
+    for (const m of axisMoves) {
+      candidates.push({
+        x: Math.round(Math.max(PADDING_X, Math.min(maxX, m.x))),
+        y: Math.round(Math.max(PADDING_Y, Math.min(maxY, m.y))),
+      });
+    }
+
+    for (let r = 24; r <= 200; r += 20) {
+      for (let a = 0; a < 12; a++) {
+        const angle = baseAngle + (a / 12) * Math.PI * 2;
+        candidates.push({
+          x: Math.round(Math.max(PADDING_X, Math.min(maxX, card.left + Math.cos(angle) * r))),
+          y: Math.round(Math.max(PADDING_Y, Math.min(maxY, card.top + Math.sin(angle) * r))),
+        });
+      }
+    }
+
+    let best: { x: number; y: number; dist: number } | null = null;
+    for (const c of candidates) {
+      const box = { left: c.x, top: c.y, width: card.width, height: card.height };
+      const hits = occupied.some((o) => overlaps(box, o, gap));
+      if (!hits) {
+        const dist = Math.hypot(c.x - card.left, c.y - card.top);
+        if (!best || dist < best.dist) {
+          best = { x: c.x, y: c.y, dist };
+        }
+      }
+    }
+
+    if (best && best.dist <= 220) {
+      const norm = toNormalizedDeskPos(
+        best.x,
+        best.y,
+        card.width,
+        card.height,
+        containerWidth,
+        effectiveH
+      );
+      displaced[card.id] = { left: best.x, top: best.y, posX: norm.posX, posY: norm.posY };
+      occupied.push({ id: card.id, left: best.x, top: best.y, width: card.width, height: card.height });
+    } else {
+      occupied.push(card);
+    }
+  }
+
+  return displaced;
+}
+
+/**
+ * Resolves the landing position of a manually dragged card (`desks.md` R11):
+ * 1. If a nearby 0%-overlap slot exists (~10px breathing room), snaps to the nearest free slot.
+ * 2. Otherwise, settles on the nearest position with <= 25% area overlap and >= 36px header offset.
+ */
+export function resolveSmartSettlePosition(params: {
+  rawLeft: number;
+  rawTop: number;
+  width: number;
+  estHeight: number;
+  otherRects: { left: number; top: number; width: number; height: number }[];
+  containerWidth: number;
+  availableHeight: number;
+}): { posX: number; posY: number; left: number; top: number } {
+  const { rawLeft, rawTop, width, estHeight, otherRects, containerWidth, availableHeight } = params;
+  const maxX = Math.max(PADDING_X, containerWidth - PADDING_X - width);
+  const effectiveH = Math.max(260, availableHeight);
+  const maxY = Math.max(PADDING_Y, effectiveH - estHeight - PADDING_Y);
+
+  const targetX = Math.round(Math.max(PADDING_X, Math.min(maxX, rawLeft)));
+  const targetY = Math.round(Math.max(PADDING_Y, Math.min(maxY, rawTop)));
+
+  const hasFreeSpace = (x: number, y: number, gap = 10): boolean => {
+    for (const r of otherRects) {
+      if (
+        x + width + gap > r.left &&
+        x - gap < r.left + r.width &&
+        y + estHeight + gap > r.top &&
+        y - gap < r.top + r.height
+      ) {
+        return false;
+      }
+    }
+    return true;
+  };
+
+  // Level 1: exact drop point or nearest 0%-overlap slot
+  if (hasFreeSpace(targetX, targetY, 10)) {
+    const norm = toNormalizedDeskPos(targetX, targetY, width, estHeight, containerWidth, effectiveH);
+    return { ...norm, left: targetX, top: targetY };
+  }
+
+  let bestZero: { x: number; y: number; dist: number } | null = null;
+  for (let radius = 16; radius <= 220; radius += 16) {
+    const steps = Math.max(12, Math.round((2 * Math.PI * radius) / 20));
+    for (let s = 0; s < steps; s++) {
+      const angle = (s / steps) * Math.PI * 2;
+      const cx = Math.round(Math.max(PADDING_X, Math.min(maxX, targetX + Math.cos(angle) * radius)));
+      const cy = Math.round(Math.max(PADDING_Y, Math.min(maxY, targetY + Math.sin(angle) * radius)));
+      if (hasFreeSpace(cx, cy, 10)) {
+        const dist = Math.hypot(cx - targetX, cy - targetY);
+        if (!bestZero || dist < bestZero.dist) {
+          bestZero = { x: cx, y: cy, dist };
+        }
+      }
+    }
+    if (bestZero) break;
+  }
+
+  if (bestZero) {
+    const norm = toNormalizedDeskPos(
+      bestZero.x,
+      bestZero.y,
+      width,
+      estHeight,
+      containerWidth,
+      effectiveH
+    );
+    return { ...norm, left: bestZero.x, top: bestZero.y };
+  }
+
+  // Level 2: allow <= 25% overlap of the smaller card and keep >= 36px header clearance
+  const evaluateOverlap = (x: number, y: number) => {
+    const areaSelf = Math.max(1, width * estHeight);
+    let maxRatio = 0;
+    let headerBlocked = false;
+    for (const r of otherRects) {
+      const ox = Math.max(0, Math.min(x + width, r.left + r.width) - Math.max(x, r.left));
+      const oy = Math.max(0, Math.min(y + estHeight, r.top + r.height) - Math.max(y, r.top));
+      if (ox > 0 && oy > 0) {
+        const ratio = (ox * oy) / Math.min(areaSelf, Math.max(1, r.width * r.height));
+        if (ratio > maxRatio) maxRatio = ratio;
+        if (Math.abs(y - r.top) < 36 && Math.abs(x - r.left) < 120) {
+          headerBlocked = true;
+        }
+      }
+    }
+    return { maxRatio, headerBlocked };
+  };
+
+  let bestLimited: { x: number; y: number; dist: number; ratio: number } | null = null;
+  for (let radius = 0; radius <= 180; radius += 16) {
+    const steps = radius === 0 ? 1 : 16;
+    for (let s = 0; s < steps; s++) {
+      const angle = (s / steps) * Math.PI * 2;
+      const cx = Math.round(Math.max(PADDING_X, Math.min(maxX, targetX + Math.cos(angle) * radius)));
+      const cy = Math.round(Math.max(PADDING_Y, Math.min(maxY, targetY + Math.sin(angle) * radius)));
+      const { maxRatio, headerBlocked } = evaluateOverlap(cx, cy);
+      if (maxRatio <= 0.25 && !headerBlocked) {
+        const dist = Math.hypot(cx - targetX, cy - targetY);
+        if (!bestLimited || dist < bestLimited.dist) {
+          bestLimited = { x: cx, y: cy, dist, ratio: maxRatio };
+        }
+      }
+    }
+    if (bestLimited) break;
+  }
+
+  const finalX = bestLimited ? bestLimited.x : targetX;
+  const finalY = bestLimited ? bestLimited.y : targetY;
+  const norm = toNormalizedDeskPos(finalX, finalY, width, estHeight, containerWidth, effectiveH);
+  return { ...norm, left: finalX, top: finalY };
 }
 
 /**
@@ -261,7 +557,12 @@ export function paginateItemsIntoDesks(
       continue;
     }
     const candidate = [...current, item];
-    const { totalHeight } = computeDeskLayout(candidate, containerWidth, shuffleNonce);
+    const { totalHeight } = computeDeskLayout(
+      candidate,
+      containerWidth,
+      shuffleNonce,
+      maxHeight
+    );
     if (totalHeight > maxHeight) {
       pages.push(current.map((c) => c.id));
       current = [item];

@@ -53,11 +53,22 @@ export type HazeTag = {
   color?: string | null;
 };
 
+export type HazeDeskPreviewItem = {
+  id: string;
+  color: string | null;
+  contentWeight: number;
+  tagIds?: string[];
+  posX?: number | null;
+  posY?: number | null;
+  posZ?: number;
+};
+
 export type HazeDesk = {
   id: string;
   name: string | null;
   order: number;
   hazeCount: number;
+  hazes?: HazeDeskPreviewItem[];
 };
 
 export type Haze = {
@@ -65,6 +76,9 @@ export type Haze = {
   contentMdx: string;
   linkPreview?: LinkPreview | null;
   deskId: string;
+  posX?: number | null;
+  posY?: number | null;
+  posZ?: number;
   createdAt: string;
   updatedAt: string;
   tags: HazeTag[];
@@ -210,7 +224,17 @@ export const api = {
   },
   createHaze: (data: { contentMdx: string; tagIds?: string[]; deskId?: string }) =>
     request<Haze>("/api/hazes", post(data)),
-  updateHaze: (id: string, data: { contentMdx?: string; tagIds?: string[]; deskId?: string }) =>
+  updateHaze: (
+    id: string,
+    data: {
+      contentMdx?: string;
+      tagIds?: string[];
+      deskId?: string;
+      posX?: number | null;
+      posY?: number | null;
+      posZ?: number;
+    }
+  ) =>
     request<Haze>(`/api/hazes/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -231,6 +255,8 @@ export const api = {
     request<HazeDesk>("/api/haze-desks", post(name !== undefined ? { name } : {})),
   renameHazeDesk: (id: string, name: string | null) =>
     request<HazeDesk>(`/api/haze-desks/${id}`, patch({ name })),
+  resetHazeDeskLayout: (id: string) =>
+    request<HazeDesk>(`/api/haze-desks/${id}`, patch({ resetLayout: true })),
   deleteHazeDesk: (id: string) =>
     request<{ ok: boolean }>(`/api/haze-desks/${id}`, { method: "DELETE" }),
   moveHazesToDesk: (hazeIds: string[], targetDeskId: string) =>
