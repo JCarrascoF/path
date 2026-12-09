@@ -629,14 +629,14 @@ export default function FiltersBar({
           <Button
             variant="secondary"
             size="xs"
-            data-testid="haze-shuffle-btn"
-            aria-label={t("haze.shuffle")}
-            title={t("haze.shuffle")}
+            data-testid="haze-reorder-btn"
+            aria-label={t("haze.reorder")}
+            title={t("haze.reorder")}
             onClick={onShuffle}
             className="hidden rounded-full bg-surface shadow-sm sm:inline-flex"
           >
             <Shuffle className="h-3 w-3" aria-hidden="true" />
-            <span className="hidden xl:inline">{t("haze.shuffle")}</span>
+            <span className="hidden xl:inline">{t("haze.reorder")}</span>
           </Button>
         )}
       </div>

@@ -530,7 +530,7 @@ test.describe("Haze — §7 Cross-cutting", () => {
         return `${Math.round(r.left)},${Math.round(r.top)}`;
       })
     );
-    await page.locator('[data-testid="haze-shuffle-btn"]').click();
+    await page.locator('[data-testid="haze-reorder-btn"]').click();
     await expect
       .poll(async () =>
         cards.evaluateAll((els) =>
