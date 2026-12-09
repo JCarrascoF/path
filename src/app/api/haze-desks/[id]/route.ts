@@ -16,11 +16,29 @@ export async function PATCH(
   const existing = await prisma.hazeDesk.findUnique({ where: { id } });
   if (!existing) return Response.json({ error: "Desk not found" }, { status: 404 });
 
-  const name = normalizeDeskName((body as { name?: unknown })?.name);
-  const updated = await prisma.hazeDesk.update({
-    where: { id },
-    data: { name },
-    include: { _count: { select: { hazes: true } } },
+  const b = body as { name?: unknown; resetLayout?: unknown };
+  const hasName = "name" in b;
+  const resetLayout = b.resetLayout === true;
+
+  const updated = await prisma.$transaction(async (tx) => {
+    if (resetLayout) {
+      await tx.haze.updateMany({
+        where: { deskId: id },
+        data: { posX: null, posY: null, posZ: 0 },
+      });
+    }
+    if (hasName) {
+      const name = normalizeDeskName(b.name);
+      return tx.hazeDesk.update({
+        where: { id },
+        data: { name },
+        include: { _count: { select: { hazes: true } } },
+      });
+    }
+    return tx.hazeDesk.findUniqueOrThrow({
+      where: { id },
+      include: { _count: { select: { hazes: true } } },
+    });
   });
 
   return Response.json({

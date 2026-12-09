@@ -106,11 +106,12 @@ type Props = {
   dimmed?: boolean;
   fullscreen: boolean;
   deskPosition?: DeskCardPosition;
+  maxDeskZ?: number;
   shuffleNonce?: number;
   onHeightChange?: (id: string, height: number) => void;
   onHoverChange?: (hovering: boolean) => void;
   onPressChange?: (pressing: boolean) => void;
-  onDragMove?: (id: string, left: number, top: number) => void;
+  onDragHover?: (id: string, left: number, top: number) => void;
   onDragEnd?: (id: string, left: number, top: number) => void;
   onDeskDragStateChange?: (hazeId: string | null) => void;
   onDropToDesk?: (hazeId: string, deskId: string) => void;
@@ -155,11 +156,12 @@ export default function HazeCard({
   dimmed = false,
   fullscreen,
   deskPosition,
+  maxDeskZ,
   shuffleNonce = 0,
   onHeightChange,
   onHoverChange,
   onPressChange,
-  onDragMove,
+  onDragHover,
   onDragEnd,
   onDeskDragStateChange,
   onDropToDesk,
@@ -181,6 +183,8 @@ export default function HazeCard({
   const [moveDeskOpen, setMoveDeskOpen] = useState(false);
   const [ogImgBroken, setOgImgBroken] = useState(false);
   const [dragPos, setDragPos] = useState<{ left: number; top: number } | null>(null);
+  const [suppressTransition, setSuppressTransition] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
 
   useEffect(() => {
     const el = cardRef.current;
@@ -215,7 +219,8 @@ export default function HazeCard({
   const seed = (hashHazeId(haze.id) ^ (Math.imul(shuffleNonce, 0x9e3779b9) >>> 0)) >>> 0;
   const deskTilt = DESK_TILTS[seed % DESK_TILTS.length];
   const isDragging = dragPos !== null;
-  const isElevated = touchHovered || fullscreen || isDragging;
+  const isElevated = isHovered || touchHovered || fullscreen || isDragging;
+  const topDeskZ = deskPosition ? Math.max(maxDeskZ ?? 1, deskPosition.zIndex) : 0;
 
   return (
     <div
@@ -226,6 +231,7 @@ export default function HazeCard({
               left: `${deskPosition.left}px`,
               top: `${deskPosition.top}px`,
               width: `${deskPosition.width}px`,
+              zIndex: isDragging ? topDeskZ + 2 : isElevated ? topDeskZ + 1 : deskPosition.zIndex,
               transform: dragPos
                 ? `translate3d(${dragPos.left - deskPosition.left}px, ${dragPos.top - deskPosition.top}px, 0)`
                 : undefined,
@@ -234,12 +240,12 @@ export default function HazeCard({
       }
       className={`${
         deskPosition
-          ? isDragging
+          ? isDragging || suppressTransition
             ? "select-none"
             : "transition-[left,top,width] duration-[var(--motion-duration-normal)] ease-[var(--motion-ease-out)] motion-reduce:transition-none"
           : "relative"
       } ${
-        isDragging ? "z-[30]" : isElevated ? "z-[5]" : "z-0 [@media(hover:hover)]:hover:z-[5] focus-within:z-[5]"
+        deskPosition ? "" : isDragging ? "z-[30]" : isElevated ? "z-[5]" : "z-0 [@media(hover:hover)]:hover:z-[5] focus-within:z-[5]"
       }`}
     >
       <div
@@ -259,9 +265,13 @@ export default function HazeCard({
               : "border-subtle [@media(hover:hover)]:hover:border-default"
         } ${fullscreen ? "border-accent ring-2 ring-accent" : ""}`}
       onMouseEnter={() => {
+        setIsHovered(true);
         if (!isDragging) onHoverChange?.(true);
       }}
-      onMouseLeave={() => onHoverChange?.(false)}
+      onMouseLeave={() => {
+        setIsHovered(false);
+        onHoverChange?.(false);
+      }}
       onPointerDown={(e) => {
         lastPointerTouchRef.current = e.pointerType === "touch";
         justDraggedRef.current = false;
@@ -270,7 +280,6 @@ export default function HazeCard({
           e.button !== 0 ||
           !deskPosition ||
           fullscreen ||
-          !onDragMove ||
           !onDragEnd
         ) {
           return;
@@ -301,11 +310,13 @@ export default function HazeCard({
             latestLeft = origLeft + dx;
             latestTop = Math.max(4, origTop + dy);
             setDragPos({ left: latestLeft, top: latestTop });
-            if (dwellTimer !== null) window.clearTimeout(dwellTimer);
-            dwellTimer = window.setTimeout(() => {
-              dwellTimer = null;
-              onDragMove(haze.id, latestLeft, latestTop);
-            }, 160);
+            if (onDragHover) {
+              if (dwellTimer !== null) window.clearTimeout(dwellTimer);
+              dwellTimer = window.setTimeout(() => {
+                dwellTimer = null;
+                onDragHover(haze.id, latestLeft, latestTop);
+              }, 180);
+            }
           }
         };
 
@@ -324,7 +335,13 @@ export default function HazeCard({
           cleanup();
           onDeskDragStateChange?.(null);
           if (dragging) {
+            setSuppressTransition(true);
             setDragPos(null);
+            cardRef.current?.blur();
+            const restoreTransition = () =>
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => setSuppressTransition(false))
+              );
             if (onDropToDesk) {
               const els = document.elementsFromPoint(ev.clientX, ev.clientY);
               const deskEl = els.find(
@@ -334,12 +351,14 @@ export default function HazeCard({
               const targetDeskId = deskEl?.dataset.deskId;
               if (targetDeskId && targetDeskId !== haze.deskId) {
                 onDropToDesk(haze.id, targetDeskId);
+                restoreTransition();
                 return;
               }
             }
             const finalLeft = origLeft + (ev.clientX - startX);
             const finalTop = Math.max(4, origTop + (ev.clientY - startY));
             onDragEnd(haze.id, finalLeft, finalTop);
+            restoreTransition();
           }
         };
 
@@ -348,6 +367,7 @@ export default function HazeCard({
           onDeskDragStateChange?.(null);
           if (dragging) {
             setDragPos(null);
+            cardRef.current?.blur();
             onDragEnd(haze.id, latestLeft, latestTop);
           }
         };

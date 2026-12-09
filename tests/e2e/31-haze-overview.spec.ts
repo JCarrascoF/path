@@ -23,7 +23,7 @@ const PLUS_BUTTON = 'button[aria-label="Nuevo haze"]';
 async function selectByContent(page: import("@playwright/test").Page, snippet: string) {
   const card = page.locator("div[data-haze-id]", { hasText: snippet }).first();
   await card.hover();
-  await card.locator('input[type="checkbox"]').check();
+  await card.locator('input[type="checkbox"]').evaluate((el: HTMLInputElement) => el.click());
 }
 
 test.describe("Haze — Overview", () => {
@@ -155,10 +155,12 @@ test.describe("Haze — Overview", () => {
     await expect(page.locator("div[data-haze-id]", { hasText: "fresh haze" })).toBeVisible();
     await expect(page.locator("div[data-haze-id]", { hasText: "old haze" })).toBeVisible();
 
-    // Activate "Last 7 days" → only the fresh haze remains.
-    await page.locator("button", { hasText: "Últimos 7 días" }).click();
+    // Activate "Last 7 days" inside Date popover → only the fresh haze remains.
+    await page.locator('[data-testid="filter-date-btn"]').click();
+    await page.locator('[data-testid="filter-date-popover"] button', { hasText: "Últimos 7 días" }).click();
     await expect(page.locator("div[data-haze-id]", { hasText: "fresh haze" })).toBeVisible();
     await expect(page.locator("div[data-haze-id]", { hasText: "old haze" })).toHaveCount(0);
+    await expect(page.locator('[data-testid="filter-date-clear-btn"]')).toBeVisible();
   });
 
   test("T6: card-fullscreen-and-ground — fullscreen ring + individual Ground from card", async ({ page }) => {
@@ -224,12 +226,15 @@ test.describe("Haze — Overview", () => {
     await page.reload();
 
     await selectByContent(page, "batch tag one");
+    await expect(page.locator("text=1 seleccionado(s)")).toBeVisible();
     await selectByContent(page, "batch tag two");
+    await expect(page.locator("text=2 seleccionado(s)")).toBeVisible();
     // Batch bar visible with the "tags" button.
-    await expect(page.locator("button", { hasText: "tags" }).first()).toBeVisible();
+    const batchTagsBtn = page.getByRole("button", { name: "tags", exact: true });
+    await expect(batchTagsBtn).toBeVisible();
 
     // Click "tags" → the Overview tag picker opens.
-    await page.locator("button", { hasText: "tags" }).first().click();
+    await batchTagsBtn.click();
     await expect(page.locator('input[aria-label="Filtrar tags…"]')).toBeVisible();
 
     // Select a tag → the filter applies to Overview.
@@ -431,18 +436,20 @@ test.describe("Haze — §7 Cross-cutting", () => {
     await createHazeApi(getBaseUrl(), "no-tag item");
 
     await gotoHazeOverview(page);
+    await page.locator('button[data-filter-tags="true"]').click();
     const untaggedBtn = page.locator('button[data-filter-untagged="true"]');
     await untaggedBtn.click();
     await expect(untaggedBtn).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("[data-haze-id]", { hasText: "no-tag item" })).toBeVisible();
     await expect(page.locator("[data-haze-id]", { hasText: "with-tag item" })).toHaveCount(0);
 
-    // Selecting a tag in Tags (N) clears Untagged
-    await page.locator('button[data-filter-tags="true"]').click();
+    // Selecting a tag in Tags clears Untagged
+    await page.keyboard.press("Escape");
     await toggleOverviewTag(page, "work");
-    await expect(untaggedBtn).toHaveAttribute("aria-pressed", "false");
     await expect(page.locator("[data-haze-id]", { hasText: "with-tag item" })).toBeVisible();
     await expect(page.locator("[data-haze-id]", { hasText: "no-tag item" })).toHaveCount(0);
+    await page.locator('button[data-filter-tags="true"]').click();
+    await expect(page.locator('button[data-filter-untagged="true"]')).toHaveAttribute("aria-pressed", "false");
   });
 
   test("T17: overview-card-copy-and-sanitized-excerpt", async ({ page, context }) => {
@@ -498,10 +505,12 @@ test.describe("Haze — §7 Cross-cutting", () => {
     await createHazeApi(getBaseUrl(), "haze rosa", [tRose.id]);
 
     await gotoHazeOverview(page);
-    const quickBlue = page.locator('[data-testid="quick-tag-qblue"]');
-    await expect(quickBlue).toBeVisible();
-    await quickBlue.click();
-    await expect(quickBlue).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-testid="haze-quick-tag-pills"]')).toHaveCount(0);
+
+    await page.locator('button[data-filter-tags="true"]').click();
+    const tagBlue = page.locator('[data-testid="tag-option-qblue"]');
+    await expect(tagBlue).toBeVisible();
+    await tagBlue.click();
     await expect(page.locator("[data-haze-id]", { hasText: "haze azul" })).toBeVisible();
     await expect(page.locator("[data-haze-id]", { hasText: "haze rosa" })).toHaveCount(0);
   });
@@ -532,5 +541,39 @@ test.describe("Haze — §7 Cross-cutting", () => {
         )
       )
       .not.toEqual(before);
+  });
+
+  test("T21: overview-search-shortcut-and-clear-all", async ({ page }) => {
+    await createHazeApi(getBaseUrl(), "primera nota clave");
+    await createHazeApi(getBaseUrl(), "segunda nota");
+
+    await gotoHazeOverview(page);
+    await page.evaluate(() => {
+      sessionStorage.removeItem("haze.overview.filters");
+      sessionStorage.removeItem("haze.overview.selection");
+    });
+    await page.reload();
+
+    // Press `/` outside inputs to focus the search box
+    await page.locator("body").click({ position: { x: 10, y: 120 } });
+    await page.keyboard.press("/");
+    const searchInput = page.locator('input[aria-label="Filtro de texto"]');
+    await expect(searchInput).toBeFocused();
+
+    // Pressing Escape removes focus from the text filter
+    await page.keyboard.press("Escape");
+    await expect(searchInput).not.toBeFocused();
+
+    await page.keyboard.press("/");
+    await expect(searchInput).toBeFocused();
+
+    await searchInput.fill("clave");
+    await expect(page.locator('[data-testid="filter-results-count"]')).toContainText("1 nota");
+    await expect(page.locator("div[data-haze-id]")).toHaveCount(1);
+
+    // Clear all filters via Limpiar button
+    await page.locator('[data-testid="filter-clear-btn"]').click();
+    await expect(searchInput).toHaveValue("");
+    await expect(page.locator("div[data-haze-id]")).toHaveCount(2);
   });
 });

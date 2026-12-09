@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   await prisma.$transaction(async (tx) => {
     await tx.haze.updateMany({
       where: { deskId: { in: sourceDeskIds } },
-      data: { deskId: targetDeskId },
+      data: { deskId: targetDeskId, posX: null, posY: null, posZ: 0 },
     });
     await tx.hazeDesk.deleteMany({
       where: { id: { in: sourceDeskIds } },

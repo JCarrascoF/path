@@ -36,7 +36,7 @@ export async function POST() {
     if (untaggedIds.length > 0) {
       await tx.haze.updateMany({
         where: { id: { in: untaggedIds } },
-        data: { deskId: firstDesk.id },
+        data: { deskId: firstDesk.id, posX: null, posY: null, posZ: 0 },
       });
     }
 
@@ -69,7 +69,7 @@ export async function POST() {
 
       await tx.haze.updateMany({
         where: { id: { in: ids } },
-        data: { deskId },
+        data: { deskId, posX: null, posY: null, posZ: 0 },
       });
     }
 
