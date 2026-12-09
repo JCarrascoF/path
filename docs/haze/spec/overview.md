@@ -7,7 +7,8 @@ owner: TBD
 
 > **Capacidad:** ver y operar la lista de hazes: grid, filtros, selección,
 > acciones por card y barra de batch (tags, merge, ground batch).
-> La captura y su overlay están en [`capture.md`](capture.md).
+> La captura y su overlay están en [`capture.md`](capture.md); la organización
+> en escritorios sin scroll en desktop está en [`desks.md`](desks.md).
 
 Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación (E2E Playwright, 1:1 con `tests/e2e/31-haze-overview.spec.ts`).
 
@@ -22,8 +23,8 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 - **R13:** Si el haze contiene al menos una URL externa (`http(s)://`), el backend extrae de forma asíncrona/best-effort su `linkPreview` (`url`, `domain`, `title?`, `description?`, `imageUrl?`) para la primera URL. `HazeCard` lo renderiza como un bloque compacto separado del texto propio de la nota, con enlace/botón directo para abrir la URL externa en nueva pestaña sin abrir Capture. Si no hay metadata Open Graph (p. ej. origen bloqueado o fallo), degrada silenciosamente a URL limpia (sin `https://www.`, sin parámetros de tracking como `igsh`/`stkn`/`utm_*`, sin escapes `\=` y sin duplicar la misma URL en título y cuerpo). No existen "tipos de nota" ni badges de tipo; cualquier clasificación se hace con tags.
 - **R16:** En `HazeCard`, el footer (pills de tags, contador de adjuntos y fecha relativa) no ocupa altura en reposo (`opacity-0`, posicionado como extensión inferior superpuesta) y se despliega hacia abajo solapando sobre las cards contiguas al hacer *hover*, recibir foco o en el primer tap táctil (`touchHovered`) sin alterar el *masonry*; cada pill renderiza su `Tag.color` (neutra si `color === null`). Además, el borde izquierdo de la card muestra una franja vertical (5 px) como ayuda visual de escaneo: color sólido si el haze tiene 1 tag con color, gradiente vertical (`linear-gradient` con transición marcada entre tramos) entre los colores de todos los tags con color asociados si tiene 2 o más, o ausente si ninguno tiene color.
 
-- **X1:** No hay paginación.
-- **X2:** No hay reordenación manual (drag & drop) de hazes en Overview.
+- **X1:** Sin paginación clásica por número de página en móvil (`< 640px`); en desktop (`>= 640px`) la separación espacial en escritorios sin scroll se rige por [`desks.md`](desks.md).
+- **X2:** No hay posicionamiento manual X/Y píxel a píxel dentro de un mismo escritorio (el movimiento entre escritorios se rige por [`desks.md`](desks.md)).
 - **X3:** No hay drag & drop entre hazes.
 
 Tests:
