@@ -268,6 +268,14 @@ export const api = {
     ),
   groupHazeDesksByTags: () =>
     request<{ ok: boolean }>("/api/haze-desks/group-by-tags", post({})),
+  splitHazeDeskOverflow: (
+    sourceDeskId: string,
+    chunks: { name: string | null; hazeIds: string[] }[]
+  ) =>
+    request<{ ok: boolean; createdDeskIds: string[] }>(
+      "/api/haze-desks/split-overflow",
+      post({ sourceDeskId, chunks })
+    ),
 
   // Tags
   getTags: () => request<Tag[]>("/api/tags"),
