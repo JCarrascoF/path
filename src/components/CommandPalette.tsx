@@ -16,6 +16,7 @@ import { deriveTitleFromHaze } from "@/lib/hazeToDoc";
 import { useI18n } from "@/lib/i18n";
 import { cycleThemePreference } from "@/lib/theme";
 import { openSettingsModal } from "./SettingsModal";
+import { SUBAPP_SHORTCUTS } from "@/lib/subapp-shortcuts";
 import { FOCUS_RING } from "./ui/Button";
 
 type PaletteItem = {
@@ -333,13 +334,11 @@ export default function CommandPalette() {
             !e.metaKey &&
             !e.ctrlKey &&
             !e.altKey &&
-            (e.key === "1" || e.key === "2" || e.key === "3")
+            SUBAPP_SHORTCUTS[e.key] !== undefined
           ) {
             e.preventDefault();
             setOpen(false);
-            const target =
-              e.key === "1" ? "/haze" : e.key === "2" ? "/ground" : "/summit";
-            router.push(target);
+            router.push(SUBAPP_SHORTCUTS[e.key]);
           }
         }}
       >

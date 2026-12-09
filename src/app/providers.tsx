@@ -9,6 +9,7 @@ import CommandPalette from "@/components/CommandPalette";
 import SettingsModal from "@/components/SettingsModal";
 import { SubAppTransitionProvider } from "@/components/SubAppTransition";
 import AppUpdateBanner from "@/components/AppUpdateBanner";
+import { SUBAPP_SHORTCUTS } from "@/lib/subapp-shortcuts";
 
 /**
  * Señal de tema como clase en <html> (theme.md R1–R2, R10–R12):
@@ -47,12 +48,6 @@ function ThemeSync() {
   }, [dark, pathname]);
   return null;
 }
-
-const SUBAPP_SHORTCUTS: Record<string, string> = {
-  "1": "/haze",
-  "2": "/ground",
-  "3": "/summit",
-};
 
 const TEXT_INPUT_SELECTOR = "input, textarea, select, [contenteditable]";
 
