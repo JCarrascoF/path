@@ -1413,7 +1413,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           }
                         }}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter")
+                          if (e.key === "Enter" || e.key === "Escape")
                             (e.target as HTMLInputElement).blur();
                         }}
                       />
