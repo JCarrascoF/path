@@ -2,7 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { isEffectiveDark, usePrefersDark } from "@/lib/theme";
 import { I18nProvider } from "@/lib/i18n";
 import CommandPalette from "@/components/CommandPalette";
@@ -48,6 +48,53 @@ function ThemeSync() {
   return null;
 }
 
+const SUBAPP_SHORTCUTS: Record<string, string> = {
+  "1": "/haze",
+  "2": "/ground",
+  "3": "/summit",
+};
+
+const TEXT_INPUT_SELECTOR = "input, textarea, select, [contenteditable]";
+
+/**
+ * Direct numeric shortcuts (`1`/`2`/`3`) to switch between sub-apps when no
+ * text input/editor or modal dialog is active (navigation.md R14).
+ */
+function SubAppShortcuts() {
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+
+      const target = SUBAPP_SHORTCUTS[e.key];
+      if (!target) return;
+
+      const eventTarget = e.target instanceof Element ? e.target : null;
+      const activeEl = document.activeElement instanceof Element ? document.activeElement : null;
+      if (
+        eventTarget?.closest(TEXT_INPUT_SELECTOR) ||
+        activeEl?.closest(TEXT_INPUT_SELECTOR)
+      ) {
+        return;
+      }
+
+      if (document.querySelector('[role="dialog"]')) return;
+      if (pathname === target) return;
+
+      e.preventDefault();
+      router.push(target);
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [pathname, router]);
+
+  return null;
+}
+
 export default function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
     () =>
@@ -79,6 +126,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
         <ThemeSync />
+        <SubAppShortcuts />
         <SubAppTransitionProvider>
           {children}
           <CommandPalette />
