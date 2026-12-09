@@ -16,6 +16,7 @@ import {
   computeDeskLayout,
   computeDisplacedNeighbors,
   paginateItemsIntoDesks,
+  partitionDeskOverflow,
   resolveSmartSettlePosition,
 } from "./deskLayout";
 
@@ -398,6 +399,88 @@ export function OverviewView() {
     availableHeight,
     cardHeights,
     shuffleNonce,
+  ]);
+
+  const autoSplittingRef = useRef(false);
+
+  // Auto-split overflowing unpositioned hazes across consecutive desks (desks.md R5, R9).
+  useEffect(() => {
+    if (
+      !isDeskMode ||
+      isTemporalMode ||
+      sectionHeight <= 0 ||
+      containerWidth < 640 ||
+      availableHeight <= 120 ||
+      desks.length === 0 ||
+      hazes.length === 0 ||
+      autoSplittingRef.current
+    ) {
+      return;
+    }
+
+    const pendingSplits: {
+      deskId: string;
+      chunks: { name: string | null; hazeIds: string[] }[];
+    }[] = [];
+
+    for (const desk of desks) {
+      const deskHazes = hazes
+        .filter((h) => h.deskId === desk.id)
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      if (deskHazes.length <= 1) continue;
+
+      const chunks = partitionDeskOverflow(
+        deskHazes.map((h) => ({
+          id: h.id,
+          contentWeight: getHazeContentWeight(h),
+          measuredHeight: cardHeights[h.id],
+          tagIds: h.tags.map((tg) => tg.id),
+          posX: h.posX ?? null,
+          posY: h.posY ?? null,
+          posZ: h.posZ ?? 0,
+        })),
+        containerWidth,
+        availableHeight,
+        shuffleNonce
+      );
+
+      if (chunks.length > 0) {
+        pendingSplits.push({
+          deskId: desk.id,
+          chunks: chunks.map((hazeIds, idx) => ({
+            name: desk.name ? `${desk.name} (${idx + 2})` : null,
+            hazeIds,
+          })),
+        });
+      }
+    }
+
+    if (pendingSplits.length === 0) return;
+
+    autoSplittingRef.current = true;
+    void (async () => {
+      try {
+        for (const split of pendingSplits) {
+          await api.splitHazeDeskOverflow(split.deskId, split.chunks);
+        }
+        await load();
+      } catch (e) {
+        console.error("[OverviewView] auto-split failed", e);
+      } finally {
+        autoSplittingRef.current = false;
+      }
+    })();
+  }, [
+    isDeskMode,
+    isTemporalMode,
+    sectionHeight,
+    containerWidth,
+    availableHeight,
+    desks,
+    hazes,
+    cardHeights,
+    shuffleNonce,
+    load,
   ]);
 
   const handleDragHover = useCallback(
