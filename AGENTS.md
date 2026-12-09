@@ -28,14 +28,19 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
 - El versionado (SemVer) se hace exclusivamente en una rama dedicada `chore/release-vX.Y.Z` creada desde `main` cuando se decida publicar (agrupando una o varias PRs ya mergeadas y validadas en `main`).
 - **Flujo estándar de release:** cuando el usuario pida preparar, cortar o publicar una versión/release, ejecuta este procedimiento ligero (sin `PLAN.md`, sin Playwright E2E ni smoke local de Docker, ya que solo cambia la versión y `release.yml` ejecuta el smoke al construir la imagen):
   1. Comprueba `main` actualizado (`git fetch` / `main` al día) y revisa los commits/PRs desde el último tag (`git describe --tags --abbrev=0` y `git log <last-tag>..HEAD --oneline`).
-  2. Evalúa SemVer (`major`, `minor` o `patch`) y **pregunta explícitamente al usuario** con tu recomendación (`vX.Y.Z`) y el resumen de cambios. No apliques el bump sin su confirmación:
-     - `minor`: nueva funcionalidad retrocompatible.
-     - `patch`: bugfixes o ajustes menores.
-     - `major`: cambios incompatibles (esquema PostgreSQL/Prisma, formato Markdown/MDX o API).
-  3. Tras la confirmación, crea la rama `chore/release-vX.Y.Z` desde `main`.
-  4. Ejecuta `npm version <major|minor|patch> --no-git-tag-version` (**sin crear tag** en la rama).
-  5. Valida con `npx tsc --noEmit` y `npm run lint`.
-  6. Haz commit `chore(version): bump to vX.Y.Z`, pushea la rama y abre la PR contra `main`.
+  2. Evalúa SemVer según los commits desde el último tag:
+     - `minor`: hay algún `feat` retrocompatible.
+     - `patch`: solo `fix`, `refactor`, `perf`, `docs`, `test` o `chore` retrocompatibles.
+     - `major`: posibles cambios incompatibles (esquema PostgreSQL/Prisma, formato Markdown/MDX o API).
+  3. **Procede directamente sin preguntar** si `main` está limpio y al día, el SemVer (`minor` o `patch`) es inequívoco y no hay anomalías. **Detente y pregunta al usuario solo si ocurre algo anómalo o ambiguo**, por ejemplo:
+     - Posible `major` / breaking change (migraciones de Prisma, cambios de API o formato Markdown/MDX).
+     - No hay commits nuevos desde el último tag, o solo hay cambios internos (`docs`/`chore`/`test`) donde es dudoso si cortar `patch` o no publicar.
+     - Working tree sucio, `main` divergente o desactualizado respecto a `origin/main`, o ya existe una rama/PR `chore/release-*` abierta o el tag destino.
+     - El usuario pidió una versión concreta que contradice el SemVer inferido, o existe duda real de SemVer.
+  4. Crea la rama `chore/release-vX.Y.Z` desde `main`.
+  5. Ejecuta `npm version <major|minor|patch> --no-git-tag-version` (**sin crear tag** en la rama).
+  6. Valida con `npx tsc --noEmit` y `npm run lint`.
+  7. Haz commit `chore(version): bump to vX.Y.Z`, pushea la rama y abre la PR contra `main`.
 - Tras mergear la PR de release a `main`, `.github/workflows/main.yml` (`auto-tag`) crea y pushea automáticamente el tag `vX.Y.Z` sobre `main` si no existe en `origin` y dispara `release.yml` (ver `docs/product/spec/release-pipeline.md` R8).
 
 ## Documentación canónica
