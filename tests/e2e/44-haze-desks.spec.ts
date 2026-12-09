@@ -1,6 +1,6 @@
 /**
  * Haze — Escritorios (desks).
- * Spec: docs/haze/spec/desks.md — T1–T8, 1:1.
+ * Spec: docs/haze/spec/desks.md — T1–T11, 1:1.
  */
 import { test, expect } from "../helpers/db-fixture";
 import { getBaseUrl } from "../helpers/api";

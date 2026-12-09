@@ -50,8 +50,6 @@ export async function POST(req: Request) {
     return Response.json({ error: "Source desk not found" }, { status: 404 });
   }
 
-  const createdDeskIds: string[] = [];
-
   await prisma.$transaction(async (tx) => {
     await tx.hazeDesk.updateMany({
       where: { order: { gt: sourceDesk.order } },
@@ -66,8 +64,6 @@ export async function POST(req: Request) {
           order: sourceDesk.order + 1 + i,
         },
       });
-      createdDeskIds.push(created.id);
-
       await tx.haze.updateMany({
         where: {
           id: { in: chunk.hazeIds },
@@ -83,5 +79,5 @@ export async function POST(req: Request) {
     }
   });
 
-  return Response.json({ ok: true, createdDeskIds });
+  return Response.json({ ok: true });
 }

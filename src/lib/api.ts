@@ -272,7 +272,7 @@ export const api = {
     sourceDeskId: string,
     chunks: { name: string | null; hazeIds: string[] }[]
   ) =>
-    request<{ ok: boolean; createdDeskIds: string[] }>(
+    request<{ ok: boolean }>(
       "/api/haze-desks/split-overflow",
       post({ sourceDeskId, chunks })
     ),
