@@ -16,8 +16,8 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 ## §1 Modelo, switcher y vista sin scroll
 
-- **R1:** Los escritorios personalizados se persisten en base de datos (`HazeDesk { id, order, name? }` y `Haze.deskId` con relación a `HazeDesk`). Existe siempre al menos un escritorio (`order: 0`). El nombre (`name`) es opcional y corto; si es `null`, la UI muestra su número de orden (`1`, `2`, `3`…).
-- **R2:** En desktop (`>= 640px`), en modo **Personalizado** (sin filtros activos ni ordenación automática seleccionada), Overview muestra un único escritorio activo cada vez sin scroll vertical del lienzo. Un **switcher de escritorios** en la parte superior del lienzo muestra los escritorios existentes (`1`, `2`, `3`… o `name`) y un botón `+` para crear un escritorio vacío al final. Se puede cambiar de escritorio haciendo click en el tab o con las teclas `ArrowLeft`/`ArrowRight` (cuando el foco no está dentro de un input/editor).
+- **R1:** Los escritorios personalizados y la posición espacial de cada haze dentro de su escritorio se persisten en base de datos (`HazeDesk { id, order, name? }`, `Haze.deskId` con relación a `HazeDesk`, y coordenadas normalizadas `Haze { posX?: Float, posY?: Float, posZ: Int }` con `posX, posY ∈ [0..1]`). Existe siempre al menos un escritorio (`order: 0`). El nombre (`name`) es opcional y corto; si es `null`, la UI muestra su número de orden (`1`, `2`, `3`…).
+- **R2:** En desktop (`>= 640px`), en modo **Personalizado** (sin filtros activos ni ordenación automática seleccionada), Overview muestra un único escritorio activo cada vez sin scroll vertical del lienzo. Integrado en el centro de la misma barra única superior (`FiltersBar`), el **switcher de escritorios** se presenta como un dock centrado compacto de **miniaturas** (`~96×38 px` en modo personalizado y `~88×36 px` en modo filtrado, con scroll horizontal si desborda), más un botón discreto para **plegar/colapsar** el dock. Cada miniatura muestra un **minimapa proporcional** (`aria-hidden="true"`) fiel a las posiciones reales (`posX`/`posY` persistidas o layout rectangular automático) de las notas del escritorio teñidas con el color de su tag principal (o tono neutro si no tiene), y su nombre/número (`1`, `2`, `3`… o `name`) + contador debajo; al final aparece una miniatura fantasma con `+` para crear un escritorio vacío. Cada miniatura expone `aria-label` descriptivo (`"Escritorio <nombre/n>: <X> hazes[, activo]"`), `aria-current`, y permite cambiar de escritorio con click o con `ArrowLeft`/`ArrowRight` (cuando el foco no está dentro de un input/editor).
 - **R3:** En modo personalizado **no hay autorrelleno** al vaciar un escritorio: borrar o groundear hazes de un escritorio deja los huecos libres para preservar la sensación de progreso y cierre. Si un escritorio llega a 0 hazes tras borrar, groundear o mover su último haze —y existe al menos otro escritorio—, ese escritorio vacío se elimina automáticamente y la vista pasa al escritorio adyacente. Un escritorio recién creado con `+` permanece visible mientras esté activo hasta que el usuario salga de él vacío o le añada hazes.
 
 Tests:
@@ -28,23 +28,28 @@ Tests:
 ## §2 Mover hazes y desbordamiento
 
 - **R4:** En modo personalizado (`>= 640px`), el usuario puede mover hazes entre escritorios de dos formas:
-  1. **Drag & drop:** arrastrar una `HazeCard` y soltarla sobre el tab de otro escritorio en el switcher la mueve a ese escritorio sin cambiar de vista.
+  1. **Drag & drop:** arrastrar una `HazeCard` y soltarla sobre la miniatura de otro escritorio en el switcher la mueve a ese escritorio sin cambiar de vista. Si la tira de miniaturas estaba plegada, se **auto-despliega** automáticamente al iniciar el arrastre.
   2. **Acción "Mover a escritorio…":** disponible en la card (hover/foco) y en la barra de batch (para mover toda la selección activa a la vez).
-- **R5:** Cuando al mover o crear un haze en un escritorio destino en desktop (`>= 640px`) la nueva card no cabe en el viewport sin provocar scroll vertical, el sistema coloca ese haze en un escritorio nuevo creado al final (o en el siguiente escritorio con hueco).
+- **R5:** Cuando al mover o crear un haze en un escritorio destino en desktop (`>= 640px`) la nueva card no cabe en el viewport sin provocar scroll vertical, el sistema coloca ese haze en un escritorio nuevo creado al final (o en el siguiente escritorio con hueco). Al cambiar de `deskId`, `posX` y `posY` se limpian a `null` para que el haze ocupe un hueco libre en el escritorio destino.
+- **R11:** **Movimiento libre de papeles y aterrizaje inteligente (`>= 640px`, modo personalizado):**
+  - Arrastrar una `HazeCard` y soltarla dentro del lienzo del escritorio sigue al cursor 1:1 durante el vuelo (`pointermove`) sin provocar re-layout del resto, y al soltar (`pointerup`) actualiza únicamente esa card (`posX`, `posY` normalizados en `[0..1]` y `posZ` incrementado para quedar al frente) vía `PATCH /api/hazes/:id`, **sin recalcular ni mover ninguna de las demás cards del escritorio**.
+  - Al mantener la card quieta ~180 ms encima de otras durante el arrastre (o al soltarla encima), las cards directamente tocadas se apartan suavemente en **1 solo nivel** (sin efecto dominó, y reversible si sigues moviendo la card) hacia el hueco libre cercano para hacerle sitio; si alguna no tiene hueco libre cercano, aplica **Smart Settle** sobre la card soltada con tope de solape **≤ 25%** del área de la menor y desplazamiento mínimo (`≥ 36 px`) para que títulos y cabeceras nunca queden ocultos.
+  - Los hazes con `posX/posY = null` se ubican automáticamente en huecos libres respetando los que ya tienen posición en ese escritorio. Pulsar **Reordenar** (`overview.md` R1) limpia `posX/posY = null` en el escritorio activo (o cicla la variación si ninguno tenía posición manual), y **Agrupar por tags** (R9) limpia `posX/posY = null` al redistribuir.
 
 Tests:
 
 - **T3** (desks-move-card-and-batch): arrastrar una card sobre el tab del Escritorio 2 y usar "Mover a escritorio…" en la barra de batch con 2 cards seleccionadas mueve los hazes al escritorio destino y actualiza los contadores.
 - **T4** (desks-overflow-to-new-desk): al llenar un escritorio hasta el límite visible del viewport sin scroll e intentar añadir/mover una card más a ese escritorio, se crea un escritorio nuevo al final y la card aterriza en él.
+- **T10** (desks-paper-drag-and-smart-settle): arrastrar una card a una esquina en modo personalizado persiste su posición (`posX`/`posY`, sobrevive a recarga) sin desplazar las demás cards del escritorio; soltar otra card encima de ella la acomoda al lado sin solaparla (o con solape ≤ 25% si no hay hueco); pulsar **Reordenar** limpia las posiciones manuales restaurando la distribución automática.
 
 ## §3 Modo Filtrado / Ordenado vs. Modo Personalizado
 
 - **R6:** Al activar cualquier filtro (`texto`, `tags`, `Sin tag`, `fecha`) o seleccionar una ordenación automática (`Más recientes`, `Más antiguas`, `Más largas`, `Más cortas`), esa vista **prima** sobre la organización personalizada: los hazes resultantes se repaginan dinámicamente en escritorios temporales sin scroll según lo que cabe en el viewport.
-- **R7:** Mientras está activo un filtro u ordenación automática, la barra muestra un indicador de modo temporal con acción en un clic para volver a **"Mis escritorios"** (limpiando los filtros y volviendo al modo personalizado intacto). En este modo temporal se desactiva el drag & drop sobre tabs, pero la acción **"Mover a escritorio…"** (en card y batch) sigue disponible para asignar hazes a los escritorios personalizados guardados.
+- **R7:** Mientras está activo un filtro u ordenación automática, la barra muestra de forma compacta el paginador de escritorios temporales (`1`, `2`…) y la acción en un clic para volver a **"Mis escritorios"** (limpiando los filtros y volviendo al modo personalizado intacto). Además, cuando hay algún filtro activo, las miniaturas de los escritorios personalizados permanecen visibles atenuadas mostrando iluminadas las notas que coinciden con el filtro y un badge con el recuento de coincidencias por escritorio; hacer clic en una miniatura salta directamente a ese escritorio en modo personalizado (limpiando los filtros). En modo temporal se desactiva el drag & drop sobre miniaturas, pero la acción **"Mover a escritorio…"** (en card y batch) sigue disponible para asignar hazes a los escritorios personalizados guardados.
 
 Tests:
 
-- **T5** (desks-filtered-mode-override-and-restore): con escritorios personalizados guardados, activar un filtro de tag repagina dinámicamente el resultado en escritorios temporales; pulsar "Mis escritorios" restaura exactamente la distribución personalizada previa.
+- **T5** (desks-filtered-mode-override-and-restore): con escritorios personalizados guardados, activar un filtro de tag repagina dinámicamente el resultado en escritorios temporales, atenúa las miniaturas resaltando las coincidencias con su contador y permite pulsar "Mis escritorios" (o hacer clic en una miniatura) para restaurar la distribución personalizada.
 
 ## §4 Selección cross-desktop, combinar, groundear y aterrizaje de nuevos hazes
 
@@ -62,10 +67,10 @@ Tests:
 - **T6** (desks-cross-desk-selection): seleccionar 1 haze en el Escritorio 1, cambiar al Escritorio 2 y seleccionar otro; la barra de batch muestra 2 seleccionados (indicando selección fuera del escritorio actual) y permite hacer Merge o Ground batch de ambos.
 - **T7** (desks-merge-and-ground-desk): seleccionar 2 escritorios en el switcher y pulsar Combinar los fusiona en uno eliminando el origen; pulsar Groundear escritorio sobre un escritorio crea los docs en Ground y elimina el escritorio vaciado.
 - **T8** (desks-new-haze-landing-and-tag-group): crear un haze desde el Escritorio 2 en modo personalizado lo coloca en el Escritorio 2; crear un haze con un filtro de tag activo lo coloca en el escritorio personalizado con más coincidencias de ese filtro; pulsar "Agrupar por tags" organiza por tag principal sin perder hazes.
+- **T9** (desks-collapse-and-auto-expand-on-drag): plegar la tira de miniaturas la reduce a una línea mínima; al empezar a arrastrar una `HazeCard`, la tira se auto-despliega permitiendo soltar la nota sobre la miniatura destino.
 
 ## §5 Exclusiones
 
 - **X1:** Sin límite numérico fijo configurable por escritorio (la capacidad se rige por lo que cabe en el viewport sin scroll en `>= 640px`).
 - **X2:** Sin acción global de "Compactar todos los escritorios" (la consolidación se hace mediante **Combinar** selectivo de escritorios).
 - **X3:** Sin escritorios ni switcher en móvil (`< 640px`), que conserva la columna única con scroll.
-- **X4:** Sin posicionamiento manual X/Y píxel a píxel dentro de un mismo escritorio (se mantiene **Mezclar** de `overview.md` R1 para la distribución 2D interna).

@@ -14,27 +14,10 @@ import { AlertBanner, EmptyState } from "@/components/ui/EmptyState";
 import { unescapeMarkdown } from "@/lib/hazeLinkPreview";
 import {
   computeDeskLayout,
+  computeDisplacedNeighbors,
   paginateItemsIntoDesks,
-  type DeskPinnedPosition,
+  resolveSmartSettlePosition,
 } from "./deskLayout";
-
-const DESK_PINS_STORAGE_KEY = "path.hazeDeskPins";
-
-function readStoredDeskPins(): Record<string, DeskPinnedPosition> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = localStorage.getItem(DESK_PINS_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as unknown;
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        return parsed as Record<string, DeskPinnedPosition>;
-      }
-    }
-  } catch {
-    /* noop */
-  }
-  return {};
-}
 
 /**
  * Haze Overview — cuerpo de la vista (grid + filtros + batch), sin header.
@@ -217,9 +200,10 @@ export function OverviewView() {
   const [sectionHeight, setSectionHeight] = useState(0);
   const [cardHeights, setCardHeights] = useState<Record<string, number>>({});
   const [shuffleNonce, setShuffleNonce] = useState(0);
-  const [pinnedPositions, setPinnedPositions] = useState<Record<string, DeskPinnedPosition>>(() =>
-    readStoredDeskPins()
-  );
+  const [dragPreviewDisplacements, setDragPreviewDisplacements] = useState<Record<
+    string,
+    { left: number; top: number; posX: number; posY: number }
+  > | null>(null);
 
   useEffect(() => {
     const el = gridRef.current;
@@ -248,7 +232,7 @@ export function OverviewView() {
     });
   }, []);
 
-  const isTemporalMode = useMemo(
+  const hasActiveFilters = useMemo(
     () =>
       filters.q.trim() !== "" ||
       filters.tagsSelected.length > 0 ||
@@ -257,9 +241,13 @@ export function OverviewView() {
       filters.dateFrom !== "" ||
       filters.dateTo !== "" ||
       filters.last24h ||
-      filters.last7d ||
-      filters.sortBy !== "custom",
+      filters.last7d,
     [filters]
+  );
+
+  const isTemporalMode = useMemo(
+    () => hasActiveFilters || filters.sortBy !== "custom",
+    [hasActiveFilters, filters.sortBy]
   );
 
   const sortedHazes = useMemo(() => {
@@ -325,12 +313,24 @@ export function OverviewView() {
         contentWeight: getHazeContentWeight(h),
         measuredHeight: cardHeights[h.id],
         tagIds: h.tags.map((tg) => tg.id),
+        ...(isTemporalMode
+          ? {}
+          : { posX: h.posX ?? null, posY: h.posY ?? null, posZ: h.posZ ?? 0 }),
       })),
       containerWidth,
       shuffleNonce,
-      isTemporalMode ? undefined : pinnedPositions
+      availableHeight
     );
-  }, [isDeskMode, isTemporalMode, visibleHazes, cardHeights, containerWidth, shuffleNonce, pinnedPositions]);
+  }, [isDeskMode, isTemporalMode, visibleHazes, cardHeights, containerWidth, shuffleNonce, availableHeight]);
+
+  const maxDeskZ = useMemo(() => {
+    if (!deskLayout) return 1;
+    let maxZ = 1;
+    for (const pos of Object.values(deskLayout.positions)) {
+      if (pos.zIndex > maxZ) maxZ = pos.zIndex;
+    }
+    return maxZ;
+  }, [deskLayout]);
 
   // Persist target desk for `+ Nuevo haze` in Capture (desks.md R10).
   useEffect(() => {
@@ -367,11 +367,15 @@ export function OverviewView() {
                 contentWeight: getHazeContentWeight(h),
                 measuredHeight: cardHeights[h.id],
                 tagIds: h.tags.map((tg) => tg.id),
+                posX: h.posX ?? null,
+                posY: h.posY ?? null,
+                posZ: h.posZ ?? 0,
               })),
               { id: "__new__", contentWeight: 80 },
             ],
             containerWidth,
-            shuffleNonce
+            shuffleNonce,
+            availableHeight
           );
           if (projected.totalHeight > availableHeight) {
             overflow = true;
@@ -396,51 +400,133 @@ export function OverviewView() {
     shuffleNonce,
   ]);
 
-  const buildPinEntry = useCallback(
-    (id: string, left: number, top: number): DeskPinnedPosition => {
-      const width = deskLayout?.positions[id]?.width ?? 280;
-      const paddingX = 4;
-      const maxX = Math.max(paddingX, containerWidth - paddingX - width);
-      const span = Math.max(1, maxX - paddingX);
-      const xRatio = Math.max(0, Math.min(1, (left - paddingX) / span));
-      return { xRatio, top: Math.max(4, Math.round(top)) };
+  const handleDragHover = useCallback(
+    (id: string, rawLeft: number, rawTop: number) => {
+      if (isTemporalMode || !deskLayout) return;
+      const selfPos = deskLayout.positions[id];
+      const width = selfPos?.width ?? 280;
+      const height = cardHeights[id] ?? 120;
+      const otherCards = visibleHazes
+        .filter((h) => h.id !== id)
+        .flatMap((h) => {
+          const p = deskLayout.positions[h.id];
+          if (!p) return [];
+          return [{ id: h.id, left: p.left, top: p.top, width: p.width, height: cardHeights[h.id] ?? 120 }];
+        });
+      const displaced = computeDisplacedNeighbors({
+        dragRect: { left: rawLeft, top: rawTop, width, height },
+        otherCards,
+        containerWidth,
+        availableHeight,
+      });
+      setDragPreviewDisplacements(Object.keys(displaced).length > 0 ? displaced : null);
     },
-    [containerWidth, deskLayout]
-  );
-
-  const handleDragMove = useCallback(
-    (id: string, left: number, top: number) => {
-      const entry = buildPinEntry(id, left, top);
-      setPinnedPositions((prev) => ({ ...prev, [id]: entry }));
-    },
-    [buildPinEntry]
+    [isTemporalMode, deskLayout, cardHeights, visibleHazes, containerWidth, availableHeight]
   );
 
   const handleDragEnd = useCallback(
-    (id: string, left: number, top: number) => {
-      const entry = buildPinEntry(id, left, top);
-      setPinnedPositions((prev) => {
-        const next = { ...prev, [id]: entry };
-        try {
-          localStorage.setItem(DESK_PINS_STORAGE_KEY, JSON.stringify(next));
-        } catch {
-          /* noop */
-        }
-        return next;
+    (id: string, rawLeft: number, rawTop: number) => {
+      setDragPreviewDisplacements(null);
+      if (isTemporalMode || !deskLayout) return;
+      const selfPos = deskLayout.positions[id];
+      const width = selfPos?.width ?? 280;
+      const estHeight = cardHeights[id] ?? 120;
+      const baseOthers = visibleHazes
+        .filter((h) => h.id !== id)
+        .flatMap((h) => {
+          const p = deskLayout.positions[h.id];
+          if (!p) return [];
+          return [{ id: h.id, left: p.left, top: p.top, width: p.width, height: cardHeights[h.id] ?? 120 }];
+        });
+
+      const displaced = computeDisplacedNeighbors({
+        dragRect: { left: rawLeft, top: rawTop, width, height: estHeight },
+        otherCards: baseOthers,
+        containerWidth,
+        availableHeight,
       });
+
+      const effectiveOthers = baseOthers.map((o) => {
+        const d = displaced[o.id];
+        return d ? { left: d.left, top: d.top, width: o.width, height: o.height } : o;
+      });
+
+      const settled = resolveSmartSettlePosition({
+        rawLeft,
+        rawTop,
+        width,
+        estHeight,
+        otherRects: effectiveOthers,
+        containerWidth,
+        availableHeight,
+      });
+
+      const nextZ = Math.max(0, ...visibleHazes.map((h) => h.posZ ?? 0)) + 1;
+
+      // Only persist the dropped card and any neighbors that moved aside;
+      // remaining unpositioned hazes keep flowing automatically (desks.md R11).
+      const updates: Record<string, { posX: number; posY: number; posZ?: number }> = {
+        [id]: { posX: settled.posX, posY: settled.posY, posZ: nextZ },
+      };
+      for (const [neighborId, d] of Object.entries(displaced)) {
+        updates[neighborId] = { posX: d.posX, posY: d.posY };
+      }
+
+      setHazes((prev) =>
+        prev.map((h) => {
+          const u = updates[h.id];
+          return u ? { ...h, posX: u.posX, posY: u.posY, posZ: u.posZ ?? h.posZ ?? 0 } : h;
+        })
+      );
+      setDesks((prev) =>
+        prev.map((d) => ({
+          ...d,
+          hazes: d.hazes?.map((item) => {
+            const u = updates[item.id];
+            return u
+              ? { ...item, posX: u.posX, posY: u.posY, posZ: u.posZ ?? item.posZ ?? 0 }
+              : item;
+          }),
+        }))
+      );
+      void Promise.all(
+        Object.entries(updates).map(([hazeId, data]) => api.updateHaze(hazeId, data))
+      ).catch(console.error);
     },
-    [buildPinEntry]
+    [isTemporalMode, deskLayout, cardHeights, visibleHazes, containerWidth, availableHeight]
   );
 
   const handleShuffle = useCallback(() => {
-    setPinnedPositions({});
-    try {
-      localStorage.removeItem(DESK_PINS_STORAGE_KEY);
-    } catch {
-      /* noop */
+    const targetDeskId = activeDeskId ?? desks[0]?.id;
+    if (!isTemporalMode && targetDeskId) {
+      const hasManual = visibleHazes.some((h) => h.posX != null || h.posY != null);
+      if (hasManual) {
+        setHazes((prev) =>
+          prev.map((h) =>
+            h.deskId === targetDeskId ? { ...h, posX: null, posY: null, posZ: 0 } : h
+          )
+        );
+        setDesks((prev) =>
+          prev.map((d) =>
+            d.id === targetDeskId
+              ? {
+                  ...d,
+                  hazes: d.hazes?.map((item) => ({
+                    ...item,
+                    posX: null,
+                    posY: null,
+                    posZ: 0,
+                  })),
+                }
+              : d
+          )
+        );
+        void api.resetHazeDeskLayout(targetDeskId).catch(console.error);
+        return;
+      }
     }
     setShuffleNonce((n) => n + 1);
-  }, []);
+  }, [activeDeskId, desks, isTemporalMode, visibleHazes]);
 
   const handleSelectDesk = useCallback(
     (nextDeskId: string) => {
@@ -521,9 +607,13 @@ export function OverviewView() {
           contentWeight: getHazeContentWeight(h),
           measuredHeight: cardHeights[h.id],
           tagIds: h.tags.map((tg) => tg.id),
+          posX: h.posX ?? null,
+          posY: h.posY ?? null,
+          posZ: h.posZ ?? 0,
         })),
         containerWidth,
-        shuffleNonce
+        shuffleNonce,
+        availableHeight
       );
       if (projected.totalHeight > availableHeight) {
         const created = await api.createHazeDesk();
@@ -617,39 +707,51 @@ export function OverviewView() {
 
   return (
     <>
-      {/* Filtros (R20) */}
+      {/* Barra única: Filtros + Dock centrado de escritorios + Ordenación */}
       <FiltersBar
         filters={filters}
         onChange={setFilters}
         onShuffle={handleShuffle}
         onHoverTagChange={setHoveredTagId}
+        resultsCount={sortedHazes.length}
+        centerSlot={
+          isDeskMode ? (
+            <DeskSwitcher
+              desks={desks}
+              activeDeskId={activeDeskId}
+              onSelectDesk={handleSelectDesk}
+              onCreateDesk={() => void handleCreateDesk()}
+              onRenameDesk={handleRenameDesk}
+              onMergeDesks={handleMergeDesks}
+              onGroundDesk={(deskId) => setGroundDeskTarget(deskId)}
+              onGroupByTags={() => {
+                if (desks.length > 1) {
+                  setGroupConfirmOpen(true);
+                } else {
+                  void handleGroupByTags();
+                }
+              }}
+              isTemporalMode={isTemporalMode}
+              hasActiveFilters={hasActiveFilters}
+              matchingHazeIds={hasActiveFilters ? new Set(sortedHazes.map((h) => h.id)) : undefined}
+              onJumpToDeskFromFiltered={(deskId) => {
+                setFilters(DEFAULT_FILTERS);
+                handleSelectDesk(deskId);
+              }}
+              virtualPageCount={virtualPages.length}
+              virtualPageIndex={virtualPageIndex}
+              onSelectVirtualPage={setVirtualPageIndex}
+              onRestoreCustomDesks={() => setFilters(DEFAULT_FILTERS)}
+              draggingHazeId={draggingHazeId}
+              shuffleNonce={shuffleNonce}
+              containerWidth={containerWidth || 1200}
+              availableHeight={availableHeight}
+              activeDeskPositions={!isTemporalMode ? deskLayout?.positions : undefined}
+              cardHeights={cardHeights}
+            />
+          ) : undefined
+        }
       />
-
-      {/* Desk switcher (desktop >= 640px, desks.md R2) */}
-      {isDeskMode && (
-        <DeskSwitcher
-          desks={desks}
-          activeDeskId={activeDeskId}
-          onSelectDesk={handleSelectDesk}
-          onCreateDesk={() => void handleCreateDesk()}
-          onRenameDesk={handleRenameDesk}
-          onMergeDesks={handleMergeDesks}
-          onGroundDesk={(deskId) => setGroundDeskTarget(deskId)}
-          onGroupByTags={() => {
-            if (desks.length > 1) {
-              setGroupConfirmOpen(true);
-            } else {
-              void handleGroupByTags();
-            }
-          }}
-          isTemporalMode={isTemporalMode}
-          virtualPageCount={virtualPages.length}
-          virtualPageIndex={virtualPageIndex}
-          onSelectVirtualPage={setVirtualPageIndex}
-          onRestoreCustomDesks={() => setFilters(DEFAULT_FILTERS)}
-          draggingHazeId={draggingHazeId}
-        />
-      )}
 
       {/* Batch bar (R23) */}
       {selected.length > 0 && (
@@ -699,7 +801,7 @@ export function OverviewView() {
             style={deskLayout ? { height: `${deskLayout.totalHeight}px` } : undefined}
             className={
               deskLayout
-                ? "content-enter relative w-full select-none"
+                ? "content-enter relative isolate z-0 w-full select-none"
                 : "content-enter flex flex-col gap-3 pt-2.5"
             }
             onClick={(e) => {
@@ -715,6 +817,12 @@ export function OverviewView() {
                     hoveredHazeId !== h.id &&
                     !selected.includes(h.id) &&
                     fullscreenCardId !== h.id;
+              const basePos = deskLayout?.positions[h.id];
+              const previewShift = dragPreviewDisplacements?.[h.id];
+              const cardDeskPos =
+                basePos && previewShift
+                  ? { ...basePos, left: previewShift.left, top: previewShift.top }
+                  : basePos;
               return (
                 <HazeCard
                   key={h.id}
@@ -723,16 +831,24 @@ export function OverviewView() {
                   hasSelection={selected.length > 0}
                   touchHovered={touchHoveredId === h.id}
                   dimmed={dimmed}
-                  deskPosition={deskLayout?.positions[h.id]}
+                  deskPosition={cardDeskPos}
+                  maxDeskZ={deskLayout ? maxDeskZ : undefined}
                   shuffleNonce={shuffleNonce}
                   onHeightChange={handleHeightChange}
                   onHoverChange={(hovering) =>
                     setHoveredHazeId((prev) => (hovering ? h.id : prev === h.id ? null : prev))
                   }
                   onPressChange={setIsPressingCard}
-                  onDragMove={handleDragMove}
-                  onDragEnd={handleDragEnd}
-                  onDeskDragStateChange={!isTemporalMode ? setDraggingHazeId : undefined}
+                  onDragHover={!isTemporalMode ? handleDragHover : undefined}
+                  onDragEnd={!isTemporalMode ? handleDragEnd : undefined}
+                  onDeskDragStateChange={
+                    !isTemporalMode
+                      ? (dragId) => {
+                          setDraggingHazeId(dragId);
+                          if (dragId === null) setDragPreviewDisplacements(null);
+                        }
+                      : undefined
+                  }
                   onDropToDesk={
                     !isTemporalMode
                       ? (id, deskId) => {
