@@ -15,7 +15,7 @@ owner: TBD
 
 Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación (Playwright, 1:1 con `tests/e2e/46-tag-management.spec.ts`).
 
-**E2E:** [`tests/e2e/46-tag-management.spec.ts`](../../../tests/e2e/46-tag-management.spec.ts) — un archivo por spec; cada `T#` de abajo es un `test()` de ese archivo.
+**E2E:** [`tests/e2e/46-tag-management.spec.ts`](../../../tests/e2e/46-tag-management.spec.ts) — un archivo por spec; cada `T#` de abajo será un `test()` de ese archivo. Archivo pendiente de creación: la spec está en `defined` y aún no está autorizada para implementación.
 
 ## §1 Acceso y vista de gestión
 
@@ -46,6 +46,8 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 - **X3:** Edición inline de renombrado/borrado global dentro del `TagPicker` de Capture (`capture.md` X6/X7).
 
 ## Tests
+
+> Pendiente de implementación (spec `defined`, sin autorización de implementación). Cada `T#` de abajo será un `test()` de `tests/e2e/46-tag-management.spec.ts`.
 
 - **T1** (open-tag-manager-from-settings-and-palette): abrir el gestor de tags desde `SettingsModal` y desde `⌘K`; lista los tags con su conteo de uso por sub-app.
 - **T2** (rename-and-color-tag): renombrar un tag y cambiar su color → persiste vía `PATCH /api/tags/:id` y rechaza renombrar a otro nombre ya existente case-insensitive.
