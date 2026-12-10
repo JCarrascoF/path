@@ -13,6 +13,7 @@ describe("decisionModel", () => {
   beforeEach(() => {
     delete process.env.PATH_JEV_URL;
     delete process.env.PATH_LLM_URL;
+    delete process.env.PATH_JEV_PROTOCOL;
     // Reset singleton config
     (globalThis as unknown as { __pathAutoTagConfig?: unknown }).__pathAutoTagConfig = undefined;
   });
@@ -95,5 +96,43 @@ describe("decisionModel", () => {
     const updated = updateAutoTagRuntimeConfig({ jevModel: "model-b", thresholdAuto: 0.82 });
     expect(updated.jevModel).toBe("model-b");
     expect(getAutoTagRuntimeConfig().thresholdAuto).toBe(0.82);
+  });
+
+  it("parses /v1/chat/completions scores and sorts by probability", async () => {
+    process.env.PATH_JEV_URL = "http://mock-jev:8080";
+    process.env.PATH_JEV_PROTOCOL = "chat";
+
+    globalThis.fetch = vi.fn(async (input, init) => {
+      expect(String(input)).toBe("http://mock-jev:8080/v1/chat/completions");
+      const body = JSON.parse(String((init as RequestInit).body)) as { messages?: unknown[] };
+      expect(body.messages).toHaveLength(2);
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  scores: [
+                    { id: "t1", p: 0.2 },
+                    { id: "t2", p: 0.9 },
+                    { id: "unknown", p: 0.99 },
+                  ],
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200 }
+      );
+    }) as typeof fetch;
+
+    const res = await evaluateTagsWithDecisionModel("Arreglar grifo cocina", [
+      { id: "t1", name: "fontaneria" },
+      { id: "t2", name: "trabajo" },
+    ]);
+
+    expect(res).toHaveLength(2);
+    expect(res[0]).toEqual({ tagId: "t2", tagName: "trabajo", probability: 0.9 });
+    expect(res[1]).toEqual({ tagId: "t1", tagName: "fontaneria", probability: 0.2 });
   });
 });
