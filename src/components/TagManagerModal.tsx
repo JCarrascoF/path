@@ -19,7 +19,7 @@ import { useI18n } from "@/lib/i18n";
 import { getTagColorDef, TAG_COLOR_KEYS } from "@/lib/tagColors";
 import { useTagLuminanceCap } from "@/lib/useTagLuminanceCap";
 
-export type ManagedTag = {
+type ManagedTag = {
   id: string;
   name: string;
   color: string | null;
@@ -30,7 +30,7 @@ export type ManagedTag = {
   totalCount: number;
 };
 
-export type TagProposal = {
+type TagProposal = {
   id: string;
   kind: "merge" | "rename" | "delete";
   sourceTagId: string;
@@ -150,7 +150,6 @@ export default function TagManagerModal({
 
   const invalidateAppTags = useCallback(async () => {
     await queryClient.invalidateQueries();
-    window.dispatchEvent(new Event("path:tags-updated"));
   }, [queryClient]);
 
   const filteredTags = useMemo(() => {
