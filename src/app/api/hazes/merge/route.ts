@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { cleanupEmptyDesks } from "@/lib/hazeDesks";
+import { scheduleHazeAutoTag } from "@/lib/hazeAutoTag";
 
 export async function POST(req: Request) {
   let body: unknown;
@@ -30,16 +31,33 @@ export async function POST(req: Request) {
 
     const mergedContent = ordered.map((h) => h.contentMdx).join("\n---\n");
     const oldest = ordered.reduce((min, h) => (h.createdAt < min ? h.createdAt : min), ordered[0].createdAt);
-    const allTagIds = [...new Set(ordered.flatMap((h) => h.hazeTags.map((ht) => ht.tagId)))];
+    const mergedTagSources = new Map<string, "manual" | "auto">();
+    for (const h of ordered) {
+      for (const ht of h.hazeTags) {
+        const prev = mergedTagSources.get(ht.tagId);
+        if (prev === "manual") continue;
+        mergedTagSources.set(ht.tagId, ht.source === "auto" ? "auto" : "manual");
+      }
+    }
 
     const merged = await tx.haze.create({
       data: {
         contentMdx: mergedContent,
         deskId: ordered[0].deskId,
         createdAt: oldest,
-        hazeTags: allTagIds.length > 0 ? { create: allTagIds.map((tagId) => ({ tagId })) } : undefined,
+        hazeTags:
+          mergedTagSources.size > 0
+            ? {
+                create: Array.from(mergedTagSources.entries()).map(([tagId, source]) => ({
+                  tagId,
+                  source,
+                })),
+              }
+            : undefined,
       },
-      include: { hazeTags: { include: { tag: { select: { id: true, name: true } } } } },
+      include: {
+        hazeTags: { include: { tag: { select: { id: true, name: true, color: true } } } },
+      },
     });
 
     await tx.attachment.updateMany({
@@ -53,6 +71,8 @@ export async function POST(req: Request) {
     return merged;
   });
 
+  scheduleHazeAutoTag(result.id);
+
   return Response.json(
     {
       id: result.id,
@@ -60,7 +80,12 @@ export async function POST(req: Request) {
       deskId: result.deskId,
       createdAt: result.createdAt.toISOString(),
       updatedAt: result.updatedAt.toISOString(),
-      tags: result.hazeTags.map((ht) => ({ id: ht.tag.id, name: ht.tag.name })),
+      tags: result.hazeTags.map((ht) => ({
+        id: ht.tag.id,
+        name: ht.tag.name,
+        color: ht.tag.color ?? null,
+        source: ht.source,
+      })),
     },
     { status: 201 }
   );

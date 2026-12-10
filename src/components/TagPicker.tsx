@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Dot, Tag as TagIcon, X } from "lucide-react";
+import { Check, Dot, Sparkles, Tag as TagIcon, X } from "lucide-react";
 import { api, type Tag } from "@/lib/api";
+import { useAutoTagGlow } from "@/lib/autoTagGlow";
 import Fuse from "fuse.js";
 import { FOCUS_RING } from "./ui/Button";
 import { Badge } from "./ui/Badge";
@@ -23,9 +24,11 @@ import {
  * (`card-detail.md` R9). No conoce la entidad: recibe los tags seleccionados y
  * devuelve el array de ids (technical.md §7).
  */
+type SelectableTag = Tag & { source?: "manual" | "auto" };
+
 type Props = {
   /** Tags actualmente asociados al recurso. */
-  selected: Tag[];
+  selected: SelectableTag[];
   onChange: (tagIds: string[]) => void;
   open: boolean;
   setOpen: (open: boolean) => void;
@@ -87,6 +90,7 @@ export default function TagPicker({
   onTagUpdated,
 }: Props) {
   const { t } = useI18n();
+  const [autoTagGlow] = useAutoTagGlow();
   const [tags, setTags] = useState<Tag[]>([]);
   const [query, setQuery] = useState("");
   const [highlightIdx, setHighlightIdx] = useState(0);
@@ -232,14 +236,22 @@ export default function TagPicker({
       <div className="flex flex-wrap items-center gap-1">
         {selected.map((tag) => {
           const colorDef = getTagColorDef(tag.color);
+          const isAuto = tag.source === "auto";
           return (
             <Badge
               key={tag.id}
               variant={colorDef ? "custom" : "neutral"}
               data-tag-color={tag.color ?? ""}
+              data-tag-source={isAuto ? "auto" : "manual"}
+              title={isAuto ? t("tag.autoBadge") : undefined}
               style={colorDef?.pillStyle}
-              className={`group ${colorDef ? `border ${colorDef.pillClass}` : ""}`}
+              className={`group ${colorDef ? `border ${colorDef.pillClass}` : ""} ${
+                isAuto ? `auto-tag-pill ${autoTagGlow ? "auto-tag-shimmer" : ""}` : ""
+              }`}
             >
+              {isAuto && (
+                <Sparkles className="h-2.5 w-2.5 shrink-0 opacity-75" aria-hidden="true" />
+              )}
               {tag.name}
               <button
                 className={`hidden rounded text-ink-muted hover:text-danger group-hover:block focus-visible:block ${FOCUS_RING}`}

@@ -636,10 +636,6 @@ export type NullableEnumPriorityFieldUpdateOperationsInput = {
   set?: $Enums.Priority | null
 }
 
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
-}
-
 export type CardCreateNestedOneWithoutCardTagsInput = {
   create?: Prisma.XOR<Prisma.CardCreateWithoutCardTagsInput, Prisma.CardUncheckedCreateWithoutCardTagsInput>
   connectOrCreate?: Prisma.CardCreateOrConnectWithoutCardTagsInput

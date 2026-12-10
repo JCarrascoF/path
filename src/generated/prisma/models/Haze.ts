@@ -45,6 +45,7 @@ export type HazeMinAggregateOutputType = {
   posX: number | null
   posY: number | null
   posZ: number | null
+  autoTagUpdatedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -56,6 +57,7 @@ export type HazeMaxAggregateOutputType = {
   posX: number | null
   posY: number | null
   posZ: number | null
+  autoTagUpdatedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -68,6 +70,7 @@ export type HazeCountAggregateOutputType = {
   posX: number
   posY: number
   posZ: number
+  autoTagUpdatedAt: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -93,6 +96,7 @@ export type HazeMinAggregateInputType = {
   posX?: true
   posY?: true
   posZ?: true
+  autoTagUpdatedAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -104,6 +108,7 @@ export type HazeMaxAggregateInputType = {
   posX?: true
   posY?: true
   posZ?: true
+  autoTagUpdatedAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -116,6 +121,7 @@ export type HazeCountAggregateInputType = {
   posX?: true
   posY?: true
   posZ?: true
+  autoTagUpdatedAt?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -215,6 +221,7 @@ export type HazeGroupByOutputType = {
   posX: number | null
   posY: number | null
   posZ: number
+  autoTagUpdatedAt: Date | null
   createdAt: Date
   updatedAt: Date
   _count: HazeCountAggregateOutputType | null
@@ -250,10 +257,12 @@ export type HazeWhereInput = {
   posX?: Prisma.FloatNullableFilter<"Haze"> | number | null
   posY?: Prisma.FloatNullableFilter<"Haze"> | number | null
   posZ?: Prisma.IntFilter<"Haze"> | number
+  autoTagUpdatedAt?: Prisma.DateTimeNullableFilter<"Haze"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Haze"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Haze"> | Date | string
   desk?: Prisma.XOR<Prisma.HazeDeskScalarRelationFilter, Prisma.HazeDeskWhereInput>
   hazeTags?: Prisma.HazeTagListRelationFilter
+  dismissedTags?: Prisma.HazeTagDismissalListRelationFilter
   attachments?: Prisma.AttachmentListRelationFilter
 }
 
@@ -265,10 +274,12 @@ export type HazeOrderByWithRelationInput = {
   posX?: Prisma.SortOrderInput | Prisma.SortOrder
   posY?: Prisma.SortOrderInput | Prisma.SortOrder
   posZ?: Prisma.SortOrder
+  autoTagUpdatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   desk?: Prisma.HazeDeskOrderByWithRelationInput
   hazeTags?: Prisma.HazeTagOrderByRelationAggregateInput
+  dismissedTags?: Prisma.HazeTagDismissalOrderByRelationAggregateInput
   attachments?: Prisma.AttachmentOrderByRelationAggregateInput
 }
 
@@ -283,10 +294,12 @@ export type HazeWhereUniqueInput = Prisma.AtLeast<{
   posX?: Prisma.FloatNullableFilter<"Haze"> | number | null
   posY?: Prisma.FloatNullableFilter<"Haze"> | number | null
   posZ?: Prisma.IntFilter<"Haze"> | number
+  autoTagUpdatedAt?: Prisma.DateTimeNullableFilter<"Haze"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Haze"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Haze"> | Date | string
   desk?: Prisma.XOR<Prisma.HazeDeskScalarRelationFilter, Prisma.HazeDeskWhereInput>
   hazeTags?: Prisma.HazeTagListRelationFilter
+  dismissedTags?: Prisma.HazeTagDismissalListRelationFilter
   attachments?: Prisma.AttachmentListRelationFilter
 }, "id">
 
@@ -298,6 +311,7 @@ export type HazeOrderByWithAggregationInput = {
   posX?: Prisma.SortOrderInput | Prisma.SortOrder
   posY?: Prisma.SortOrderInput | Prisma.SortOrder
   posZ?: Prisma.SortOrder
+  autoTagUpdatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.HazeCountOrderByAggregateInput
@@ -318,6 +332,7 @@ export type HazeScalarWhereWithAggregatesInput = {
   posX?: Prisma.FloatNullableWithAggregatesFilter<"Haze"> | number | null
   posY?: Prisma.FloatNullableWithAggregatesFilter<"Haze"> | number | null
   posZ?: Prisma.IntWithAggregatesFilter<"Haze"> | number
+  autoTagUpdatedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Haze"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Haze"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Haze"> | Date | string
 }
@@ -329,10 +344,12 @@ export type HazeCreateInput = {
   posX?: number | null
   posY?: number | null
   posZ?: number
+  autoTagUpdatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   desk: Prisma.HazeDeskCreateNestedOneWithoutHazesInput
   hazeTags?: Prisma.HazeTagCreateNestedManyWithoutHazeInput
+  dismissedTags?: Prisma.HazeTagDismissalCreateNestedManyWithoutHazeInput
   attachments?: Prisma.AttachmentCreateNestedManyWithoutHazeInput
 }
 
@@ -344,9 +361,11 @@ export type HazeUncheckedCreateInput = {
   posX?: number | null
   posY?: number | null
   posZ?: number
+  autoTagUpdatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   hazeTags?: Prisma.HazeTagUncheckedCreateNestedManyWithoutHazeInput
+  dismissedTags?: Prisma.HazeTagDismissalUncheckedCreateNestedManyWithoutHazeInput
   attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutHazeInput
 }
 
@@ -357,10 +376,12 @@ export type HazeUpdateInput = {
   posX?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posY?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posZ?: Prisma.IntFieldUpdateOperationsInput | number
+  autoTagUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   desk?: Prisma.HazeDeskUpdateOneRequiredWithoutHazesNestedInput
   hazeTags?: Prisma.HazeTagUpdateManyWithoutHazeNestedInput
+  dismissedTags?: Prisma.HazeTagDismissalUpdateManyWithoutHazeNestedInput
   attachments?: Prisma.AttachmentUpdateManyWithoutHazeNestedInput
 }
 
@@ -372,9 +393,11 @@ export type HazeUncheckedUpdateInput = {
   posX?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posY?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posZ?: Prisma.IntFieldUpdateOperationsInput | number
+  autoTagUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hazeTags?: Prisma.HazeTagUncheckedUpdateManyWithoutHazeNestedInput
+  dismissedTags?: Prisma.HazeTagDismissalUncheckedUpdateManyWithoutHazeNestedInput
   attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutHazeNestedInput
 }
 
@@ -386,6 +409,7 @@ export type HazeCreateManyInput = {
   posX?: number | null
   posY?: number | null
   posZ?: number
+  autoTagUpdatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -397,6 +421,7 @@ export type HazeUpdateManyMutationInput = {
   posX?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posY?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posZ?: Prisma.IntFieldUpdateOperationsInput | number
+  autoTagUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -409,6 +434,7 @@ export type HazeUncheckedUpdateManyInput = {
   posX?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posY?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posZ?: Prisma.IntFieldUpdateOperationsInput | number
+  autoTagUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -431,6 +457,7 @@ export type HazeCountOrderByAggregateInput = {
   posX?: Prisma.SortOrder
   posY?: Prisma.SortOrder
   posZ?: Prisma.SortOrder
+  autoTagUpdatedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -448,6 +475,7 @@ export type HazeMaxOrderByAggregateInput = {
   posX?: Prisma.SortOrder
   posY?: Prisma.SortOrder
   posZ?: Prisma.SortOrder
+  autoTagUpdatedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -459,6 +487,7 @@ export type HazeMinOrderByAggregateInput = {
   posX?: Prisma.SortOrder
   posY?: Prisma.SortOrder
   posZ?: Prisma.SortOrder
+  autoTagUpdatedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -529,6 +558,10 @@ export type NullableFloatFieldUpdateOperationsInput = {
   divide?: number
 }
 
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
+}
+
 export type HazeCreateNestedOneWithoutHazeTagsInput = {
   create?: Prisma.XOR<Prisma.HazeCreateWithoutHazeTagsInput, Prisma.HazeUncheckedCreateWithoutHazeTagsInput>
   connectOrCreate?: Prisma.HazeCreateOrConnectWithoutHazeTagsInput
@@ -541,6 +574,20 @@ export type HazeUpdateOneRequiredWithoutHazeTagsNestedInput = {
   upsert?: Prisma.HazeUpsertWithoutHazeTagsInput
   connect?: Prisma.HazeWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.HazeUpdateToOneWithWhereWithoutHazeTagsInput, Prisma.HazeUpdateWithoutHazeTagsInput>, Prisma.HazeUncheckedUpdateWithoutHazeTagsInput>
+}
+
+export type HazeCreateNestedOneWithoutDismissedTagsInput = {
+  create?: Prisma.XOR<Prisma.HazeCreateWithoutDismissedTagsInput, Prisma.HazeUncheckedCreateWithoutDismissedTagsInput>
+  connectOrCreate?: Prisma.HazeCreateOrConnectWithoutDismissedTagsInput
+  connect?: Prisma.HazeWhereUniqueInput
+}
+
+export type HazeUpdateOneRequiredWithoutDismissedTagsNestedInput = {
+  create?: Prisma.XOR<Prisma.HazeCreateWithoutDismissedTagsInput, Prisma.HazeUncheckedCreateWithoutDismissedTagsInput>
+  connectOrCreate?: Prisma.HazeCreateOrConnectWithoutDismissedTagsInput
+  upsert?: Prisma.HazeUpsertWithoutDismissedTagsInput
+  connect?: Prisma.HazeWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.HazeUpdateToOneWithWhereWithoutDismissedTagsInput, Prisma.HazeUpdateWithoutDismissedTagsInput>, Prisma.HazeUncheckedUpdateWithoutDismissedTagsInput>
 }
 
 export type HazeCreateNestedOneWithoutAttachmentsInput = {
@@ -566,9 +613,11 @@ export type HazeCreateWithoutDeskInput = {
   posX?: number | null
   posY?: number | null
   posZ?: number
+  autoTagUpdatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   hazeTags?: Prisma.HazeTagCreateNestedManyWithoutHazeInput
+  dismissedTags?: Prisma.HazeTagDismissalCreateNestedManyWithoutHazeInput
   attachments?: Prisma.AttachmentCreateNestedManyWithoutHazeInput
 }
 
@@ -579,9 +628,11 @@ export type HazeUncheckedCreateWithoutDeskInput = {
   posX?: number | null
   posY?: number | null
   posZ?: number
+  autoTagUpdatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   hazeTags?: Prisma.HazeTagUncheckedCreateNestedManyWithoutHazeInput
+  dismissedTags?: Prisma.HazeTagDismissalUncheckedCreateNestedManyWithoutHazeInput
   attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutHazeInput
 }
 
@@ -622,6 +673,7 @@ export type HazeScalarWhereInput = {
   posX?: Prisma.FloatNullableFilter<"Haze"> | number | null
   posY?: Prisma.FloatNullableFilter<"Haze"> | number | null
   posZ?: Prisma.IntFilter<"Haze"> | number
+  autoTagUpdatedAt?: Prisma.DateTimeNullableFilter<"Haze"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Haze"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Haze"> | Date | string
 }
@@ -633,9 +685,11 @@ export type HazeCreateWithoutHazeTagsInput = {
   posX?: number | null
   posY?: number | null
   posZ?: number
+  autoTagUpdatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   desk: Prisma.HazeDeskCreateNestedOneWithoutHazesInput
+  dismissedTags?: Prisma.HazeTagDismissalCreateNestedManyWithoutHazeInput
   attachments?: Prisma.AttachmentCreateNestedManyWithoutHazeInput
 }
 
@@ -647,8 +701,10 @@ export type HazeUncheckedCreateWithoutHazeTagsInput = {
   posX?: number | null
   posY?: number | null
   posZ?: number
+  autoTagUpdatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  dismissedTags?: Prisma.HazeTagDismissalUncheckedCreateNestedManyWithoutHazeInput
   attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutHazeInput
 }
 
@@ -675,9 +731,11 @@ export type HazeUpdateWithoutHazeTagsInput = {
   posX?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posY?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posZ?: Prisma.IntFieldUpdateOperationsInput | number
+  autoTagUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   desk?: Prisma.HazeDeskUpdateOneRequiredWithoutHazesNestedInput
+  dismissedTags?: Prisma.HazeTagDismissalUpdateManyWithoutHazeNestedInput
   attachments?: Prisma.AttachmentUpdateManyWithoutHazeNestedInput
 }
 
@@ -689,8 +747,86 @@ export type HazeUncheckedUpdateWithoutHazeTagsInput = {
   posX?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posY?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posZ?: Prisma.IntFieldUpdateOperationsInput | number
+  autoTagUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dismissedTags?: Prisma.HazeTagDismissalUncheckedUpdateManyWithoutHazeNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutHazeNestedInput
+}
+
+export type HazeCreateWithoutDismissedTagsInput = {
+  id?: string
+  contentMdx?: string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  posX?: number | null
+  posY?: number | null
+  posZ?: number
+  autoTagUpdatedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  desk: Prisma.HazeDeskCreateNestedOneWithoutHazesInput
+  hazeTags?: Prisma.HazeTagCreateNestedManyWithoutHazeInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutHazeInput
+}
+
+export type HazeUncheckedCreateWithoutDismissedTagsInput = {
+  id?: string
+  contentMdx?: string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  deskId: string
+  posX?: number | null
+  posY?: number | null
+  posZ?: number
+  autoTagUpdatedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  hazeTags?: Prisma.HazeTagUncheckedCreateNestedManyWithoutHazeInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutHazeInput
+}
+
+export type HazeCreateOrConnectWithoutDismissedTagsInput = {
+  where: Prisma.HazeWhereUniqueInput
+  create: Prisma.XOR<Prisma.HazeCreateWithoutDismissedTagsInput, Prisma.HazeUncheckedCreateWithoutDismissedTagsInput>
+}
+
+export type HazeUpsertWithoutDismissedTagsInput = {
+  update: Prisma.XOR<Prisma.HazeUpdateWithoutDismissedTagsInput, Prisma.HazeUncheckedUpdateWithoutDismissedTagsInput>
+  create: Prisma.XOR<Prisma.HazeCreateWithoutDismissedTagsInput, Prisma.HazeUncheckedCreateWithoutDismissedTagsInput>
+  where?: Prisma.HazeWhereInput
+}
+
+export type HazeUpdateToOneWithWhereWithoutDismissedTagsInput = {
+  where?: Prisma.HazeWhereInput
+  data: Prisma.XOR<Prisma.HazeUpdateWithoutDismissedTagsInput, Prisma.HazeUncheckedUpdateWithoutDismissedTagsInput>
+}
+
+export type HazeUpdateWithoutDismissedTagsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  posX?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  posY?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  posZ?: Prisma.IntFieldUpdateOperationsInput | number
+  autoTagUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  desk?: Prisma.HazeDeskUpdateOneRequiredWithoutHazesNestedInput
+  hazeTags?: Prisma.HazeTagUpdateManyWithoutHazeNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutHazeNestedInput
+}
+
+export type HazeUncheckedUpdateWithoutDismissedTagsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  contentMdx?: Prisma.StringFieldUpdateOperationsInput | string
+  linkPreview?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  deskId?: Prisma.StringFieldUpdateOperationsInput | string
+  posX?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  posY?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  posZ?: Prisma.IntFieldUpdateOperationsInput | number
+  autoTagUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  hazeTags?: Prisma.HazeTagUncheckedUpdateManyWithoutHazeNestedInput
   attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutHazeNestedInput
 }
 
@@ -701,10 +837,12 @@ export type HazeCreateWithoutAttachmentsInput = {
   posX?: number | null
   posY?: number | null
   posZ?: number
+  autoTagUpdatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   desk: Prisma.HazeDeskCreateNestedOneWithoutHazesInput
   hazeTags?: Prisma.HazeTagCreateNestedManyWithoutHazeInput
+  dismissedTags?: Prisma.HazeTagDismissalCreateNestedManyWithoutHazeInput
 }
 
 export type HazeUncheckedCreateWithoutAttachmentsInput = {
@@ -715,9 +853,11 @@ export type HazeUncheckedCreateWithoutAttachmentsInput = {
   posX?: number | null
   posY?: number | null
   posZ?: number
+  autoTagUpdatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   hazeTags?: Prisma.HazeTagUncheckedCreateNestedManyWithoutHazeInput
+  dismissedTags?: Prisma.HazeTagDismissalUncheckedCreateNestedManyWithoutHazeInput
 }
 
 export type HazeCreateOrConnectWithoutAttachmentsInput = {
@@ -743,10 +883,12 @@ export type HazeUpdateWithoutAttachmentsInput = {
   posX?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posY?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posZ?: Prisma.IntFieldUpdateOperationsInput | number
+  autoTagUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   desk?: Prisma.HazeDeskUpdateOneRequiredWithoutHazesNestedInput
   hazeTags?: Prisma.HazeTagUpdateManyWithoutHazeNestedInput
+  dismissedTags?: Prisma.HazeTagDismissalUpdateManyWithoutHazeNestedInput
 }
 
 export type HazeUncheckedUpdateWithoutAttachmentsInput = {
@@ -757,9 +899,11 @@ export type HazeUncheckedUpdateWithoutAttachmentsInput = {
   posX?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posY?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posZ?: Prisma.IntFieldUpdateOperationsInput | number
+  autoTagUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hazeTags?: Prisma.HazeTagUncheckedUpdateManyWithoutHazeNestedInput
+  dismissedTags?: Prisma.HazeTagDismissalUncheckedUpdateManyWithoutHazeNestedInput
 }
 
 export type HazeCreateManyDeskInput = {
@@ -769,6 +913,7 @@ export type HazeCreateManyDeskInput = {
   posX?: number | null
   posY?: number | null
   posZ?: number
+  autoTagUpdatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -780,9 +925,11 @@ export type HazeUpdateWithoutDeskInput = {
   posX?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posY?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posZ?: Prisma.IntFieldUpdateOperationsInput | number
+  autoTagUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hazeTags?: Prisma.HazeTagUpdateManyWithoutHazeNestedInput
+  dismissedTags?: Prisma.HazeTagDismissalUpdateManyWithoutHazeNestedInput
   attachments?: Prisma.AttachmentUpdateManyWithoutHazeNestedInput
 }
 
@@ -793,9 +940,11 @@ export type HazeUncheckedUpdateWithoutDeskInput = {
   posX?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posY?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posZ?: Prisma.IntFieldUpdateOperationsInput | number
+  autoTagUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hazeTags?: Prisma.HazeTagUncheckedUpdateManyWithoutHazeNestedInput
+  dismissedTags?: Prisma.HazeTagDismissalUncheckedUpdateManyWithoutHazeNestedInput
   attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutHazeNestedInput
 }
 
@@ -806,6 +955,7 @@ export type HazeUncheckedUpdateManyWithoutDeskInput = {
   posX?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posY?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   posZ?: Prisma.IntFieldUpdateOperationsInput | number
+  autoTagUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -817,11 +967,13 @@ export type HazeUncheckedUpdateManyWithoutDeskInput = {
 
 export type HazeCountOutputType = {
   hazeTags: number
+  dismissedTags: number
   attachments: number
 }
 
 export type HazeCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   hazeTags?: boolean | HazeCountOutputTypeCountHazeTagsArgs
+  dismissedTags?: boolean | HazeCountOutputTypeCountDismissedTagsArgs
   attachments?: boolean | HazeCountOutputTypeCountAttachmentsArgs
 }
 
@@ -845,6 +997,13 @@ export type HazeCountOutputTypeCountHazeTagsArgs<ExtArgs extends runtime.Types.E
 /**
  * HazeCountOutputType without action
  */
+export type HazeCountOutputTypeCountDismissedTagsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.HazeTagDismissalWhereInput
+}
+
+/**
+ * HazeCountOutputType without action
+ */
 export type HazeCountOutputTypeCountAttachmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.AttachmentWhereInput
 }
@@ -858,10 +1017,12 @@ export type HazeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   posX?: boolean
   posY?: boolean
   posZ?: boolean
+  autoTagUpdatedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   desk?: boolean | Prisma.HazeDeskDefaultArgs<ExtArgs>
   hazeTags?: boolean | Prisma.Haze$hazeTagsArgs<ExtArgs>
+  dismissedTags?: boolean | Prisma.Haze$dismissedTagsArgs<ExtArgs>
   attachments?: boolean | Prisma.Haze$attachmentsArgs<ExtArgs>
   _count?: boolean | Prisma.HazeCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["haze"]>
@@ -874,6 +1035,7 @@ export type HazeSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   posX?: boolean
   posY?: boolean
   posZ?: boolean
+  autoTagUpdatedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   desk?: boolean | Prisma.HazeDeskDefaultArgs<ExtArgs>
@@ -887,6 +1049,7 @@ export type HazeSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   posX?: boolean
   posY?: boolean
   posZ?: boolean
+  autoTagUpdatedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   desk?: boolean | Prisma.HazeDeskDefaultArgs<ExtArgs>
@@ -900,14 +1063,16 @@ export type HazeSelectScalar = {
   posX?: boolean
   posY?: boolean
   posZ?: boolean
+  autoTagUpdatedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type HazeOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "contentMdx" | "linkPreview" | "deskId" | "posX" | "posY" | "posZ" | "createdAt" | "updatedAt", ExtArgs["result"]["haze"]>
+export type HazeOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "contentMdx" | "linkPreview" | "deskId" | "posX" | "posY" | "posZ" | "autoTagUpdatedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["haze"]>
 export type HazeInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   desk?: boolean | Prisma.HazeDeskDefaultArgs<ExtArgs>
   hazeTags?: boolean | Prisma.Haze$hazeTagsArgs<ExtArgs>
+  dismissedTags?: boolean | Prisma.Haze$dismissedTagsArgs<ExtArgs>
   attachments?: boolean | Prisma.Haze$attachmentsArgs<ExtArgs>
   _count?: boolean | Prisma.HazeCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -923,6 +1088,7 @@ export type $HazePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   objects: {
     desk: Prisma.$HazeDeskPayload<ExtArgs>
     hazeTags: Prisma.$HazeTagPayload<ExtArgs>[]
+    dismissedTags: Prisma.$HazeTagDismissalPayload<ExtArgs>[]
     attachments: Prisma.$AttachmentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -933,6 +1099,7 @@ export type $HazePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     posX: number | null
     posY: number | null
     posZ: number
+    autoTagUpdatedAt: Date | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["haze"]>
@@ -1331,6 +1498,7 @@ export interface Prisma__HazeClient<T, Null = never, ExtArgs extends runtime.Typ
   readonly [Symbol.toStringTag]: "PrismaPromise"
   desk<T extends Prisma.HazeDeskDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.HazeDeskDefaultArgs<ExtArgs>>): Prisma.Prisma__HazeDeskClient<runtime.Types.Result.GetResult<Prisma.$HazeDeskPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   hazeTags<T extends Prisma.Haze$hazeTagsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Haze$hazeTagsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$HazeTagPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  dismissedTags<T extends Prisma.Haze$dismissedTagsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Haze$dismissedTagsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$HazeTagDismissalPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   attachments<T extends Prisma.Haze$attachmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Haze$attachmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AttachmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1368,6 +1536,7 @@ export interface HazeFieldRefs {
   readonly posX: Prisma.FieldRef<"Haze", 'Float'>
   readonly posY: Prisma.FieldRef<"Haze", 'Float'>
   readonly posZ: Prisma.FieldRef<"Haze", 'Int'>
+  readonly autoTagUpdatedAt: Prisma.FieldRef<"Haze", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Haze", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Haze", 'DateTime'>
 }
@@ -1792,6 +1961,30 @@ export type Haze$hazeTagsArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   take?: number
   skip?: number
   distinct?: Prisma.HazeTagScalarFieldEnum | Prisma.HazeTagScalarFieldEnum[]
+}
+
+/**
+ * Haze.dismissedTags
+ */
+export type Haze$dismissedTagsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the HazeTagDismissal
+   */
+  select?: Prisma.HazeTagDismissalSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the HazeTagDismissal
+   */
+  omit?: Prisma.HazeTagDismissalOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.HazeTagDismissalInclude<ExtArgs> | null
+  where?: Prisma.HazeTagDismissalWhereInput
+  orderBy?: Prisma.HazeTagDismissalOrderByWithRelationInput | Prisma.HazeTagDismissalOrderByWithRelationInput[]
+  cursor?: Prisma.HazeTagDismissalWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.HazeTagDismissalScalarFieldEnum | Prisma.HazeTagDismissalScalarFieldEnum[]
 }
 
 /**

@@ -9,6 +9,31 @@
 * 🟢 You can import this file directly.
 */
 
+export const HazeTagSource = {
+  manual: 'manual',
+  auto: 'auto'
+} as const
+
+export type HazeTagSource = (typeof HazeTagSource)[keyof typeof HazeTagSource]
+
+
+export const TagProposalKind = {
+  merge: 'merge',
+  rename: 'rename',
+  delete: 'delete'
+} as const
+
+export type TagProposalKind = (typeof TagProposalKind)[keyof typeof TagProposalKind]
+
+
+export const TagProposalStatus = {
+  pending: 'pending',
+  dismissed: 'dismissed'
+} as const
+
+export type TagProposalStatus = (typeof TagProposalStatus)[keyof typeof TagProposalStatus]
+
+
 export const Priority = {
   low: 'low',
   medium: 'medium',
