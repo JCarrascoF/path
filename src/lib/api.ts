@@ -51,6 +51,20 @@ export type HazeTag = {
   id: string;
   name: string;
   color?: string | null;
+  source?: "manual" | "auto";
+};
+
+export type AutoTagConfig = {
+  jevConfigured: boolean;
+  llmConfigured: boolean;
+  jevModel: string;
+  jevProtocol: "systemone" | "chat";
+  llmModel: string;
+  thresholdAuto: number;
+  thresholdSuggest: number;
+  maxAutoTags: number;
+  availableJevModels?: string[];
+  availableLlmModels?: string[];
 };
 
 export type HazeDeskPreviewItem = {
@@ -283,6 +297,26 @@ export const api = {
     request<Tag>("/api/tags", post(color !== undefined ? { name, color } : { name })),
   updateTagColor: (id: string, color: string | null) =>
     request<Tag>(`/api/tags/${id}`, patch({ color })),
+  unlinkHazeTag: (hazeId: string, tagId: string) =>
+    request<{ ok: boolean; tags: HazeTag[] }>(`/api/hazes/${hazeId}/tags/${tagId}`, {
+      method: "DELETE",
+    }),
+
+  // Auto-tagging config & review
+  getAutoTagConfig: () => request<AutoTagConfig>("/api/auto-tag/config"),
+  updateAutoTagConfig: (data: {
+    jevModel?: string;
+    llmModel?: string;
+    jevProtocol?: "systemone" | "chat";
+    thresholdAuto?: number;
+    thresholdSuggest?: number;
+    maxAutoTags?: number;
+  }) => request<AutoTagConfig>("/api/auto-tag/config", patch(data)),
+  triggerAutoTagReview: () =>
+    request<{ evaluatedHazes: number; prunedAutoTags: number; createdProposals: number }>(
+      "/api/auto-tag/review",
+      post({})
+    ),
 
   // Summit — tablero (docs/summit/spec/board.md)
   getBoard: (params?: { includeArchived?: boolean; order?: SummitOrder }) => {

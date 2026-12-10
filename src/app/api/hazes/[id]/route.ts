@@ -3,6 +3,7 @@ import { cleanupStorageKeysBestEffort } from "@/lib/attachments-db";
 import type { LinkPreview } from "@/lib/hazeLinkPreview";
 import { scheduleHazeLinkPreviewRefresh } from "@/lib/linkPreviewServer";
 import { cleanupEmptyDesks } from "@/lib/hazeDesks";
+import { scheduleHazeAutoTag } from "@/lib/hazeAutoTag";
 
 function toRow(h: {
   id: string;
@@ -14,7 +15,7 @@ function toRow(h: {
   posZ: number;
   createdAt: Date;
   updatedAt: Date;
-  hazeTags: { tag: { id: string; name: string; color: string | null } }[];
+  hazeTags: { source?: "manual" | "auto"; tag: { id: string; name: string; color: string | null } }[];
 }) {
   return {
     id: h.id,
@@ -26,7 +27,12 @@ function toRow(h: {
     posZ: h.posZ ?? 0,
     createdAt: h.createdAt.toISOString(),
     updatedAt: h.updatedAt.toISOString(),
-    tags: h.hazeTags.map((ht) => ({ id: ht.tag.id, name: ht.tag.name, color: ht.tag.color ?? null })),
+    tags: h.hazeTags.map((ht) => ({
+      id: ht.tag.id,
+      name: ht.tag.name,
+      color: ht.tag.color ?? null,
+      source: ht.source ?? "manual",
+    })),
   };
 }
 
@@ -101,9 +107,41 @@ export async function PATCH(
 
   const updated = await prisma.$transaction(async (tx) => {
     if (tagIdsToLink !== undefined) {
+      const prevTags = await tx.hazeTag.findMany({
+        where: { hazeId: id },
+        select: { tagId: true, source: true },
+      });
+      const prevSourceById = new Map(prevTags.map((pt) => [pt.tagId, pt.source]));
+      const nextSet = new Set(tagIdsToLink);
+
+      // Record dismissals for any previously auto-assigned tags that the user unlinked.
+      const dismissedAutoIds = prevTags
+        .filter((pt) => pt.source === "auto" && !nextSet.has(pt.tagId))
+        .map((pt) => pt.tagId);
+      if (dismissedAutoIds.length > 0) {
+        await tx.hazeTagDismissal.createMany({
+          data: dismissedAutoIds.map((tagId) => ({ hazeId: id, tagId })),
+          skipDuplicates: true,
+        });
+      }
+
+      // Clear dismissal if user explicitly re-adds a tag manually.
+      const addedTagIds = tagIdsToLink.filter((tagId) => !prevSourceById.has(tagId));
+      if (addedTagIds.length > 0) {
+        await tx.hazeTagDismissal.deleteMany({
+          where: { hazeId: id, tagId: { in: addedTagIds } },
+        });
+      }
+
       await tx.hazeTag.deleteMany({ where: { hazeId: id } });
       if (tagIdsToLink.length > 0) {
-        await tx.hazeTag.createMany({ data: tagIdsToLink.map((tagId) => ({ hazeId: id, tagId })) });
+        await tx.hazeTag.createMany({
+          data: tagIdsToLink.map((tagId) => ({
+            hazeId: id,
+            tagId,
+            source: prevSourceById.get(tagId) ?? ("manual" as const),
+          })),
+        });
       }
     }
     const deskChanged = deskId !== undefined && deskId !== existing.deskId;
@@ -126,6 +164,9 @@ export async function PATCH(
 
   if (contentMdx !== undefined) {
     scheduleHazeLinkPreviewRefresh(id, contentMdx, existing.linkPreview);
+    if (contentMdx !== existing.contentMdx) {
+      scheduleHazeAutoTag(id);
+    }
   }
 
   return Response.json(toRow(updated));
