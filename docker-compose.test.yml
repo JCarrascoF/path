@@ -20,6 +20,15 @@ services:
     environment:
       DATABASE_URL: postgresql://path:path@db:5432/path?schema=public
       ATTACHMENTS_DIR: /app/data/uploads
+      PATH_JEV_URL: ${PATH_JEV_URL:-}
+      PATH_JEV_MODEL: ${PATH_JEV_MODEL:-}
+      PATH_JEV_PROTOCOL: ${PATH_JEV_PROTOCOL:-}
+      PATH_LLM_URL: ${PATH_LLM_URL:-}
+      PATH_LLM_MODEL: ${PATH_LLM_MODEL:-}
+      PATH_AUTOTAG_THRESHOLD_AUTO: ${PATH_AUTOTAG_THRESHOLD_AUTO:-}
+      PATH_AUTOTAG_THRESHOLD_SUGGEST: ${PATH_AUTOTAG_THRESHOLD_SUGGEST:-}
+      PATH_AUTOTAG_MAX_TAGS: ${PATH_AUTOTAG_MAX_TAGS:-}
+      PATH_AUTOTAG_REVIEW_INTERVAL_MIN: ${PATH_AUTOTAG_REVIEW_INTERVAL_MIN:-}
     volumes:
       - uploads-test:/app/data/uploads
     ports:
