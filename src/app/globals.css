@@ -374,6 +374,48 @@ body {
   animation: panelSlideInRight var(--motion-duration-normal) var(--motion-ease-out) backwards;
 }
 
+@keyframes autoTagShimmer {
+  0% {
+    background-position: -120% 0;
+  }
+  100% {
+    background-position: 220% 0;
+  }
+}
+
+.auto-tag-pill {
+  border-style: dashed;
+}
+
+.auto-tag-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.auto-tag-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(
+    110deg,
+    transparent 25%,
+    rgba(255, 255, 255, 0.35) 50%,
+    transparent 75%
+  );
+  background-size: 200% 100%;
+  animation: autoTagShimmer 2.8s ease-in-out infinite;
+}
+
+:root.dark .auto-tag-shimmer::after {
+  background-image: linear-gradient(
+    110deg,
+    transparent 25%,
+    rgba(255, 255, 255, 0.16) 50%,
+    transparent 75%
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   .subapp-swipe-from-right,
   .subapp-swipe-from-left {
@@ -384,7 +426,8 @@ body {
   .ground-doc-enter,
   .content-enter,
   .ground-tree-enter,
-  .panel-slide-in-right {
+  .panel-slide-in-right,
+  .auto-tag-shimmer::after {
     animation: none;
   }
 }
