@@ -38,6 +38,7 @@ pero todavía no tiene spec.
 | [`summit/spec/filtering.md`](summit/spec/filtering.md) | Popovers de `Tags (N)` y `Vistas` en `FilterBar` (R16, T9) |
 | [`product/spec/attachments.md`](product/spec/attachments.md) | Implementación de adjuntos híbridos en Haze, Ground y Summit + export/import `.zip` (R1–R13, T1–T6) |
 | [`product/spec/release-pipeline.md`](product/spec/release-pipeline.md) | GitHub Release automático en `release.yml` tras el push de la imagen (R19–R23, T12–T14) |
+| [`product/spec/tag-management.md`](product/spec/tag-management.md) | Pendiente de autorización de implementación (R1–R8, T1–T5) |
 
 ## Pendiente de especificar
 

@@ -27,16 +27,19 @@ export type AggregateHazeTag = {
 export type HazeTagMinAggregateOutputType = {
   hazeId: string | null
   tagId: string | null
+  source: $Enums.HazeTagSource | null
 }
 
 export type HazeTagMaxAggregateOutputType = {
   hazeId: string | null
   tagId: string | null
+  source: $Enums.HazeTagSource | null
 }
 
 export type HazeTagCountAggregateOutputType = {
   hazeId: number
   tagId: number
+  source: number
   _all: number
 }
 
@@ -44,16 +47,19 @@ export type HazeTagCountAggregateOutputType = {
 export type HazeTagMinAggregateInputType = {
   hazeId?: true
   tagId?: true
+  source?: true
 }
 
 export type HazeTagMaxAggregateInputType = {
   hazeId?: true
   tagId?: true
+  source?: true
 }
 
 export type HazeTagCountAggregateInputType = {
   hazeId?: true
   tagId?: true
+  source?: true
   _all?: true
 }
 
@@ -132,6 +138,7 @@ export type HazeTagGroupByArgs<ExtArgs extends runtime.Types.Extensions.Internal
 export type HazeTagGroupByOutputType = {
   hazeId: string
   tagId: string
+  source: $Enums.HazeTagSource
   _count: HazeTagCountAggregateOutputType | null
   _min: HazeTagMinAggregateOutputType | null
   _max: HazeTagMaxAggregateOutputType | null
@@ -158,6 +165,7 @@ export type HazeTagWhereInput = {
   NOT?: Prisma.HazeTagWhereInput | Prisma.HazeTagWhereInput[]
   hazeId?: Prisma.StringFilter<"HazeTag"> | string
   tagId?: Prisma.StringFilter<"HazeTag"> | string
+  source?: Prisma.EnumHazeTagSourceFilter<"HazeTag"> | $Enums.HazeTagSource
   haze?: Prisma.XOR<Prisma.HazeScalarRelationFilter, Prisma.HazeWhereInput>
   tag?: Prisma.XOR<Prisma.TagScalarRelationFilter, Prisma.TagWhereInput>
 }
@@ -165,6 +173,7 @@ export type HazeTagWhereInput = {
 export type HazeTagOrderByWithRelationInput = {
   hazeId?: Prisma.SortOrder
   tagId?: Prisma.SortOrder
+  source?: Prisma.SortOrder
   haze?: Prisma.HazeOrderByWithRelationInput
   tag?: Prisma.TagOrderByWithRelationInput
 }
@@ -176,6 +185,7 @@ export type HazeTagWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.HazeTagWhereInput | Prisma.HazeTagWhereInput[]
   hazeId?: Prisma.StringFilter<"HazeTag"> | string
   tagId?: Prisma.StringFilter<"HazeTag"> | string
+  source?: Prisma.EnumHazeTagSourceFilter<"HazeTag"> | $Enums.HazeTagSource
   haze?: Prisma.XOR<Prisma.HazeScalarRelationFilter, Prisma.HazeWhereInput>
   tag?: Prisma.XOR<Prisma.TagScalarRelationFilter, Prisma.TagWhereInput>
 }, "hazeId_tagId">
@@ -183,6 +193,7 @@ export type HazeTagWhereUniqueInput = Prisma.AtLeast<{
 export type HazeTagOrderByWithAggregationInput = {
   hazeId?: Prisma.SortOrder
   tagId?: Prisma.SortOrder
+  source?: Prisma.SortOrder
   _count?: Prisma.HazeTagCountOrderByAggregateInput
   _max?: Prisma.HazeTagMaxOrderByAggregateInput
   _min?: Prisma.HazeTagMinOrderByAggregateInput
@@ -194,9 +205,11 @@ export type HazeTagScalarWhereWithAggregatesInput = {
   NOT?: Prisma.HazeTagScalarWhereWithAggregatesInput | Prisma.HazeTagScalarWhereWithAggregatesInput[]
   hazeId?: Prisma.StringWithAggregatesFilter<"HazeTag"> | string
   tagId?: Prisma.StringWithAggregatesFilter<"HazeTag"> | string
+  source?: Prisma.EnumHazeTagSourceWithAggregatesFilter<"HazeTag"> | $Enums.HazeTagSource
 }
 
 export type HazeTagCreateInput = {
+  source?: $Enums.HazeTagSource
   haze: Prisma.HazeCreateNestedOneWithoutHazeTagsInput
   tag: Prisma.TagCreateNestedOneWithoutHazeTagsInput
 }
@@ -204,9 +217,11 @@ export type HazeTagCreateInput = {
 export type HazeTagUncheckedCreateInput = {
   hazeId: string
   tagId: string
+  source?: $Enums.HazeTagSource
 }
 
 export type HazeTagUpdateInput = {
+  source?: Prisma.EnumHazeTagSourceFieldUpdateOperationsInput | $Enums.HazeTagSource
   haze?: Prisma.HazeUpdateOneRequiredWithoutHazeTagsNestedInput
   tag?: Prisma.TagUpdateOneRequiredWithoutHazeTagsNestedInput
 }
@@ -214,20 +229,23 @@ export type HazeTagUpdateInput = {
 export type HazeTagUncheckedUpdateInput = {
   hazeId?: Prisma.StringFieldUpdateOperationsInput | string
   tagId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumHazeTagSourceFieldUpdateOperationsInput | $Enums.HazeTagSource
 }
 
 export type HazeTagCreateManyInput = {
   hazeId: string
   tagId: string
+  source?: $Enums.HazeTagSource
 }
 
 export type HazeTagUpdateManyMutationInput = {
-
+  source?: Prisma.EnumHazeTagSourceFieldUpdateOperationsInput | $Enums.HazeTagSource
 }
 
 export type HazeTagUncheckedUpdateManyInput = {
   hazeId?: Prisma.StringFieldUpdateOperationsInput | string
   tagId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumHazeTagSourceFieldUpdateOperationsInput | $Enums.HazeTagSource
 }
 
 export type HazeTagListRelationFilter = {
@@ -248,16 +266,19 @@ export type HazeTagHazeIdTagIdCompoundUniqueInput = {
 export type HazeTagCountOrderByAggregateInput = {
   hazeId?: Prisma.SortOrder
   tagId?: Prisma.SortOrder
+  source?: Prisma.SortOrder
 }
 
 export type HazeTagMaxOrderByAggregateInput = {
   hazeId?: Prisma.SortOrder
   tagId?: Prisma.SortOrder
+  source?: Prisma.SortOrder
 }
 
 export type HazeTagMinOrderByAggregateInput = {
   hazeId?: Prisma.SortOrder
   tagId?: Prisma.SortOrder
+  source?: Prisma.SortOrder
 }
 
 export type HazeTagCreateNestedManyWithoutHazeInput = {
@@ -344,12 +365,18 @@ export type HazeTagUncheckedUpdateManyWithoutTagNestedInput = {
   deleteMany?: Prisma.HazeTagScalarWhereInput | Prisma.HazeTagScalarWhereInput[]
 }
 
+export type EnumHazeTagSourceFieldUpdateOperationsInput = {
+  set?: $Enums.HazeTagSource
+}
+
 export type HazeTagCreateWithoutHazeInput = {
+  source?: $Enums.HazeTagSource
   tag: Prisma.TagCreateNestedOneWithoutHazeTagsInput
 }
 
 export type HazeTagUncheckedCreateWithoutHazeInput = {
   tagId: string
+  source?: $Enums.HazeTagSource
 }
 
 export type HazeTagCreateOrConnectWithoutHazeInput = {
@@ -384,14 +411,17 @@ export type HazeTagScalarWhereInput = {
   NOT?: Prisma.HazeTagScalarWhereInput | Prisma.HazeTagScalarWhereInput[]
   hazeId?: Prisma.StringFilter<"HazeTag"> | string
   tagId?: Prisma.StringFilter<"HazeTag"> | string
+  source?: Prisma.EnumHazeTagSourceFilter<"HazeTag"> | $Enums.HazeTagSource
 }
 
 export type HazeTagCreateWithoutTagInput = {
+  source?: $Enums.HazeTagSource
   haze: Prisma.HazeCreateNestedOneWithoutHazeTagsInput
 }
 
 export type HazeTagUncheckedCreateWithoutTagInput = {
   hazeId: string
+  source?: $Enums.HazeTagSource
 }
 
 export type HazeTagCreateOrConnectWithoutTagInput = {
@@ -422,34 +452,42 @@ export type HazeTagUpdateManyWithWhereWithoutTagInput = {
 
 export type HazeTagCreateManyHazeInput = {
   tagId: string
+  source?: $Enums.HazeTagSource
 }
 
 export type HazeTagUpdateWithoutHazeInput = {
+  source?: Prisma.EnumHazeTagSourceFieldUpdateOperationsInput | $Enums.HazeTagSource
   tag?: Prisma.TagUpdateOneRequiredWithoutHazeTagsNestedInput
 }
 
 export type HazeTagUncheckedUpdateWithoutHazeInput = {
   tagId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumHazeTagSourceFieldUpdateOperationsInput | $Enums.HazeTagSource
 }
 
 export type HazeTagUncheckedUpdateManyWithoutHazeInput = {
   tagId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumHazeTagSourceFieldUpdateOperationsInput | $Enums.HazeTagSource
 }
 
 export type HazeTagCreateManyTagInput = {
   hazeId: string
+  source?: $Enums.HazeTagSource
 }
 
 export type HazeTagUpdateWithoutTagInput = {
+  source?: Prisma.EnumHazeTagSourceFieldUpdateOperationsInput | $Enums.HazeTagSource
   haze?: Prisma.HazeUpdateOneRequiredWithoutHazeTagsNestedInput
 }
 
 export type HazeTagUncheckedUpdateWithoutTagInput = {
   hazeId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumHazeTagSourceFieldUpdateOperationsInput | $Enums.HazeTagSource
 }
 
 export type HazeTagUncheckedUpdateManyWithoutTagInput = {
   hazeId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumHazeTagSourceFieldUpdateOperationsInput | $Enums.HazeTagSource
 }
 
 
@@ -457,6 +495,7 @@ export type HazeTagUncheckedUpdateManyWithoutTagInput = {
 export type HazeTagSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   hazeId?: boolean
   tagId?: boolean
+  source?: boolean
   haze?: boolean | Prisma.HazeDefaultArgs<ExtArgs>
   tag?: boolean | Prisma.TagDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["hazeTag"]>
@@ -464,6 +503,7 @@ export type HazeTagSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
 export type HazeTagSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   hazeId?: boolean
   tagId?: boolean
+  source?: boolean
   haze?: boolean | Prisma.HazeDefaultArgs<ExtArgs>
   tag?: boolean | Prisma.TagDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["hazeTag"]>
@@ -471,6 +511,7 @@ export type HazeTagSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
 export type HazeTagSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   hazeId?: boolean
   tagId?: boolean
+  source?: boolean
   haze?: boolean | Prisma.HazeDefaultArgs<ExtArgs>
   tag?: boolean | Prisma.TagDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["hazeTag"]>
@@ -478,9 +519,10 @@ export type HazeTagSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
 export type HazeTagSelectScalar = {
   hazeId?: boolean
   tagId?: boolean
+  source?: boolean
 }
 
-export type HazeTagOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"hazeId" | "tagId", ExtArgs["result"]["hazeTag"]>
+export type HazeTagOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"hazeId" | "tagId" | "source", ExtArgs["result"]["hazeTag"]>
 export type HazeTagInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   haze?: boolean | Prisma.HazeDefaultArgs<ExtArgs>
   tag?: boolean | Prisma.TagDefaultArgs<ExtArgs>
@@ -503,6 +545,7 @@ export type $HazeTagPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     hazeId: string
     tagId: string
+    source: $Enums.HazeTagSource
   }, ExtArgs["result"]["hazeTag"]>
   composites: {}
 }
@@ -930,6 +973,7 @@ export interface Prisma__HazeTagClient<T, Null = never, ExtArgs extends runtime.
 export interface HazeTagFieldRefs {
   readonly hazeId: Prisma.FieldRef<"HazeTag", 'String'>
   readonly tagId: Prisma.FieldRef<"HazeTag", 'String'>
+  readonly source: Prisma.FieldRef<"HazeTag", 'HazeTagSource'>
 }
     
 

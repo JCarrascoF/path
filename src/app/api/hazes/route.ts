@@ -3,6 +3,7 @@ import Fuse from "fuse.js";
 import type { LinkPreview } from "@/lib/hazeLinkPreview";
 import { scheduleHazeLinkPreviewRefresh } from "@/lib/linkPreviewServer";
 import { ensureDefaultDesk, pickDeskByTagAffinity } from "@/lib/hazeDesks";
+import { ensureAutoTagReviewScheduler, scheduleHazeAutoTag } from "@/lib/hazeAutoTag";
 
 type HazeRow = {
   id: string;
@@ -14,7 +15,7 @@ type HazeRow = {
   posZ: number;
   createdAt: Date;
   updatedAt: Date;
-  hazeTags: { tag: { id: string; name: string; color: string | null } }[];
+  hazeTags: { source?: "manual" | "auto"; tag: { id: string; name: string; color: string | null } }[];
   _count?: { attachments: number };
   attachments?: { id: string; mimeType: string }[];
 };
@@ -36,7 +37,12 @@ function toRow(h: HazeRow) {
     posZ: h.posZ ?? 0,
     createdAt: h.createdAt.toISOString(),
     updatedAt: h.updatedAt.toISOString(),
-    tags: h.hazeTags.map((ht) => ({ id: ht.tag.id, name: ht.tag.name, color: ht.tag.color ?? null })),
+    tags: h.hazeTags.map((ht) => ({
+      id: ht.tag.id,
+      name: ht.tag.name,
+      color: ht.tag.color ?? null,
+      source: ht.source ?? "manual",
+    })),
     attachmentsCount: h._count?.attachments ?? 0,
     previewImageUrl: firstImg ? `/api/attachments/${firstImg.id}` : null,
   };
@@ -154,12 +160,17 @@ export async function POST(req: Request) {
     data: {
       contentMdx,
       deskId: resolvedDeskId,
-      hazeTags: tagIdsToLink.length > 0 ? { create: tagIdsToLink.map((tagId) => ({ tagId })) } : undefined,
+      hazeTags:
+        tagIdsToLink.length > 0
+          ? { create: tagIdsToLink.map((tagId) => ({ tagId, source: "manual" as const })) }
+          : undefined,
     },
     include: { hazeTags: { include: { tag: { select: { id: true, name: true, color: true } } } } },
   });
 
   scheduleHazeLinkPreviewRefresh(haze.id, contentMdx);
+  ensureAutoTagReviewScheduler();
+  scheduleHazeAutoTag(haze.id);
 
   return Response.json(toRow(haze), { status: 201 });
 }

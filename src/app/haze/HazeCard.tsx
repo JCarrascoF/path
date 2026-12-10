@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, ExternalLink, FolderInput, Maximize2, Paperclip, Trash2, X } from "lucide-react";
+import { Check, Copy, ExternalLink, FolderInput, Maximize2, Paperclip, Sparkles, Trash2, X } from "lucide-react";
 import type { Haze, HazeDesk } from "@/lib/api";
+import { useAutoTagGlow } from "@/lib/autoTagGlow";
 import { useI18n, type Locale } from "@/lib/i18n";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -122,6 +123,7 @@ type Props = {
   onOpen: (id: string) => void;
   onGround: (id: string) => void;
   onDelete: (id: string) => void;
+  onUnlinkAutoTag?: (hazeId: string, tagId: string) => void;
   onToggleFullscreen: (id: string) => void;
 };
 
@@ -172,6 +174,7 @@ export default function HazeCard({
   onOpen,
   onGround,
   onDelete,
+  onUnlinkAutoTag,
   onToggleFullscreen,
 }: Props) {
   const { locale, t } = useI18n();
@@ -213,6 +216,7 @@ export default function HazeCard({
     shortNoteLines <= 2;
   const isTruncatedBody = !isShortNote && (body.length > 220 || shortNoteLines > 5);
   const [tagLuminanceCap] = useTagLuminanceCap();
+  const [autoTagGlow] = useAutoTagGlow();
   const colorBarBg = buildHazeLBarBackground(haze.tags, tagLuminanceCap);
   const footerColorBarBg = buildHazeFooterBarBackground(haze.tags, tagLuminanceCap);
   const colorBarTailHex = getHazeColorBarTailHex(haze.tags, tagLuminanceCap);
@@ -672,15 +676,37 @@ export default function HazeCard({
         >
           {haze.tags.map((tItem) => {
             const colorDef = getTagColorDef(tItem.color, tagLuminanceCap);
+            const isAuto = tItem.source === "auto";
             return (
               <Badge
                 key={tItem.id}
                 variant={colorDef ? "custom" : "accent"}
                 data-tag-color={tItem.color ?? ""}
+                data-tag-source={isAuto ? "auto" : "manual"}
+                title={isAuto ? t("tag.autoBadge") : undefined}
                 style={colorDef?.pillStyle}
-                className={colorDef ? `border ${colorDef.pillClass}` : ""}
+                className={`group/tag ${colorDef ? `border ${colorDef.pillClass}` : ""} ${
+                  isAuto ? `auto-tag-pill ${autoTagGlow ? "auto-tag-shimmer" : ""}` : ""
+                }`}
               >
-                {tItem.name}
+                {isAuto && (
+                  <Sparkles className="h-2.5 w-2.5 shrink-0 opacity-75" aria-hidden="true" />
+                )}
+                <span>{tItem.name}</span>
+                {isAuto && onUnlinkAutoTag && (
+                  <button
+                    type="button"
+                    data-testid={`unlink-auto-tag-${tItem.id}`}
+                    aria-label={t("tag.remove").replace("{name}", tItem.name)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onUnlinkAutoTag(haze.id, tItem.id);
+                    }}
+                    className={`ml-0.5 rounded text-ink-muted hover:text-danger ${FOCUS_RING}`}
+                  >
+                    <X className="h-2.5 w-2.5" aria-hidden="true" />
+                  </button>
+                )}
               </Badge>
             );
           })}

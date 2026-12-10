@@ -29,6 +29,15 @@ services:
       PATH_MCP_TOKEN: ${PATH_MCP_TOKEN:-}
       ATTACHMENTS_DIR: /app/data/uploads
       MAX_ATTACHMENT_SIZE_MB: ${MAX_ATTACHMENT_SIZE_MB:-25}
+      PATH_JEV_URL: ${PATH_JEV_URL:-}
+      PATH_JEV_MODEL: ${PATH_JEV_MODEL:-}
+      PATH_JEV_PROTOCOL: ${PATH_JEV_PROTOCOL:-}
+      PATH_LLM_URL: ${PATH_LLM_URL:-}
+      PATH_LLM_MODEL: ${PATH_LLM_MODEL:-}
+      PATH_AUTOTAG_THRESHOLD_AUTO: ${PATH_AUTOTAG_THRESHOLD_AUTO:-}
+      PATH_AUTOTAG_THRESHOLD_SUGGEST: ${PATH_AUTOTAG_THRESHOLD_SUGGEST:-}
+      PATH_AUTOTAG_MAX_TAGS: ${PATH_AUTOTAG_MAX_TAGS:-}
+      PATH_AUTOTAG_REVIEW_INTERVAL_MIN: ${PATH_AUTOTAG_REVIEW_INTERVAL_MIN:-}
     volumes:
       - uploads-prod:/app/data/uploads
     ports:
@@ -58,6 +67,34 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
+
+  jev:
+    image: ${LLAMA_SERVER_IMAGE:-ghcr.io/ggml-org/llama.cpp:server}
+    container_name: path-prod-jev
+    profiles: ["ai"]
+    environment:
+      LLAMA_ARG_MODEL: ${JEV_MODEL_PATH:-/models/Qwen3.5-0.8B-JEV-Q4_K_M.gguf}
+      LLAMA_ARG_THREADS: ${LLAMA_THREADS:-4}
+      LLAMA_ARG_CTX_SIZE: ${JEV_CTX_SIZE:-8192}
+      LLAMA_ARG_HOST: 0.0.0.0
+      LLAMA_ARG_PORT: 8080
+    volumes:
+      - ${MODELS_DIR:-./data/models}:/models:ro
+    restart: unless-stopped
+
+  llm:
+    image: ${LLAMA_SERVER_IMAGE:-ghcr.io/ggml-org/llama.cpp:server}
+    container_name: path-prod-llm
+    profiles: ["ai"]
+    environment:
+      LLAMA_ARG_MODEL: ${LLM_MODEL_PATH:-/models/SmolLM3-3B-Q4_K_M.gguf}
+      LLAMA_ARG_THREADS: ${LLAMA_THREADS:-4}
+      LLAMA_ARG_CTX_SIZE: ${LLM_CTX_SIZE:-4096}
+      LLAMA_ARG_HOST: 0.0.0.0
+      LLAMA_ARG_PORT: 8081
+    volumes:
+      - ${MODELS_DIR:-./data/models}:/models:ro
     restart: unless-stopped
 
 volumes:

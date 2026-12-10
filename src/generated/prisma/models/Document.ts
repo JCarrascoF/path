@@ -551,10 +551,6 @@ export type DocumentUncheckedCreateNestedManyWithoutParentInput = {
   connect?: Prisma.DocumentWhereUniqueInput | Prisma.DocumentWhereUniqueInput[]
 }
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean
-}
-
 export type DocumentUpdateOneWithoutChildrenNestedInput = {
   create?: Prisma.XOR<Prisma.DocumentCreateWithoutChildrenInput, Prisma.DocumentUncheckedCreateWithoutChildrenInput>
   connectOrCreate?: Prisma.DocumentCreateOrConnectWithoutChildrenInput

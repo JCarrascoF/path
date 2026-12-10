@@ -43,8 +43,8 @@ Tests:
 - **R10:** Borrar una pill elimina solo la relación `HazeTag`; el `Tag` **no** se borra de la DB.
 - **R34:** En el Tag picker se puede asignar un color opcional de la paleta predefinida de 8 colores al crear un tag (`POST /api/tags` con `color`) y cambiar o quitar el color de un tag existente desde su selector rápido en la lista del picker (`PATCH /api/tags/:id`). Las pills seleccionadas en Capture muestran su color.
 
-- **X6:** No hay rename de tags.
-- **X7:** No hay eliminación de tags de la DB.
+- **X6:** No hay rename inline de tags en el `TagPicker` de Capture (se gestiona en [`../../product/spec/tag-management.md`](../../product/spec/tag-management.md)).
+- **X7:** No hay eliminación de tags de la DB desde Capture (solo se elimina `HazeTag`; el borrado global vive en [`../../product/spec/tag-management.md`](../../product/spec/tag-management.md)).
 - **X8:** No hay límite de tags por haze.
 
 Tests:
@@ -94,7 +94,7 @@ Tests:
 - **R21:** En Capture (haze nuevo o existente), `Cmd/Ctrl+Enter` (salvo con un picker abierto) hace flush inmediato si hay cambios sin guardar y navega a `/haze`. Si el haze está vacío, navega a `/haze` sin crear registro en BD. Si el guardado falla, permanece en Capture mostrando el error. `Enter` sin modificador inserta un salto de línea.
 
 - **X15:** No hay multiusuario ni sharing.
-- **X16:** No hay búsqueda semántica / IA.
+- **X16:** No hay búsqueda semántica. (El auto-etiquetado local se define en [`auto-tagging.md`](auto-tagging.md).)
 - **X17:** No hay indicador de estado de guardado observable en E2E.
 - **X18:** No hay export de hazes.
 

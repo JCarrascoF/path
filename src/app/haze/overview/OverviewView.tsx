@@ -959,6 +959,18 @@ export function OverviewView() {
                   onOpen={openCard}
                   onGround={(id) => setGroundTarget(id)}
                   onDelete={(id) => setDeleteTarget(id)}
+                  onUnlinkAutoTag={(hazeId, tagId) => {
+                    void api
+                      .unlinkHazeTag(hazeId, tagId)
+                      .then((res) => {
+                        setHazes((prev) =>
+                          prev.map((item) =>
+                            item.id === hazeId ? { ...item, tags: res.tags } : item
+                          )
+                        );
+                      })
+                      .catch(() => {});
+                  }}
                   fullscreen={fullscreenCardId === h.id}
                   onToggleFullscreen={(id) => setFullscreenCardId((prev) => (prev === id ? null : id))}
                 />
