@@ -7,6 +7,7 @@ import { isEffectiveDark, usePrefersDark } from "@/lib/theme";
 import { I18nProvider } from "@/lib/i18n";
 import CommandPalette from "@/components/CommandPalette";
 import SettingsModal from "@/components/SettingsModal";
+import TagManagerModal from "@/components/TagManagerModal";
 import { SubAppTransitionProvider } from "@/components/SubAppTransition";
 import AppUpdateBanner from "@/components/AppUpdateBanner";
 import { SUBAPP_SHORTCUTS } from "@/lib/subapp-shortcuts";
@@ -98,11 +99,17 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       })
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [tagManagerOpen, setTagManagerOpen] = useState(false);
 
   useEffect(() => {
     const onOpen = () => setSettingsOpen(true);
+    const onOpenTags = () => setTagManagerOpen(true);
     window.addEventListener("path:open-settings", onOpen);
-    return () => window.removeEventListener("path:open-settings", onOpen);
+    window.addEventListener("path:open-tag-manager", onOpenTags);
+    return () => {
+      window.removeEventListener("path:open-settings", onOpen);
+      window.removeEventListener("path:open-tag-manager", onOpenTags);
+    };
   }, []);
 
   useEffect(() => {
@@ -128,6 +135,10 @@ export default function Providers({ children }: { children: React.ReactNode }) {
           <SettingsModal
             open={settingsOpen}
             onClose={() => setSettingsOpen(false)}
+          />
+          <TagManagerModal
+            open={tagManagerOpen}
+            onClose={() => setTagManagerOpen(false)}
           />
           <AppUpdateBanner />
         </SubAppTransitionProvider>

@@ -28,6 +28,7 @@ import { Popover } from "@/components/ui/Popover";
 import { SearchParams, useSearchParam } from "@/components/SearchParams";
 import AppSwitcher from "@/components/AppSwitcher";
 import { CommandPaletteButton } from "@/components/CommandPalette";
+import { TagManagerButton } from "@/components/TagManagerModal";
 import { useI18n } from "@/lib/i18n";
 import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
 import DocTree from "@/components/DocTree";
@@ -1289,6 +1290,7 @@ function Ground({ openDocId }: { openDocId: string | null }) {
             )}
           </div>
           <div className="flex shrink-0 items-center gap-1.5 md:gap-4">
+            <TagManagerButton />
             <CommandPaletteButton />
             {selectedDoc && (
               <>

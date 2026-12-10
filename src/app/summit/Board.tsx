@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import AppSwitcher from "@/components/AppSwitcher";
 import { CommandPaletteButton } from "@/components/CommandPalette";
+import { TagManagerButton } from "@/components/TagManagerModal";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import FilterBar from "./FilterBar";
 import { Badge } from "@/components/ui/Badge";
@@ -346,6 +347,7 @@ export default function Board({
         </div>
         <div className="flex items-center gap-2">
           {error && <AlertBanner>{error}</AlertBanner>}
+          <TagManagerButton />
           <CommandPaletteButton />
         </div>
       </header>
