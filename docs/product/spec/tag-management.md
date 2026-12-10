@@ -15,7 +15,7 @@ owner: TBD
 
 Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test de aceptación (Playwright, 1:1 con `tests/e2e/46-tag-management.spec.ts`).
 
-**E2E:** [`tests/e2e/46-tag-management.spec.ts`](../../../tests/e2e/46-tag-management.spec.ts) — un archivo por spec; cada `T#` de abajo será un `test()` de ese archivo. Archivo pendiente de creación: la spec está en `defined` y aún no está autorizada para implementación.
+**E2E:** [`tests/e2e/46-tag-management.spec.ts`](../../../tests/e2e/46-tag-management.spec.ts) — un archivo por spec; cada `T#` de abajo es un `test()` de ese archivo.
 
 ## §1 Acceso y vista de gestión
 
@@ -51,4 +51,4 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 - **T2** (rename-and-color-tag): renombrar un tag y cambiar su color → persiste vía `PATCH /api/tags/:id` y rechaza renombrar a otro nombre ya existente case-insensitive.
 - **T3** (merge-tags-transactional): fusionar tag A en tag B con una entidad compartida → el destino hereda las relaciones sin duplicados y A desaparece de `GET /api/tags`.
 - **T4** (delete-tag-with-confirm): pulsar borrar en un tag y confirmar → desaparece de `GET /api/tags` y de sus entidades asociadas.
-- **T5** (review-tag-proposals-inbox): con propuestas de revisión (`merge`, `rename`), aprobar una aplica el cambio en el catálogo y descartar otra la retira sin tocar los tags.
+- **T5** (review-tag-proposals-inbox): con propuestas de revisión (`merge`, `rename`, `delete`), aprobar cada una aplica el cambio en el catálogo y descartar una la retira sin tocar los tags.
