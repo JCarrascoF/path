@@ -402,6 +402,8 @@ export const ModelName = {
   Haze: 'Haze',
   Tag: 'Tag',
   HazeTag: 'HazeTag',
+  HazeTagDismissal: 'HazeTagDismissal',
+  TagReviewProposal: 'TagReviewProposal',
   Document: 'Document',
   DocumentTag: 'DocumentTag',
   Column: 'Column',
@@ -425,7 +427,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "project" | "hazeDesk" | "haze" | "tag" | "hazeTag" | "document" | "documentTag" | "column" | "card" | "cardTag" | "comment" | "savedView" | "attachment"
+    modelProps: "project" | "hazeDesk" | "haze" | "tag" | "hazeTag" | "hazeTagDismissal" | "tagReviewProposal" | "document" | "documentTag" | "column" | "card" | "cardTag" | "comment" | "savedView" | "attachment"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -796,6 +798,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.HazeTagCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.HazeTagCountAggregateOutputType> | number
+        }
+      }
+    }
+    HazeTagDismissal: {
+      payload: Prisma.$HazeTagDismissalPayload<ExtArgs>
+      fields: Prisma.HazeTagDismissalFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.HazeTagDismissalFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.HazeTagDismissalFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload>
+        }
+        findFirst: {
+          args: Prisma.HazeTagDismissalFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.HazeTagDismissalFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload>
+        }
+        findMany: {
+          args: Prisma.HazeTagDismissalFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload>[]
+        }
+        create: {
+          args: Prisma.HazeTagDismissalCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload>
+        }
+        createMany: {
+          args: Prisma.HazeTagDismissalCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.HazeTagDismissalCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload>[]
+        }
+        delete: {
+          args: Prisma.HazeTagDismissalDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload>
+        }
+        update: {
+          args: Prisma.HazeTagDismissalUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload>
+        }
+        deleteMany: {
+          args: Prisma.HazeTagDismissalDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.HazeTagDismissalUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.HazeTagDismissalUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload>[]
+        }
+        upsert: {
+          args: Prisma.HazeTagDismissalUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload>
+        }
+        aggregate: {
+          args: Prisma.HazeTagDismissalAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateHazeTagDismissal>
+        }
+        groupBy: {
+          args: Prisma.HazeTagDismissalGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.HazeTagDismissalGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.HazeTagDismissalCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.HazeTagDismissalCountAggregateOutputType> | number
+        }
+      }
+    }
+    TagReviewProposal: {
+      payload: Prisma.$TagReviewProposalPayload<ExtArgs>
+      fields: Prisma.TagReviewProposalFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.TagReviewProposalFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagReviewProposalPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.TagReviewProposalFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagReviewProposalPayload>
+        }
+        findFirst: {
+          args: Prisma.TagReviewProposalFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagReviewProposalPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.TagReviewProposalFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagReviewProposalPayload>
+        }
+        findMany: {
+          args: Prisma.TagReviewProposalFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagReviewProposalPayload>[]
+        }
+        create: {
+          args: Prisma.TagReviewProposalCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagReviewProposalPayload>
+        }
+        createMany: {
+          args: Prisma.TagReviewProposalCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.TagReviewProposalCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagReviewProposalPayload>[]
+        }
+        delete: {
+          args: Prisma.TagReviewProposalDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagReviewProposalPayload>
+        }
+        update: {
+          args: Prisma.TagReviewProposalUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagReviewProposalPayload>
+        }
+        deleteMany: {
+          args: Prisma.TagReviewProposalDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.TagReviewProposalUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.TagReviewProposalUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagReviewProposalPayload>[]
+        }
+        upsert: {
+          args: Prisma.TagReviewProposalUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagReviewProposalPayload>
+        }
+        aggregate: {
+          args: Prisma.TagReviewProposalAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateTagReviewProposal>
+        }
+        groupBy: {
+          args: Prisma.TagReviewProposalGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TagReviewProposalGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.TagReviewProposalCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TagReviewProposalCountAggregateOutputType> | number
         }
       }
     }
@@ -1458,6 +1608,7 @@ export const HazeScalarFieldEnum = {
   posX: 'posX',
   posY: 'posY',
   posZ: 'posZ',
+  autoTagUpdatedAt: 'autoTagUpdatedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1469,6 +1620,7 @@ export const TagScalarFieldEnum = {
   id: 'id',
   name: 'name',
   color: 'color',
+  isAutoGenerated: 'isAutoGenerated',
   createdAt: 'createdAt'
 } as const
 
@@ -1477,10 +1629,35 @@ export type TagScalarFieldEnum = (typeof TagScalarFieldEnum)[keyof typeof TagSca
 
 export const HazeTagScalarFieldEnum = {
   hazeId: 'hazeId',
-  tagId: 'tagId'
+  tagId: 'tagId',
+  source: 'source'
 } as const
 
 export type HazeTagScalarFieldEnum = (typeof HazeTagScalarFieldEnum)[keyof typeof HazeTagScalarFieldEnum]
+
+
+export const HazeTagDismissalScalarFieldEnum = {
+  hazeId: 'hazeId',
+  tagId: 'tagId',
+  createdAt: 'createdAt'
+} as const
+
+export type HazeTagDismissalScalarFieldEnum = (typeof HazeTagDismissalScalarFieldEnum)[keyof typeof HazeTagDismissalScalarFieldEnum]
+
+
+export const TagReviewProposalScalarFieldEnum = {
+  id: 'id',
+  kind: 'kind',
+  sourceTagId: 'sourceTagId',
+  targetTagId: 'targetTagId',
+  suggestedName: 'suggestedName',
+  reason: 'reason',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TagReviewProposalScalarFieldEnum = (typeof TagReviewProposalScalarFieldEnum)[keyof typeof TagReviewProposalScalarFieldEnum]
 
 
 export const DocumentScalarFieldEnum = {
@@ -1713,6 +1890,48 @@ export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
 
 
 /**
+ * Reference to a field of type 'HazeTagSource'
+ */
+export type EnumHazeTagSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'HazeTagSource'>
+    
+
+
+/**
+ * Reference to a field of type 'HazeTagSource[]'
+ */
+export type ListEnumHazeTagSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'HazeTagSource[]'>
+    
+
+
+/**
+ * Reference to a field of type 'TagProposalKind'
+ */
+export type EnumTagProposalKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TagProposalKind'>
+    
+
+
+/**
+ * Reference to a field of type 'TagProposalKind[]'
+ */
+export type ListEnumTagProposalKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TagProposalKind[]'>
+    
+
+
+/**
+ * Reference to a field of type 'TagProposalStatus'
+ */
+export type EnumTagProposalStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TagProposalStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'TagProposalStatus[]'
+ */
+export type ListEnumTagProposalStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TagProposalStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Priority'
  */
 export type EnumPriorityFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Priority'>
@@ -1881,6 +2100,8 @@ export type GlobalOmitConfig = {
   haze?: Prisma.HazeOmit
   tag?: Prisma.TagOmit
   hazeTag?: Prisma.HazeTagOmit
+  hazeTagDismissal?: Prisma.HazeTagDismissalOmit
+  tagReviewProposal?: Prisma.TagReviewProposalOmit
   document?: Prisma.DocumentOmit
   documentTag?: Prisma.DocumentTagOmit
   column?: Prisma.ColumnOmit
