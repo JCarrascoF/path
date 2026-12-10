@@ -10,12 +10,14 @@ import {
   Search,
   Settings,
   SunMoon,
+  Tag,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { deriveTitleFromHaze } from "@/lib/hazeToDoc";
 import { useI18n } from "@/lib/i18n";
 import { cycleThemePreference } from "@/lib/theme";
 import { openSettingsModal } from "./SettingsModal";
+import { openTagManagerModal } from "./TagManagerModal";
 import { SUBAPP_SHORTCUTS } from "@/lib/subapp-shortcuts";
 import { FOCUS_RING } from "./ui/Button";
 
@@ -223,6 +225,12 @@ export default function CommandPalette() {
         onSelect: closeAnd(() => cycleThemePreference()),
       },
       {
+        id: "action-tags",
+        group: "actions",
+        label: t("cmd.action.tags"),
+        onSelect: closeAnd(() => openTagManagerModal()),
+      },
+      {
         id: "action-settings",
         group: "actions",
         label: t("cmd.action.settings"),
@@ -296,6 +304,7 @@ export default function CommandPalette() {
     if (item.group === "docs") return <FileText className="h-4 w-4 text-ink-muted" />;
     if (item.group === "hazes") return <Lightbulb className="h-4 w-4 text-ink-muted" />;
     if (item.group === "cards") return <Kanban className="h-4 w-4 text-ink-muted" />;
+    if (item.id === "action-tags") return <Tag className="h-4 w-4 text-ink-muted" />;
     if (item.id === "action-settings") return <Settings className="h-4 w-4 text-ink-muted" />;
     if (item.id === "action-theme") return <SunMoon className="h-4 w-4 text-ink-muted" />;
     if (item.group === "actions") return <Plus className="h-4 w-4 text-ink-muted" />;
