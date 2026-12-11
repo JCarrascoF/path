@@ -1,6 +1,6 @@
 /**
  * Path — Gestión global de Tags (tag-management).
- * Spec: docs/product/spec/tag-management.md — T1–T6, 1:1.
+ * Spec: docs/product/spec/tag-management.md — T1–T7, 1:1.
  */
 import http from "node:http";
 import { Pool } from "pg";
