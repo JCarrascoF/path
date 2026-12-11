@@ -469,7 +469,7 @@ test.describe("Haze — §7 Cross-cutting", () => {
   test("T18: overview-card-tag-colors-and-gradient", async ({ page }) => {
     const tBlue = await createTagApi(getBaseUrl(), "cblue", "blue");
     const tRose = await createTagApi(getBaseUrl(), "crose", "rose");
-    const tPlain = await createTagApi(getBaseUrl(), "cplain");
+    const tPlain = await createTagApi(getBaseUrl(), "cplain", null);
 
     await createHazeApi(getBaseUrl(), "card single color", [tBlue.id]);
     await createHazeApi(getBaseUrl(), "card gradient color", [tBlue.id, tRose.id]);
@@ -575,5 +575,24 @@ test.describe("Haze — §7 Cross-cutting", () => {
     await page.locator('[data-testid="filter-clear-btn"]').click();
     await expect(searchInput).toHaveValue("");
     await expect(page.locator("div[data-haze-id]")).toHaveCount(2);
+  });
+
+  test("T22: overview-card-unlink-manual-tag", async ({ page }) => {
+    const tag = await createTagApi(getBaseUrl(), "quitar-hover");
+    const haze = await createHazeApi(getBaseUrl(), "nota con tag manual", [tag.id]);
+
+    await gotoHazeOverview(page);
+    const card = page.locator(`[data-haze-id="${haze.id}"]`);
+    await card.hover();
+    const pill = card.locator('[data-testid="haze-card-tags"] [data-tag-source="manual"]', {
+      hasText: "quitar-hover",
+    });
+    await pill.hover();
+    await card.getByTestId(`unlink-tag-${tag.id}`).click();
+    await expect(card.getByTestId(`unlink-tag-${tag.id}`)).toHaveCount(0);
+
+    const hazes = await getHazesApi(getBaseUrl());
+    const updated = hazes.find((h) => h.id === haze.id);
+    expect(updated?.tags).toEqual([]);
   });
 });

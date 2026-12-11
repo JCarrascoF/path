@@ -1,6 +1,6 @@
 /**
- * Haze — Auto-etiquetado local (Jev-first + escalado generativo).
- * Spec: docs/haze/spec/auto-tagging.md — T1–T9, 1:1.
+ * Haze — Auto-etiquetado local (LLM unificado / Jev multilingüe opcional).
+ * Spec: docs/haze/spec/auto-tagging.md — T1–T15, 1:1.
  */
 import http from "node:http";
 import { test, expect, startExtraWorkerServer } from "../helpers/db-fixture";
@@ -11,8 +11,10 @@ type MockState = {
   llmModels: string[];
   lastJevModel: string | null;
   lastLlmModel: string | null;
-  jevMode: "high" | "low" | "down";
-  llmTags: string[];
+  jevMode: "high" | "low" | "down" | "saturated";
+  jevDelayMs?: number;
+  llmExistingTags?: string[];
+  llmTags: (string | { name: string; color?: string })[];
   auditProposals: {
     kind: "merge" | "rename" | "delete";
     sourceTagId: string;
@@ -45,23 +47,34 @@ function startMockSidecars(state: MockState): Promise<{
         const parsed = JSON.parse(body) as {
           model?: string;
           state?: string;
-          questions?: { id: string; question: string }[];
+          questions?: Record<string, { instructions?: string; question?: string }>;
         };
         state.lastJevModel = parsed.model ?? null;
         const note = (parsed.state ?? "").toLowerCase();
-        const answers = (parsed.questions ?? []).map((q) => {
+        const answers: Record<string, { type: string; noul: number }> = {};
+        for (const [id, q] of Object.entries(parsed.questions ?? {})) {
           if (state.jevMode === "low") {
-            return { id: q.id, value: false, probability: 0.9 }; // yes prob = 0.1
+            answers[id] = { type: "noul", noul: 0.1 };
+            continue;
           }
-          const qLower = q.question.toLowerCase();
+          if (state.jevMode === "saturated") {
+            answers[id] = { type: "noul", noul: 0.88 };
+            continue;
+          }
+          const qLower = (q.instructions ?? q.question ?? "").toLowerCase();
           const match =
             (note.includes("grifo") && qLower.includes("fontaneria")) ||
             (note.includes("presupuesto") && qLower.includes("obra")) ||
             (note.includes("factura") && qLower.includes("finanzas"));
-          return { id: q.id, value: match, probability: match ? 0.91 : 0.85 };
-        });
+          answers[id] = { type: "noul", noul: match ? 0.91 : 0.15 };
+        }
         res.writeHead(200, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ answers }));
+        const send = () => res.end(JSON.stringify({ answers }));
+        if (state.jevDelayMs && state.jevDelayMs > 0) {
+          setTimeout(send, state.jevDelayMs);
+        } else {
+          send();
+        }
       });
       return;
     }
@@ -87,7 +100,12 @@ function startMockSidecars(state: MockState): Promise<{
         const sys = parsed.messages?.[0]?.content ?? "";
         const content = sys.includes("Audit this tag catalog")
           ? JSON.stringify({ proposals: state.auditProposals })
-          : JSON.stringify({ tags: state.llmTags });
+          : state.llmExistingTags !== undefined
+            ? JSON.stringify({
+                existingTags: state.llmExistingTags,
+                newTags: state.llmTags,
+              })
+            : JSON.stringify({ tags: state.llmTags });
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ choices: [{ message: { content } }] }));
       });
@@ -135,7 +153,7 @@ async function pollHaze(
 }
 
 test.describe("Haze — Auto-tagging", () => {
-  test("T1: auto-tag-on-create-jev — assigns existing high-confidence tag and renders shimmer pill", async ({
+  test("T1: auto-tag-on-create-jev — assigns existing high-confidence tag and renders seamless pill", async ({
     page,
   }, testInfo) => {
     const mockState: MockState = {
@@ -170,14 +188,15 @@ test.describe("Haze — Auto-tagging", () => {
         hasText: "fontaneria",
       });
       await expect(pill).toHaveCount(1);
-      await expect(pill).toHaveClass(/auto-tag-shimmer/);
+      await expect(pill).not.toHaveClass(/auto-tag-shimmer/);
+      await expect(pill).not.toHaveClass(/auto-tag-pill/);
     } finally {
       await extra.stop();
       await sidecars.close();
     }
   });
 
-  test("T2: auto-tag-alongside-manual — keeps manual tag and adds complementary auto tag", async ({}, testInfo) => {
+  test("T2: auto-tag-alongside-manual — keeps manual tag and adds complementary auto tag on manual re-tag", async ({}, testInfo) => {
     const mockState: MockState = {
       jevModels: ["qwen3.5-0.8b-jev"],
       llmModels: [],
@@ -197,6 +216,7 @@ test.describe("Haze — Auto-tagging", () => {
       await createTagApi(extra.baseURL, "fontaneria", "blue");
 
       const created = await createHazeApi(extra.baseURL, "Reparar grifo hoy", [manualTag.id]);
+      await fetch(`${extra.baseURL}/api/hazes/${created.id}/auto-tag`, { method: "POST" });
       const updated = await pollHaze(
         extra.baseURL,
         created.id,
@@ -211,7 +231,7 @@ test.describe("Haze — Auto-tagging", () => {
     }
   });
 
-  test("T3: unlink-auto-tag-persists-dismissal — unlinked auto tag stays dismissed on subsequent edit", async ({
+  test("T3: unlink-auto-tag-stays-removed-on-edit — unlinked auto tag stays removed on subsequent edit when another tag remains", async ({
     page,
   }, testInfo) => {
     const mockState: MockState = {
@@ -229,8 +249,10 @@ test.describe("Haze — Auto-tagging", () => {
     });
 
     try {
+      const manualTag = await createTagApi(extra.baseURL, "casa", "slate");
       const tag = await createTagApi(extra.baseURL, "fontaneria", "blue");
-      const created = await createHazeApi(extra.baseURL, "Cambiar grifo");
+      const created = await createHazeApi(extra.baseURL, "Cambiar grifo", [manualTag.id]);
+      await fetch(`${extra.baseURL}/api/hazes/${created.id}/auto-tag`, { method: "POST" });
       await pollHaze(
         extra.baseURL,
         created.id,
@@ -240,13 +262,14 @@ test.describe("Haze — Auto-tagging", () => {
       await page.goto(`${extra.baseURL}/haze`);
       const card = page.locator(`[data-haze-id="${created.id}"]`);
       await card.hover();
+      await card.locator('[data-testid="haze-card-tags"] [data-tag-source="auto"]').hover();
       await card.locator(`[data-testid="unlink-auto-tag-${tag.id}"]`).click();
 
       await expect(
         card.locator('[data-testid="haze-card-tags"] [data-tag-source="auto"]')
       ).toHaveCount(0);
 
-      // Edit content: dismissed tag must NOT be re-assigned.
+      // Edit content: since the haze still has a tag, autosave does not re-add the unlinked tag.
       await fetch(`${extra.baseURL}/api/hazes/${created.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -262,7 +285,7 @@ test.describe("Haze — Auto-tagging", () => {
     }
   });
 
-  test("T4: recalculate-auto-tags-on-edit — preserves manual tags and updates auto tags", async ({}, testInfo) => {
+  test("T4: recalculate-auto-tags-on-manual-retag — preserves manual tags and updates auto tags on manual re-tag", async ({}, testInfo) => {
     const mockState: MockState = {
       jevModels: ["qwen3.5-0.8b-jev"],
       llmModels: [],
@@ -283,6 +306,7 @@ test.describe("Haze — Auto-tagging", () => {
       await createTagApi(extra.baseURL, "finanzas");
 
       const created = await createHazeApi(extra.baseURL, "Revisar grifo", [manualTag.id]);
+      await fetch(`${extra.baseURL}/api/hazes/${created.id}/auto-tag`, { method: "POST" });
       await pollHaze(
         extra.baseURL,
         created.id,
@@ -294,6 +318,7 @@ test.describe("Haze — Auto-tagging", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ contentMdx: "Revisar factura de la luz" }),
       });
+      await fetch(`${extra.baseURL}/api/hazes/${created.id}/auto-tag`, { method: "POST" });
 
       const recalculated = await pollHaze(
         extra.baseURL,
@@ -317,7 +342,7 @@ test.describe("Haze — Auto-tagging", () => {
       lastJevModel: null,
       lastLlmModel: null,
       jevMode: "low",
-      llmTags: ["jardineria"],
+      llmTags: [{ name: "jardineria", color: "#2e8b57" }],
       auditProposals: [],
     };
     const sidecars = await startMockSidecars(mockState);
@@ -335,13 +360,15 @@ test.describe("Haze — Auto-tagging", () => {
         (h) => h.tags.some((t) => t.name === "jardineria" && t.source === "auto")
       );
       expect(updated.tags[0].source).toBe("auto");
+      const allTags = await getTagsApi(extra.baseURL);
+      expect(allTags.find((t) => t.name === "jardineria")?.color).toBe("#2e8b57");
     } finally {
       await extra.stop();
       await sidecars.close();
     }
   });
 
-  test("T6: settings-auto-tag-glow-toggle — disables shimmer animation while keeping static auto badge", async ({
+  test("T6: auto-tag-seamless-pill-and-no-glow-setting — renders auto pills seamlessly without glow toggle in Settings", async ({
     page,
   }, testInfo) => {
     const mockState: MockState = {
@@ -368,23 +395,18 @@ test.describe("Haze — Auto-tagging", () => {
       );
 
       await page.goto(`${extra.baseURL}/haze`);
+      const pill = page.locator('[data-testid="haze-card-tags"] [data-tag-source="auto"]');
+      await expect(pill).toHaveCount(1);
+      await expect(pill).not.toHaveClass(/auto-tag-pill/);
+      await expect(pill).not.toHaveClass(/auto-tag-shimmer/);
+
       await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
       await page.getByRole("menuitem", { name: /Ajustes|Settings/ }).click();
 
       const toggle = page.getByRole("switch", {
         name: /Brillo en tags auto-asignados|Glow on auto-assigned tags/,
       });
-      await expect(toggle).toBeChecked();
-      await toggle.uncheck();
-      await expect(toggle).not.toBeChecked();
-      await page.keyboard.press("Escape");
-
-      const pill = page.locator('[data-testid="haze-card-tags"] [data-tag-source="auto"]');
-      await expect(pill).toHaveClass(/auto-tag-pill/);
-      await expect(pill).not.toHaveClass(/auto-tag-shimmer/);
-
-      const stored = await page.evaluate(() => localStorage.getItem("path.autoTagGlow"));
-      expect(stored).toBe("false");
+      await expect(toggle).toHaveCount(0);
     } finally {
       await extra.stop();
       await sidecars.close();
@@ -466,7 +488,7 @@ test.describe("Haze — Auto-tagging", () => {
     }
   });
 
-  test("T9: swappable-model-config — updates active model at runtime via /api/auto-tag/config", async ({
+  test("T9: swappable-model-config — routes evaluations to env-configured model and hides selector in Settings", async ({
     page,
   }, testInfo) => {
     const mockState: MockState = {
@@ -481,9 +503,9 @@ test.describe("Haze — Auto-tagging", () => {
     const sidecars = await startMockSidecars(mockState);
     const extra = await startExtraWorkerServer(3380 + testInfo.workerIndex, {
       PATH_JEV_URL: sidecars.jevUrl,
-      PATH_JEV_MODEL: "qwen3.5-0.8b-jev",
+      PATH_JEV_MODEL: "strands-2b-decider",
       PATH_LLM_URL: sidecars.llmUrl,
-      PATH_LLM_MODEL: "smollm3-3b",
+      PATH_LLM_MODEL: "qwen3-4b",
     });
 
     try {
@@ -492,9 +514,12 @@ test.describe("Haze — Auto-tagging", () => {
       await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
       await page.getByRole("menuitem", { name: /Ajustes|Settings/ }).click();
 
-      const jevSelect = page.getByLabel(/Modelo decisor \(Jev\)|Decision model \(Jev\)/);
-      await expect(jevSelect).toHaveValue("qwen3.5-0.8b-jev");
-      await jevSelect.selectOption("strands-2b-decider");
+      await expect(
+        page.getByLabel(/Modelo decisor \(Jev\)|Decision model \(Jev\)/)
+      ).toHaveCount(0);
+      await expect(
+        page.getByLabel(/Modelo generativo|Generative model/)
+      ).toHaveCount(0);
       await page.keyboard.press("Escape");
 
       const created = await createHazeApi(extra.baseURL, "Grifo nuevo");
@@ -504,6 +529,285 @@ test.describe("Haze — Auto-tagging", () => {
         (h) => h.tags.some((t) => t.name === "fontaneria" && t.source === "auto")
       );
       expect(mockState.lastJevModel).toBe("strands-2b-decider");
+    } finally {
+      await extra.stop();
+      await sidecars.close();
+    }
+  });
+
+  test("T10: manual-retag-single-haze — re-tags a single haze from Overview without touching manual tags", async ({
+    page,
+  }, testInfo) => {
+    const mockState: MockState = {
+      jevModels: ["qwen3.5-0.8b-jev"],
+      llmModels: [],
+      lastJevModel: null,
+      lastLlmModel: null,
+      jevMode: "high",
+      llmTags: [],
+      auditProposals: [],
+    };
+    const sidecars = await startMockSidecars(mockState);
+    const extra = await startExtraWorkerServer(3390 + testInfo.workerIndex, {
+      PATH_JEV_URL: sidecars.jevUrl,
+    });
+
+    try {
+      const manual = await createTagApi(extra.baseURL, "casa");
+      const created = await createHazeApi(extra.baseURL, "Revisar grifo", [manual.id]);
+      await pollHaze(extra.baseURL, created.id, (h) => h.tags.length === 1);
+
+      // Add matching tag to catalog after haze was already evaluated.
+      await createTagApi(extra.baseURL, "fontaneria");
+
+      await page.goto(`${extra.baseURL}/haze`);
+      const card = page.locator(`[data-haze-id="${created.id}"]`);
+      await card.hover();
+      await card.getByTestId("card-retag-btn").click();
+
+      const updated = await pollHaze(
+        extra.baseURL,
+        created.id,
+        (h) =>
+          h.tags.some((t) => t.name === "casa" && t.source === "manual") &&
+          h.tags.some((t) => t.name === "fontaneria" && t.source === "auto")
+      );
+      expect(updated.tags).toHaveLength(2);
+    } finally {
+      await extra.stop();
+      await sidecars.close();
+    }
+  });
+
+  test("T11: batch-retag-untagged-from-tag-manager — re-evaluates untagged hazes after tag deletion", async ({
+    page,
+  }, testInfo) => {
+    const mockState: MockState = {
+      jevModels: ["qwen3.5-0.8b-jev"],
+      llmModels: [],
+      lastJevModel: null,
+      lastLlmModel: null,
+      jevMode: "high",
+      llmTags: [],
+      auditProposals: [],
+    };
+    const sidecars = await startMockSidecars(mockState);
+    const extra = await startExtraWorkerServer(3400 + testInfo.workerIndex, {
+      PATH_JEV_URL: sidecars.jevUrl,
+    });
+
+    try {
+      const tempTag = await createTagApi(extra.baseURL, "temporal");
+      const created = await createHazeApi(extra.baseURL, "Revisar grifo", [tempTag.id]);
+      await pollHaze(extra.baseURL, created.id, (h) => h.tags.length === 1);
+
+      // Delete the only tag globally -> haze now has 0 tags.
+      await fetch(`${extra.baseURL}/api/tags/${tempTag.id}`, { method: "DELETE" });
+      await createTagApi(extra.baseURL, "fontaneria");
+
+      await page.goto(`${extra.baseURL}/haze`);
+      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
+      await page.getByTestId("app-switcher-tags").click();
+      const dialog = page.getByRole("dialog", { name: /Gestionar tags|Manage tags/ });
+      await dialog.getByTestId("tag-manager-retag-btn").click();
+
+      const updated = await pollHaze(
+        extra.baseURL,
+        created.id,
+        (h) => h.tags.some((t) => t.name === "fontaneria" && t.source === "auto")
+      );
+      expect(updated.tags).toHaveLength(1);
+    } finally {
+      await extra.stop();
+      await sidecars.close();
+    }
+  });
+
+  test("T12: auto-tag-live-status-in-tag-manager — shows live processing indicator while queue runs", async ({
+    page,
+  }, testInfo) => {
+    const mockState: MockState = {
+      jevModels: ["qwen3.5-0.8b-jev"],
+      llmModels: [],
+      lastJevModel: null,
+      lastLlmModel: null,
+      jevMode: "high",
+      jevDelayMs: 900,
+      llmTags: [],
+      auditProposals: [],
+    };
+    const sidecars = await startMockSidecars(mockState);
+    const extra = await startExtraWorkerServer(3410 + testInfo.workerIndex, {
+      PATH_JEV_URL: sidecars.jevUrl,
+    });
+
+    try {
+      const tempTag = await createTagApi(extra.baseURL, "temporal");
+      const created = await createHazeApi(extra.baseURL, "Revisar grifo", [tempTag.id]);
+      await pollHaze(extra.baseURL, created.id, (h) => h.tags.length === 1);
+
+      await fetch(`${extra.baseURL}/api/tags/${tempTag.id}`, { method: "DELETE" });
+      await createTagApi(extra.baseURL, "fontaneria");
+
+      await page.goto(`${extra.baseURL}/haze`);
+      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
+      await page.getByTestId("app-switcher-tags").click();
+      const dialog = page.getByRole("dialog", { name: /Gestionar tags|Manage tags/ });
+      await dialog.getByTestId("tag-manager-retag-btn").click();
+
+      await expect(dialog.getByTestId("tag-manager-ai-status")).toBeVisible();
+      await expect(dialog.getByTestId("tag-manager-ai-status")).toHaveCount(0, {
+        timeout: 10000,
+      });
+
+      const hazes = await getHazesApi(extra.baseURL);
+      const hazeAfter = hazes.find((h) => h.id === created.id);
+      expect(hazeAfter?.tags.some((t) => t.name === "fontaneria")).toBe(true);
+    } finally {
+      await extra.stop();
+      await sidecars.close();
+    }
+  });
+
+  test("T13: overview-ai-activity-indicator-and-inspector — gates floating inspector on PATH_AI_INSPECTOR, removes topbar button, and refreshes cards", async ({
+    page,
+  }, testInfo) => {
+    // 1. Without PATH_AI_INSPECTOR / path_ia, neither topbar button nor floating inspector is rendered.
+    await page.goto("/haze");
+    await expect(page.getByTestId("overview-ai-activity-btn")).toHaveCount(0);
+    await expect(page.getByTestId("overview-ai-activity-popover")).toHaveCount(0);
+
+    // 2. With path_ia configured and PATH_AI_INSPECTOR=true, shows floating inspector (no topbar button),
+    // shows HazeCard processing outline, auto-refreshes, and inspects Jev response.
+    const mockState: MockState = {
+      jevModels: ["qwen3.5-0.8b-jev"],
+      llmModels: [],
+      lastJevModel: null,
+      lastLlmModel: null,
+      jevMode: "high",
+      jevDelayMs: 700,
+      llmTags: [],
+      auditProposals: [],
+    };
+    const sidecars = await startMockSidecars(mockState);
+    const extra = await startExtraWorkerServer(3430 + testInfo.workerIndex, {
+      PATH_JEV_URL: sidecars.jevUrl,
+      PATH_JEV_MODEL: "qwen3.5-0.8b-jev",
+      PATH_AI_INSPECTOR: "true",
+    });
+
+    try {
+      const created = await createHazeApi(extra.baseURL, "Revisar grifo urgente");
+      await createTagApi(extra.baseURL, "fontaneria");
+
+      await page.goto(`${extra.baseURL}/haze`);
+      await expect(page.getByTestId("overview-ai-activity-btn")).toHaveCount(0);
+      const popover = page.getByTestId("overview-ai-activity-popover");
+      await expect(popover).toBeVisible();
+
+      const reorderBtn = page.getByTestId("haze-reorder-btn");
+      await expect(reorderBtn).toBeVisible();
+      const [reorderBox, popoverBox] = await Promise.all([
+        reorderBtn.boundingBox(),
+        popover.boundingBox(),
+      ]);
+      expect(reorderBox).not.toBeNull();
+      expect(popoverBox).not.toBeNull();
+      expect(popoverBox!.y).toBeGreaterThanOrEqual(reorderBox!.y + reorderBox!.height);
+
+      const card = page.locator(`[data-haze-id="${created.id}"]`);
+      await card.hover();
+      await card.getByTestId("card-retag-btn").click();
+      await expect(card).toHaveAttribute("data-ai-processing", "true", { timeout: 5000 });
+
+      const runItem = popover.getByTestId(`ai-run-${created.id}`).first();
+      await expect(runItem).toBeVisible({ timeout: 10000 });
+      await expect(runItem).toContainText("qwen3.5-0.8b-jev");
+      await expect(runItem).toContainText("fontaneria (0.91)");
+
+      // Overview should have auto-refreshed without page reload and show the new auto tag.
+      await expect(card).not.toHaveAttribute("data-ai-processing", "true", { timeout: 10000 });
+      await expect(card.locator('[data-testid="haze-card-tags"]')).toContainText("fontaneria", {
+        timeout: 10000,
+      });
+    } finally {
+      await extra.stop();
+      await sidecars.close();
+    }
+  });
+
+  test("T14: llm-unified-existing-and-new — without Jev, single LLM call reuses existing tags and creates new ones when needed", async ({}, testInfo) => {
+    const mockState: MockState = {
+      jevModels: [],
+      llmModels: ["Qwen3-4B-Q4_K_M"],
+      lastJevModel: null,
+      lastLlmModel: null,
+      jevMode: "down",
+      llmExistingTags: ["fontaneria"],
+      llmTags: [{ name: "bricolaje", color: "#f97316" }],
+      auditProposals: [],
+    };
+    const sidecars = await startMockSidecars(mockState);
+    const extra = await startExtraWorkerServer(3440 + testInfo.workerIndex, {
+      PATH_LLM_URL: sidecars.llmUrl,
+    });
+
+    try {
+      await createTagApi(extra.baseURL, "fontaneria");
+      await createTagApi(extra.baseURL, "ux");
+
+      const created = await createHazeApi(
+        extra.baseURL,
+        "Reductor de presión 3/4 y adaptador grifo Obramat"
+      );
+      const tagged = await pollHaze(
+        extra.baseURL,
+        created.id,
+        (h) =>
+          h.tags.some((t) => t.name === "fontaneria" && t.source === "auto") &&
+          h.tags.some((t) => t.name === "bricolaje" && t.source === "auto")
+      );
+      expect(tagged.tags.some((t) => t.name === "ux")).toBe(false);
+    } finally {
+      await extra.stop();
+      await sidecars.close();
+    }
+  });
+
+  test("T15: jev-saturation-fallback-to-llm — discards saturated Jev false positives and escalates to LLM", async ({}, testInfo) => {
+    const mockState: MockState = {
+      jevModels: ["Julia-1-Q8_0"],
+      llmModels: ["Qwen3-4B-Q4_K_M"],
+      lastJevModel: null,
+      lastLlmModel: null,
+      jevMode: "saturated",
+      llmExistingTags: [],
+      llmTags: [{ name: "fontaneria", color: "#0ea5e9" }],
+      auditProposals: [],
+    };
+    const sidecars = await startMockSidecars(mockState);
+    const extra = await startExtraWorkerServer(3450 + testInfo.workerIndex, {
+      PATH_JEV_URL: sidecars.jevUrl,
+      PATH_LLM_URL: sidecars.llmUrl,
+    });
+
+    try {
+      for (const name of ["ux", "backend", "design", "atajos", "arquitectura", "remotion"]) {
+        await createTagApi(extra.baseURL, name);
+      }
+
+      const created = await createHazeApi(
+        extra.baseURL,
+        "Obrasmenos REDUCTOR DE PRESIÓN 3/4 2 BAR | Obramat"
+      );
+      const tagged = await pollHaze(
+        extra.baseURL,
+        created.id,
+        (h) => h.tags.some((t) => t.name === "fontaneria" && t.source === "auto")
+      );
+      for (const noisy of ["ux", "backend", "design", "atajos", "arquitectura", "remotion"]) {
+        expect(tagged.tags.some((t) => t.name === noisy)).toBe(false);
+      }
     } finally {
       await extra.stop();
       await sidecars.close();
