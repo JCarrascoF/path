@@ -421,6 +421,12 @@ const MESSAGES = {
     "haze.ai.jevLabel": "Jev",
     "haze.ai.llmLabel": "LLM",
     "haze.ai.noCandidates": "Sin tags candidatos",
+    "haze.ai.back": "Volver",
+    "haze.ai.jevRequest": "Petición Jev",
+    "haze.ai.rawResponse": "Respuesta cruda",
+    "haze.ai.llmRequest": "Petición LLM",
+    "haze.ai.escalated": "escalado",
+    "haze.ai.clearRuns": "Limpiar ejecuciones",
   },
   en: {
     // Common
@@ -830,6 +836,12 @@ const MESSAGES = {
     "haze.ai.jevLabel": "Jev",
     "haze.ai.llmLabel": "LLM",
     "haze.ai.noCandidates": "No candidate tags",
+    "haze.ai.back": "Back",
+    "haze.ai.jevRequest": "Jev request",
+    "haze.ai.rawResponse": "Raw response",
+    "haze.ai.llmRequest": "LLM request",
+    "haze.ai.escalated": "escalated",
+    "haze.ai.clearRuns": "Clear runs",
   },
 } as const;
 
