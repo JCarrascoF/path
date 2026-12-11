@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, ExternalLink, FolderInput, Maximize2, Paperclip, Sparkles, Trash2, X } from "lucide-react";
-import type { Haze, HazeDesk } from "@/lib/api";
-import { useAutoTagGlow } from "@/lib/autoTagGlow";
+import { Check, Copy, ExternalLink, Loader2, Maximize2, Paperclip, Sparkles, Trash2, X } from "lucide-react";
+import { api, type Haze } from "@/lib/api";
+import { useActiveAutoTagHazeId, useAutoTagConfigured, waitForAutoTagIdle } from "@/lib/useAutoTagConfigured";
 import { useI18n, type Locale } from "@/lib/i18n";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-import { Popover } from "@/components/ui/Popover";
 import {
   extractFirstExternalUrl,
   formatCleanUrl,
@@ -106,6 +105,7 @@ type Props = {
   touchHovered?: boolean;
   dimmed?: boolean;
   fullscreen: boolean;
+  suppressPositionTransition?: boolean;
   deskPosition?: DeskCardPosition;
   maxDeskZ?: number;
   shuffleNonce?: number;
@@ -116,8 +116,6 @@ type Props = {
   onDragEnd?: (id: string, left: number, top: number) => void;
   onDeskDragStateChange?: (hazeId: string | null) => void;
   onDropToDesk?: (hazeId: string, deskId: string) => void;
-  desks?: HazeDesk[];
-  onMoveToDesk?: (hazeId: string, deskId: string) => void;
   onToggleSelect: (id: string) => void;
   onTouchHover?: () => void;
   onOpen: (id: string) => void;
@@ -157,6 +155,7 @@ export default function HazeCard({
   touchHovered = false,
   dimmed = false,
   fullscreen,
+  suppressPositionTransition = false,
   deskPosition,
   maxDeskZ,
   shuffleNonce = 0,
@@ -167,8 +166,6 @@ export default function HazeCard({
   onDragEnd,
   onDeskDragStateChange,
   onDropToDesk,
-  desks,
-  onMoveToDesk,
   onToggleSelect,
   onTouchHover,
   onOpen,
@@ -183,7 +180,10 @@ export default function HazeCard({
   const justDraggedRef = useRef(false);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [copied, setCopied] = useState(false);
-  const [moveDeskOpen, setMoveDeskOpen] = useState(false);
+  const [retagging, setRetagging] = useState(false);
+  const autoTagConfigured = useAutoTagConfigured();
+  const activeAutoTagHazeId = useActiveAutoTagHazeId();
+  const isAiProcessing = activeAutoTagHazeId === haze.id;
   const [ogImgBroken, setOgImgBroken] = useState(false);
   const [dragPos, setDragPos] = useState<{ left: number; top: number } | null>(null);
   const [suppressTransition, setSuppressTransition] = useState(false);
@@ -216,7 +216,6 @@ export default function HazeCard({
     shortNoteLines <= 2;
   const isTruncatedBody = !isShortNote && (body.length > 220 || shortNoteLines > 5);
   const [tagLuminanceCap] = useTagLuminanceCap();
-  const [autoTagGlow] = useAutoTagGlow();
   const colorBarBg = buildHazeLBarBackground(haze.tags, tagLuminanceCap);
   const footerColorBarBg = buildHazeFooterBarBackground(haze.tags, tagLuminanceCap);
   const colorBarTailHex = getHazeColorBarTailHex(haze.tags, tagLuminanceCap);
@@ -244,7 +243,7 @@ export default function HazeCard({
       }
       className={`${
         deskPosition
-          ? isDragging || suppressTransition
+          ? isDragging || suppressTransition || suppressPositionTransition
             ? "select-none"
             : "transition-[left,top,width] duration-[var(--motion-duration-normal)] ease-[var(--motion-ease-out)] motion-reduce:transition-none"
           : "relative"
@@ -255,6 +254,7 @@ export default function HazeCard({
       <div
         ref={cardRef}
         data-haze-id={haze.id}
+        data-ai-processing={isAiProcessing ? "true" : undefined}
         role="button"
         tabIndex={0}
         className={`group relative flex w-full touch-manipulation flex-col rounded-lg border bg-surface px-4 pb-4 pt-5 shadow-[0_4px_16px_rgba(0,0,0,0.12)] transition-all duration-[var(--motion-duration-normal)] ease-[var(--motion-ease-out)] motion-reduce:transition-none dark:shadow-[0_10px_28px_rgba(0,0,0,0.68)] [@media(hover:hover)]:hover:-translate-y-1 [@media(hover:hover)]:hover:rotate-0 [@media(hover:hover)]:hover:scale-[1.015] [@media(hover:hover)]:hover:rounded-b-none [@media(hover:hover)]:hover:shadow-[0_18px_48px_rgba(0,0,0,0.34)] dark:[@media(hover:hover)]:hover:shadow-[0_24px_64px_rgba(0,0,0,0.95)] ${
@@ -267,7 +267,7 @@ export default function HazeCard({
             : touchHovered
               ? "-translate-y-1 scale-[1.015] rounded-b-none border-accent/50 shadow-[0_18px_48px_rgba(0,0,0,0.34)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.95)]"
               : "border-subtle [@media(hover:hover)]:hover:border-default"
-        } ${fullscreen ? "border-accent ring-2 ring-accent" : ""}`}
+        } ${fullscreen ? "rounded-b-none border-accent border-b-0 ring-1 ring-accent" : ""}`}
       onMouseEnter={() => {
         setIsHovered(true);
         if (!isDragging) onHoverChange?.(true);
@@ -284,7 +284,7 @@ export default function HazeCard({
           e.button !== 0 ||
           !deskPosition ||
           fullscreen ||
-          !onDragEnd
+          (!onDragEnd && !onDropToDesk)
         ) {
           return;
         }
@@ -361,7 +361,7 @@ export default function HazeCard({
             }
             const finalLeft = origLeft + (ev.clientX - startX);
             const finalTop = Math.max(4, origTop + (ev.clientY - startY));
-            onDragEnd(haze.id, finalLeft, finalTop);
+            onDragEnd?.(haze.id, finalLeft, finalTop);
             restoreTransition();
           }
         };
@@ -372,7 +372,7 @@ export default function HazeCard({
           if (dragging) {
             setDragPos(null);
             cardRef.current?.blur();
-            onDragEnd(haze.id, latestLeft, latestTop);
+            onDragEnd?.(haze.id, latestLeft, latestTop);
           }
         };
 
@@ -402,6 +402,16 @@ export default function HazeCard({
         }
       }}
     >
+      {isAiProcessing && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 border border-accent/60 shadow-[0_0_16px_-3px_rgba(99,102,241,0.4)] animate-pulse motion-reduce:animate-none ${
+            touchHovered
+              ? "rounded-t-[7px] rounded-b-none border-b-0"
+              : "rounded-[7px] [@media(hover:hover)]:group-hover:rounded-b-none [@media(hover:hover)]:group-hover:border-b-0 group-focus-within:rounded-b-none group-focus-within:border-b-0"
+          }`}
+        />
+      )}
       <div
         className={`absolute -top-3 right-2.5 z-10 flex items-center gap-1 rounded-full border px-1.5 py-0.5 transition-all duration-150 ${
           showActions
@@ -499,48 +509,6 @@ export default function HazeCard({
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
             )}
           </Button>
-          {onMoveToDesk && desks && desks.length > 0 && (
-            <div className="relative">
-              <Button
-                variant="ghost"
-                size="icon"
-                data-testid="card-move-desk-btn"
-                aria-label={t("haze.desks.moveTo")}
-                title={t("haze.desks.moveTo")}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setMoveDeskOpen((o) => !o);
-                }}
-              >
-                <FolderInput className="h-3.5 w-3.5" aria-hidden="true" />
-              </Button>
-              {moveDeskOpen && (
-                <Popover
-                  className="right-0 top-7 z-40 min-w-[150px] p-1"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {desks.map((d, idx) => (
-                    <button
-                      key={d.id}
-                      type="button"
-                      data-testid="card-move-desk-option"
-                      data-desk-id={d.id}
-                      disabled={d.id === haze.deskId}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setMoveDeskOpen(false);
-                        onMoveToDesk(haze.id, d.id);
-                      }}
-                      className="flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left text-xs text-ink-primary hover:bg-surface-hover disabled:opacity-40"
-                    >
-                      <span className="truncate">{d.name ?? String(idx + 1)}</span>
-                      <span className="text-[10px] tabular-nums text-ink-muted">{d.hazeCount}</span>
-                    </button>
-                  ))}
-                </Popover>
-              )}
-            </div>
-          )}
           <Button
             variant="ghost"
             size="xs"
@@ -645,24 +613,31 @@ export default function HazeCard({
       <div
         data-testid="haze-card-footer"
         className={`absolute inset-x-[-1px] top-[calc(100%-1px)] z-20 flex origin-top items-center justify-between gap-2 rounded-b-lg border border-t-0 bg-surface px-4 pb-3 pt-1.5 shadow-[0_20px_32px_-10px_rgba(0,0,0,0.34)] transition-all duration-[var(--motion-duration-normal)] ease-[var(--motion-ease-out)] motion-reduce:transition-none dark:shadow-[0_24px_38px_-10px_rgba(0,0,0,0.95)] ${
-          selected
-            ? "border-accent"
-            : touchHovered
-              ? "border-accent/50"
-              : "border-subtle [@media(hover:hover)]:group-hover:border-default"
+          fullscreen
+            ? "border-accent ring-1 ring-accent"
+            : selected
+              ? "border-accent"
+              : touchHovered
+                ? "border-accent/50"
+                : "border-subtle [@media(hover:hover)]:group-hover:border-default"
         } ${
-          touchHovered
+          touchHovered || fullscreen
             ? "pointer-events-auto translate-y-0 scale-y-100 opacity-100"
             : "pointer-events-none -translate-y-1.5 scale-y-95 opacity-0 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:scale-y-100 [@media(hover:hover)]:group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:scale-y-100 group-focus-within:opacity-100"
         }`}
       >
+        {isAiProcessing && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-b-[7px] border-x border-b border-accent/60 shadow-[0_6px_16px_-3px_rgba(99,102,241,0.35)] animate-pulse motion-reduce:animate-none"
+          />
+        )}
         {footerColorBarBg && (
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 rounded-b-[7px] border-b-4 border-l-4 border-transparent"
             style={{
               background: footerColorBarBg,
-              backgroundOrigin: "border-box",
               WebkitMask:
                 "linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0) border-box",
               WebkitMaskComposite: "xor",
@@ -685,24 +660,23 @@ export default function HazeCard({
                 data-tag-source={isAuto ? "auto" : "manual"}
                 title={isAuto ? t("tag.autoBadge") : undefined}
                 style={colorDef?.pillStyle}
-                className={`group/tag ${colorDef ? `border ${colorDef.pillClass}` : ""} ${
-                  isAuto ? `auto-tag-pill ${autoTagGlow ? "auto-tag-shimmer" : ""}` : ""
-                }`}
+                className={`group/tag ${colorDef ? `border ${colorDef.pillClass}` : ""}`}
               >
-                {isAuto && (
-                  <Sparkles className="h-2.5 w-2.5 shrink-0 opacity-75" aria-hidden="true" />
-                )}
                 <span>{tItem.name}</span>
-                {isAuto && onUnlinkAutoTag && (
+                {onUnlinkAutoTag && (
                   <button
                     type="button"
-                    data-testid={`unlink-auto-tag-${tItem.id}`}
+                    data-testid={isAuto ? `unlink-auto-tag-${tItem.id}` : `unlink-tag-${tItem.id}`}
                     aria-label={t("tag.remove").replace("{name}", tItem.name)}
                     onClick={(e) => {
                       e.stopPropagation();
                       onUnlinkAutoTag(haze.id, tItem.id);
                     }}
-                    className={`ml-0.5 rounded text-ink-muted hover:text-danger ${FOCUS_RING}`}
+                    className={`rounded text-ink-muted transition-all duration-150 hover:text-danger ${
+                      touchHovered
+                        ? "ml-0.5 w-2.5 opacity-100"
+                        : "ml-0 w-0 overflow-hidden opacity-0 group-hover/tag:ml-0.5 group-hover/tag:w-2.5 group-hover/tag:opacity-100 focus-visible:ml-0.5 focus-visible:w-2.5 focus-visible:opacity-100"
+                    } ${FOCUS_RING}`}
                   >
                     <X className="h-2.5 w-2.5" aria-hidden="true" />
                   </button>
@@ -710,6 +684,35 @@ export default function HazeCard({
               </Badge>
             );
           })}
+          {autoTagConfigured && (
+            <Button
+              variant="ghost"
+              size="icon"
+              data-testid="card-retag-btn"
+              aria-label={t("haze.retag")}
+              title={t("haze.retag")}
+              disabled={retagging}
+              className="h-6 w-6 text-ink-muted hover:text-ink-primary"
+              onClick={async (e) => {
+                e.stopPropagation();
+                if (retagging) return;
+                setRetagging(true);
+                try {
+                  await api.retagHaze(haze.id);
+                  await waitForAutoTagIdle();
+                  window.dispatchEvent(new Event("path:hazes-updated"));
+                } finally {
+                  setRetagging(false);
+                }
+              }}
+            >
+              {retagging ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" aria-hidden="true" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </Button>
+          )}
         </div>
         <div className="flex items-center gap-2">
           {(haze.attachmentsCount ?? 0) > 0 && (
@@ -739,7 +742,7 @@ export default function HazeCard({
           <div
             aria-hidden="true"
             className={`pointer-events-none absolute inset-0 rounded-[7px] transition-opacity duration-[var(--motion-duration-normal)] [@media(hover:hover)]:group-hover:opacity-0 ${
-              touchHovered ? "opacity-0" : "opacity-100"
+              touchHovered || fullscreen ? "opacity-0" : "opacity-100"
             }`}
             style={{
               background: `linear-gradient(to top right, ${colorBarTailHex}1a 0%, transparent 45%)`,
@@ -749,11 +752,10 @@ export default function HazeCard({
             data-testid="haze-color-bar"
             aria-hidden="true"
             className={`pointer-events-none absolute inset-0 rounded-[7px] border-b-4 border-l-4 border-transparent [@media(hover:hover)]:group-hover:rounded-b-none [@media(hover:hover)]:group-hover:border-b-0 ${
-              touchHovered ? "rounded-b-none border-b-0" : ""
+              touchHovered || fullscreen ? "rounded-b-none border-b-0" : ""
             }`}
             style={{
               background: colorBarBg,
-              backgroundOrigin: "border-box",
               WebkitMask:
                 "linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0) border-box",
               WebkitMaskComposite: "xor",

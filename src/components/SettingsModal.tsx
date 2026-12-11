@@ -29,8 +29,6 @@ import {
   TAG_LUMINANCE_MIN,
 } from "@/lib/tagColors";
 import { useTagLuminanceCap } from "@/lib/useTagLuminanceCap";
-import { useAutoTagGlow } from "@/lib/autoTagGlow";
-import { api, type AutoTagConfig } from "@/lib/api";
 import type { ImportSummary } from "@/lib/data-portability";
 
 export function openSettingsModal() {
@@ -54,8 +52,6 @@ export default function SettingsModal({
   const [editorFontSize, setEditorFontSize] = useEditorFontSize();
   const [tagLuminanceCap, setTagLuminanceCap] = useTagLuminanceCap();
   const [linkPreviewMode, setLinkPreviewMode] = useLinkPreviewMode();
-  const [autoTagGlow, setAutoTagGlow] = useAutoTagGlow();
-  const [autoTagConfig, setAutoTagConfig] = useState<AutoTagConfig | null>(null);
   const [homeApp, setHomeApp] = useState<HomeApp>(() => getStoredHomeApp());
   const [checkingVersion, setCheckingVersion] = useState(false);
   const [versionState, setVersionState] = useState<VersionCheckResult | null>(null);
@@ -73,10 +69,6 @@ export default function SettingsModal({
     if (open) {
       setHomeApp(getStoredHomeApp());
       void runVersionCheck();
-      api
-        .getAutoTagConfig()
-        .then(setAutoTagConfig)
-        .catch(() => setAutoTagConfig(null));
     }
   }, [open, runVersionCheck]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -371,82 +363,6 @@ export default function SettingsModal({
             <option value="rich">{t("settings.linkPreviews.rich")}</option>
           </Select>
         </label>
-
-        <label className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
-          <span>{t("settings.autoTagGlow")}</span>
-          <input
-            type="checkbox"
-            role="switch"
-            aria-label={t("settings.autoTagGlow")}
-            checked={autoTagGlow}
-            onChange={(e) => setAutoTagGlow(e.target.checked)}
-            className="h-4 w-4 cursor-pointer accent-accent"
-          />
-        </label>
-
-        {autoTagConfig && (autoTagConfig.jevConfigured || autoTagConfig.llmConfigured) && (
-          <div className="space-y-2 border-t border-subtle pt-3">
-            <div className="text-xs font-medium text-ink-primary">
-              {t("settings.autoTag.title")}
-            </div>
-            {autoTagConfig.jevConfigured && (
-              <label className="flex items-center justify-between gap-4 text-xs text-ink-secondary">
-                <span>{t("settings.autoTag.jevModel")}</span>
-                {autoTagConfig.availableJevModels && autoTagConfig.availableJevModels.length > 0 ? (
-                  <Select
-                    aria-label={t("settings.autoTag.jevModel")}
-                    value={autoTagConfig.jevModel}
-                    onChange={(e) => {
-                      const jevModel = e.target.value;
-                      setAutoTagConfig((prev) => (prev ? { ...prev, jevModel } : prev));
-                      void api.updateAutoTagConfig({ jevModel });
-                    }}
-                    className="w-48 text-xs"
-                  >
-                    <option value="">{t("settings.autoTag.default")}</option>
-                    {autoTagConfig.availableJevModels.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </Select>
-                ) : (
-                  <span className="truncate font-mono text-[11px] text-ink-muted">
-                    {autoTagConfig.jevModel || t("settings.autoTag.default")}
-                  </span>
-                )}
-              </label>
-            )}
-            {autoTagConfig.llmConfigured && (
-              <label className="flex items-center justify-between gap-4 text-xs text-ink-secondary">
-                <span>{t("settings.autoTag.llmModel")}</span>
-                {autoTagConfig.availableLlmModels && autoTagConfig.availableLlmModels.length > 0 ? (
-                  <Select
-                    aria-label={t("settings.autoTag.llmModel")}
-                    value={autoTagConfig.llmModel}
-                    onChange={(e) => {
-                      const llmModel = e.target.value;
-                      setAutoTagConfig((prev) => (prev ? { ...prev, llmModel } : prev));
-                      void api.updateAutoTagConfig({ llmModel });
-                    }}
-                    className="w-48 text-xs"
-                  >
-                    <option value="">{t("settings.autoTag.default")}</option>
-                    {autoTagConfig.availableLlmModels.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </Select>
-                ) : (
-                  <span className="truncate font-mono text-[11px] text-ink-muted">
-                    {autoTagConfig.llmModel || t("settings.autoTag.default")}
-                  </span>
-                )}
-              </label>
-            )}
-          </div>
-        )}
 
         <div className="border-t border-subtle pt-4">
           <div className="mb-1 text-sm font-medium text-ink-primary">
