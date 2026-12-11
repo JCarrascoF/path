@@ -11,6 +11,123 @@ export const TAG_COLOR_KEYS = [
 
 export type TagColorKey = (typeof TAG_COLOR_KEYS)[number];
 
+function toHexFromAny(color: string | null | undefined): string | null {
+  if (!color) return null;
+  if (color in TAG_COLORS) return TAG_COLORS[color as TagColorKey].hex;
+  if (isHexTagColor(color)) return normalizeTagColor(color);
+  return null;
+}
+
+function hexToRgbTuple(hex: string): [number, number, number] {
+  const clean = hex.slice(1);
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
+}
+
+/**
+ * Perceptual color distance (Redmean weighted Euclidean, ~0..765).
+ * Values < 110 look noticeably similar to the human eye.
+ */
+export function colorDistance(colorA: string, colorB: string): number {
+  const hexA = toHexFromAny(colorA);
+  const hexB = toHexFromAny(colorB);
+  if (!hexA || !hexB) return Infinity;
+  const [r1, g1, b1] = hexToRgbTuple(hexA);
+  const [r2, g2, b2] = hexToRgbTuple(hexB);
+  const rMean = (r1 + r2) / 2;
+  const dr = r1 - r2;
+  const dg = g1 - g2;
+  const db = b1 - b2;
+  return Math.sqrt(
+    (2 + rMean / 256) * dr * dr +
+      4 * dg * dg +
+      (2 + (255 - rMean) / 256) * db * db
+  );
+}
+
+/**
+ * Returns true if `candidate` is perceptually too close to any color in `existingColors`.
+ */
+export function isColorTooClose(
+  candidate: string,
+  existingColors: (string | null | undefined)[],
+  minDistance = 110
+): boolean {
+  for (const existing of existingColors) {
+    if (!existing) continue;
+    if (colorDistance(candidate, existing) < minDistance) return true;
+  }
+  return false;
+}
+
+function hslToHex(h: number, s: number, l: number): string {
+  const sat = s / 100;
+  const light = l / 100;
+  const a = sat * Math.min(light, 1 - light);
+  const f = (n: number) => {
+    const k = (n + h / 30) % 12;
+    const color = light - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+    return Math.round(255 * color)
+      .toString(16)
+      .padStart(2, "0");
+  };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+
+/**
+ * Picks a vivid `#RRGGBB` color that maximizes perceptual distance from all
+ * existing catalog colors, using a deterministic hash of `tagName` to break ties.
+ */
+export function pickAutoTagColor(
+  existingColors: (string | null | undefined)[],
+  tagName: string
+): string {
+  const existingHexes = existingColors
+    .map((c) => toHexFromAny(c))
+    .filter((c): c is string => Boolean(c));
+
+  let hash = 0;
+  const lower = tagName.toLowerCase();
+  for (let i = 0; i < lower.length; i++) {
+    hash = (hash * 31 + lower.charCodeAt(i)) >>> 0;
+  }
+
+  // Generate 72 well-spaced vivid candidates across hues and lightnesses
+  const candidates: string[] = [];
+  const goldenAngle = 137.508;
+  const startHue = hash % 360;
+  const satBands = [72, 85, 62];
+  const lightBands = [48, 56, 40];
+  for (let i = 0; i < 72; i++) {
+    const hue = (startHue + i * goldenAngle) % 360;
+    const sat = satBands[i % satBands.length];
+    const light = lightBands[Math.floor(i / 24) % lightBands.length];
+    candidates.push(hslToHex(hue, sat, light));
+  }
+
+  if (existingHexes.length === 0) {
+    return candidates[0];
+  }
+
+  let bestColor = candidates[0];
+  let bestMinDist = -1;
+  for (const cand of candidates) {
+    let minDist = Infinity;
+    for (const ex of existingHexes) {
+      const d = colorDistance(cand, ex);
+      if (d < minDist) minDist = d;
+    }
+    if (minDist > bestMinDist) {
+      bestMinDist = minDist;
+      bestColor = cand;
+    }
+  }
+  return bestColor;
+}
+
 export type TagColorDef = {
   key: TagColorKey;
   hex: string;
@@ -88,8 +205,20 @@ export function applyTagLuminanceCap(hex: string, capPercent: number): string {
   return `#${toHex(linearToSrgb(rl * scale))}${toHex(linearToSrgb(gl * scale))}${toHex(linearToSrgb(bl * scale))}`;
 }
 
-export function isValidTagColor(value: unknown): value is TagColorKey {
-  return typeof value === "string" && Object.prototype.hasOwnProperty.call(TAG_COLORS, value);
+export function isHexTagColor(value: unknown): value is string {
+  return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value.trim());
+}
+
+export function normalizeTagColor(value: string): string {
+  const trimmed = value.trim();
+  return isHexTagColor(trimmed) ? trimmed.toLowerCase() : trimmed;
+}
+
+export function isValidTagColor(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    (Object.prototype.hasOwnProperty.call(TAG_COLORS, value) || isHexTagColor(value))
+  );
 }
 
 export function getTagColorDef(
@@ -97,12 +226,29 @@ export function getTagColorDef(
   luminanceCap: number = TAG_LUMINANCE_DEFAULT
 ): TagColorDef | null {
   if (!isValidTagColor(color)) return null;
-  const def = TAG_COLORS[color];
-  if (luminanceCap >= TAG_LUMINANCE_MAX) return def;
-  const hex = applyTagLuminanceCap(def.hex, luminanceCap);
+  if (Object.prototype.hasOwnProperty.call(TAG_COLORS, color)) {
+    const def = TAG_COLORS[color as TagColorKey];
+    if (luminanceCap >= TAG_LUMINANCE_MAX) return def;
+    const hex = applyTagLuminanceCap(def.hex, luminanceCap);
+    return {
+      ...def,
+      hex,
+      pillStyle: {
+        backgroundColor: `${hex}38`,
+        borderColor: `${hex}88`,
+      },
+    };
+  }
+  const normalized = normalizeTagColor(color);
+  const hex =
+    luminanceCap >= TAG_LUMINANCE_MAX
+      ? normalized
+      : applyTagLuminanceCap(normalized, luminanceCap);
   return {
-    ...def,
+    key: normalized as TagColorKey,
     hex,
+    dotClass: "",
+    pillClass: "text-ink-primary",
     pillStyle: {
       backgroundColor: `${hex}38`,
       borderColor: `${hex}88`,
@@ -166,7 +312,7 @@ export function buildHazeLBarBackground(
   if (hexes.length === 1) return hexes[0];
   const left = buildLinearColorGradient(hexes, "to bottom");
   const bottom = buildLinearColorGradient(hexes, "to left");
-  return `${left} left top / 4px 100% no-repeat, ${bottom} left bottom / 100% 4px no-repeat`;
+  return `${left} left top / 4px 100% no-repeat border-box, ${bottom} left bottom / 100% 4px no-repeat border-box`;
 }
 
 /**
@@ -183,7 +329,7 @@ export function buildHazeFooterBarBackground(
   if (hexes.length === 1) return hexes[0];
   const tailHex = hexes[hexes.length - 1];
   const bottom = buildLinearColorGradient(hexes, "to left");
-  return `linear-gradient(${tailHex}, ${tailHex}) left top / 4px 100% no-repeat, ${bottom} left bottom / 100% 4px no-repeat`;
+  return `linear-gradient(${tailHex}, ${tailHex}) left top / 4px 100% no-repeat border-box, ${bottom} left bottom / 100% 4px no-repeat border-box`;
 }
 
 /**
