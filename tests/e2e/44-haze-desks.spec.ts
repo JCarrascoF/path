@@ -95,13 +95,24 @@ test.describe("Haze — Desks", () => {
     await input.press("Enter");
     await expect(page.locator('[data-testid="desk-tab"]').nth(1)).toContainText("Ideas");
 
-    // Navigate back and forth with ArrowLeft / ArrowRight
+    // Navigate back and forth with ArrowLeft / ArrowRight and Alt+1 / Alt+2
     await page.keyboard.press("ArrowLeft");
     await expect(page.locator('[data-testid="desk-tab"]').nth(0)).toHaveAttribute(
       "data-active",
       "true"
     );
     await expect(page.locator("div[data-haze-id]", { hasText: "nota inicial" })).toBeVisible();
+
+    await page.keyboard.press("Alt+Digit2");
+    await expect(page.locator('[data-testid="desk-tab"]').nth(1)).toHaveAttribute(
+      "data-active",
+      "true"
+    );
+    await page.keyboard.press("Alt+Digit1");
+    await expect(page.locator('[data-testid="desk-tab"]').nth(0)).toHaveAttribute(
+      "data-active",
+      "true"
+    );
   });
 
   test("T3: desks-move-card-and-batch", async ({ page }) => {
