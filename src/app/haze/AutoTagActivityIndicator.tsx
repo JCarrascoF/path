@@ -15,6 +15,11 @@ import { useI18n } from "@/lib/i18n";
 import { FOCUS_RING } from "@/components/ui/Button";
 import { Popover } from "@/components/ui/Popover";
 
+function stepPrefix(run: AutoTagRunRecord, step: "jev" | "llm"): string {
+  if (step === "jev") return run.llm ? "1. " : "";
+  return run.jev ? "2. → " : "";
+}
+
 function AutoTagRunDetail({
   run,
   onBack,
@@ -35,7 +40,7 @@ function AutoTagRunDetail({
           className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
         >
           <ArrowLeft className="h-3 w-3" aria-hidden="true" />
-          Volver
+          {t("haze.ai.back")}
         </button>
         <span className="inline-flex items-center gap-1 text-[10px] tabular-nums text-ink-muted">
           {run.status === "error" ? (
@@ -63,7 +68,7 @@ function AutoTagRunDetail({
         <div className="space-y-1.5 rounded-md border border-subtle bg-surface-subtle/30 p-2.5">
           <div className="flex items-center justify-between text-[11px] text-ink-muted">
             <span className="font-medium text-ink-secondary">
-              {run.llm ? "1. " : ""}
+              {stepPrefix(run, "jev")}
               {t("haze.ai.jevLabel")}:{" "}
               <span className="font-mono text-ink-primary">{run.jev.model}</span>
               {run.jev.durationMs !== undefined && (
@@ -96,7 +101,7 @@ function AutoTagRunDetail({
           )}
           {run.jev.request !== undefined && (
             <div className="pt-1">
-              <p className="mb-1 text-[10px] font-medium text-ink-muted">Petición Jev</p>
+              <p className="mb-1 text-[10px] font-medium text-ink-muted">{t("haze.ai.jevRequest")}</p>
               <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-surface-base/80 p-2 font-mono text-[10px] leading-relaxed text-ink-secondary">
                 {JSON.stringify(run.jev.request, null, 2)}
               </pre>
@@ -109,7 +114,7 @@ function AutoTagRunDetail({
         <div className="space-y-1.5 rounded-md border border-subtle bg-surface-subtle/30 p-2.5">
           <div className="flex items-center justify-between text-[11px] text-ink-muted">
             <span className="font-medium text-ink-secondary">
-              {run.jev ? "2. → " : ""}
+              {stepPrefix(run, "llm")}
               {t("haze.ai.llmLabel")}:{" "}
               <span className="font-mono text-ink-primary">{run.llm.model}</span>
               {run.llm.durationMs !== undefined && (
@@ -118,7 +123,7 @@ function AutoTagRunDetail({
             </span>
             {run.jev && (
               <span className="rounded bg-accent/10 px-1.5 py-0.5 text-[10px] text-accent">
-                escalado
+                {t("haze.ai.escalated")}
               </span>
             )}
           </div>
@@ -137,7 +142,7 @@ function AutoTagRunDetail({
           )}
           {run.llm.rawOutput && (
             <div>
-              <p className="mb-1 text-[10px] font-medium text-ink-muted">Respuesta cruda</p>
+              <p className="mb-1 text-[10px] font-medium text-ink-muted">{t("haze.ai.rawResponse")}</p>
               <pre className="max-h-28 overflow-auto whitespace-pre-wrap break-words rounded bg-surface-base/80 p-2 font-mono text-[10px] leading-relaxed text-ink-secondary">
                 {run.llm.rawOutput}
               </pre>
@@ -145,7 +150,7 @@ function AutoTagRunDetail({
           )}
           {run.llm.request !== undefined && (
             <div>
-              <p className="mb-1 text-[10px] font-medium text-ink-muted">Petición LLM</p>
+              <p className="mb-1 text-[10px] font-medium text-ink-muted">{t("haze.ai.llmRequest")}</p>
               <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-surface-base/80 p-2 font-mono text-[10px] leading-relaxed text-ink-secondary">
                 {JSON.stringify(run.llm.request, null, 2)}
               </pre>
@@ -234,7 +239,7 @@ function AutoTagRunsList({
             <div className="mt-1.5 space-y-1">
               <div className="flex items-center justify-between text-[10px] text-ink-muted">
                 <span>
-                  {run.llm ? "1. " : ""}
+                  {stepPrefix(run, "jev")}
                   {t("haze.ai.jevLabel")}:{" "}
                   <span className="font-mono text-ink-secondary">{run.jev.model}</span>
                   {run.jev.durationMs !== undefined && (
@@ -272,7 +277,7 @@ function AutoTagRunsList({
             <div className="mt-1.5 space-y-1 border-t border-subtle/60 pt-1">
               <div className="flex items-center justify-between text-[10px] text-ink-muted">
                 <span>
-                  {run.jev ? "2. → " : ""}
+                  {stepPrefix(run, "llm")}
                   {t("haze.ai.llmLabel")}:{" "}
                   <span className="font-mono text-ink-secondary">{run.llm.model}</span>
                   {run.llm.durationMs !== undefined && (
@@ -281,7 +286,7 @@ function AutoTagRunsList({
                 </span>
                 {run.jev && (
                   <span className="rounded bg-accent/10 px-1 py-0.5 text-[9px] text-accent">
-                    escalado
+                    {t("haze.ai.escalated")}
                   </span>
                 )}
               </div>
@@ -306,9 +311,6 @@ function AutoTagRunsList({
   );
 }
 
-/**
- * Topbar AI activity button + dedicated inspector modal (`Dialog`) opened on click.
- */
 /**
  * Floating AI activity panel positioned in the top-right corner of Overview below `FiltersBar` / `Reordenar`.
  * Visible only when `path_ia` is configured and `PATH_AI_INSPECTOR=true` (or `1`).
@@ -344,8 +346,8 @@ export function AutoTagActivityPanel() {
             <button
               type="button"
               onClick={() => void clearRuns()}
-              aria-label="Clear"
-              title="Clear"
+              aria-label={t("haze.ai.clearRuns")}
+              title={t("haze.ai.clearRuns")}
               className={`rounded p-0.5 text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
