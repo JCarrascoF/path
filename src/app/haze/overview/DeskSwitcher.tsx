@@ -345,12 +345,14 @@ export default function DeskSwitcher({
                           .replace("{count}", String(desk.hazeCount))
                   }
                   onClick={() => onJumpToDeskFromFiltered?.(desk.id)}
-                  className={`group flex w-[88px] shrink-0 flex-col items-center gap-0.5 rounded-lg transition-opacity hover:opacity-100 ${FOCUS_RING} ${
-                    hasActiveFilters
-                      ? matchCount > 0
-                        ? "opacity-90"
-                        : "opacity-45"
-                      : "opacity-80"
+                  className={`group flex w-[88px] shrink-0 flex-col items-center gap-0.5 rounded-lg transition-all hover:opacity-100 ${FOCUS_RING} ${
+                    draggingHazeId !== null
+                      ? "bg-accent/10 opacity-100 ring-1 ring-accent/60"
+                      : hasActiveFilters
+                        ? matchCount > 0
+                          ? "opacity-90"
+                          : "opacity-45"
+                        : "opacity-80"
                   }`}
                 >
                   <div className="relative h-[36px] w-full overflow-hidden rounded-lg bg-surface/85 p-0.5 shadow-sm transition-shadow group-hover:ring-1 group-hover:ring-accent">

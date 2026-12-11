@@ -9,6 +9,7 @@ import BatchBar from "./BatchBar";
 import DeskSwitcher from "./DeskSwitcher";
 import ProjectPicker from "../ProjectPicker";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { AutoTagActivityPanel } from "../AutoTagActivityIndicator";
 import { useI18n } from "@/lib/i18n";
 import { AlertBanner, EmptyState } from "@/components/ui/EmptyState";
 import { unescapeMarkdown } from "@/lib/hazeLinkPreview";
@@ -178,6 +179,14 @@ export function OverviewView() {
     load().catch(console.error);
   }, [load, pathname]);
 
+  useEffect(() => {
+    const onUpdated = () => {
+      void load().catch(console.error);
+    };
+    window.addEventListener("path:hazes-updated", onUpdated);
+    return () => window.removeEventListener("path:hazes-updated", onUpdated);
+  }, [load]);
+
   const toggleSelect = (id: string) => {
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
@@ -200,6 +209,7 @@ export function OverviewView() {
   const [containerWidth, setContainerWidth] = useState(0);
   const [sectionHeight, setSectionHeight] = useState(0);
   const [cardHeights, setCardHeights] = useState<Record<string, number>>({});
+  const [readyForViewKey, setReadyForViewKey] = useState<string | null>(null);
   const [shuffleNonce, setShuffleNonce] = useState(0);
   const [dragPreviewDisplacements, setDragPreviewDisplacements] = useState<Record<
     string,
@@ -306,23 +316,40 @@ export function OverviewView() {
 
   const visibleHazeIds = useMemo(() => new Set(visibleHazes.map((h) => h.id)), [visibleHazes]);
 
+  // Keep tag-affinity inputs stable for the current desk view so unlinking or auto-tagging
+  // a haze never teleports cards under the cursor; resets on desk switch, filter change, or Reordenar.
+  const stableTagIdsRef = useRef<{ key: string; byId: Record<string, string[]> }>({
+    key: "",
+    byId: {},
+  });
+
   const deskLayout = useMemo(() => {
     if (!isDeskMode) return null;
+    const layoutKey = `${activeDeskId ?? ""}:${shuffleNonce}:${isTemporalMode ? "t" : "c"}`;
+    if (stableTagIdsRef.current.key !== layoutKey) {
+      stableTagIdsRef.current = { key: layoutKey, byId: {} };
+    }
+    const byId = stableTagIdsRef.current.byId;
     return computeDeskLayout(
-      visibleHazes.map((h) => ({
-        id: h.id,
-        contentWeight: getHazeContentWeight(h),
-        measuredHeight: cardHeights[h.id],
-        tagIds: h.tags.map((tg) => tg.id),
-        ...(isTemporalMode
-          ? {}
-          : { posX: h.posX ?? null, posY: h.posY ?? null, posZ: h.posZ ?? 0 }),
-      })),
+      visibleHazes.map((h) => {
+        if (!byId[h.id]) {
+          byId[h.id] = h.tags.map((tg) => tg.id);
+        }
+        return {
+          id: h.id,
+          contentWeight: getHazeContentWeight(h),
+          measuredHeight: cardHeights[h.id],
+          tagIds: byId[h.id],
+          ...(isTemporalMode
+            ? {}
+            : { posX: h.posX ?? null, posY: h.posY ?? null, posZ: h.posZ ?? 0 }),
+        };
+      }),
       containerWidth,
       shuffleNonce,
       availableHeight
     );
-  }, [isDeskMode, isTemporalMode, visibleHazes, cardHeights, containerWidth, shuffleNonce, availableHeight]);
+  }, [isDeskMode, isTemporalMode, activeDeskId, visibleHazes, cardHeights, containerWidth, shuffleNonce, availableHeight]);
 
   const maxDeskZ = useMemo(() => {
     if (!deskLayout) return 1;
@@ -332,6 +359,17 @@ export function OverviewView() {
     }
     return maxZ;
   }, [deskLayout]);
+
+  const deskViewKey = `${activeDeskId ?? ""}:${isTemporalMode ? `t-${virtualPageIndex}` : "c"}`;
+  const deskLayoutReady = readyForViewKey === deskViewKey;
+
+  useEffect(() => {
+    if (!isDeskMode || deskLayoutReady) return;
+    if (visibleHazes.length === 0 || visibleHazes.every((h) => cardHeights[h.id] !== undefined)) {
+      const raf = requestAnimationFrame(() => setReadyForViewKey(deskViewKey));
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [isDeskMode, deskLayoutReady, deskViewKey, visibleHazes, cardHeights]);
 
   // Persist target desk for `+ Nuevo haze` in Capture (desks.md R10).
   useEffect(() => {
@@ -871,15 +909,17 @@ export function OverviewView() {
       )}
 
       {/* Grid (R18) */}
-      <section
-        ref={sectionRef}
-        className={`flex-1 px-3 pb-4 md:px-4 ${
-          isDeskMode ? "overflow-hidden pt-5" : "overflow-y-auto pt-0"
-        }`}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) setTouchHoveredId(null);
-        }}
-      >
+      <div className="relative flex flex-1 flex-col overflow-hidden">
+        <AutoTagActivityPanel />
+        <section
+          ref={sectionRef}
+          className={`flex-1 px-3 pb-4 md:px-4 ${
+            isDeskMode ? "overflow-hidden pt-5" : "overflow-y-auto pt-0"
+          }`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setTouchHoveredId(null);
+          }}
+        >
         {error && <AlertBanner className="mb-3">{error}</AlertBanner>}
         {visibleHazes.length === 0 ? (
           <div className="flex items-center justify-center py-12">
@@ -889,11 +929,13 @@ export function OverviewView() {
           <div
             ref={gridRef}
             style={deskLayout ? { height: `${deskLayout.totalHeight}px` } : undefined}
-            className={
+            className={`${
               deskLayout
-                ? "content-enter relative isolate z-0 w-full select-none"
+                ? `relative isolate z-0 w-full select-none transition-opacity duration-200 ease-out motion-reduce:transition-none ${
+                    deskLayoutReady ? "opacity-100" : "opacity-0"
+                  }`
                 : "content-enter flex flex-col gap-3 pt-2.5"
-            }
+            }`}
             onClick={(e) => {
               if (e.target === e.currentTarget) setTouchHoveredId(null);
             }}
@@ -921,6 +963,8 @@ export function OverviewView() {
                   hasSelection={selected.length > 0}
                   touchHovered={touchHoveredId === h.id}
                   dimmed={dimmed}
+                  fullscreen={fullscreenCardId === h.id}
+                  suppressPositionTransition={!deskLayoutReady}
                   deskPosition={cardDeskPos}
                   maxDeskZ={deskLayout ? maxDeskZ : undefined}
                   shuffleNonce={shuffleNonce}
@@ -932,7 +976,7 @@ export function OverviewView() {
                   onDragHover={!isTemporalMode ? handleDragHover : undefined}
                   onDragEnd={!isTemporalMode ? handleDragEnd : undefined}
                   onDeskDragStateChange={
-                    !isTemporalMode
+                    isDeskMode
                       ? (dragId) => {
                           setDraggingHazeId(dragId);
                           if (dragId === null) setDragPreviewDisplacements(null);
@@ -940,14 +984,6 @@ export function OverviewView() {
                       : undefined
                   }
                   onDropToDesk={
-                    !isTemporalMode
-                      ? (id, deskId) => {
-                          void handleMoveHazesToDesk([id], deskId);
-                        }
-                      : undefined
-                  }
-                  desks={isDeskMode ? desks : undefined}
-                  onMoveToDesk={
                     isDeskMode
                       ? (id, deskId) => {
                           void handleMoveHazesToDesk([id], deskId);
@@ -971,14 +1007,14 @@ export function OverviewView() {
                       })
                       .catch(() => {});
                   }}
-                  fullscreen={fullscreenCardId === h.id}
                   onToggleFullscreen={(id) => setFullscreenCardId((prev) => (prev === id ? null : id))}
                 />
               );
             })}
           </div>
         )}
-      </section>
+        </section>
+      </div>
 
       {/* H8: ground individual desde card (R19, §3.6) */}
       {groundTarget && (

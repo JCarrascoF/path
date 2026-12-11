@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2, Sparkles } from "lucide-react";
 import { api, type Haze } from "@/lib/api";
+import { useAutoTagConfigured, waitForAutoTagIdle } from "@/lib/useAutoTagConfigured";
 import AppSwitcher from "@/components/AppSwitcher";
 import { CommandPaletteButton } from "@/components/CommandPalette";
 import HazeEditor from "./HazeEditor";
@@ -57,6 +58,8 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
   const [haze, setHaze] = useState<Haze | null>(initialCached);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [projectOpen, setProjectOpen] = useState(false);
+  const [retagging, setRetagging] = useState(false);
+  const autoTagConfigured = useAutoTagConfigured();
   const [fullscreen, setFullscreen] = useState(false);
   const router = useRouter();
   const { t } = useI18n();
@@ -502,6 +505,39 @@ export default function HazeCapture({ openHazeId }: { openHazeId: string | null 
                 open={tagsOpen}
                 setOpen={setTagsOpen}
               />
+              {autoTagConfigured && haze && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  data-testid="capture-retag-btn"
+                  aria-label={t("haze.retag")}
+                  title={t("haze.retag")}
+                  disabled={retagging}
+                  onClick={async () => {
+                    if (!haze || retagging) return;
+                    setRetagging(true);
+                    setError(null);
+                    try {
+                      await api.retagHaze(haze.id);
+                      await waitForAutoTagIdle();
+                      const refreshed = await api.getHaze(haze.id);
+                      setHaze(refreshed);
+                    } catch (err) {
+                      console.error("[HazeCapture]", err);
+                    } finally {
+                      setRetagging(false);
+                    }
+                  }}
+                >
+                  {retagging ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span className="hidden sm:inline">{t("haze.retag")}</span>
+                </Button>
+              )}
             </div>
             <div className="flex items-center gap-2">
               <Button
