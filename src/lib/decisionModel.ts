@@ -177,7 +177,7 @@ async function fetchJsonWithTimeout(
 /**
  * Queries `/v1/models` on a sidecar base URL; returns `[]` if unreachable or unsupported.
  */
-export async function listAvailableModels(baseUrl: string): Promise<string[]> {
+async function listAvailableModels(baseUrl: string): Promise<string[]> {
   const trimmed = baseUrl.trim().replace(/\/+$/, "");
   if (!trimmed) return [];
   try {

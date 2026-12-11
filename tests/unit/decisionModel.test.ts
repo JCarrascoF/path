@@ -4,7 +4,6 @@ import {
   evaluateTagsWithLlm,
   generateNewTagsWithLlm,
   getAutoTagRuntimeConfig,
-  listAvailableModels,
   updateAutoTagRuntimeConfig,
 } from "@/lib/decisionModel";
 
@@ -129,17 +128,7 @@ describe("decisionModel", () => {
     expect(tags).toEqual([{ name: "Fontaneria" }, { name: "bricolaje" }]);
   });
 
-  it("lists available models from /v1/models and supports runtime config swap", async () => {
-    globalThis.fetch = vi.fn(async () => {
-      return new Response(
-        JSON.stringify({ data: [{ id: "model-a" }, { id: "model-b" }] }),
-        { status: 200 }
-      );
-    }) as typeof fetch;
-
-    const models = await listAvailableModels("http://mock-jev:8080");
-    expect(models).toEqual(["model-a", "model-b"]);
-
+  it("supports runtime config swap", async () => {
     const updated = updateAutoTagRuntimeConfig({ thresholdAuto: 0.82 });
     expect(updated.thresholdAuto).toBe(0.82);
     expect(getAutoTagRuntimeConfig().thresholdAuto).toBe(0.82);
