@@ -41,7 +41,7 @@ Tests:
 - **R8:** Exact match (case-insensitive) arriba y pre-seleccionado. "Create 'X' tag" va en la última posición salvo exact match. `Enter` con exact match selecciona ese tag; sin exact match crea el tag con el query. Sin resultados → "Create" queda preseleccionada.
 - **R9:** Click en un tag lo marca/desmarca. Click fuera del input → los tags seleccionados se muestran como **pills** a la derecha del botón. Hover en la pill muestra "delete"; click elimina el tag de ese haze.
 - **R10:** Borrar una pill elimina solo la relación `HazeTag`; el `Tag` **no** se borra de la DB.
-- **R34:** En el Tag picker se puede asignar un color opcional de la paleta predefinida de 8 colores al crear un tag (`POST /api/tags` con `color`) y cambiar o quitar el color de un tag existente desde su selector rápido en la lista del picker (`PATCH /api/tags/:id`). Las pills seleccionadas en Capture muestran su color.
+- **R34:** En el Tag picker se puede asignar un color opcional al crear un tag (`POST /api/tags` con cualquier `#RRGGBB` mediante picker libre `<input type="color">` o `null`; si se omite `color`, el backend asigna automáticamente un color equilibrado en lugar de `null`, salvo que se envíe `color: null` explícitamente) y cambiar o quitar el color de un tag existente desde su selector rápido en la lista del picker (`PATCH /api/tags/:id`). Las pills seleccionadas en Capture muestran su color.
 
 - **X6:** No hay rename inline de tags en el `TagPicker` de Capture (se gestiona en [`../../product/spec/tag-management.md`](../../product/spec/tag-management.md)).
 - **X7:** No hay eliminación de tags de la DB desde Capture (solo se elimina `HazeTag`; el borrado global vive en [`../../product/spec/tag-management.md`](../../product/spec/tag-management.md)).
@@ -52,7 +52,7 @@ Tests:
 - **T4** (tag-picker-fuzzy): con tags `["haze", "ground", "summit"]`, escribir "ha" → "haze" arriba (exact match) y preseleccionado; "ground" y "summit" no aparecen (no pasan el umbral).
 - **T5** (tag-picker-create): con `["haze"]`, escribir "foo" → "Create 'foo' tag" preseleccionada; click → el tag "foo" se crea (`POST /api/tags`) y se asocia al haze.
 - **T6** (tag-picker-pills): click en "haze" y click fuera → pill "haze" visible; hover → "delete"; click → la pill desaparece y el tag sigue en la DB (`GET /api/tags`).
-- **T22** (tag-picker-color-create-and-update): crear un tag eligiendo un color de la paleta y cambiar el color de un tag existente en el picker persiste vía `/api/tags` y pinta las pills con ese color.
+- **T22** (tag-picker-color-create-and-update): crear un tag eligiendo un color `#RRGGBB` en el picker libre y cambiar el color de un tag existente en el picker persiste vía `/api/tags` y pinta las pills con ese color.
 
 ## §3 Fullscreen y auto-scroll
 
