@@ -791,8 +791,10 @@ export default function HazeCard({
           <div
             data-testid="haze-color-bar"
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 rounded-[7px] border-b-4 border-l-4 border-transparent [@media(hover:hover)]:group-hover:rounded-b-none [@media(hover:hover)]:group-hover:border-b-0 ${
-              touchHovered || fullscreen ? "rounded-b-none border-b-0" : ""
+            className={`pointer-events-none absolute inset-0 border-l-4 border-transparent ${
+              touchHovered || fullscreen || tagPickerOpen
+                ? "rounded-t-[7px] rounded-b-none"
+                : "rounded-[7px] border-b-4 [@media(hover:hover)]:group-hover:rounded-b-none [@media(hover:hover)]:group-hover:border-b-0"
             }`}
             style={{
               background: colorBarBg,
