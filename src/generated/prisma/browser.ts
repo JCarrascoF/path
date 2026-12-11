@@ -43,11 +43,6 @@ export type Tag = Prisma.TagModel
  */
 export type HazeTag = Prisma.HazeTagModel
 /**
- * Model HazeTagDismissal
- * 
- */
-export type HazeTagDismissal = Prisma.HazeTagDismissalModel
-/**
  * Model TagReviewProposal
  * 
  */

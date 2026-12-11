@@ -169,7 +169,7 @@ function normalizeForDuplicateCheck(name: string): string {
 
 /**
  * Runs the two-stage auto-tagging pipeline (`Jev-first` + generative escalation)
- * for a single haze, preserving all `manual` tags and `HazeTagDismissal` records.
+ * for a single haze, preserving all `manual` tags.
  */
 export async function processHazeAutoTag(hazeId: string): Promise<void> {
   const cfg = getAutoTagRuntimeConfig();

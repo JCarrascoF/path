@@ -74,17 +74,6 @@ model HazeTag {
   @@index([tagId])
   @@map("haze_tags")
 }
-
-model HazeTagDismissal {
-  hazeId    String
-  tagId     String
-  createdAt DateTime @default(now())
-  haze      Haze     @relation(fields: [hazeId], references: [id], onDelete: Cascade)
-  tag       Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
-
-  @@id([hazeId, tagId])
-  @@map("haze_tag_dismissals")
-}
 ```
 
 ### Decisiones sobre el modelo
