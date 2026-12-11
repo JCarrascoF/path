@@ -1,22 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Check,
   GitMerge,
-  Pencil,
+  Loader2,
   Sparkles,
   Tag as TagIcon,
   Trash2,
   X,
 } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
+import { Badge } from "@/components/ui/Badge";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Input";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { api } from "@/lib/api";
+import { useAutoTagActivity } from "@/lib/useAutoTagConfigured";
 import { useI18n } from "@/lib/i18n";
-import { getTagColorDef, TAG_COLOR_KEYS } from "@/lib/tagColors";
+import { getTagColorDef } from "@/lib/tagColors";
 import { useTagLuminanceCap } from "@/lib/useTagLuminanceCap";
 
 type ManagedTag = {
@@ -93,11 +96,22 @@ export default function TagManagerModal({
   const [query, setQuery] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Edit state (rename + color)
+  // Rename state
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
-  const [editColor, setEditColor] = useState<string | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
+
+  // Color popover state
+  const [colorPickerState, setColorPickerState] = useState<{
+    tag: ManagedTag;
+    top: number;
+    left: number;
+  } | null>(null);
+  const [draftColor, setDraftColor] = useState<string | null>(null);
+  const [savingColor, setSavingColor] = useState(false);
+  const [suggestingColor, setSuggestingColor] = useState(false);
+  const [colorSuggestStatus, setColorSuggestStatus] = useState<"idle" | "generating" | "suggested" | "error">("idle");
+  const colorPopoverRef = useRef<HTMLDivElement | null>(null);
 
   // Merge state
   const [mergingId, setMergingId] = useState<string | null>(null);
@@ -108,10 +122,22 @@ export default function TagManagerModal({
   const [deleteCandidate, setDeleteCandidate] = useState<ManagedTag | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  // Batch selection state (R4, R5)
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [batchMerging, setBatchMerging] = useState(false);
+  const [batchMergeTargetId, setBatchMergeTargetId] = useState("");
+  const [savingBatchMerge, setSavingBatchMerge] = useState(false);
+  const [batchDeleteConfirm, setBatchDeleteConfirm] = useState(false);
+  const [deletingBatch, setDeletingBatch] = useState(false);
+
   // Manual proposal approval confirm state (R8)
   const [manualProposalConfirm, setManualProposalConfirm] =
     useState<TagProposal | null>(null);
   const [processingProposalId, setProcessingProposalId] = useState<string | null>(null);
+
+  // Auto-tag status & manual batch re-tag (R9, R10)
+  const { configured: aiConfigured, status: autoTagStatus } = useAutoTagActivity();
+  const [triggeringRetag, setTriggeringRetag] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -137,20 +163,51 @@ export default function TagManagerModal({
     }
   }, [t]);
 
-  useEffect(() => {
-    if (open) {
-      setQuery("");
-      setEditingId(null);
-      setMergingId(null);
-      setDeleteCandidate(null);
-      setManualProposalConfirm(null);
-      void loadData();
-    }
-  }, [open, loadData]);
-
   const invalidateAppTags = useCallback(async () => {
     await queryClient.invalidateQueries();
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("path:hazes-updated"));
+    }
   }, [queryClient]);
+
+  useEffect(() => {
+    if (!open) return;
+    setQuery("");
+    setEditingId(null);
+    setMergingId(null);
+    setDeleteCandidate(null);
+    setManualProposalConfirm(null);
+    void loadData();
+  }, [open, loadData]);
+
+  // Refresh tags/proposals when the shared stream reports idle after a busy run.
+  useEffect(() => {
+    if (!open) return;
+    const onUpdated = () => void loadData();
+    window.addEventListener("path:hazes-updated", onUpdated);
+    return () => window.removeEventListener("path:hazes-updated", onUpdated);
+  }, [open, loadData]);
+
+  const isAiBusy = Boolean(autoTagStatus?.running || autoTagStatus?.reviewRunning);
+
+  const handleRetagUntagged = async () => {
+    setTriggeringRetag(true);
+    setErrorMsg(null);
+    try {
+      await api.triggerAutoTagReview({
+        includeUntagged: true,
+        asyncHazeQueue: true,
+      });
+      const next = await api.getAutoTagStatus().catch(() => null);
+      if (!next?.running && !next?.reviewRunning) {
+        await Promise.all([loadData(), invalidateAppTags()]);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t("tags.loadError"));
+    } finally {
+      setTriggeringRetag(false);
+    }
+  };
 
   const filteredTags = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -160,10 +217,10 @@ export default function TagManagerModal({
 
   const startEdit = (tag: ManagedTag) => {
     setMergingId(null);
+    setColorPickerState(null);
     setErrorMsg(null);
     setEditingId(tag.id);
     setEditName(tag.name);
-    setEditColor(tag.color);
   };
 
   const saveEdit = async (tagId: string) => {
@@ -173,7 +230,7 @@ export default function TagManagerModal({
       const res = await fetch(`/api/tags/${tagId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: editName, color: editColor }),
+        body: JSON.stringify({ name: editName }),
       });
       if (res.status === 409) {
         setErrorMsg(t("tags.errorDuplicate"));
@@ -191,8 +248,110 @@ export default function TagManagerModal({
     }
   };
 
+  const openColorPicker = (tag: ManagedTag, triggerEl: HTMLElement) => {
+    if (colorPickerState?.tag.id === tag.id) {
+      setColorPickerState(null);
+      return;
+    }
+    setMergingId(null);
+    setEditingId(null);
+    setErrorMsg(null);
+    const rect = triggerEl.getBoundingClientRect();
+    const popoverWidth = 280;
+    const popoverHeight = 104;
+    const left = Math.max(
+      12,
+      Math.min(rect.left, window.innerWidth - popoverWidth - 12)
+    );
+    const fitsBelow = rect.bottom + 6 + popoverHeight <= window.innerHeight - 12;
+    const top = fitsBelow
+      ? rect.bottom + 6
+      : Math.max(12, rect.top - popoverHeight - 6);
+    setDraftColor(tag.color);
+    setColorSuggestStatus("idle");
+    setColorPickerState({ tag, top, left });
+  };
+
+  const saveColor = async () => {
+    if (!colorPickerState) return;
+    setSavingColor(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`/api/tags/${colorPickerState.tag.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ color: draftColor }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setErrorMsg(data.error ?? t("common.errorSave"));
+        return;
+      }
+      setColorPickerState(null);
+      await Promise.all([loadData(), invalidateAppTags()]);
+    } finally {
+      setSavingColor(false);
+    }
+  };
+
+  const suggestColor = async () => {
+    if (!colorPickerState) return;
+    setSuggestingColor(true);
+    setColorSuggestStatus("generating");
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`/api/tags/${colorPickerState.tag.id}/suggest-color`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          excludeColors: draftColor ? [draftColor] : [],
+        }),
+      });
+      if (!res.ok) {
+        setColorSuggestStatus("error");
+        setErrorMsg(t("common.errorSave"));
+        return;
+      }
+      const data = (await res.json()) as { color?: string };
+      if (data.color) {
+        setDraftColor(data.color);
+        setColorSuggestStatus("suggested");
+      } else {
+        setColorSuggestStatus("idle");
+      }
+    } catch {
+      setColorSuggestStatus("error");
+      setErrorMsg(t("common.errorSave"));
+    } finally {
+      setSuggestingColor(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!colorPickerState) return;
+    const onMouseDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (colorPopoverRef.current?.contains(target)) return;
+      if (target?.closest("[data-color-trigger='true']")) return;
+      setColorPickerState(null);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setColorPickerState(null);
+      }
+    };
+    document.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("keydown", onKeyDown, { capture: true });
+    return () => {
+      document.removeEventListener("mousedown", onMouseDown);
+      window.removeEventListener("keydown", onKeyDown, { capture: true });
+    };
+  }, [colorPickerState]);
+
   const startMerge = (tag: ManagedTag) => {
     setEditingId(null);
+    setColorPickerState(null);
     setErrorMsg(null);
     setMergingId(tag.id);
     const firstOther = tags.find((other) => other.id !== tag.id);
@@ -215,9 +374,77 @@ export default function TagManagerModal({
         return;
       }
       setMergingId(null);
+      setSelectedIds([]);
+      setBatchMerging(false);
       await Promise.all([loadData(), invalidateAppTags()]);
     } finally {
       setSavingMerge(false);
+    }
+  };
+
+  const toggleTagSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const startBatchMerge = () => {
+    if (selectedIds.length === 0) return;
+    setEditingId(null);
+    setMergingId(null);
+    setColorPickerState(null);
+    setErrorMsg(null);
+    const defaultTarget =
+      selectedIds.length >= 2
+        ? selectedIds[selectedIds.length - 1]
+        : tags.find((tg) => !selectedIds.includes(tg.id))?.id ?? "";
+    setBatchMergeTargetId(defaultTarget);
+    setBatchMerging(true);
+  };
+
+  const confirmBatchMerge = async () => {
+    if (!batchMergeTargetId) return;
+    const sources = selectedIds.filter((id) => id !== batchMergeTargetId);
+    if (sources.length === 0) return;
+    setSavingBatchMerge(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/tags/merge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sourceTagIds: sources, targetTagId: batchMergeTargetId }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setErrorMsg(data.error ?? t("common.errorSave"));
+        return;
+      }
+      setBatchMerging(false);
+      setSelectedIds([]);
+      await Promise.all([loadData(), invalidateAppTags()]);
+    } finally {
+      setSavingBatchMerge(false);
+    }
+  };
+
+  const confirmBatchDelete = async () => {
+    if (selectedIds.length === 0) return;
+    setDeletingBatch(true);
+    setErrorMsg(null);
+    try {
+      for (const id of selectedIds) {
+        const res = await fetch(`/api/tags/${id}`, { method: "DELETE" });
+        if (!res.ok) {
+          setErrorMsg(t("common.errorSave"));
+          return;
+        }
+      }
+      setBatchDeleteConfirm(false);
+      setBatchMerging(false);
+      setSelectedIds([]);
+      await Promise.all([loadData(), invalidateAppTags()]);
+    } finally {
+      setDeletingBatch(false);
     }
   };
 
@@ -316,6 +543,48 @@ export default function TagManagerModal({
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+          {aiConfigured && autoTagStatus && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-subtle bg-surface-muted/30 px-3 py-2">
+              <div className="flex min-w-0 items-center gap-2 text-xs text-ink-secondary">
+                {isAiBusy ? (
+                  <span
+                    data-testid="tag-manager-ai-status"
+                    className="inline-flex items-center gap-1.5 font-medium text-accent"
+                  >
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    <span>
+                      {autoTagStatus.reviewRunning
+                        ? t("tags.aiReviewing")
+                        : autoTagStatus.queueLength > 0
+                          ? t("tags.aiProcessingQueue").replace(
+                              "{count}",
+                              String(autoTagStatus.queueLength)
+                            )
+                          : t("tags.aiProcessing")}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 text-ink-muted">
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>path_ia</span>
+                  </span>
+                )}
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                data-testid="tag-manager-retag-btn"
+                onClick={() => void handleRetagUntagged()}
+                disabled={triggeringRetag || isAiBusy}
+              >
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {triggeringRetag ? t("tags.retagTriggering") : t("tags.retagUntagged")}
+                </span>
+              </Button>
+            </div>
+          )}
+
           {errorMsg && (
             <div
               role="alert"
@@ -414,6 +683,120 @@ export default function TagManagerModal({
               {t("common.noResults")}
             </p>
           ) : (
+            <>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-subtle bg-surface-subtle/40 px-3 py-1.5 text-xs">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-ink-secondary">
+                  <input
+                    type="checkbox"
+                    data-testid="tag-select-all"
+                    checked={
+                      filteredTags.length > 0 &&
+                      filteredTags.every((tg) => selectedIds.includes(tg.id))
+                    }
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedIds(filteredTags.map((tg) => tg.id));
+                      } else {
+                        setSelectedIds([]);
+                        setBatchMerging(false);
+                      }
+                    }}
+                    className="h-3.5 w-3.5 rounded border-default accent-accent"
+                  />
+                  <span>
+                    {selectedIds.length > 0
+                      ? t("tags.selectedCount").replace("{n}", String(selectedIds.length))
+                      : t("tags.selectAll")}
+                  </span>
+                </label>
+                {selectedIds.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {tags.length >= 2 && (
+                      <Button
+                        variant="secondary"
+                        size="xs"
+                        data-testid="tag-batch-merge-btn"
+                        disabled={
+                          selectedIds.length < 2 &&
+                          tags.every((tg) => selectedIds.includes(tg.id))
+                        }
+                        onClick={() =>
+                          batchMerging ? setBatchMerging(false) : startBatchMerge()
+                        }
+                      >
+                        <GitMerge className="h-3 w-3" aria-hidden="true" />
+                        <span>{t("tags.merge")}</span>
+                      </Button>
+                    )}
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      data-testid="tag-batch-delete-btn"
+                      onClick={() => setBatchDeleteConfirm(true)}
+                      className="text-danger hover:text-danger"
+                    >
+                      <Trash2 className="h-3 w-3" aria-hidden="true" />
+                      <span>{t("common.delete")}</span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      onClick={() => {
+                        setSelectedIds([]);
+                        setBatchMerging(false);
+                      }}
+                    >
+                      {t("tags.clearSelection")}
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {batchMerging && selectedIds.length > 0 && (
+                <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-subtle bg-surface-muted/30 p-2.5">
+                  <span className="text-xs text-ink-secondary">{t("tags.mergeInto")}</span>
+                  <Select
+                    value={batchMergeTargetId}
+                    onChange={(e) => setBatchMergeTargetId(e.target.value)}
+                    aria-label={t("tags.mergeInto")}
+                    data-testid="tag-batch-merge-select"
+                    className="h-8 flex-1"
+                  >
+                    {tags
+                      .filter(
+                        (tg) =>
+                          selectedIds.length >= 2 || !selectedIds.includes(tg.id)
+                      )
+                      .map((tg) => (
+                        <option key={tg.id} value={tg.id}>
+                          {tg.name}
+                        </option>
+                      ))}
+                  </Select>
+                  <Button
+                    variant="primary"
+                    size="xs"
+                    disabled={
+                      savingBatchMerge ||
+                      !batchMergeTargetId ||
+                      selectedIds.every((id) => id === batchMergeTargetId)
+                    }
+                    onClick={() => void confirmBatchMerge()}
+                    data-testid="tag-batch-merge-confirm"
+                  >
+                    {t("tags.mergeConfirm")}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="xs"
+                    disabled={savingBatchMerge}
+                    onClick={() => setBatchMerging(false)}
+                  >
+                    {t("common.cancel")}
+                  </Button>
+                </div>
+              )}
+
             <ul className="divide-y divide-subtle rounded-lg border border-subtle">
               {filteredTags.map((tag) => {
                 const colorDef = getTagColorDef(tag.color, luminanceCap);
@@ -429,18 +812,39 @@ export default function TagManagerModal({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className={`inline-block h-3 w-3 shrink-0 rounded-full border border-subtle ${
+                        <input
+                          type="checkbox"
+                          data-testid={`tag-select-${tag.id}`}
+                          aria-label={tag.name}
+                          checked={selectedIds.includes(tag.id)}
+                          onChange={() => toggleTagSelect(tag.id)}
+                          className="h-3.5 w-3.5 shrink-0 cursor-pointer rounded border-default accent-accent"
+                        />
+                        <button
+                          type="button"
+                          data-color-trigger="true"
+                          data-testid={`tag-color-trigger-${tag.id}`}
+                          aria-label={`${t("tags.changeColor")} ${tag.name}`}
+                          aria-expanded={colorPickerState?.tag.id === tag.id}
+                          onClick={(e) => openColorPicker(tag, e.currentTarget)}
+                          className={`inline-block h-3.5 w-3.5 shrink-0 cursor-pointer rounded-full border border-subtle transition-transform hover:scale-125 hover:ring-2 hover:ring-ink-muted/40 ${FOCUS_RING} ${
                             colorDef ? "" : "bg-surface-hover"
                           }`}
                           style={
                             colorDef ? { backgroundColor: colorDef.hex } : undefined
                           }
-                          aria-hidden="true"
                         />
-                        <span className="truncate text-sm font-medium text-ink-primary">
+                        <button
+                          type="button"
+                          data-testid={`tag-rename-trigger-${tag.id}`}
+                          aria-label={`${t("tags.edit")} ${tag.name}`}
+                          onClick={() =>
+                            isEditing ? setEditingId(null) : startEdit(tag)
+                          }
+                          className={`min-w-0 cursor-pointer truncate rounded px-1 py-0.5 text-left text-sm font-medium text-ink-primary transition-colors hover:bg-surface-hover ${FOCUS_RING}`}
+                        >
                           {tag.name}
-                        </span>
+                        </button>
                         {tag.isAutoGenerated && (
                           <span
                             data-testid={`tag-auto-badge-${tag.id}`}
@@ -460,17 +864,6 @@ export default function TagManagerModal({
                           {tag.cardCount} ({tag.totalCount})
                         </span>
                         <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              isEditing ? setEditingId(null) : startEdit(tag)
-                            }
-                            aria-label={`${t("tags.edit")} ${tag.name}`}
-                            data-testid={`tag-edit-${tag.id}`}
-                            className={`rounded p-1 text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
-                          >
-                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
                           {otherTags.length > 0 && (
                             <button
                               type="button"
@@ -498,74 +891,42 @@ export default function TagManagerModal({
                     </div>
 
                     {isEditing && (
-                      <div className="mt-2.5 space-y-2 rounded-md border border-subtle bg-surface-muted/30 p-2.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Input
-                            value={editName}
-                            onChange={(e) => setEditName(e.target.value)}
-                            aria-label={t("tags.nameLabel")}
-                            data-testid={`tag-edit-name-${tag.id}`}
-                            className="h-8 flex-1"
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                e.preventDefault();
-                                void saveEdit(tag.id);
-                              }
-                            }}
-                          />
-                          <Button
-                            variant="primary"
-                            size="xs"
-                            disabled={savingEdit}
-                            onClick={() => void saveEdit(tag.id)}
-                            data-testid={`tag-edit-save-${tag.id}`}
-                          >
-                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>{t("tags.save")}</span>
-                          </Button>
-                          <Button
-                            variant="secondary"
-                            size="xs"
-                            disabled={savingEdit}
-                            onClick={() => setEditingId(null)}
-                          >
-                            {t("common.cancel")}
-                          </Button>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setEditColor(null)}
-                            aria-label={t("tags.noColor")}
-                            data-testid={`tag-color-none-${tag.id}`}
-                            className={`h-5 rounded border px-1.5 text-[10px] ${FOCUS_RING} ${
-                              editColor === null
-                                ? "border-ink-primary bg-surface-hover font-medium text-ink-primary"
-                                : "border-subtle text-ink-muted"
-                            }`}
-                          >
-                            {t("tags.noColor")}
-                          </button>
-                          {TAG_COLOR_KEYS.map((key) => {
-                            const def = getTagColorDef(key, luminanceCap);
-                            const selected = editColor === key;
-                            return (
-                              <button
-                                key={key}
-                                type="button"
-                                onClick={() => setEditColor(key)}
-                                aria-label={key}
-                                data-testid={`tag-color-${key}-${tag.id}`}
-                                className={`h-5 w-5 rounded-full border transition-transform ${FOCUS_RING} ${
-                                  selected
-                                    ? "scale-110 ring-2 ring-ink-primary ring-offset-1"
-                                    : "border-subtle"
-                                }`}
-                                style={{ backgroundColor: def?.hex }}
-                              />
-                            );
-                          })}
-                        </div>
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-md border border-subtle bg-surface-muted/30 p-2.5">
+                        <Input
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          aria-label={t("tags.nameLabel")}
+                          data-testid={`tag-edit-name-${tag.id}`}
+                          className="h-8 flex-1"
+                          autoFocus
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              void saveEdit(tag.id);
+                            } else if (e.key === "Escape") {
+                              e.stopPropagation();
+                              setEditingId(null);
+                            }
+                          }}
+                        />
+                        <Button
+                          variant="primary"
+                          size="xs"
+                          disabled={savingEdit}
+                          onClick={() => void saveEdit(tag.id)}
+                          data-testid={`tag-edit-save-${tag.id}`}
+                        >
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t("tags.save")}</span>
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="xs"
+                          disabled={savingEdit}
+                          onClick={() => setEditingId(null)}
+                        >
+                          {t("common.cancel")}
+                        </Button>
                       </div>
                     )}
 
@@ -610,8 +971,132 @@ export default function TagManagerModal({
                 );
               })}
             </ul>
+            </>
           )}
         </div>
+
+        {colorPickerState && (() => {
+          const previewDef = getTagColorDef(draftColor, luminanceCap);
+          return (
+          <div
+            ref={colorPopoverRef}
+            data-testid={`tag-color-popover-${colorPickerState.tag.id}`}
+            aria-label={`${t("tags.changeColor")} ${colorPickerState.tag.name}`}
+            style={{
+              top: colorPickerState.top,
+              left: colorPickerState.left,
+            }}
+            className="fixed z-[60] w-[280px] space-y-2.5 rounded-lg border border-subtle bg-surface p-3 shadow-xl"
+          >
+            <div
+              data-testid={`tag-color-preview-${colorPickerState.tag.id}`}
+              data-draft-color={draftColor ?? ""}
+              className="flex items-center justify-between gap-2 rounded-md border border-subtle bg-surface-subtle/50 px-2.5 py-1.5"
+            >
+              <Badge
+                variant={previewDef ? "custom" : "neutral"}
+                style={previewDef?.pillStyle}
+                className={previewDef ? `border ${previewDef.pillClass}` : ""}
+              >
+                {colorPickerState.tag.name}
+              </Badge>
+              <span className="font-mono text-[11px] text-ink-muted">
+                {draftColor ? (getTagColorDef(draftColor, 100)?.hex ?? draftColor) : t("tags.noColor")}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                aria-label={t("tag.customColor")}
+                data-testid={`tag-color-custom-${colorPickerState.tag.id}`}
+                value={getTagColorDef(draftColor, 100)?.hex ?? "#3b82f6"}
+                onChange={(e) => {
+                  setDraftColor(e.target.value);
+                  setColorSuggestStatus("idle");
+                }}
+                className={`h-7 w-7 cursor-pointer rounded-full border border-subtle bg-transparent p-0 ${FOCUS_RING}`}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftColor(null);
+                  setColorSuggestStatus("idle");
+                }}
+                aria-label={t("tags.noColor")}
+                data-testid={`tag-color-none-${colorPickerState.tag.id}`}
+                className={`h-6 rounded border px-2 text-[11px] ${FOCUS_RING} ${
+                  draftColor === null
+                    ? "border-ink-primary bg-surface-hover font-medium text-ink-primary"
+                    : "border-subtle text-ink-muted"
+                }`}
+              >
+                {t("tags.noColor")}
+              </button>
+              {colorSuggestStatus === "generating" && (
+                <span
+                  data-testid={`tag-color-suggest-status-${colorPickerState.tag.id}`}
+                  className="ml-auto flex items-center gap-1 text-[11px] text-ink-muted"
+                >
+                  <Loader2 className="h-3 w-3 animate-spin text-accent" aria-hidden="true" />
+                  <span>{t("tags.suggestingColor")}</span>
+                </span>
+              )}
+              {colorSuggestStatus === "suggested" && (
+                <span
+                  data-testid={`tag-color-suggest-status-${colorPickerState.tag.id}`}
+                  className="ml-auto flex items-center gap-1 text-[11px] font-medium text-accent"
+                >
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                  <span>{t("tags.colorSuggested")}</span>
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-1.5">
+              <div>
+                {autoTagStatus?.llmConfigured && (
+                  <Button
+                    variant="secondary"
+                    size="xs"
+                    disabled={savingColor || suggestingColor}
+                    onClick={() => void suggestColor()}
+                    data-testid={`tag-color-suggest-${colorPickerState.tag.id}`}
+                  >
+                    {suggestingColor ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>{suggestingColor ? t("tags.suggestingColor") : t("tags.suggestColor")}</span>
+                  </Button>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  disabled={savingColor}
+                  onClick={() => setColorPickerState(null)}
+                  data-testid={`tag-color-cancel-${colorPickerState.tag.id}`}
+                >
+                  {t("common.cancel")}
+                </Button>
+                <Button
+                  variant="primary"
+                  size="xs"
+                  disabled={savingColor || suggestingColor}
+                  onClick={() => void saveColor()}
+                  data-testid={`tag-color-save-${colorPickerState.tag.id}`}
+                >
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t("tags.save")}</span>
+                </Button>
+              </div>
+            </div>
+          </div>
+          );
+        })()}
       </Dialog>
 
       {deleteCandidate && (
@@ -624,6 +1109,26 @@ export default function TagManagerModal({
           isPending={deleting}
           onConfirm={() => void confirmDelete()}
           onCancel={() => setDeleteCandidate(null)}
+        />
+      )}
+
+      {batchDeleteConfirm && selectedIds.length > 0 && (
+        <ConfirmDialog
+          title={t("tags.batchDeleteTitle")}
+          body={t("tags.batchDeleteBody")
+            .replace("{count}", String(selectedIds.length))
+            .replace(
+              "{usage}",
+              String(
+                tags
+                  .filter((tg) => selectedIds.includes(tg.id))
+                  .reduce((sum, tg) => sum + tg.totalCount, 0)
+              )
+            )}
+          confirmLabel={t("common.delete")}
+          isPending={deletingBatch}
+          onConfirm={() => void confirmBatchDelete()}
+          onCancel={() => setBatchDeleteConfirm(false)}
         />
       )}
 

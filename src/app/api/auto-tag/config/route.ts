@@ -1,6 +1,5 @@
 import {
   getAutoTagRuntimeConfig,
-  listAvailableModels,
   updateAutoTagRuntimeConfig,
 } from "@/lib/decisionModel";
 
@@ -8,10 +7,6 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const cfg = getAutoTagRuntimeConfig();
-  const [jevModels, llmModels] = await Promise.all([
-    cfg.jevUrl ? listAvailableModels(cfg.jevUrl) : Promise.resolve([]),
-    cfg.llmUrl ? listAvailableModels(cfg.llmUrl) : Promise.resolve([]),
-  ]);
 
   return Response.json({
     jevConfigured: Boolean(cfg.jevUrl),
@@ -22,8 +17,7 @@ export async function GET() {
     thresholdAuto: cfg.thresholdAuto,
     thresholdSuggest: cfg.thresholdSuggest,
     maxAutoTags: cfg.maxAutoTags,
-    availableJevModels: jevModels,
-    availableLlmModels: llmModels,
+    inspectorEnabled: cfg.inspectorEnabled,
   });
 }
 
@@ -36,8 +30,6 @@ export async function PATCH(req: Request) {
   }
 
   const b = body as {
-    jevModel?: unknown;
-    llmModel?: unknown;
     jevProtocol?: unknown;
     thresholdAuto?: unknown;
     thresholdSuggest?: unknown;
@@ -45,8 +37,6 @@ export async function PATCH(req: Request) {
   };
 
   const next = updateAutoTagRuntimeConfig({
-    ...(typeof b.jevModel === "string" ? { jevModel: b.jevModel } : {}),
-    ...(typeof b.llmModel === "string" ? { llmModel: b.llmModel } : {}),
     ...(b.jevProtocol === "systemone" || b.jevProtocol === "chat"
       ? { jevProtocol: b.jevProtocol }
       : {}),
@@ -64,5 +54,6 @@ export async function PATCH(req: Request) {
     thresholdAuto: next.thresholdAuto,
     thresholdSuggest: next.thresholdSuggest,
     maxAutoTags: next.maxAutoTags,
+    inspectorEnabled: next.inspectorEnabled,
   });
 }

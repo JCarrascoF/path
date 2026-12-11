@@ -562,21 +562,21 @@ test.describe("Haze — §5 Overview", () => {
     const tagsBtn = card.getByRole("button", { name: "tags" });
     await expect(tagsBtn).toBeEnabled();
 
-    // Abrir TagPicker, escribir nuevo tag, elegir color blue y crear
+    // Abrir TagPicker, escribir nuevo tag, elegir color #12ab34 y crear
     await tagsBtn.click();
     const input = card.locator('input[placeholder*="tag" i]');
     await input.fill("colornew");
-    await card.locator('[data-testid="tag-create-color-blue"]').click();
+    await card.locator('[data-testid="tag-create-color-custom"]').fill("#12ab34");
     await card.getByText(/colornew/i).first().click();
 
-    const pill = card.locator('[data-tag-color="blue"]', { hasText: "colornew" });
+    const pill = card.locator('[data-tag-color="#12ab34"]', { hasText: "colornew" });
     await expect(pill).toBeVisible();
 
-    // Reabrir picker y cambiar color a rose
+    // Reabrir picker y cambiar color a #e11d48
     await tagsBtn.click();
     await card.locator('[data-testid="tag-color-btn-colornew"]').click();
-    await card.locator('[data-testid="tag-edit-color-colornew-rose"]').click();
+    await card.locator('[data-testid="tag-edit-color-colornew-custom"]').fill("#e11d48");
 
-    await expect(card.locator('[data-tag-color="rose"]', { hasText: "colornew" })).toBeVisible();
+    await expect(card.locator('[data-tag-color="#e11d48"]', { hasText: "colornew" })).toBeVisible();
   });
 });

@@ -11,7 +11,7 @@ export type Haze = {
   tags: { id: string; name: string }[];
 };
 
-export type HazeTag = { id: string; name: string };
+export type HazeTag = { id: string; name: string; color?: string | null };
 
 export async function gotoHazeCapture(page: Page) {
   await page.goto("/haze/capture");

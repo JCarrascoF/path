@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Dot, Sparkles, Tag as TagIcon, X } from "lucide-react";
+import { Check, Dot, Plus, Tag as TagIcon, X } from "lucide-react";
 import { api, type Tag } from "@/lib/api";
-import { useAutoTagGlow } from "@/lib/autoTagGlow";
 import Fuse from "fuse.js";
 import { FOCUS_RING } from "./ui/Button";
 import { Badge } from "./ui/Badge";
@@ -12,9 +11,6 @@ import { AlertBanner } from "./ui/EmptyState";
 import { useI18n } from "@/lib/i18n";
 import {
   getTagColorDef,
-  TAG_COLOR_KEYS,
-  TAG_COLORS,
-  type TagColorKey,
 } from "@/lib/tagColors";
 
 /**
@@ -37,6 +33,11 @@ type Props = {
   /** Permite elegir/editar `Tag.color` desde la paleta predefinida (capture.md R34). */
   allowColor?: boolean;
   onTagUpdated?: (tag: Tag) => void;
+  /** Modo compacto (p. ej. pie de HazeCard): solo botón `+` sin pills duplicadas. */
+  compact?: boolean;
+  dropdownPlacement?: "top" | "bottom";
+  triggerTestId?: string;
+  triggerLabel?: string;
 };
 
 const FUZZY_THRESHOLD = 0.6;
@@ -47,12 +48,15 @@ function ColorDotRow({
   current,
   onPick,
   noColorLabel,
+  customColorLabel,
 }: {
   testIdPrefix: string;
-  current: TagColorKey | null;
-  onPick: (color: TagColorKey | null) => void;
+  current: string | null | undefined;
+  onPick: (color: string | null) => void;
   noColorLabel: string;
+  customColorLabel: string;
 }) {
+  const customHex = getTagColorDef(current, 100)?.hex ?? "#3b82f6";
   return (
     <>
       <button
@@ -64,18 +68,19 @@ function ColorDotRow({
           current === null ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : ""
         }`}
       />
-      {TAG_COLOR_KEYS.map((key) => (
-        <button
-          key={key}
-          type="button"
-          data-testid={`${testIdPrefix}-${key}`}
-          aria-label={key}
-          onClick={() => onPick(key)}
-          className={`h-3.5 w-3.5 rounded-full ${TAG_COLORS[key].dotClass} ${
-            current === key ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : ""
-          }`}
-        />
-      ))}
+      <input
+        type="color"
+        aria-label={customColorLabel}
+        data-testid={`${testIdPrefix}-custom`}
+        value={customHex}
+        onChange={(e) => onPick(e.target.value)}
+        className="h-4 w-4 cursor-pointer rounded-full border border-subtle bg-transparent p-0"
+      />
+      {current && (
+        <span className="font-mono text-[10px] text-ink-muted">
+          {getTagColorDef(current, 100)?.hex ?? current}
+        </span>
+      )}
     </>
   );
 }
@@ -88,24 +93,28 @@ export default function TagPicker({
   disabled = false,
   allowColor = false,
   onTagUpdated,
+  compact = false,
+  dropdownPlacement = "top",
+  triggerTestId,
+  triggerLabel,
 }: Props) {
   const { t } = useI18n();
-  const [autoTagGlow] = useAutoTagGlow();
   const [tags, setTags] = useState<Tag[]>([]);
   const [query, setQuery] = useState("");
   const [highlightIdx, setHighlightIdx] = useState(0);
-  const [createColor, setCreateColor] = useState<TagColorKey | null>(null);
+  const [createColor, setCreateColor] = useState<string | null | undefined>(undefined);
   const [editingColorTagId, setEditingColorTagId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    if (compact && !open) return;
     api.getTags().then(setTags).catch((err) => {
       console.error("[TagPicker]", err);
       setError(t("tag.errorLoad"));
     });
-  }, [t]);
+  }, [compact, open, t]);
 
   // Foco automático al abrir.
   useEffect(() => {
@@ -175,11 +184,11 @@ export default function TagPicker({
     next.add(created.id);
     onChange([...next]);
     setTags((prev) => (prev.some((t) => t.id === created.id) ? prev : [...prev, created]));
-    setCreateColor(null);
+    setCreateColor(undefined);
     setOpen(false);
   };
 
-  const updateColor = async (tag: Tag, color: TagColorKey | null) => {
+  const updateColor = async (tag: Tag, color: string | null) => {
     try {
       const updated = await api.updateTagColor(tag.id, color);
       setTags((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
@@ -221,53 +230,69 @@ export default function TagPicker({
   };
 
   return (
-    <div ref={wrapRef} className="relative flex items-center gap-2">
-      <button
-        className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-secondary hover:bg-surface-hover ${FOCUS_RING}`}
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        disabled={disabled}
-      >
-        <TagIcon className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>{t("tag.button")}</span>
-      </button>
+    <div ref={wrapRef} className={compact ? "relative flex items-center" : "relative flex items-center gap-2"}>
+      {compact ? (
+        <button
+          type="button"
+          data-testid={triggerTestId}
+          aria-label={triggerLabel ?? t("tag.button")}
+          title={triggerLabel ?? t("tag.button")}
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          disabled={disabled}
+          className={`flex h-6 w-6 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary disabled:opacity-50 ${FOCUS_RING}`}
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      ) : (
+        <button
+          className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-secondary hover:bg-surface-hover ${FOCUS_RING}`}
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          disabled={disabled}
+        >
+          <TagIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{t("tag.button")}</span>
+        </button>
+      )}
 
       {/* Pills (R9, R34) */}
-      <div className="flex flex-wrap items-center gap-1">
-        {selected.map((tag) => {
-          const colorDef = getTagColorDef(tag.color);
-          const isAuto = tag.source === "auto";
-          return (
-            <Badge
-              key={tag.id}
-              variant={colorDef ? "custom" : "neutral"}
-              data-tag-color={tag.color ?? ""}
-              data-tag-source={isAuto ? "auto" : "manual"}
-              title={isAuto ? t("tag.autoBadge") : undefined}
-              style={colorDef?.pillStyle}
-              className={`group ${colorDef ? `border ${colorDef.pillClass}` : ""} ${
-                isAuto ? `auto-tag-pill ${autoTagGlow ? "auto-tag-shimmer" : ""}` : ""
-              }`}
-            >
-              {isAuto && (
-                <Sparkles className="h-2.5 w-2.5 shrink-0 opacity-75" aria-hidden="true" />
-              )}
-              {tag.name}
-              <button
-                className={`hidden rounded text-ink-muted hover:text-danger group-hover:block focus-visible:block ${FOCUS_RING}`}
-                onClick={() => removePill(tag.id)}
-                aria-label={t("tag.remove").replace("{name}", tag.name)}
+      {!compact && (
+        <div className="flex flex-wrap items-center gap-1">
+          {selected.map((tag) => {
+            const colorDef = getTagColorDef(tag.color);
+            const isAuto = tag.source === "auto";
+            return (
+              <Badge
+                key={tag.id}
+                variant={colorDef ? "custom" : "neutral"}
+                data-tag-color={tag.color ?? ""}
+                data-tag-source={isAuto ? "auto" : "manual"}
+                title={isAuto ? t("tag.autoBadge") : undefined}
+                style={colorDef?.pillStyle}
+                className={`group ${colorDef ? `border ${colorDef.pillClass}` : ""}`}
               >
-                <X className="h-3 w-3" aria-hidden="true" />
-              </button>
-            </Badge>
-          );
-        })}
-      </div>
+                {tag.name}
+                <button
+                  className={`hidden rounded text-ink-muted hover:text-danger group-hover:block focus-visible:block ${FOCUS_RING}`}
+                  onClick={() => removePill(tag.id)}
+                  aria-label={t("tag.remove").replace("{name}", tag.name)}
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </Badge>
+            );
+          })}
+        </div>
+      )}
 
       {/* Dropdown */}
       {open && (
-        <Popover className="absolute bottom-full left-0 z-10 mb-1 w-56 overflow-hidden">
+        <Popover
+          className={`absolute left-0 w-56 overflow-hidden ${
+            dropdownPlacement === "bottom" ? "top-full z-50 mt-1" : "bottom-full z-10 mb-1"
+          }`}
+        >
           {error && <AlertBanner className="px-3 pt-2">{error}</AlertBanner>}
           <input
             ref={inputRef}
@@ -326,6 +351,7 @@ export default function TagPicker({
                           className={`h-3 w-3 rounded-full ${
                             tagColorDef ? tagColorDef.dotClass : "border border-default bg-transparent"
                           }`}
+                          style={tagColorDef ? { backgroundColor: tagColorDef.hex } : undefined}
                         />
                       </button>
                     )}
@@ -340,6 +366,7 @@ export default function TagPicker({
                         current={createColor}
                         onPick={setCreateColor}
                         noColorLabel={t("tag.noColor")}
+                        customColorLabel={t("tag.customColor")}
                       />
                     </div>
                   )}
@@ -350,9 +377,10 @@ export default function TagPicker({
                     >
                       <ColorDotRow
                         testIdPrefix={`tag-edit-color-${tagItem.name}`}
-                        current={(tagItem.color as TagColorKey | null) ?? null}
+                        current={tagItem.color ?? null}
                         onPick={(color) => void updateColor(tagItem, color)}
                         noColorLabel={t("tag.noColor")}
+                        customColorLabel={t("tag.customColor")}
                       />
                     </div>
                   )}

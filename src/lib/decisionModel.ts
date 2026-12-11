@@ -1,4 +1,10 @@
 import { validateTagName } from "@/app/api/tags/lib";
+import {
+  getTagColorDef,
+  isHexTagColor,
+  isValidTagColor,
+  normalizeTagColor,
+} from "@/lib/tagColors";
 
 export type DecisionProtocol = "systemone" | "chat";
 
@@ -12,6 +18,7 @@ export type AutoTagRuntimeConfig = {
   thresholdSuggest: number;
   maxAutoTags: number;
   reviewIntervalMin: number;
+  inspectorEnabled: boolean;
 };
 
 export type CandidateTag = {
@@ -42,7 +49,7 @@ export type RawCatalogProposal = {
   reason: string;
 };
 
-const REQUEST_TIMEOUT_MS = 15_000;
+const REQUEST_TIMEOUT_MS = 60_000;
 const MODELS_TIMEOUT_MS = 2_500;
 
 function parseThreshold(raw: string | undefined, fallback: number): number {
@@ -64,45 +71,68 @@ function parseIntClamped(
   return Math.max(min, Math.min(max, n));
 }
 
+function resolveSidecarUrl(
+  rawUrl: string | undefined,
+  internalDefault: string
+): string {
+  const url = (rawUrl ?? "").trim().replace(/\/+$/, "");
+  if (!url) return "";
+  if (url === internalDefault && process.env.COMPOSE_PROFILES !== undefined) {
+    const profiles = process.env.COMPOSE_PROFILES.split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (!profiles.includes("ai")) return "";
+  }
+  return url;
+}
+
 function loadConfigFromEnv(): AutoTagRuntimeConfig {
+  const jevModel = (process.env.PATH_JEV_MODEL || process.env.JEV_HF_REPO || "").trim();
+  const llmUrl = resolveSidecarUrl(process.env.PATH_LLM_URL, "http://ai:8080");
+  const rawJevUrl = resolveSidecarUrl(process.env.PATH_JEV_URL, "http://ai:8080");
+  // When Jev shares the LLM sidecar URL (e.g. http://ai:8080 or http://localhost:18080)
+  // without a configured Jev model, disable Jev so /v1/systemone is not called against the LLM.
+  const jevUrl =
+    !jevModel && (rawJevUrl === "http://ai:8080" || (Boolean(llmUrl) && rawJevUrl === llmUrl))
+      ? ""
+      : rawJevUrl;
   return {
-    jevUrl: (process.env.PATH_JEV_URL ?? "").trim().replace(/\/+$/, ""),
-    jevModel: (process.env.PATH_JEV_MODEL ?? "").trim(),
+    jevUrl,
+    jevModel,
     jevProtocol: process.env.PATH_JEV_PROTOCOL === "chat" ? "chat" : "systemone",
-    llmUrl: (process.env.PATH_LLM_URL ?? "").trim().replace(/\/+$/, ""),
-    llmModel: (process.env.PATH_LLM_MODEL ?? "").trim(),
+    llmUrl,
+    llmModel: (process.env.PATH_LLM_MODEL || process.env.LLM_HF_REPO || "").trim(),
     thresholdAuto: parseThreshold(process.env.PATH_AUTOTAG_THRESHOLD_AUTO, 0.75),
     thresholdSuggest: parseThreshold(process.env.PATH_AUTOTAG_THRESHOLD_SUGGEST, 0.45),
     maxAutoTags: parseIntClamped(process.env.PATH_AUTOTAG_MAX_TAGS, 3, 1, 10),
     reviewIntervalMin: parseIntClamped(process.env.PATH_AUTOTAG_REVIEW_INTERVAL_MIN, 0, 0, 10080),
+    inspectorEnabled:
+      process.env.PATH_AI_INSPECTOR === "true" || process.env.PATH_AI_INSPECTOR === "1",
   };
 }
 
 const globalForAutoTag = globalThis as unknown as {
-  __pathAutoTagConfig?: AutoTagRuntimeConfig;
+  __pathAutoTagOverrides?: Partial<AutoTagRuntimeConfig>;
 };
 
 /**
  * Returns the active auto-tagging configuration (env defaults + runtime overrides).
  */
 export function getAutoTagRuntimeConfig(): AutoTagRuntimeConfig {
-  if (!globalForAutoTag.__pathAutoTagConfig) {
-    globalForAutoTag.__pathAutoTagConfig = loadConfigFromEnv();
-  }
-  return { ...globalForAutoTag.__pathAutoTagConfig };
+  return {
+    ...loadConfigFromEnv(),
+    ...(globalForAutoTag.__pathAutoTagOverrides ?? {}),
+  };
 }
 
 /**
  * Updates runtime auto-tagging configuration without restarting Path.
  */
 export function updateAutoTagRuntimeConfig(
-  patch: Partial<Pick<AutoTagRuntimeConfig, "jevModel" | "llmModel" | "jevProtocol" | "thresholdAuto" | "thresholdSuggest" | "maxAutoTags">>
+  patch: Partial<Pick<AutoTagRuntimeConfig, "jevProtocol" | "thresholdAuto" | "thresholdSuggest" | "maxAutoTags">>
 ): AutoTagRuntimeConfig {
-  const current = getAutoTagRuntimeConfig();
-  const next: AutoTagRuntimeConfig = {
-    ...current,
-    ...(typeof patch.jevModel === "string" ? { jevModel: patch.jevModel.trim() } : {}),
-    ...(typeof patch.llmModel === "string" ? { llmModel: patch.llmModel.trim() } : {}),
+  const nextOverrides: Partial<AutoTagRuntimeConfig> = {
+    ...(globalForAutoTag.__pathAutoTagOverrides ?? {}),
     ...(patch.jevProtocol === "systemone" || patch.jevProtocol === "chat"
       ? { jevProtocol: patch.jevProtocol }
       : {}),
@@ -116,8 +146,8 @@ export function updateAutoTagRuntimeConfig(
       ? { maxAutoTags: Math.max(1, Math.min(10, Math.round(patch.maxAutoTags))) }
       : {}),
   };
-  globalForAutoTag.__pathAutoTagConfig = next;
-  return { ...next };
+  globalForAutoTag.__pathAutoTagOverrides = nextOverrides;
+  return getAutoTagRuntimeConfig();
 }
 
 async function fetchJsonWithTimeout(
@@ -130,7 +160,13 @@ async function fetchJsonWithTimeout(
   try {
     const res = await fetch(url, { ...init, signal: controller.signal });
     if (!res.ok) {
-      throw new Error(`HTTP ${res.status} from ${url}`);
+      let detail = "";
+      try {
+        detail = (await res.text()).replace(/\s+/g, " ").trim().slice(0, 200);
+      } catch {
+        // ignore body read errors
+      }
+      throw new Error(`HTTP ${res.status} from ${url}${detail ? `: ${detail}` : ""}`);
     }
     return await res.json();
   } finally {
@@ -141,7 +177,7 @@ async function fetchJsonWithTimeout(
 /**
  * Queries `/v1/models` on a sidecar base URL; returns `[]` if unreachable or unsupported.
  */
-export async function listAvailableModels(baseUrl: string): Promise<string[]> {
+async function listAvailableModels(baseUrl: string): Promise<string[]> {
   const trimmed = baseUrl.trim().replace(/\/+$/, "");
   if (!trimmed) return [];
   try {
@@ -167,6 +203,43 @@ export async function listAvailableModels(baseUrl: string): Promise<string[]> {
   }
 }
 
+/**
+ * Resolves a configured model (including HuggingFace `<org>/<repo>:<quant>` specs)
+ * against the sidecar's `/v1/models` list when available.
+ */
+async function resolveModelId(baseUrl: string, configuredModel: string): Promise<string> {
+  const trimmed = configuredModel.trim();
+  if (!trimmed) {
+    const available = await listAvailableModels(baseUrl);
+    if (available.length === 1) return available[0];
+    if (available.length > 1) {
+      throw new Error(
+        "Model name is not configured (set PATH_JEV_MODEL / JEV_HF_REPO or PATH_LLM_MODEL / LLM_HF_REPO in .env)"
+      );
+    }
+    return "";
+  }
+  if (!trimmed.includes("/") && !trimmed.includes(":")) {
+    return trimmed;
+  }
+  const available = await listAvailableModels(baseUrl);
+  if (available.length === 0 || available.includes(trimmed)) {
+    return trimmed;
+  }
+
+  const [repoPart, quantPart] = trimmed.split(":");
+  const repoName = (repoPart.split("/").pop() ?? repoPart)
+    .replace(/-gguf$/i, "")
+    .toLowerCase();
+  const quant = (quantPart ?? "").toLowerCase();
+
+  const matched = available.find((id) => {
+    const lower = id.toLowerCase();
+    return lower.includes(repoName) && (!quant || lower.includes(quant));
+  });
+  return matched ?? trimmed;
+}
+
 function clampProb(v: unknown): number {
   if (typeof v !== "number" || !Number.isFinite(v)) return 0;
   return Math.max(0, Math.min(1, v));
@@ -175,6 +248,11 @@ function clampProb(v: unknown): number {
 function extractSystemOneProbability(entry: unknown): number {
   if (!entry || typeof entry !== "object") return 0;
   const obj = entry as Record<string, unknown>;
+
+  // Native llama.cpp /v1/systemone noul format: { type: "noul", noul: 0.81 }
+  if (typeof obj.noul === "number") {
+    return clampProb(obj.noul);
+  }
 
   // Format A: { id, value: true|"yes", probability: 0.91 } or { choice: true, probability: 0.91 }
   const directProb = typeof obj.probability === "number" ? obj.probability : undefined;
@@ -203,19 +281,34 @@ function extractSystemOneProbability(entry: unknown): number {
  * Evaluates candidate tags against `stateText` using the configured System-1 decision model.
  * Never throws; returns `[]` on disabled/unreachable/invalid responses.
  */
+export type DecisionModelTrace = {
+  model: string;
+  durationMs: number;
+  request?: unknown;
+  rawContent?: string;
+  error?: string;
+};
+
 export async function evaluateTagsWithDecisionModel(
   stateText: string,
-  candidates: CandidateTag[]
+  candidates: CandidateTag[],
+  onError?: (message: string) => void,
+  onTrace?: (trace: DecisionModelTrace) => void
 ): Promise<TagDecisionScore[]> {
   const cfg = getAutoTagRuntimeConfig();
   if (!cfg.jevUrl || candidates.length === 0 || !stateText.trim()) return [];
 
   const byId = new Map(candidates.map((c) => [c.id, c]));
+  const startedAt = Date.now();
+  let lastModelId = cfg.jevModel || "(unset)";
+  let lastRequest: unknown;
 
   try {
+    const modelId = await resolveModelId(cfg.jevUrl, cfg.jevModel);
+    if (modelId) lastModelId = modelId;
     if (cfg.jevProtocol === "chat") {
       const payload = {
-        ...(cfg.jevModel ? { model: cfg.jevModel } : {}),
+        ...(modelId ? { model: modelId } : {}),
         temperature: 0,
         max_tokens: 256,
         response_format: { type: "json_object" },
@@ -231,6 +324,7 @@ export async function evaluateTagsWithDecisionModel(
           },
         ],
       };
+      lastRequest = payload;
       const raw = (await fetchJsonWithTimeout(
         `${cfg.jevUrl}/v1/chat/completions`,
         {
@@ -242,6 +336,12 @@ export async function evaluateTagsWithDecisionModel(
       )) as { choices?: { message?: { content?: string } }[] };
       const content = raw?.choices?.[0]?.message?.content ?? "";
       const parsed = JSON.parse(content) as { scores?: { id?: unknown; p?: unknown }[] };
+      onTrace?.({
+        model: lastModelId,
+        durationMs: Date.now() - startedAt,
+        request: payload,
+        rawContent: content.slice(0, 400),
+      });
       if (!Array.isArray(parsed?.scores)) return [];
       return parsed.scores
         .map((s) => {
@@ -256,14 +356,20 @@ export async function evaluateTagsWithDecisionModel(
 
     // Default: /v1/systemone (Noul yes/no per candidate tag in one parallel pass)
     const payload = {
-      ...(cfg.jevModel ? { model: cfg.jevModel } : {}),
+      ...(modelId ? { model: modelId } : {}),
       state: stateText.slice(0, 6000),
-      questions: candidates.map((tag) => ({
-        id: tag.id,
-        type: "noul",
-        question: `Does the tag "${tag.name}" apply to this note?`,
-      })),
+      questions: Object.fromEntries(
+        candidates.map((tag) => [
+          tag.id,
+          {
+            type: "noul",
+            instructions: `Is "${tag.name}" clearly a relevant topic tag for this note?`,
+            criteria: `Answer true only if the note directly discusses or belongs to the topic "${tag.name}". Answer false if the note is about an unrelated domain or only shares superficial formatting.`,
+          },
+        ])
+      ),
     };
+    lastRequest = payload;
 
     const raw = (await fetchJsonWithTimeout(
       `${cfg.jevUrl}/v1/systemone`,
@@ -274,9 +380,14 @@ export async function evaluateTagsWithDecisionModel(
       },
       REQUEST_TIMEOUT_MS
     )) as {
-      answers?: ({ id?: unknown } & Record<string, unknown>)[];
+      answers?: ({ id?: unknown } & Record<string, unknown>)[] | Record<string, unknown>;
       decisions?: Record<string, unknown>;
     };
+    onTrace?.({
+      model: lastModelId,
+      durationMs: Date.now() - startedAt,
+      request: payload,
+    });
 
     const scores: TagDecisionScore[] = [];
     if (Array.isArray(raw?.answers)) {
@@ -290,20 +401,37 @@ export async function evaluateTagsWithDecisionModel(
           probability: extractSystemOneProbability(ans),
         });
       }
-    } else if (raw?.decisions && typeof raw.decisions === "object") {
-      for (const [id, entry] of Object.entries(raw.decisions)) {
-        const tag = byId.get(id);
-        if (!tag) continue;
-        scores.push({
-          tagId: tag.id,
-          tagName: tag.name,
-          probability: extractSystemOneProbability(entry),
-        });
+    } else {
+      const answerMap =
+        raw?.answers && typeof raw.answers === "object"
+          ? raw.answers
+          : raw?.decisions && typeof raw.decisions === "object"
+            ? raw.decisions
+            : null;
+      if (answerMap) {
+        for (const [id, entry] of Object.entries(answerMap)) {
+          const tag = byId.get(id);
+          if (!tag) continue;
+          scores.push({
+            tagId: tag.id,
+            tagName: tag.name,
+            probability: extractSystemOneProbability(entry),
+          });
+        }
       }
     }
 
     return scores.sort((a, b) => b.probability - a.probability);
-  } catch {
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn("[decisionModel:jev]", msg);
+    onError?.(msg);
+    onTrace?.({
+      model: lastModelId,
+      durationMs: Date.now() - startedAt,
+      request: lastRequest,
+      error: msg,
+    });
     return [];
   }
 }
@@ -312,34 +440,77 @@ export async function evaluateTagsWithDecisionModel(
  * Escalates to the local generative LLM to propose 1-2 new normalized tag names.
  * Never throws; returns `[]` on disabled/unreachable/invalid responses.
  */
-export async function generateNewTagsWithLlm(
-  stateText: string,
-  existingTagNames: string[],
-  maxTags = 2
-): Promise<string[]> {
-  const cfg = getAutoTagRuntimeConfig();
-  if (!cfg.llmUrl || !stateText.trim() || maxTags <= 0) return [];
+function parseJsonObjectFromLlm(rawContent: string): Record<string, unknown> | null {
+  const cleaned = rawContent
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .replace(/```(?:json)?/gi, "")
+    .trim();
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  const slice = start >= 0 && end > start ? cleaned.slice(start, end + 1) : cleaned;
+  if (!slice) return null;
+  const parsed = JSON.parse(slice) as unknown;
+  return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
+}
 
-  const existingLower = new Set(existingTagNames.map((n) => n.toLowerCase()));
+export type GeneratedTagProposal = {
+  name: string;
+  color?: string;
+};
+
+export type LlmTagEvaluation = {
+  existingTagNames: string[];
+  newTags: GeneratedTagProposal[];
+};
+
+/**
+ * Evaluates a note with the local generative LLM in a single call:
+ * selects up to `maxAutoTags` matching existing tags (`existingTagNames`)
+ * and/or proposes 1–`maxNewTags` new normalized tags (`newTags`) when no
+ * existing tag covers the note's topic.
+ * Never throws; returns empty arrays on disabled/unreachable/invalid responses.
+ */
+export async function evaluateTagsWithLlm(
+  stateText: string,
+  candidateTagNames: string[],
+  allExistingTagNames: string[],
+  maxAutoTags = 3,
+  maxNewTags = 2,
+  onError?: (message: string) => void,
+  onTrace?: (trace: DecisionModelTrace) => void
+): Promise<LlmTagEvaluation> {
+  const empty: LlmTagEvaluation = { existingTagNames: [], newTags: [] };
+  const cfg = getAutoTagRuntimeConfig();
+  if (!cfg.llmUrl || !stateText.trim() || (maxAutoTags <= 0 && maxNewTags <= 0)) {
+    return empty;
+  }
+
+  const candidateByLower = new Map(candidateTagNames.map((n) => [n.toLowerCase(), n]));
+  const existingLower = new Set(allExistingTagNames.map((n) => n.toLowerCase()));
+  const startedAt = Date.now();
+  let lastModelId = cfg.llmModel || "(unset)";
+  let lastRequest: unknown;
 
   try {
+    const modelId = await resolveModelId(cfg.llmUrl, cfg.llmModel);
+    if (modelId) lastModelId = modelId;
     const payload = {
-      ...(cfg.llmModel ? { model: cfg.llmModel } : {}),
+      ...(modelId ? { model: modelId } : {}),
       temperature: 0.2,
-      max_tokens: 64,
-      response_format: { type: "json_object" },
+      max_tokens: 1024,
       messages: [
         {
           role: "system",
           content:
-            `Propose 1 to ${maxTags} concise, reusable topic tags (1-2 words, alphanumeric/hyphen/space, same language as the note, no # prefix) not already in the existing catalog. Respond strictly as JSON: {"tags":["tag1"]}.`,
+            `You are a bilingual (Spanish/English) note tagger. Think briefly, then respond with a single JSON object. First describe the note's real subject in "topic" (3-6 words; never just copy a custom title or first line word literally). Aim for 2 to ${maxAutoTags} related tags total (combining "existingTags" and "newTags", never exceeding ${maxAutoTags}) covering both the broader domain and a concrete subtopic. Select matching tags ONLY from "Candidate existing tags" for "existingTags" — NEVER put unlisted or unrelated tags in "existingTags". Propose 1 to ${maxNewTags} concise, reusable tags in "newTags" (with hex "#RRGGBB") ONLY for clear domain/subtopic angles not yet covered by "existingTags" (e.g. "fontaneria" alongside "material-de-construccion" — never brand/store names or literal title copies, 1-2 words, alphanumeric/hyphen/space, same language as the note, no # prefix). Example: {"topic":"fontanería y bricolaje","existingTags":["material-de-construccion"],"newTags":[{"name":"fontaneria","color":"#0ea5e9"}]}.`,
         },
         {
           role: "user",
-          content: `Existing tags: ${existingTagNames.slice(0, 120).join(", ") || "(none)"}\n\nNote:\n${stateText.slice(0, 3000)}`,
+          content: `Candidate existing tags: ${candidateTagNames.slice(0, 120).join(", ") || "(none)"}\n\nNote:\n${stateText.slice(0, 3000)}`,
         },
       ],
     };
+    lastRequest = payload;
 
     const raw = (await fetchJsonWithTimeout(
       `${cfg.llmUrl}/v1/chat/completions`,
@@ -352,26 +523,105 @@ export async function generateNewTagsWithLlm(
     )) as { choices?: { message?: { content?: string } }[] };
 
     const content = raw?.choices?.[0]?.message?.content ?? "";
-    const parsed = JSON.parse(content) as { tags?: unknown };
-    if (!Array.isArray(parsed?.tags)) return [];
+    onTrace?.({
+      model: lastModelId,
+      durationMs: Date.now() - startedAt,
+      request: payload,
+      rawContent: content.slice(0, 400),
+    });
+    const parsed = parseJsonObjectFromLlm(content) as {
+      existingTags?: unknown;
+      newTags?: unknown;
+      tags?: unknown;
+    } | null;
+    if (!parsed) return empty;
 
-    const out: string[] = [];
-    const seen = new Set<string>();
-    for (const candidate of parsed.tags) {
-      if (typeof candidate !== "string") continue;
-      const cleaned = candidate.replace(/^#+/, "").trim();
+    const existingTagNames: string[] = [];
+    const seenExisting = new Set<string>();
+    if (Array.isArray(parsed.existingTags)) {
+      for (const item of parsed.existingTags) {
+        if (typeof item !== "string") continue;
+        const lower = item.replace(/^#+/, "").trim().toLowerCase();
+        const canonical = candidateByLower.get(lower);
+        if (!canonical || seenExisting.has(lower)) continue;
+        seenExisting.add(lower);
+        existingTagNames.push(canonical);
+        if (existingTagNames.length >= maxAutoTags) break;
+      }
+    }
+
+    const rawNewList = Array.isArray(parsed.newTags)
+      ? parsed.newTags
+      : Array.isArray(parsed.tags)
+        ? parsed.tags
+        : [];
+    const misplacedNewFromExisting =
+      rawNewList.length === 0 && existingTagNames.length === 0 && Array.isArray(parsed.existingTags)
+        ? parsed.existingTags.filter(
+            (item): item is string =>
+              typeof item === "string" &&
+              !candidateByLower.has(item.replace(/^#+/, "").trim().toLowerCase())
+          )
+        : [];
+    const newTags: GeneratedTagProposal[] = [];
+    const seenNew = new Set<string>();
+    for (const candidate of [...rawNewList, ...misplacedNewFromExisting]) {
+      const rawName =
+        typeof candidate === "string"
+          ? candidate
+          : candidate && typeof candidate === "object" && typeof (candidate as { name?: unknown }).name === "string"
+            ? (candidate as { name: string }).name
+            : "";
+      if (!rawName) continue;
+      const cleaned = rawName.replace(/^#+/, "").trim();
       const valid = validateTagName(cleaned);
       if (!valid.ok) continue;
       const lower = valid.name.toLowerCase();
-      if (existingLower.has(lower) || seen.has(lower)) continue;
-      seen.add(lower);
-      out.push(valid.name);
-      if (out.length >= maxTags) break;
+      if (existingLower.has(lower) || seenExisting.has(lower) || seenNew.has(lower)) continue;
+      seenNew.add(lower);
+
+      const rawColor =
+        candidate && typeof candidate === "object"
+          ? (candidate as { color?: unknown }).color
+          : undefined;
+      const color = isHexTagColor(rawColor) ? normalizeTagColor(rawColor) : undefined;
+      newTags.push(color ? { name: valid.name, color } : { name: valid.name });
+      if (newTags.length >= maxNewTags) break;
     }
-    return out;
-  } catch {
-    return [];
+
+    return { existingTagNames, newTags };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn("[decisionModel:llm]", msg);
+    onError?.(msg);
+    onTrace?.({
+      model: lastModelId,
+      durationMs: Date.now() - startedAt,
+      request: lastRequest,
+      error: msg,
+    });
+    return empty;
   }
+}
+
+/** Test convenience wrapper: extracts only `newTags` from `evaluateTagsWithLlm`. */
+export async function generateNewTagsWithLlm(
+  stateText: string,
+  existingTagNames: string[],
+  maxTags = 2,
+  onError?: (message: string) => void,
+  onTrace?: (trace: DecisionModelTrace) => void
+): Promise<GeneratedTagProposal[]> {
+  const res = await evaluateTagsWithLlm(
+    stateText,
+    [],
+    existingTagNames,
+    0,
+    maxTags,
+    onError,
+    onTrace
+  );
+  return res.newTags;
 }
 
 /**
@@ -379,18 +629,26 @@ export async function generateNewTagsWithLlm(
  * Never throws; returns `[]` if `PATH_LLM_URL` is unset or unreachable.
  */
 export async function auditTagCatalogWithLlm(
-  catalog: CatalogAuditItem[]
+  catalog: CatalogAuditItem[],
+  onError?: (message: string) => void,
+  onTrace?: (trace: DecisionModelTrace) => void
 ): Promise<RawCatalogProposal[]> {
   const cfg = getAutoTagRuntimeConfig();
   if (!cfg.llmUrl || catalog.length < 2) return [];
 
   const validIds = new Set(catalog.map((t) => t.id));
+  const startedAt = Date.now();
+  let lastModelId = cfg.llmModel || "(unset)";
+  let lastRequest: unknown;
 
   try {
+    const modelId = await resolveModelId(cfg.llmUrl, cfg.llmModel);
+    if (modelId) lastModelId = modelId;
     const payload = {
-      ...(cfg.llmModel ? { model: cfg.llmModel } : {}),
+      ...(modelId ? { model: modelId } : {}),
       temperature: 0.1,
       max_tokens: 256,
+      chat_template_kwargs: { enable_thinking: false },
       response_format: { type: "json_object" },
       messages: [
         {
@@ -404,6 +662,7 @@ export async function auditTagCatalogWithLlm(
         },
       ],
     };
+    lastRequest = payload;
 
     const raw = (await fetchJsonWithTimeout(
       `${cfg.llmUrl}/v1/chat/completions`,
@@ -416,7 +675,13 @@ export async function auditTagCatalogWithLlm(
     )) as { choices?: { message?: { content?: string } }[] };
 
     const content = raw?.choices?.[0]?.message?.content ?? "";
-    const parsed = JSON.parse(content) as { proposals?: unknown };
+    onTrace?.({
+      model: lastModelId,
+      durationMs: Date.now() - startedAt,
+      request: payload,
+      rawContent: content.slice(0, 400),
+    });
+    const parsed = parseJsonObjectFromLlm(content) as { proposals?: unknown } | null;
     if (!Array.isArray(parsed?.proposals)) return [];
 
     const result: RawCatalogProposal[] = [];
@@ -442,7 +707,115 @@ export async function auditTagCatalogWithLlm(
       }
     }
     return result;
-  } catch {
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn("[decisionModel:llm:catalog-audit]", msg);
+    onError?.(msg);
+    onTrace?.({
+      model: lastModelId,
+      durationMs: Date.now() - startedAt,
+      request: lastRequest,
+      error: msg,
+    });
     return [];
+  }
+}
+
+/**
+ * Asks the configured generative LLM (`PATH_LLM_URL`) to suggest a fitting
+ * preset key or `#RRGGBB` color for a tag name (`tag-management.md` R11).
+ * Returns `null` if unconfigured, unreachable, or invalid.
+ */
+export async function suggestTagColorWithLlm(
+  tagName: string,
+  existingColors: (string | null | undefined)[],
+  onTrace?: (trace: {
+    model: string;
+    durationMs?: number;
+    request?: unknown;
+    rawContent?: string;
+    color?: string | null;
+    error?: string;
+  }) => void
+): Promise<string | null> {
+  const cfg = getAutoTagRuntimeConfig();
+  if (!cfg.llmUrl || !tagName.trim()) return null;
+
+  const normalizedExisting = Array.from(
+    new Set(
+      existingColors
+        .map((c) => (c ? getTagColorDef(c, 100)?.hex ?? c : null))
+        .filter((c): c is string => Boolean(c))
+    )
+  ).slice(0, 40);
+  const usedSummary = normalizedExisting.join(", ") || "(none)";
+  const startedAt = Date.now();
+  let modelId = cfg.llmModel || "(unset)";
+  let lastRequest: unknown;
+  try {
+    modelId = (await resolveModelId(cfg.llmUrl, cfg.llmModel)) || modelId;
+    const payload = {
+      ...(modelId && modelId !== "(unset)" ? { model: modelId } : {}),
+      temperature: 0.75,
+      max_tokens: 64,
+      chat_template_kwargs: { enable_thinking: false },
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content:
+            'Choose one distinctive, vivid web hex color (#RRGGBB) for a tag name based on its topic. Pick a hue and lightness clearly different (at least 45 degrees apart in hue or distinct brightness) from every color already in the catalog. Avoid neutral grays unless the topic specifically suggests gray. Respond strictly as JSON with a 6-digit hex color, e.g. {"color":"#RRGGBB"}.',
+        },
+        {
+          role: "user",
+          content: `Tag: "${tagName.trim()}"\nForbidden/already-used catalog colors (do NOT repeat or pick similar shades): ${usedSummary}`,
+        },
+      ],
+    };
+    lastRequest = payload;
+
+    const raw = (await fetchJsonWithTimeout(
+      `${cfg.llmUrl}/v1/chat/completions`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      },
+      REQUEST_TIMEOUT_MS
+    )) as { choices?: { message?: { content?: string } }[] };
+
+    const content = raw?.choices?.[0]?.message?.content ?? "";
+    const parsed = parseJsonObjectFromLlm(content) as { color?: unknown } | null;
+    if (!parsed || !isValidTagColor(parsed.color)) {
+      onTrace?.({
+        model: modelId,
+        durationMs: Date.now() - startedAt,
+        request: payload,
+        rawContent: content.slice(0, 200),
+        color: null,
+        error: "Invalid color JSON from LLM",
+      });
+      return null;
+    }
+    const normalized = normalizeTagColor(parsed.color as string);
+    onTrace?.({
+      model: modelId,
+      durationMs: Date.now() - startedAt,
+      request: payload,
+      rawContent: content.slice(0, 200),
+      color: normalized,
+    });
+    return normalized;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn("[decisionModel:llm:suggest-color]", msg);
+    onTrace?.({
+      model: modelId,
+      durationMs: Date.now() - startedAt,
+      request: lastRequest,
+      color: null,
+      error: msg,
+    });
+    return null;
   }
 }

@@ -112,26 +112,6 @@ export async function PATCH(
         select: { tagId: true, source: true },
       });
       const prevSourceById = new Map(prevTags.map((pt) => [pt.tagId, pt.source]));
-      const nextSet = new Set(tagIdsToLink);
-
-      // Record dismissals for any previously auto-assigned tags that the user unlinked.
-      const dismissedAutoIds = prevTags
-        .filter((pt) => pt.source === "auto" && !nextSet.has(pt.tagId))
-        .map((pt) => pt.tagId);
-      if (dismissedAutoIds.length > 0) {
-        await tx.hazeTagDismissal.createMany({
-          data: dismissedAutoIds.map((tagId) => ({ hazeId: id, tagId })),
-          skipDuplicates: true,
-        });
-      }
-
-      // Clear dismissal if user explicitly re-adds a tag manually.
-      const addedTagIds = tagIdsToLink.filter((tagId) => !prevSourceById.has(tagId));
-      if (addedTagIds.length > 0) {
-        await tx.hazeTagDismissal.deleteMany({
-          where: { hazeId: id, tagId: { in: addedTagIds } },
-        });
-      }
 
       await tx.hazeTag.deleteMany({ where: { hazeId: id } });
       if (tagIdsToLink.length > 0) {
@@ -154,7 +134,9 @@ export async function PATCH(
         ...(posY !== undefined ? { posY } : deskChanged ? { posY: null } : {}),
         ...(posZ !== undefined ? { posZ } : deskChanged ? { posZ: 0 } : {}),
       },
-      include: { hazeTags: { include: { tag: { select: { id: true, name: true, color: true } } } } },
+      include: {
+        hazeTags: { include: { tag: { select: { id: true, name: true, color: true } } } },
+      },
     });
     if (deskId !== undefined && deskId !== existing.deskId) {
       await cleanupEmptyDesks(tx);
@@ -164,7 +146,7 @@ export async function PATCH(
 
   if (contentMdx !== undefined) {
     scheduleHazeLinkPreviewRefresh(id, contentMdx, existing.linkPreview);
-    if (contentMdx !== existing.contentMdx) {
+    if (contentMdx !== existing.contentMdx && updated.hazeTags.length === 0) {
       scheduleHazeAutoTag(id);
     }
   }
@@ -179,7 +161,9 @@ export async function GET(
   const { id } = await params;
   const h = await prisma.haze.findUnique({
     where: { id },
-    include: { hazeTags: { include: { tag: { select: { id: true, name: true, color: true } } } } },
+    include: {
+      hazeTags: { include: { tag: { select: { id: true, name: true, color: true } } } },
+    },
   });
   if (!h) return Response.json({ error: "Not found" }, { status: 404 });
   return Response.json(toRow(h));

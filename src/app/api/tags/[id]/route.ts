@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { isValidTagColor } from "@/lib/tagColors";
+import { isValidTagColor, normalizeTagColor } from "@/lib/tagColors";
 import { findTagIgnoreCase, validateTagName } from "../lib";
 
 export async function PATCH(
@@ -34,7 +34,8 @@ export async function PATCH(
     if (payload.color !== null && !isValidTagColor(payload.color)) {
       return Response.json({ error: "Invalid tag color" }, { status: 400 });
     }
-    data.color = payload.color as string | null;
+    data.color =
+      typeof payload.color === "string" ? normalizeTagColor(payload.color) : null;
   }
 
   if (hasName) {

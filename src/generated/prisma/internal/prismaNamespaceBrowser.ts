@@ -56,7 +56,6 @@ export const ModelName = {
   Haze: 'Haze',
   Tag: 'Tag',
   HazeTag: 'HazeTag',
-  HazeTagDismissal: 'HazeTagDismissal',
   TagReviewProposal: 'TagReviewProposal',
   Document: 'Document',
   DocumentTag: 'DocumentTag',
@@ -138,15 +137,6 @@ export const HazeTagScalarFieldEnum = {
 } as const
 
 export type HazeTagScalarFieldEnum = (typeof HazeTagScalarFieldEnum)[keyof typeof HazeTagScalarFieldEnum]
-
-
-export const HazeTagDismissalScalarFieldEnum = {
-  hazeId: 'hazeId',
-  tagId: 'tagId',
-  createdAt: 'createdAt'
-} as const
-
-export type HazeTagDismissalScalarFieldEnum = (typeof HazeTagDismissalScalarFieldEnum)[keyof typeof HazeTagDismissalScalarFieldEnum]
 
 
 export const TagReviewProposalScalarFieldEnum = {
