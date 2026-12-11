@@ -680,7 +680,7 @@ export function OverviewView() {
     [desks, load]
   );
 
-  // Keyboard navigation between desks (ArrowLeft / ArrowRight) on /haze
+  // Keyboard navigation between desks (ArrowLeft / ArrowRight or Alt+1 / Alt+2) on /haze
   useEffect(() => {
     if (!isDeskMode) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -688,13 +688,19 @@ export function OverviewView() {
       if (groundTarget || deleteTarget || groundDeskTarget || groupConfirmOpen) return;
       const target = e.target as HTMLElement | null;
       if (target && target.closest("input, textarea, select, [contenteditable]")) return;
-      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const isPrev =
+        (!e.altKey && !e.ctrlKey && !e.metaKey && e.key === "ArrowLeft") ||
+        (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === "Digit1");
+      const isNext =
+        (!e.altKey && !e.ctrlKey && !e.metaKey && e.key === "ArrowRight") ||
+        (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === "Digit2");
+      if (!isPrev && !isNext) return;
 
       if (isTemporalMode) {
         if (virtualPages.length <= 1) return;
         e.preventDefault();
         setVirtualPageIndex((prev) =>
-          e.key === "ArrowLeft"
+          isPrev
             ? Math.max(0, prev - 1)
             : Math.min(virtualPages.length - 1, prev + 1)
         );
@@ -704,10 +710,9 @@ export function OverviewView() {
           0,
           desks.findIndex((d) => d.id === activeDeskId)
         );
-        const nextIdx =
-          e.key === "ArrowLeft"
-            ? Math.max(0, curIdx - 1)
-            : Math.min(desks.length - 1, curIdx + 1);
+        const nextIdx = isPrev
+          ? Math.max(0, curIdx - 1)
+          : Math.min(desks.length - 1, curIdx + 1);
         if (nextIdx !== curIdx) {
           handleSelectDesk(desks[nextIdx].id);
         }
