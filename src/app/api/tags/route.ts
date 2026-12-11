@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { validateTagName } from "./lib";
-import { isValidTagColor } from "@/lib/tagColors";
+import { isValidTagColor, normalizeTagColor, pickAutoTagColor } from "@/lib/tagColors";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -74,8 +74,21 @@ export async function POST(req: Request) {
     return Response.json(existing, { status: 200 });
   }
 
+  let resolvedColor: string | null;
+  if (rawColor === undefined) {
+    const existingColors = await prisma.tag.findMany({ select: { color: true } });
+    resolvedColor = pickAutoTagColor(
+      existingColors.map((t) => t.color),
+      validation.name
+    );
+  } else if (rawColor === null) {
+    resolvedColor = null;
+  } else {
+    resolvedColor = normalizeTagColor(rawColor);
+  }
+
   const tag = await prisma.tag.create({
-    data: { name: validation.name, color: rawColor ?? null },
+    data: { name: validation.name, color: resolvedColor },
     select: { id: true, name: true, color: true },
   });
   return Response.json(tag, { status: 201 });

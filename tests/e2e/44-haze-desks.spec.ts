@@ -95,13 +95,24 @@ test.describe("Haze — Desks", () => {
     await input.press("Enter");
     await expect(page.locator('[data-testid="desk-tab"]').nth(1)).toContainText("Ideas");
 
-    // Navigate back and forth with ArrowLeft / ArrowRight
+    // Navigate back and forth with ArrowLeft / ArrowRight and Alt+1 / Alt+2
     await page.keyboard.press("ArrowLeft");
     await expect(page.locator('[data-testid="desk-tab"]').nth(0)).toHaveAttribute(
       "data-active",
       "true"
     );
     await expect(page.locator("div[data-haze-id]", { hasText: "nota inicial" })).toBeVisible();
+
+    await page.keyboard.press("Alt+Digit2");
+    await expect(page.locator('[data-testid="desk-tab"]').nth(1)).toHaveAttribute(
+      "data-active",
+      "true"
+    );
+    await page.keyboard.press("Alt+Digit1");
+    await expect(page.locator('[data-testid="desk-tab"]').nth(0)).toHaveAttribute(
+      "data-active",
+      "true"
+    );
   });
 
   test("T3: desks-move-card-and-batch", async ({ page }) => {
@@ -151,8 +162,8 @@ test.describe("Haze — Desks", () => {
     const baseUrl = getBaseUrl();
     const d1 = await createDeskApi(baseUrl);
     const d2 = await createDeskApi(baseUrl, "Extra");
-    // Fill d1 with enough tall cards so adding another overflows 800px viewport
-    for (let i = 1; i <= 10; i++) {
+    // Fill d1 with enough tall cards so it is at capacity and adding another overflows 800px viewport
+    for (let i = 1; i <= 9; i++) {
       await createHazeInDeskApi(
         baseUrl,
         `Card llena ${i}\nLínea 2 de relleno\nLínea 3 de relleno\nLínea 4 de relleno`,
@@ -165,14 +176,23 @@ test.describe("Haze — Desks", () => {
     await page.waitForTimeout(200);
     await page.locator(`[data-testid="desk-tab"][data-desk-id="${d2.id}"]`).click();
     const overflowCard = page.locator("div[data-haze-id]", { hasText: "Card que desborda" });
-    await overflowCard.hover();
-    await overflowCard.locator('[data-testid="card-move-desk-btn"]').click();
-    await overflowCard.locator(`[data-testid="card-move-desk-option"][data-desk-id="${d1.id}"]`).click();
+    await expect(overflowCard).toBeVisible();
+    const d1Tab = page.locator(`[data-testid="desk-tab"][data-desk-id="${d1.id}"]`);
+    const cardBox = await overflowCard.locator("p").boundingBox();
+    const tabBox = await d1Tab.boundingBox();
+    expect(cardBox).not.toBeNull();
+    expect(tabBox).not.toBeNull();
+    await page.mouse.move(cardBox!.x + cardBox!.width / 2, cardBox!.y + cardBox!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(tabBox!.x + tabBox!.width / 2, tabBox!.y + tabBox!.height / 2, {
+      steps: 10,
+    });
+    await page.mouse.up();
 
     // Since d1 is full, it creates a new desk at the end rather than overflowing d1
     await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(2);
     const allTabs = page.locator('[data-testid="desk-tab"]');
-    await expect(allTabs.nth(0)).toContainText("10");
+    await expect(allTabs.nth(0)).toContainText("9");
     await expect(allTabs.nth(1)).toContainText("1");
   });
 
@@ -202,6 +222,26 @@ test.describe("Haze — Desks", () => {
     await expect(
       page.locator(`[data-testid="filtered-desk-thumbnail"][data-desk-id="${d1.id}"] [data-testid="desk-match-badge"]`)
     ).toHaveText("1");
+
+    // Drag filtered card "uno foco" onto Mesa B thumbnail without leaving filtered mode
+    const filteredCard = page.locator("div[data-haze-id]", { hasText: "uno foco" });
+    const d2Thumb = page.locator(`[data-testid="filtered-desk-thumbnail"][data-desk-id="${d2.id}"]`);
+    const fBox = await filteredCard.locator("p").boundingBox();
+    const tBox = await d2Thumb.boundingBox();
+    expect(fBox).not.toBeNull();
+    expect(tBox).not.toBeNull();
+    await page.mouse.move(fBox!.x + fBox!.width / 2, fBox!.y + fBox!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(tBox!.x + tBox!.width / 2, tBox!.y + tBox!.height / 2, { steps: 10 });
+    await page.mouse.up();
+
+    await expect(page.locator('[data-testid="desk-switcher"]')).toHaveAttribute(
+      "data-mode",
+      "temporal"
+    );
+    await expect(
+      page.locator(`[data-testid="filtered-desk-thumbnail"][data-desk-id="${d2.id}"] [data-testid="desk-match-badge"]`)
+    ).toHaveText("2");
 
     // Restore custom desks
     await page.locator('[data-testid="restore-desks-btn"]').click();

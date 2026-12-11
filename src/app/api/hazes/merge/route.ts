@@ -71,7 +71,9 @@ export async function POST(req: Request) {
     return merged;
   });
 
-  scheduleHazeAutoTag(result.id);
+  if (result.hazeTags.length === 0) {
+    scheduleHazeAutoTag(result.id);
+  }
 
   return Response.json(
     {

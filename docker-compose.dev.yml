@@ -15,10 +15,14 @@ services:
     image: node:22-alpine
     working_dir: /app
     container_name: path-dev-app
-    env_file: .env.docker
+    env_file: .env
     environment:
-      DATABASE_URL: postgresql://path:path@db:5432/path?schema=public
+      NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: ${DATABASE_URL:-postgresql://path:path@db:5432/path?schema=public}
       ATTACHMENTS_DIR: /app/data/uploads
+      COMPOSE_PROFILES: ${COMPOSE_PROFILES:-}
+      PATH_JEV_URL: ${PATH_JEV_URL:-http://ai:8080}
+      PATH_LLM_URL: ${PATH_LLM_URL:-http://ai:8080}
     ports:
       - "3000:3000"
     volumes:
@@ -72,6 +76,43 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  ai-init:
+    image: node:22-alpine
+    container_name: path-dev-ai-init
+    profiles: ["ai"]
+    environment:
+      MODELS_DIR: /models
+      JEV_HF_REPO: ${JEV_HF_REPO:-}
+      LLM_HF_REPO: ${LLM_HF_REPO:-}
+      HF_TOKEN: ${HF_TOKEN:-}
+    volumes:
+      - ./scripts/download-models.mjs:/download-models.mjs:ro
+      - ${MODELS_DIR:-./data/models}:/models
+    command: ["node", "/download-models.mjs"]
+    restart: "no"
+
+  ai:
+    image: ${LLAMA_SERVER_IMAGE:-ghcr.io/ggml-org/llama.cpp:server}
+    container_name: path-dev-ai
+    profiles: ["ai"]
+    depends_on:
+      ai-init:
+        condition: service_completed_successfully
+    environment:
+      LLAMA_ARG_MODELS_DIR: /models
+      LLAMA_ARG_MODELS_MAX: 1
+      LLAMA_CACHE: /models
+      HF_HOME: /models/hf
+      LLAMA_ARG_THREADS: ${LLAMA_THREADS:-4}
+      LLAMA_ARG_CTX_SIZE: ${AI_CTX_SIZE:-8192}
+      LLAMA_ARG_HOST: 0.0.0.0
+      LLAMA_ARG_PORT: 8080
+    volumes:
+      - ${MODELS_DIR:-./data/models}:/models
+    ports:
+      - "127.0.0.1:18080:8080"
+    restart: unless-stopped
 
 volumes:
   pgdata-dev:

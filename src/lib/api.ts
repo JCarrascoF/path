@@ -63,8 +63,48 @@ export type AutoTagConfig = {
   thresholdAuto: number;
   thresholdSuggest: number;
   maxAutoTags: number;
-  availableJevModels?: string[];
-  availableLlmModels?: string[];
+  inspectorEnabled?: boolean;
+};
+
+export type AutoTagRunRecord = {
+  id: string;
+  kind?: "auto-tag" | "suggest-color" | "catalog-audit";
+  hazeId: string;
+  excerpt: string;
+  startedAt: string;
+  durationMs: number;
+  status: "completed" | "skipped" | "error";
+  reason?: string;
+  jev?: {
+    model: string;
+    protocol: string;
+    thresholdAuto: number;
+    thresholdSuggest: number;
+    durationMs?: number;
+    request?: unknown;
+    scores: { tagName: string; probability: number; selected: boolean }[];
+    error?: string;
+  };
+  llm?: {
+    model: string;
+    durationMs?: number;
+    request?: unknown;
+    generatedTags: string[];
+    appliedTags: string[];
+    rawOutput?: string;
+    error?: string;
+  };
+};
+
+export type AutoTagStatus = {
+  configured: boolean;
+  llmConfigured: boolean;
+  running: boolean;
+  reviewRunning: boolean;
+  queueLength: number;
+  currentHazeId: string | null;
+  activeStage: "link-preview" | "jev" | "llm" | "review" | null;
+  recentRuns: AutoTagRunRecord[];
 };
 
 export type HazeDeskPreviewItem = {
@@ -302,21 +342,30 @@ export const api = {
       method: "DELETE",
     }),
 
-  // Auto-tagging config & review
+  // Auto-tagging config, status & review
   getAutoTagConfig: () => request<AutoTagConfig>("/api/auto-tag/config"),
+  getAutoTagStatus: () => request<AutoTagStatus>("/api/auto-tag/status"),
   updateAutoTagConfig: (data: {
-    jevModel?: string;
-    llmModel?: string;
     jevProtocol?: "systemone" | "chat";
     thresholdAuto?: number;
     thresholdSuggest?: number;
     maxAutoTags?: number;
   }) => request<AutoTagConfig>("/api/auto-tag/config", patch(data)),
-  triggerAutoTagReview: () =>
+  triggerAutoTagReview: (options?: {
+    includeUntagged?: boolean;
+    asyncHazeQueue?: boolean;
+  }) =>
     request<{ evaluatedHazes: number; prunedAutoTags: number; createdProposals: number }>(
       "/api/auto-tag/review",
+      post(options ?? {})
+    ),
+  retagHaze: (id: string) =>
+    request<{ queued: boolean; configured: boolean }>(
+      `/api/hazes/${id}/auto-tag`,
       post({})
     ),
+  clearAutoTagRuns: () =>
+    request<AutoTagStatus>("/api/auto-tag/status", { method: "DELETE" }),
 
   // Summit — tablero (docs/summit/spec/board.md)
   getBoard: (params?: { includeArchived?: boolean; order?: SummitOrder }) => {

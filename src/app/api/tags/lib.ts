@@ -28,8 +28,8 @@ type TxClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 /**
  * Merges `sourceTagId` into `targetTagId` inside an active Prisma transaction:
- * remaps HazeTag (manual prevails over auto), DocumentTag, CardTag, and
- * HazeTagDismissal without duplicates, then deletes the source tag.
+ * remaps HazeTag (manual prevails over auto), DocumentTag, CardTag without
+ * duplicates, then deletes the source tag.
  */
 export async function mergeTagsInTx(
   tx: TxClient,
@@ -49,13 +49,12 @@ export async function mergeTagsInTx(
     throw new TagMergeError("Tag not found", 404);
   }
 
-  const [sourceHazeTags, targetHazeTags, sourceDocTags, sourceCardTags, sourceDismissals] =
+  const [sourceHazeTags, targetHazeTags, sourceDocTags, sourceCardTags] =
     await Promise.all([
       tx.hazeTag.findMany({ where: { tagId: sourceTagId } }),
       tx.hazeTag.findMany({ where: { tagId: targetTagId } }),
       tx.documentTag.findMany({ where: { tagId: sourceTagId } }),
       tx.cardTag.findMany({ where: { tagId: sourceTagId } }),
-      tx.hazeTagDismissal.findMany({ where: { tagId: sourceTagId } }),
     ]);
 
   const targetHazeMap = new Map(targetHazeTags.map((ht) => [ht.hazeId, ht]));
@@ -85,13 +84,6 @@ export async function mergeTagsInTx(
   if (sourceCardTags.length > 0) {
     await tx.cardTag.createMany({
       data: sourceCardTags.map((c) => ({ cardId: c.cardId, tagId: targetTagId })),
-      skipDuplicates: true,
-    });
-  }
-
-  if (sourceDismissals.length > 0) {
-    await tx.hazeTagDismissal.createMany({
-      data: sourceDismissals.map((d) => ({ hazeId: d.hazeId, tagId: targetTagId })),
       skipDuplicates: true,
     });
   }

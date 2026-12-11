@@ -23,10 +23,27 @@ cleanup() {
 
 trap cleanup INT TERM EXIT
 
+if [ -f .env ]; then
+  set -a
+  # shellcheck disable=SC1091
+  source .env
+  set +a
+fi
+
 echo "Starting dev database..."
 docker compose -f "$COMPOSE_FILE" up -d --wait db
 
+if [[ ",${COMPOSE_PROFILES:-}," == *",ai,"* ]]; then
+  echo "Checking/downloading AI models (ai-init)..."
+  docker compose -f "$COMPOSE_FILE" up --remove-orphans ai-init
+  echo "Starting AI sidecar (ai router mode)..."
+  docker compose -f "$COMPOSE_FILE" up -d --remove-orphans ai
+  export PATH_JEV_URL="${PATH_JEV_URL:-http://127.0.0.1:18080}"
+  export PATH_LLM_URL="${PATH_LLM_URL:-http://127.0.0.1:18080}"
+fi
+
 echo "Applying Prisma migrations..."
+export DATABASE_URL="${DATABASE_URL:-postgresql://path:path@localhost:5432/path?schema=public}"
 npx prisma migrate deploy
 
 echo "Starting Next.js dev server..."

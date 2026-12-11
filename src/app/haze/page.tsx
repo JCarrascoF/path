@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import AppSwitcher from "@/components/AppSwitcher";
 import { CommandPaletteButton } from "@/components/CommandPalette";
-import { TagManagerButton } from "@/components/TagManagerModal";
 import NewHazeButton from "./NewHazeButton";
 import { useHazesCount } from "./overview/OverviewView";
 import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
@@ -42,7 +41,6 @@ export default function HazeOverview() {
         <AppSwitcher current={{ label: "Haze", path: "/haze" }} />
         <div className="flex items-center gap-2 md:gap-3">
           <span className="text-xs text-ink-muted">{hazesCount} hazes</span>
-          <TagManagerButton />
           <CommandPaletteButton />
           <span className="hidden md:inline-flex">
             <NewHazeButton />
