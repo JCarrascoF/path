@@ -123,7 +123,7 @@ type Props = {
   onGround: (id: string) => void;
   onDelete: (id: string) => void;
   onUpdateTags?: (hazeId: string, tagIds: string[]) => void;
-  onUnlinkAutoTag?: (hazeId: string, tagId: string) => void;
+  onUnlinkTag?: (hazeId: string, tagId: string) => void;
   onToggleFullscreen: (id: string) => void;
 };
 
@@ -174,7 +174,7 @@ export default function HazeCard({
   onGround,
   onDelete,
   onUpdateTags,
-  onUnlinkAutoTag,
+  onUnlinkTag,
   onToggleFullscreen,
 }: Props) {
   const { locale, t } = useI18n();
@@ -668,14 +668,14 @@ export default function HazeCard({
                 className={`group/tag ${colorDef ? `border ${colorDef.pillClass}` : ""}`}
               >
                 <span>{tItem.name}</span>
-                {onUnlinkAutoTag && (
+                {onUnlinkTag && (
                   <button
                     type="button"
                     data-testid={isAuto ? `unlink-auto-tag-${tItem.id}` : `unlink-tag-${tItem.id}`}
                     aria-label={t("tag.remove").replace("{name}", tItem.name)}
                     onClick={(e) => {
                       e.stopPropagation();
-                      onUnlinkAutoTag(haze.id, tItem.id);
+                      onUnlinkTag(haze.id, tItem.id);
                     }}
                     className={`rounded text-ink-muted transition-all duration-150 hover:text-danger ${
                       touchHovered

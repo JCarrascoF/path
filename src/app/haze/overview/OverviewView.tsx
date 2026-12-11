@@ -1057,7 +1057,7 @@ export function OverviewView() {
                       })
                       .catch(() => {});
                   }}
-                  onUnlinkAutoTag={(hazeId, tagId) => {
+                  onUnlinkTag={(hazeId, tagId) => {
                     void api
                       .unlinkHazeTag(hazeId, tagId)
                       .then((res) => {
