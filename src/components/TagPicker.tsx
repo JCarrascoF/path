@@ -43,11 +43,13 @@ function ColorDotRow({
   current,
   onPick,
   noColorLabel,
+  customColorLabel,
 }: {
   testIdPrefix: string;
   current: string | null | undefined;
   onPick: (color: string | null) => void;
   noColorLabel: string;
+  customColorLabel: string;
 }) {
   const customHex = getTagColorDef(current, 100)?.hex ?? "#3b82f6";
   return (
@@ -63,7 +65,7 @@ function ColorDotRow({
       />
       <input
         type="color"
-        aria-label="Custom color"
+        aria-label={customColorLabel}
         data-testid={`${testIdPrefix}-custom`}
         value={customHex}
         onChange={(e) => onPick(e.target.value)}
@@ -333,6 +335,7 @@ export default function TagPicker({
                         current={createColor}
                         onPick={setCreateColor}
                         noColorLabel={t("tag.noColor")}
+                        customColorLabel={t("tag.customColor")}
                       />
                     </div>
                   )}
@@ -346,6 +349,7 @@ export default function TagPicker({
                         current={tagItem.color ?? null}
                         onPick={(color) => void updateColor(tagItem, color)}
                         noColorLabel={t("tag.noColor")}
+                        customColorLabel={t("tag.customColor")}
                       />
                     </div>
                   )}

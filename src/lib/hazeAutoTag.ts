@@ -1,3 +1,4 @@
+import type { AutoTagRunRecord } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import { extractFirstExternalUrl, type LinkPreview } from "@/lib/hazeLinkPreview";
 import { isHexTagColor, normalizeTagColor, pickAutoTagColor } from "@/lib/tagColors";
@@ -21,36 +22,6 @@ function isJevSaturated(scores: TagDecisionScore[], thresholdAuto: number): bool
 }
 
 export type AutoTagStage = "link-preview" | "jev" | "llm" | "review";
-
-export type AutoTagRunRecord = {
-  id: string;
-  kind?: "auto-tag" | "suggest-color" | "catalog-audit";
-  hazeId: string;
-  excerpt: string;
-  startedAt: string;
-  durationMs: number;
-  status: "completed" | "skipped" | "error";
-  reason?: string;
-  jev?: {
-    model: string;
-    protocol: string;
-    thresholdAuto: number;
-    thresholdSuggest: number;
-    durationMs?: number;
-    request?: unknown;
-    scores: { tagName: string; probability: number; selected: boolean }[];
-    error?: string;
-  };
-  llm?: {
-    model: string;
-    durationMs?: number;
-    request?: unknown;
-    generatedTags: string[];
-    appliedTags: string[];
-    rawOutput?: string;
-    error?: string;
-  };
-};
 
 type AutoTagQueueState = {
   queue: string[];

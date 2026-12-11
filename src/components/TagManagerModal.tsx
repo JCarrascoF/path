@@ -1044,7 +1044,7 @@ export default function TagManagerModal({
             <div className="flex items-center gap-2">
               <input
                 type="color"
-                aria-label="Custom color"
+                aria-label={t("tag.customColor")}
                 data-testid={`tag-color-custom-${colorPickerState.tag.id}`}
                 value={getTagColorDef(draftColor, 100)?.hex ?? "#3b82f6"}
                 onChange={(e) => {

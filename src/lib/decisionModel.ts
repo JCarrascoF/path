@@ -606,6 +606,7 @@ export async function evaluateTagsWithLlm(
   }
 }
 
+/** Test convenience wrapper: extracts only `newTags` from `evaluateTagsWithLlm`. */
 export async function generateNewTagsWithLlm(
   stateText: string,
   existingTagNames: string[],

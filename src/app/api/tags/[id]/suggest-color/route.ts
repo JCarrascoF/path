@@ -60,7 +60,7 @@ export async function POST(
       id: `${startedAt}-color-${tag.id}`,
       kind: "suggest-color",
       hazeId: `tag:${tag.id}`,
-      excerpt: `Color: #${tag.name}`,
+      excerpt: `Color: ${tag.name}`,
       startedAt: new Date(startedAt).toISOString(),
       durationMs: Date.now() - startedAt,
       status: trace.error ? "error" : "completed",
