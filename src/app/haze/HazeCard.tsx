@@ -271,7 +271,7 @@ export default function HazeCard({
             : touchHovered
               ? "-translate-y-1 scale-[1.015] rounded-b-none border-accent/50 shadow-[0_18px_48px_rgba(0,0,0,0.34)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.95)]"
               : "border-subtle [@media(hover:hover)]:hover:border-default"
-        } ${tagPickerOpen ? "rounded-b-none border-default" : ""} ${fullscreen ? "-translate-y-1 scale-[1.015] rounded-b-none border-accent shadow-[0_18px_48px_rgba(0,0,0,0.34)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.95)]" : ""}`}
+        } ${tagPickerOpen ? "rounded-b-none border-default" : ""} ${fullscreen ? "-translate-y-1 scale-[1.015] rounded-b-none border-default shadow-[0_18px_48px_rgba(0,0,0,0.34)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.95)]" : ""}`}
       onMouseEnter={() => {
         setIsHovered(true);
         if (!isDragging) onHoverChange?.(true);
@@ -619,7 +619,7 @@ export default function HazeCard({
         data-testid="haze-card-footer"
         className={`absolute inset-x-[-1px] top-[calc(100%-1px)] z-20 flex origin-top items-center justify-between gap-2 rounded-b-lg border border-t-0 bg-surface px-4 pb-3 pt-1.5 shadow-[0_20px_32px_-10px_rgba(0,0,0,0.34)] transition-all duration-[var(--motion-duration-normal)] ease-[var(--motion-ease-out)] motion-reduce:transition-none dark:shadow-[0_24px_38px_-10px_rgba(0,0,0,0.95)] ${
           fullscreen
-            ? "border-accent"
+            ? "border-default"
             : selected
               ? "border-accent"
               : touchHovered
