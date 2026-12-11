@@ -402,7 +402,6 @@ export const ModelName = {
   Haze: 'Haze',
   Tag: 'Tag',
   HazeTag: 'HazeTag',
-  HazeTagDismissal: 'HazeTagDismissal',
   TagReviewProposal: 'TagReviewProposal',
   Document: 'Document',
   DocumentTag: 'DocumentTag',
@@ -427,7 +426,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "project" | "hazeDesk" | "haze" | "tag" | "hazeTag" | "hazeTagDismissal" | "tagReviewProposal" | "document" | "documentTag" | "column" | "card" | "cardTag" | "comment" | "savedView" | "attachment"
+    modelProps: "project" | "hazeDesk" | "haze" | "tag" | "hazeTag" | "tagReviewProposal" | "document" | "documentTag" | "column" | "card" | "cardTag" | "comment" | "savedView" | "attachment"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -798,80 +797,6 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.HazeTagCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.HazeTagCountAggregateOutputType> | number
-        }
-      }
-    }
-    HazeTagDismissal: {
-      payload: Prisma.$HazeTagDismissalPayload<ExtArgs>
-      fields: Prisma.HazeTagDismissalFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.HazeTagDismissalFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.HazeTagDismissalFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload>
-        }
-        findFirst: {
-          args: Prisma.HazeTagDismissalFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.HazeTagDismissalFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload>
-        }
-        findMany: {
-          args: Prisma.HazeTagDismissalFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload>[]
-        }
-        create: {
-          args: Prisma.HazeTagDismissalCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload>
-        }
-        createMany: {
-          args: Prisma.HazeTagDismissalCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.HazeTagDismissalCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload>[]
-        }
-        delete: {
-          args: Prisma.HazeTagDismissalDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload>
-        }
-        update: {
-          args: Prisma.HazeTagDismissalUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload>
-        }
-        deleteMany: {
-          args: Prisma.HazeTagDismissalDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.HazeTagDismissalUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.HazeTagDismissalUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload>[]
-        }
-        upsert: {
-          args: Prisma.HazeTagDismissalUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$HazeTagDismissalPayload>
-        }
-        aggregate: {
-          args: Prisma.HazeTagDismissalAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateHazeTagDismissal>
-        }
-        groupBy: {
-          args: Prisma.HazeTagDismissalGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.HazeTagDismissalGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.HazeTagDismissalCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.HazeTagDismissalCountAggregateOutputType> | number
         }
       }
     }
@@ -1636,15 +1561,6 @@ export const HazeTagScalarFieldEnum = {
 export type HazeTagScalarFieldEnum = (typeof HazeTagScalarFieldEnum)[keyof typeof HazeTagScalarFieldEnum]
 
 
-export const HazeTagDismissalScalarFieldEnum = {
-  hazeId: 'hazeId',
-  tagId: 'tagId',
-  createdAt: 'createdAt'
-} as const
-
-export type HazeTagDismissalScalarFieldEnum = (typeof HazeTagDismissalScalarFieldEnum)[keyof typeof HazeTagDismissalScalarFieldEnum]
-
-
 export const TagReviewProposalScalarFieldEnum = {
   id: 'id',
   kind: 'kind',
@@ -2100,7 +2016,6 @@ export type GlobalOmitConfig = {
   haze?: Prisma.HazeOmit
   tag?: Prisma.TagOmit
   hazeTag?: Prisma.HazeTagOmit
-  hazeTagDismissal?: Prisma.HazeTagDismissalOmit
   tagReviewProposal?: Prisma.TagReviewProposalOmit
   document?: Prisma.DocumentOmit
   documentTag?: Prisma.DocumentTagOmit

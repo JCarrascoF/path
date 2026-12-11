@@ -28,8 +28,8 @@ type TxClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 /**
  * Merges `sourceTagId` into `targetTagId` inside an active Prisma transaction:
- * remaps HazeTag (manual prevails over auto), DocumentTag, CardTag, and
- * HazeTagDismissal without duplicates, then deletes the source tag.
+ * remaps HazeTag (manual prevails over auto), DocumentTag, CardTag without
+ * duplicates, then deletes the source tag.
  */
 export async function mergeTagsInTx(
   tx: TxClient,
