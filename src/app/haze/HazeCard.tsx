@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, ExternalLink, Loader2, Maximize2, Paperclip, Sparkles, Trash2, X } from "lucide-react";
+import { Check, Copy, ExternalLink, Loader2, Maximize2, Paperclip, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { api, type Haze } from "@/lib/api";
 import { useActiveAutoTagHazeId, useAutoTagConfigured, waitForAutoTagIdle } from "@/lib/useAutoTagConfigured";
 import { useI18n, type Locale } from "@/lib/i18n";
@@ -696,18 +696,31 @@ export default function HazeCard({
                 if (e.key === "Enter" || e.key === " ") e.stopPropagation();
               }}
             >
-              <TagPicker
-                compact
-                allowColor
-                dropdownPlacement="bottom"
-                triggerTestId="card-add-tag-btn"
-                triggerLabel={t("haze.addTag")}
-                selected={haze.tags}
-                open={tagPickerOpen}
-                setOpen={setTagPickerOpen}
-                onChange={(tagIds) => onUpdateTags(haze.id, tagIds)}
-                onTagUpdated={() => window.dispatchEvent(new Event("path:hazes-updated"))}
-              />
+              {tagPickerOpen ? (
+                <TagPicker
+                  compact
+                  allowColor
+                  dropdownPlacement="bottom"
+                  triggerTestId="card-add-tag-btn"
+                  triggerLabel={t("haze.addTag")}
+                  selected={haze.tags}
+                  open={tagPickerOpen}
+                  setOpen={setTagPickerOpen}
+                  onChange={(tagIds) => onUpdateTags(haze.id, tagIds)}
+                  onTagUpdated={() => window.dispatchEvent(new Event("path:hazes-updated"))}
+                />
+              ) : (
+                <button
+                  type="button"
+                  data-testid="card-add-tag-btn"
+                  aria-label={t("haze.addTag")}
+                  title={t("haze.addTag")}
+                  onClick={() => setTagPickerOpen(true)}
+                  className={`flex h-6 w-6 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
             </div>
           )}
           {autoTagConfigured && (

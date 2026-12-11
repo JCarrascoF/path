@@ -109,11 +109,12 @@ export default function TagPicker({
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    if (compact && !open) return;
     api.getTags().then(setTags).catch((err) => {
       console.error("[TagPicker]", err);
       setError(t("tag.errorLoad"));
     });
-  }, [t]);
+  }, [compact, open, t]);
 
   // Foco automático al abrir.
   useEffect(() => {
