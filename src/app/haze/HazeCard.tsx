@@ -7,6 +7,7 @@ import { useActiveAutoTagHazeId, useAutoTagConfigured, waitForAutoTagIdle } from
 import { useI18n, type Locale } from "@/lib/i18n";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import TagPicker from "@/components/TagPicker";
 import {
   extractFirstExternalUrl,
   formatCleanUrl,
@@ -121,6 +122,7 @@ type Props = {
   onOpen: (id: string) => void;
   onGround: (id: string) => void;
   onDelete: (id: string) => void;
+  onUpdateTags?: (hazeId: string, tagIds: string[]) => void;
   onUnlinkAutoTag?: (hazeId: string, tagId: string) => void;
   onToggleFullscreen: (id: string) => void;
 };
@@ -171,6 +173,7 @@ export default function HazeCard({
   onOpen,
   onGround,
   onDelete,
+  onUpdateTags,
   onUnlinkAutoTag,
   onToggleFullscreen,
 }: Props) {
@@ -181,6 +184,7 @@ export default function HazeCard({
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [copied, setCopied] = useState(false);
   const [retagging, setRetagging] = useState(false);
+  const [tagPickerOpen, setTagPickerOpen] = useState(false);
   const autoTagConfigured = useAutoTagConfigured();
   const activeAutoTagHazeId = useActiveAutoTagHazeId();
   const isAiProcessing = activeAutoTagHazeId === haze.id;
@@ -222,7 +226,7 @@ export default function HazeCard({
   const seed = (hashHazeId(haze.id) ^ (Math.imul(shuffleNonce, 0x9e3779b9) >>> 0)) >>> 0;
   const deskTilt = DESK_TILTS[seed % DESK_TILTS.length];
   const isDragging = dragPos !== null;
-  const isElevated = isHovered || touchHovered || fullscreen || isDragging;
+  const isElevated = isHovered || touchHovered || fullscreen || isDragging || tagPickerOpen;
   const topDeskZ = deskPosition ? Math.max(maxDeskZ ?? 1, deskPosition.zIndex) : 0;
 
   return (
@@ -267,7 +271,7 @@ export default function HazeCard({
             : touchHovered
               ? "-translate-y-1 scale-[1.015] rounded-b-none border-accent/50 shadow-[0_18px_48px_rgba(0,0,0,0.34)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.95)]"
               : "border-subtle [@media(hover:hover)]:hover:border-default"
-        } ${fullscreen ? "rounded-b-none border-accent border-b-0 ring-1 ring-accent" : ""}`}
+        } ${tagPickerOpen ? "rounded-b-none border-default" : ""} ${fullscreen ? "rounded-b-none border-accent border-b-0 ring-1 ring-accent" : ""}`}
       onMouseEnter={() => {
         setIsHovered(true);
         if (!isDragging) onHoverChange?.(true);
@@ -621,7 +625,7 @@ export default function HazeCard({
                 ? "border-accent/50"
                 : "border-subtle [@media(hover:hover)]:group-hover:border-default"
         } ${
-          touchHovered || fullscreen
+          touchHovered || fullscreen || tagPickerOpen
             ? "pointer-events-auto translate-y-0 scale-y-100 opacity-100"
             : "pointer-events-none -translate-y-1.5 scale-y-95 opacity-0 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:scale-y-100 [@media(hover:hover)]:group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:scale-y-100 group-focus-within:opacity-100"
         }`}
@@ -684,6 +688,28 @@ export default function HazeCard({
               </Badge>
             );
           })}
+          {onUpdateTags && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") e.stopPropagation();
+              }}
+            >
+              <TagPicker
+                compact
+                allowColor
+                dropdownPlacement="bottom"
+                triggerTestId="card-add-tag-btn"
+                triggerLabel={t("haze.addTag")}
+                selected={haze.tags}
+                open={tagPickerOpen}
+                setOpen={setTagPickerOpen}
+                onChange={(tagIds) => onUpdateTags(haze.id, tagIds)}
+                onTagUpdated={() => window.dispatchEvent(new Event("path:hazes-updated"))}
+              />
+            </div>
+          )}
           {autoTagConfigured && (
             <Button
               variant="ghost"

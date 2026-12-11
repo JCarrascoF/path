@@ -995,6 +995,18 @@ export function OverviewView() {
                   onOpen={openCard}
                   onGround={(id) => setGroundTarget(id)}
                   onDelete={(id) => setDeleteTarget(id)}
+                  onUpdateTags={(hazeId, tagIds) => {
+                    void api
+                      .updateHaze(hazeId, { tagIds })
+                      .then((res) => {
+                        setHazes((prev) =>
+                          prev.map((item) =>
+                            item.id === hazeId ? { ...item, tags: res.tags } : item
+                          )
+                        );
+                      })
+                      .catch(() => {});
+                  }}
                   onUnlinkAutoTag={(hazeId, tagId) => {
                     void api
                       .unlinkHazeTag(hazeId, tagId)
