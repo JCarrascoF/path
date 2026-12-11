@@ -271,7 +271,7 @@ export default function HazeCard({
             : touchHovered
               ? "-translate-y-1 scale-[1.015] rounded-b-none border-accent/50 shadow-[0_18px_48px_rgba(0,0,0,0.34)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.95)]"
               : "border-subtle [@media(hover:hover)]:hover:border-default"
-        } ${tagPickerOpen ? "rounded-b-none border-default" : ""} ${fullscreen ? "rounded-b-none border-accent border-b-0" : ""}`}
+        } ${tagPickerOpen ? "rounded-b-none border-default" : ""} ${fullscreen ? "-translate-y-1 scale-[1.015] rounded-b-none border-accent shadow-[0_18px_48px_rgba(0,0,0,0.34)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.95)]" : ""}`}
       onMouseEnter={() => {
         setIsHovered(true);
         if (!isDragging) onHoverChange?.(true);
@@ -504,6 +504,7 @@ export default function HazeCard({
             aria-pressed={fullscreen}
             onClick={(e) => {
               e.stopPropagation();
+              e.currentTarget.blur();
               onToggleFullscreen(haze.id);
             }}
           >

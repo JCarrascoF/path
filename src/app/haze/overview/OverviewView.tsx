@@ -200,22 +200,11 @@ export function OverviewView() {
 
   useEffect(() => {
     if (!fullscreenCardId) return;
-    const onPointerDown = (e: PointerEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (!target) return;
-      if (target.closest(`[data-haze-id="${fullscreenCardId}"]`)) return;
-      if (target.closest('[role="dialog"]')) return;
-      setFullscreenCardId(null);
-    };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setFullscreenCardId(null);
     };
-    window.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [fullscreenCardId]);
   const [hoveredHazeId, setHoveredHazeId] = useState<string | null>(null);
   const [hoveredTagId, setHoveredTagId] = useState<string | null>(null);
