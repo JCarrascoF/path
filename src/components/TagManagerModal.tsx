@@ -17,6 +17,7 @@ import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Input";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { api } from "@/lib/api";
+import { useAutoTagActivity } from "@/lib/useAutoTagConfigured";
 import { useI18n } from "@/lib/i18n";
 import { getTagColorDef } from "@/lib/tagColors";
 import { useTagLuminanceCap } from "@/lib/useTagLuminanceCap";
@@ -135,16 +136,8 @@ export default function TagManagerModal({
   const [processingProposalId, setProcessingProposalId] = useState<string | null>(null);
 
   // Auto-tag status & manual batch re-tag (R9, R10)
-  const [autoTagStatus, setAutoTagStatus] = useState<{
-    configured: boolean;
-    llmConfigured: boolean;
-    running: boolean;
-    reviewRunning: boolean;
-    queueLength: number;
-    currentHazeId: string | null;
-  } | null>(null);
+  const { configured: aiConfigured, status: autoTagStatus } = useAutoTagActivity();
   const [triggeringRetag, setTriggeringRetag] = useState(false);
-  const wasAiBusyRef = useRef(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -177,16 +170,6 @@ export default function TagManagerModal({
     }
   }, [queryClient]);
 
-  const loadStatus = useCallback(async () => {
-    try {
-      const status = await api.getAutoTagStatus();
-      setAutoTagStatus(status);
-      return status;
-    } catch {
-      return null;
-    }
-  }, []);
-
   useEffect(() => {
     if (!open) return;
     setQuery("");
@@ -194,35 +177,18 @@ export default function TagManagerModal({
     setMergingId(null);
     setDeleteCandidate(null);
     setManualProposalConfirm(null);
-    wasAiBusyRef.current = false;
     void loadData();
+  }, [open, loadData]);
 
-    const es = new EventSource("/api/auto-tag/stream");
-    es.onmessage = (event) => {
-      try {
-        setAutoTagStatus(JSON.parse(event.data) as typeof autoTagStatus);
-      } catch {
-        // Ignore malformed SSE payload.
-      }
-    };
-    return () => {
-      es.close();
-    };
+  // Refresh tags/proposals when the shared stream reports idle after a busy run.
+  useEffect(() => {
+    if (!open) return;
+    const onUpdated = () => void loadData();
+    window.addEventListener("path:hazes-updated", onUpdated);
+    return () => window.removeEventListener("path:hazes-updated", onUpdated);
   }, [open, loadData]);
 
   const isAiBusy = Boolean(autoTagStatus?.running || autoTagStatus?.reviewRunning);
-
-  useEffect(() => {
-    if (!open) return;
-    if (isAiBusy) {
-      wasAiBusyRef.current = true;
-      return;
-    }
-    if (wasAiBusyRef.current) {
-      wasAiBusyRef.current = false;
-      void Promise.all([loadData(), invalidateAppTags()]);
-    }
-  }, [open, isAiBusy, loadData, invalidateAppTags]);
 
   const handleRetagUntagged = async () => {
     setTriggeringRetag(true);
@@ -232,7 +198,7 @@ export default function TagManagerModal({
         includeUntagged: true,
         asyncHazeQueue: true,
       });
-      const next = await loadStatus();
+      const next = await api.getAutoTagStatus().catch(() => null);
       if (!next?.running && !next?.reviewRunning) {
         await Promise.all([loadData(), invalidateAppTags()]);
       }
@@ -443,17 +409,15 @@ export default function TagManagerModal({
     setSavingBatchMerge(true);
     setErrorMsg(null);
     try {
-      for (const sourceTagId of sources) {
-        const res = await fetch("/api/tags/merge", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sourceTagId, targetTagId: batchMergeTargetId }),
-        });
-        if (!res.ok) {
-          const data = (await res.json().catch(() => ({}))) as { error?: string };
-          setErrorMsg(data.error ?? t("common.errorSave"));
-          return;
-        }
+      const res = await fetch("/api/tags/merge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sourceTagIds: sources, targetTagId: batchMergeTargetId }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setErrorMsg(data.error ?? t("common.errorSave"));
+        return;
       }
       setBatchMerging(false);
       setSelectedIds([]);
@@ -579,7 +543,7 @@ export default function TagManagerModal({
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
-          {autoTagStatus?.configured && (
+          {aiConfigured && autoTagStatus && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-subtle bg-surface-muted/30 px-3 py-2">
               <div className="flex min-w-0 items-center gap-2 text-xs text-ink-secondary">
                 {isAiBusy ? (
