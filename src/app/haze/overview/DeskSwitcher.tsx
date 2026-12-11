@@ -96,6 +96,7 @@ function DeskMinimap({
         hazes.map((h) => ({
           id: h.id,
           contentWeight: h.contentWeight,
+          measuredHeight: cardHeights?.[h.id],
           tagIds: h.tagIds,
           posX: h.posX,
           posY: h.posY,
