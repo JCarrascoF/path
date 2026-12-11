@@ -595,4 +595,51 @@ test.describe("Haze — §7 Cross-cutting", () => {
     const updated = hazes.find((h) => h.id === haze.id);
     expect(updated?.tags).toEqual([]);
   });
+
+  test("T23: overview-card-add-manual-tag", async ({ page }) => {
+    const existingTag = await createTagApi(getBaseUrl(), "manual-existente");
+    const haze = await createHazeApi(getBaseUrl(), "nota para etiquetar desde hover");
+
+    await gotoHazeOverview(page);
+    const card = page.locator(`[data-haze-id="${haze.id}"]`);
+    await card.hover();
+
+    await card.getByTestId("card-add-tag-btn").click();
+    await expect(page).toHaveURL(/\/haze$/);
+
+    const searchInput = card.locator('input[placeholder*="tag" i]');
+    await expect(searchInput).toBeFocused();
+    await searchInput.fill("manual-existente");
+    await searchInput.press("Enter");
+
+    await expect(
+      card.locator('[data-testid="haze-card-tags"] [data-tag-source="manual"]', {
+        hasText: "manual-existente",
+      })
+    ).toBeVisible();
+
+    // Create a brand new tag inline from the same popover
+    await searchInput.fill("nuevo-desde-hover");
+    await searchInput.press("Enter");
+
+    await expect(
+      card.locator('[data-testid="haze-card-tags"] [data-tag-source="manual"]', {
+        hasText: "nuevo-desde-hover",
+      })
+    ).toBeVisible();
+
+    await page.reload();
+    const reloadedCard = page.locator(`[data-haze-id="${haze.id}"]`);
+    await expect(
+      reloadedCard.locator('[data-testid="haze-card-tags"] [data-tag-source="manual"]', {
+        hasText: "manual-existente",
+      })
+    ).toBeVisible();
+    await expect(
+      reloadedCard.locator('[data-testid="haze-card-tags"] [data-tag-source="manual"]', {
+        hasText: "nuevo-desde-hover",
+      })
+    ).toBeVisible();
+    expect(existingTag.id).toBeTruthy();
+  });
 });
