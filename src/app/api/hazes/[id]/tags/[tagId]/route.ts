@@ -16,12 +16,6 @@ export async function DELETE(
 
   const remaining = await prisma.$transaction(async (tx) => {
     await tx.hazeTag.delete({ where: { hazeId_tagId: { hazeId: id, tagId } } });
-    if (existing.source === "auto") {
-      await tx.hazeTagDismissal.createMany({
-        data: [{ hazeId: id, tagId }],
-        skipDuplicates: true,
-      });
-    }
     return tx.hazeTag.findMany({
       where: { hazeId: id },
       include: { tag: { select: { id: true, name: true, color: true } } },

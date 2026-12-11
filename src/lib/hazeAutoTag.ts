@@ -1,27 +1,98 @@
 import { prisma } from "@/lib/prisma";
 import { extractFirstExternalUrl, type LinkPreview } from "@/lib/hazeLinkPreview";
+import { isHexTagColor, normalizeTagColor, pickAutoTagColor } from "@/lib/tagColors";
 import {
   auditTagCatalogWithLlm,
+  type DecisionModelTrace,
   evaluateTagsWithDecisionModel,
-  generateNewTagsWithLlm,
+  evaluateTagsWithLlm,
   getAutoTagRuntimeConfig,
   type RawCatalogProposal,
+  type TagDecisionScore,
 } from "@/lib/decisionModel";
 
 const LINK_PREVIEW_WAIT_STEP_MS = 350;
 const LINK_PREVIEW_MAX_WAIT_MS = 4_200;
+const RECENT_RUNS_LIMIT = 40;
+
+function isJevSaturated(scores: TagDecisionScore[], thresholdAuto: number): boolean {
+  const above = scores.filter((s) => s.probability >= thresholdAuto).length;
+  return above >= 5 || (scores.length >= 6 && above > scores.length * 0.5);
+}
+
+export type AutoTagStage = "link-preview" | "jev" | "llm" | "review";
+
+export type AutoTagRunRecord = {
+  id: string;
+  kind?: "auto-tag" | "suggest-color" | "catalog-audit";
+  hazeId: string;
+  excerpt: string;
+  startedAt: string;
+  durationMs: number;
+  status: "completed" | "skipped" | "error";
+  reason?: string;
+  jev?: {
+    model: string;
+    protocol: string;
+    thresholdAuto: number;
+    thresholdSuggest: number;
+    durationMs?: number;
+    request?: unknown;
+    scores: { tagName: string; probability: number; selected: boolean }[];
+    error?: string;
+  };
+  llm?: {
+    model: string;
+    durationMs?: number;
+    request?: unknown;
+    generatedTags: string[];
+    appliedTags: string[];
+    rawOutput?: string;
+    error?: string;
+  };
+};
 
 type AutoTagQueueState = {
   queue: string[];
   queuedSet: Set<string>;
   rerunSet: Set<string>;
   running: boolean;
+  currentHazeId: string | null;
+  activeStage: AutoTagStage | null;
+  reviewRunning: boolean;
+  recentRuns: AutoTagRunRecord[];
   schedulerStarted: boolean;
 };
 
 const globalForQueue = globalThis as unknown as {
   __pathAutoTagQueue?: AutoTagQueueState;
+  __pathAutoTagListeners?: Set<() => void>;
 };
+
+function getListeners(): Set<() => void> {
+  if (!globalForQueue.__pathAutoTagListeners) {
+    globalForQueue.__pathAutoTagListeners = new Set();
+  }
+  return globalForQueue.__pathAutoTagListeners;
+}
+
+function notifyAutoTagListeners(): void {
+  for (const listener of getListeners()) {
+    try {
+      listener();
+    } catch {
+      // Never break queue on listener errors.
+    }
+  }
+}
+
+export function subscribeAutoTagStatus(listener: () => void): () => void {
+  const listeners = getListeners();
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
 
 function getQueueState(): AutoTagQueueState {
   if (!globalForQueue.__pathAutoTagQueue) {
@@ -30,10 +101,72 @@ function getQueueState(): AutoTagQueueState {
       queuedSet: new Set(),
       rerunSet: new Set(),
       running: false,
+      currentHazeId: null,
+      activeStage: null,
+      reviewRunning: false,
+      recentRuns: [],
       schedulerStarted: false,
     };
   }
   return globalForQueue.__pathAutoTagQueue;
+}
+
+function pushRecentRun(record: AutoTagRunRecord): void {
+  const state = getQueueState();
+  state.recentRuns.unshift(record);
+  if (state.recentRuns.length > RECENT_RUNS_LIMIT) {
+    state.recentRuns.length = RECENT_RUNS_LIMIT;
+  }
+}
+
+/**
+ * Records any `path_ia` interaction (auto-tag, color suggestion, catalog audit)
+ * into the in-memory activity ring buffer and notifies live subscribers.
+ */
+export function recordPathAiRun(record: AutoTagRunRecord): void {
+  pushRecentRun(record);
+  notifyAutoTagListeners();
+}
+
+/**
+ * Clears all recorded `path_ia` runs from the in-memory ring buffer.
+ */
+export function clearRecentAutoTagRuns(): void {
+  const state = getQueueState();
+  state.recentRuns = [];
+  notifyAutoTagListeners();
+}
+
+function makeExcerpt(contentMdx: string): string {
+  const clean = contentMdx.replace(/\s+/g, " ").trim();
+  return clean.length > 80 ? `${clean.slice(0, 79)}…` : clean;
+}
+
+/**
+ * Returns live status of the local auto-tagging queue, catalog review job, and recent run traces.
+ */
+export function getAutoTagStatus(): {
+  configured: boolean;
+  llmConfigured: boolean;
+  running: boolean;
+  reviewRunning: boolean;
+  queueLength: number;
+  currentHazeId: string | null;
+  activeStage: AutoTagStage | null;
+  recentRuns: AutoTagRunRecord[];
+} {
+  const cfg = getAutoTagRuntimeConfig();
+  const state = getQueueState();
+  return {
+    configured: Boolean(cfg.jevUrl || cfg.llmUrl),
+    llmConfigured: Boolean(cfg.llmUrl),
+    running: state.running,
+    reviewRunning: state.reviewRunning,
+    queueLength: state.queue.length,
+    currentHazeId: state.currentHazeId,
+    activeStage: state.activeStage,
+    recentRuns: [...state.recentRuns],
+  };
 }
 
 function sleep(ms: number): Promise<void> {
@@ -71,150 +204,261 @@ export async function processHazeAutoTag(hazeId: string): Promise<void> {
   const cfg = getAutoTagRuntimeConfig();
   if (!cfg.jevUrl && !cfg.llmUrl) return;
 
-  const haze = await prisma.haze.findUnique({
-    where: { id: hazeId },
-    include: {
-      hazeTags: { select: { tagId: true, source: true } },
-      dismissedTags: { select: { tagId: true } },
-    },
-  });
-  if (!haze || haze.contentMdx.trim().length < 3) return;
+  const state = getQueueState();
+  const startedAtMs = Date.now();
+  const startedAt = new Date(startedAtMs).toISOString();
+  let excerpt = "";
+  let jevTrace: AutoTagRunRecord["jev"];
+  let llmTrace: AutoTagRunRecord["llm"];
 
-  // Wait boundedly for async linkPreview when the note contains an external URL.
-  const firstUrl = extractFirstExternalUrl(haze.contentMdx);
-  if (firstUrl && haze.linkPreview == null) {
-    const deadline = Date.now() + LINK_PREVIEW_MAX_WAIT_MS;
-    while (Date.now() < deadline) {
-      await sleep(LINK_PREVIEW_WAIT_STEP_MS);
-      const refreshed = await prisma.haze.findUnique({
-        where: { id: hazeId },
-        select: { linkPreview: true, contentMdx: true },
-      });
-      if (!refreshed) return;
-      haze.contentMdx = refreshed.contentMdx;
-      if (refreshed.linkPreview != null) {
-        haze.linkPreview = refreshed.linkPreview;
-        break;
-      }
-    }
-  }
-
-  const stateText = buildStateText(
-    haze.contentMdx,
-    (haze.linkPreview as LinkPreview | null) ?? null
-  );
-  if (!stateText) return;
-
-  const allTags = await prisma.tag.findMany({
-    select: { id: true, name: true },
-    orderBy: { name: "asc" },
-  });
-
-  const manualTagIds = new Set(
-    haze.hazeTags.filter((ht) => ht.source === "manual").map((ht) => ht.tagId)
-  );
-  const dismissedIds = new Set(haze.dismissedTags.map((d) => d.tagId));
-
-  const candidateTags = allTags.filter(
-    (t) => !manualTagIds.has(t.id) && !dismissedIds.has(t.id)
-  );
-
-  let desiredAutoTagIds: string[] = [];
-  let maxProbability = 0;
-
-  if (cfg.jevUrl && candidateTags.length > 0) {
-    const scores = await evaluateTagsWithDecisionModel(stateText, candidateTags);
-    if (scores.length > 0) {
-      maxProbability = scores[0].probability;
-      desiredAutoTagIds = scores
-        .filter((s) => s.probability >= cfg.thresholdAuto)
-        .slice(0, cfg.maxAutoTags)
-        .map((s) => s.tagId);
-    }
-  }
-
-  // Step 2: Generative escalation when no existing tag passes thresholdSuggest.
-  if (cfg.llmUrl && desiredAutoTagIds.length === 0 && maxProbability < cfg.thresholdSuggest) {
-    const newNames = await generateNewTagsWithLlm(
-      stateText,
-      allTags.map((t) => t.name),
-      Math.min(2, cfg.maxAutoTags)
-    );
-    for (const name of newNames) {
-      const lower = name.toLowerCase();
-      const existing = allTags.find((t) => t.name.toLowerCase() === lower);
-      if (existing) {
-        if (!manualTagIds.has(existing.id) && !dismissedIds.has(existing.id)) {
-          desiredAutoTagIds.push(existing.id);
-        }
-        continue;
-      }
-      try {
-        const created = await prisma.tag.create({
-          data: { name, color: null, isAutoGenerated: true },
-          select: { id: true, name: true },
-        });
-        allTags.push(created);
-        desiredAutoTagIds.push(created.id);
-      } catch {
-        // Race-safe fallback if created concurrently.
-        const fallback = await prisma.tag.findFirst({
-          where: { name: { equals: name, mode: "insensitive" } },
-          select: { id: true },
-        });
-        if (fallback && !manualTagIds.has(fallback.id) && !dismissedIds.has(fallback.id)) {
-          desiredAutoTagIds.push(fallback.id);
-        }
-      }
-    }
-  }
-
-  const desiredSet = new Set(desiredAutoTagIds.slice(0, cfg.maxAutoTags));
-
-  await prisma.$transaction(async (tx) => {
-    const latest = await tx.haze.findUnique({
+  try {
+    const haze = await prisma.haze.findUnique({
       where: { id: hazeId },
       include: {
         hazeTags: { select: { tagId: true, source: true } },
-        dismissedTags: { select: { tagId: true } },
       },
     });
-    if (!latest) return;
-
-    const latestManual = new Set(
-      latest.hazeTags.filter((ht) => ht.source === "manual").map((ht) => ht.tagId)
-    );
-    const latestDismissed = new Set(latest.dismissedTags.map((d) => d.tagId));
-    const latestAuto = latest.hazeTags
-      .filter((ht) => ht.source === "auto")
-      .map((ht) => ht.tagId);
-
-    const finalDesired = [...desiredSet].filter(
-      (id) => !latestManual.has(id) && !latestDismissed.has(id)
-    );
-    const finalDesiredSet = new Set(finalDesired);
-
-    const toRemove = latestAuto.filter((id) => !finalDesiredSet.has(id));
-    if (toRemove.length > 0) {
-      await tx.hazeTag.deleteMany({
-        where: { hazeId, source: "auto", tagId: { in: toRemove } },
+    if (!haze) return;
+    excerpt = makeExcerpt(haze.contentMdx);
+    if (haze.contentMdx.trim().length < 3) {
+      pushRecentRun({
+        id: `${hazeId}-${startedAtMs}`,
+        hazeId,
+        excerpt,
+        startedAt,
+        durationMs: Date.now() - startedAtMs,
+        status: "skipped",
+        reason: "Content too short (< 3 chars)",
       });
+      return;
     }
 
-    const existingAll = new Set(latest.hazeTags.map((ht) => ht.tagId));
-    const toAdd = finalDesired.filter((id) => !existingAll.has(id));
-    if (toAdd.length > 0) {
-      await tx.hazeTag.createMany({
-        data: toAdd.map((tagId) => ({ hazeId, tagId, source: "auto" as const })),
-        skipDuplicates: true,
-      });
+    // Wait boundedly for async linkPreview when the note contains an external URL.
+    const firstUrl = extractFirstExternalUrl(haze.contentMdx);
+    if (firstUrl && haze.linkPreview == null) {
+      state.activeStage = "link-preview";
+      notifyAutoTagListeners();
+      const deadline = Date.now() + LINK_PREVIEW_MAX_WAIT_MS;
+      while (Date.now() < deadline) {
+        await sleep(LINK_PREVIEW_WAIT_STEP_MS);
+        const refreshed = await prisma.haze.findUnique({
+          where: { id: hazeId },
+          select: { linkPreview: true, contentMdx: true },
+        });
+        if (!refreshed) return;
+        haze.contentMdx = refreshed.contentMdx;
+        excerpt = makeExcerpt(haze.contentMdx);
+        if (refreshed.linkPreview != null) {
+          haze.linkPreview = refreshed.linkPreview;
+          break;
+        }
+      }
     }
 
-    await tx.haze.update({
-      where: { id: hazeId },
-      data: { autoTagUpdatedAt: new Date() },
+    const stateText = buildStateText(
+      haze.contentMdx,
+      (haze.linkPreview as LinkPreview | null) ?? null
+    );
+    if (!stateText) return;
+
+    const allTags = await prisma.tag.findMany({
+      select: { id: true, name: true, color: true },
+      orderBy: { name: "asc" },
     });
-  });
+
+    const manualTagIds = new Set(
+      haze.hazeTags.filter((ht) => ht.source === "manual").map((ht) => ht.tagId)
+    );
+
+    const candidateTags = allTags.filter((t) => !manualTagIds.has(t.id));
+
+    let desiredAutoTagIds: string[] = [];
+
+    if (cfg.jevUrl && candidateTags.length > 0) {
+      state.activeStage = "jev";
+      notifyAutoTagListeners();
+      let jevError: string | undefined;
+      let jevModelTrace: DecisionModelTrace | undefined;
+      const scores = await evaluateTagsWithDecisionModel(
+        stateText,
+        candidateTags,
+        (msg) => {
+          jevError = msg;
+        },
+        (trace) => {
+          jevModelTrace = trace;
+        }
+      );
+      if (scores.length > 0 && !isJevSaturated(scores, cfg.thresholdAuto)) {
+        desiredAutoTagIds = scores
+          .filter((s) => s.probability >= cfg.thresholdAuto)
+          .slice(0, cfg.maxAutoTags)
+          .map((s) => s.tagId);
+      }
+      const selectedSet = new Set(desiredAutoTagIds);
+      jevTrace = {
+        model: jevModelTrace?.model || cfg.jevModel || "(unset)",
+        protocol: cfg.jevProtocol,
+        thresholdAuto: cfg.thresholdAuto,
+        thresholdSuggest: cfg.thresholdSuggest,
+        ...(jevModelTrace ? { durationMs: jevModelTrace.durationMs } : {}),
+        ...(jevModelTrace?.request !== undefined ? { request: jevModelTrace.request } : {}),
+        scores: scores.slice(0, 12).map((s) => ({
+          tagName: s.tagName,
+          probability: Number(s.probability.toFixed(3)),
+          selected: selectedSet.has(s.tagId),
+        })),
+        ...(jevError ? { error: jevError } : {}),
+      };
+    }
+
+    // Step 2: Unified LLM evaluation (direct when Jev is off, or fallback when Jev finds nothing / saturates).
+    if (cfg.llmUrl && desiredAutoTagIds.length === 0) {
+      state.activeStage = "llm";
+      notifyAutoTagListeners();
+      let llmError: string | undefined;
+      let llmModelTrace: DecisionModelTrace | undefined;
+      const llmEval = await evaluateTagsWithLlm(
+        stateText,
+        candidateTags.map((t) => t.name),
+        allTags.map((t) => t.name),
+        cfg.maxAutoTags,
+        Math.min(2, cfg.maxAutoTags),
+        (msg) => {
+          llmError = msg;
+        },
+        (trace) => {
+          llmModelTrace = trace;
+        }
+      );
+      const appliedTags: string[] = [];
+      for (const existingName of llmEval.existingTagNames) {
+        const lower = existingName.toLowerCase();
+        const match = candidateTags.find((t) => t.name.toLowerCase() === lower);
+        if (match && desiredAutoTagIds.length < cfg.maxAutoTags && !desiredAutoTagIds.includes(match.id)) {
+          desiredAutoTagIds.push(match.id);
+          appliedTags.push(match.name);
+        }
+      }
+      for (const proposed of llmEval.newTags) {
+        if (desiredAutoTagIds.length >= cfg.maxAutoTags) break;
+        const lower = proposed.name.toLowerCase();
+        const existing = allTags.find((t) => t.name.toLowerCase() === lower);
+        if (existing) {
+          if (!manualTagIds.has(existing.id)) {
+            desiredAutoTagIds.push(existing.id);
+            appliedTags.push(existing.name);
+          }
+          continue;
+        }
+        try {
+          const autoColor =
+            proposed.color && isHexTagColor(proposed.color)
+              ? normalizeTagColor(proposed.color)
+              : pickAutoTagColor(
+                  allTags.map((t) => t.color),
+                  proposed.name
+                );
+          const created = await prisma.tag.create({
+            data: { name: proposed.name, color: autoColor, isAutoGenerated: true },
+            select: { id: true, name: true, color: true },
+          });
+          allTags.push(created);
+          desiredAutoTagIds.push(created.id);
+          appliedTags.push(created.name);
+        } catch {
+          // Race-safe fallback if created concurrently.
+          const fallback = await prisma.tag.findFirst({
+            where: { name: { equals: proposed.name, mode: "insensitive" } },
+            select: { id: true, name: true },
+          });
+          if (fallback && !manualTagIds.has(fallback.id)) {
+            desiredAutoTagIds.push(fallback.id);
+            appliedTags.push(fallback.name);
+          }
+        }
+      }
+      llmTrace = {
+        model: llmModelTrace?.model || cfg.llmModel || "(unset)",
+        ...(llmModelTrace ? { durationMs: llmModelTrace.durationMs } : {}),
+        ...(llmModelTrace?.request !== undefined ? { request: llmModelTrace.request } : {}),
+        ...(llmModelTrace?.rawContent ? { rawOutput: llmModelTrace.rawContent } : {}),
+        generatedTags: llmEval.newTags.map((t) => t.name),
+        appliedTags,
+        ...(llmError ? { error: llmError } : {}),
+      };
+    }
+
+    const desiredSet = new Set(desiredAutoTagIds.slice(0, cfg.maxAutoTags));
+
+    await prisma.$transaction(async (tx) => {
+      const latest = await tx.haze.findUnique({
+        where: { id: hazeId },
+        include: {
+          hazeTags: { select: { tagId: true, source: true } },
+        },
+      });
+      if (!latest) return;
+
+      const latestManual = new Set(
+        latest.hazeTags.filter((ht) => ht.source === "manual").map((ht) => ht.tagId)
+      );
+      const latestAuto = latest.hazeTags
+        .filter((ht) => ht.source === "auto")
+        .map((ht) => ht.tagId);
+
+      const finalDesired = [...desiredSet].filter((id) => !latestManual.has(id));
+      const finalDesiredSet = new Set(finalDesired);
+
+      const toRemove = latestAuto.filter((id) => !finalDesiredSet.has(id));
+      if (toRemove.length > 0) {
+        await tx.hazeTag.deleteMany({
+          where: { hazeId, source: "auto", tagId: { in: toRemove } },
+        });
+      }
+
+      const existingAll = new Set(latest.hazeTags.map((ht) => ht.tagId));
+      const toAdd = finalDesired.filter((id) => !existingAll.has(id));
+      if (toAdd.length > 0) {
+        await tx.hazeTag.createMany({
+          data: toAdd.map((tagId) => ({ hazeId, tagId, source: "auto" as const })),
+          skipDuplicates: true,
+        });
+      }
+
+      await tx.haze.update({
+        where: { id: hazeId },
+        data: { autoTagUpdatedAt: new Date() },
+      });
+    });
+
+    const hasStageError = Boolean(jevTrace?.error || llmTrace?.error);
+    pushRecentRun({
+      id: `${hazeId}-${startedAtMs}`,
+      hazeId,
+      excerpt,
+      startedAt,
+      durationMs: Date.now() - startedAtMs,
+      status: hasStageError ? "error" : "completed",
+      jev: jevTrace,
+      llm: llmTrace,
+    });
+  } catch (err) {
+    pushRecentRun({
+      id: `${hazeId}-${startedAtMs}`,
+      hazeId,
+      excerpt,
+      startedAt,
+      durationMs: Date.now() - startedAtMs,
+      status: "error",
+      reason: err instanceof Error ? err.message : String(err),
+      jev: jevTrace,
+      llm: llmTrace,
+    });
+  } finally {
+    state.activeStage = null;
+    notifyAutoTagListeners();
+  }
 }
 
 async function drainAutoTagQueue(): Promise<void> {
@@ -227,11 +471,15 @@ async function drainAutoTagQueue(): Promise<void> {
       const nextId = state.queue.shift()!;
       state.queuedSet.delete(nextId);
       state.rerunSet.delete(nextId);
+      state.currentHazeId = nextId;
+      notifyAutoTagListeners();
 
       try {
         await processHazeAutoTag(nextId);
       } catch {
         // Never fail background queue.
+      } finally {
+        state.currentHazeId = null;
       }
 
       if (state.rerunSet.has(nextId) && !state.queuedSet.has(nextId)) {
@@ -242,6 +490,7 @@ async function drainAutoTagQueue(): Promise<void> {
     }
   } finally {
     state.running = false;
+    notifyAutoTagListeners();
   }
 }
 
@@ -259,6 +508,7 @@ export function scheduleHazeAutoTag(hazeId: string): void {
   }
   state.queue.push(hazeId);
   state.queuedSet.add(hazeId);
+  notifyAutoTagListeners();
   void drainAutoTagQueue();
 }
 
@@ -268,26 +518,46 @@ export function scheduleHazeAutoTag(hazeId: string): void {
  * 2) Prunes orphan `isAutoGenerated = true` tags with 0 usages across Haze/Ground/Summit.
  * 3) Audits the full catalog (including manual tags) and creates non-destructive `TagReviewProposal` entries.
  */
-export async function runDeferredAutoTagReview(): Promise<{
+export async function runDeferredAutoTagReview(options?: {
+  includeUntagged?: boolean;
+  asyncHazeQueue?: boolean;
+}): Promise<{
   evaluatedHazes: number;
   prunedAutoTags: number;
   createdProposals: number;
 }> {
-  let evaluatedHazes = 0;
-  const cfg = getAutoTagRuntimeConfig();
+  const state = getQueueState();
+  state.reviewRunning = true;
+  state.activeStage = "review";
+  notifyAutoTagListeners();
 
-  if (cfg.jevUrl || cfg.llmUrl) {
-    const pending = await prisma.haze.findMany({
-      where: { autoTagUpdatedAt: null },
-      select: { id: true },
-      take: 25,
-      orderBy: { createdAt: "desc" },
-    });
-    for (const h of pending) {
-      await processHazeAutoTag(h.id);
-      evaluatedHazes++;
+  try {
+    let evaluatedHazes = 0;
+    const cfg = getAutoTagRuntimeConfig();
+
+    if (cfg.jevUrl || cfg.llmUrl) {
+      const pending = await prisma.haze.findMany({
+        where: options?.includeUntagged
+          ? {
+              OR: [{ autoTagUpdatedAt: null }, { hazeTags: { none: {} } }],
+            }
+          : { autoTagUpdatedAt: null },
+        select: { id: true },
+        ...(options?.includeUntagged ? {} : { take: 25 }),
+        orderBy: { createdAt: "desc" },
+      });
+      if (options?.asyncHazeQueue) {
+        for (const h of pending) {
+          scheduleHazeAutoTag(h.id);
+          evaluatedHazes++;
+        }
+      } else {
+        for (const h of pending) {
+          await processHazeAutoTag(h.id);
+          evaluatedHazes++;
+        }
+      }
     }
-  }
 
   // 2) Prune orphan isAutoGenerated tags (0 usages across Haze, Ground, Summit).
   const autoTags = await prisma.tag.findMany({
@@ -313,6 +583,16 @@ export async function runDeferredAutoTagReview(): Promise<{
     },
     orderBy: { createdAt: "asc" },
   });
+
+  // Backfill any tags still missing a color so all catalog tags have a visual color.
+  const colorPool = allTags.map((t) => t.color);
+  for (const tag of allTags) {
+    if (tag.color) continue;
+    const assigned = pickAutoTagColor(colorPool, tag.name);
+    colorPool.push(assigned);
+    tag.color = assigned;
+    await prisma.tag.update({ where: { id: tag.id }, data: { color: assigned } });
+  }
 
   const proposals: RawCatalogProposal[] = [];
 
@@ -355,6 +635,9 @@ export async function runDeferredAutoTagReview(): Promise<{
   }
 
   if (cfg.llmUrl && allTags.length >= 2) {
+    const auditStartedAt = Date.now();
+    let auditError: string | undefined;
+    let auditTrace: DecisionModelTrace | undefined;
     const llmProposals = await auditTagCatalogWithLlm(
       allTags.map((t) => ({
         id: t.id,
@@ -363,9 +646,36 @@ export async function runDeferredAutoTagReview(): Promise<{
         hazeCount: t._count.hazeTags,
         docCount: t._count.docs,
         cardCount: t._count.cardTags,
-      }))
+      })),
+      (msg) => {
+        auditError = msg;
+      },
+      (trace) => {
+        auditTrace = trace;
+      }
     );
     proposals.push(...llmProposals);
+    recordPathAiRun({
+      id: `${auditStartedAt}-catalog-audit`,
+      kind: "catalog-audit",
+      hazeId: "catalog-audit",
+      excerpt: `Catalog audit (${allTags.length} tags)`,
+      startedAt: new Date(auditStartedAt).toISOString(),
+      durationMs: Date.now() - auditStartedAt,
+      status: auditError ? "error" : "completed",
+      reason: auditError ? undefined : `${llmProposals.length} proposal(s)`,
+      llm: {
+        model: auditTrace?.model || cfg.llmModel || "(unset)",
+        ...(auditTrace ? { durationMs: auditTrace.durationMs } : {}),
+        ...(auditTrace?.request !== undefined ? { request: auditTrace.request } : {}),
+        ...(auditTrace?.rawContent ? { rawOutput: auditTrace.rawContent } : {}),
+        generatedTags: llmProposals.map((p) =>
+          p.suggestedName ? `${p.kind}: ${p.suggestedName}` : p.kind
+        ),
+        appliedTags: [],
+        ...(auditError ? { error: auditError } : {}),
+      },
+    });
   }
 
   let createdProposals = 0;
@@ -396,7 +706,12 @@ export async function runDeferredAutoTagReview(): Promise<{
     }
   }
 
-  return { evaluatedHazes, prunedAutoTags, createdProposals };
+    return { evaluatedHazes, prunedAutoTags, createdProposals };
+  } finally {
+    state.reviewRunning = false;
+    if (!state.running) state.activeStage = null;
+    notifyAutoTagListeners();
+  }
 }
 
 /**

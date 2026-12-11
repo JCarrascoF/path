@@ -170,7 +170,9 @@ export async function POST(req: Request) {
 
   scheduleHazeLinkPreviewRefresh(haze.id, contentMdx);
   ensureAutoTagReviewScheduler();
-  scheduleHazeAutoTag(haze.id);
+  if (haze.hazeTags.length === 0) {
+    scheduleHazeAutoTag(haze.id);
+  }
 
   return Response.json(toRow(haze), { status: 201 });
 }
