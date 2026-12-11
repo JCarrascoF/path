@@ -847,6 +847,26 @@ export function OverviewView() {
     return [...set];
   }, [selectedHazes]);
 
+  const desksForSwitcher = useMemo(() => {
+    if (hazes.length === 0) return desks;
+    const byId = new Map(hazes.map((h) => [h.id, h]));
+    return desks.map((d) => ({
+      ...d,
+      hazes: (d.hazes ?? []).map((item) => {
+        const full = byId.get(item.id);
+        if (!full) return item;
+        return {
+          ...item,
+          contentWeight: getHazeContentWeight(full),
+          tagIds: full.tags.map((tg) => tg.id),
+          posX: full.posX ?? null,
+          posY: full.posY ?? null,
+          posZ: full.posZ ?? 0,
+        };
+      }),
+    }));
+  }, [desks, hazes]);
+
   return (
     <>
       {/* Barra única: Filtros + Dock centrado de escritorios + Ordenación */}
@@ -859,7 +879,7 @@ export function OverviewView() {
         centerSlot={
           isDeskMode ? (
             <DeskSwitcher
-              desks={desks}
+              desks={desksForSwitcher}
               activeDeskId={activeDeskId}
               onSelectDesk={handleSelectDesk}
               onCreateDesk={() => void handleCreateDesk()}
