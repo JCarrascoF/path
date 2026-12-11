@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Dot, Tag as TagIcon, X } from "lucide-react";
+import { Check, Dot, Plus, Tag as TagIcon, X } from "lucide-react";
 import { api, type Tag } from "@/lib/api";
 import Fuse from "fuse.js";
 import { FOCUS_RING } from "./ui/Button";
@@ -33,6 +33,11 @@ type Props = {
   /** Permite elegir/editar `Tag.color` desde la paleta predefinida (capture.md R34). */
   allowColor?: boolean;
   onTagUpdated?: (tag: Tag) => void;
+  /** Modo compacto (p. ej. pie de HazeCard): solo botón `+` sin pills duplicadas. */
+  compact?: boolean;
+  dropdownPlacement?: "top" | "bottom";
+  triggerTestId?: string;
+  triggerLabel?: string;
 };
 
 const FUZZY_THRESHOLD = 0.6;
@@ -88,6 +93,10 @@ export default function TagPicker({
   disabled = false,
   allowColor = false,
   onTagUpdated,
+  compact = false,
+  dropdownPlacement = "top",
+  triggerTestId,
+  triggerLabel,
 }: Props) {
   const { t } = useI18n();
   const [tags, setTags] = useState<Tag[]>([]);
@@ -220,48 +229,69 @@ export default function TagPicker({
   };
 
   return (
-    <div ref={wrapRef} className="relative flex items-center gap-2">
-      <button
-        className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-secondary hover:bg-surface-hover ${FOCUS_RING}`}
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        disabled={disabled}
-      >
-        <TagIcon className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>{t("tag.button")}</span>
-      </button>
+    <div ref={wrapRef} className={compact ? "relative flex items-center" : "relative flex items-center gap-2"}>
+      {compact ? (
+        <button
+          type="button"
+          data-testid={triggerTestId}
+          aria-label={triggerLabel ?? t("tag.button")}
+          title={triggerLabel ?? t("tag.button")}
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          disabled={disabled}
+          className={`flex h-6 w-6 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary disabled:opacity-50 ${FOCUS_RING}`}
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      ) : (
+        <button
+          className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-secondary hover:bg-surface-hover ${FOCUS_RING}`}
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          disabled={disabled}
+        >
+          <TagIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{t("tag.button")}</span>
+        </button>
+      )}
 
       {/* Pills (R9, R34) */}
-      <div className="flex flex-wrap items-center gap-1">
-        {selected.map((tag) => {
-          const colorDef = getTagColorDef(tag.color);
-          const isAuto = tag.source === "auto";
-          return (
-            <Badge
-              key={tag.id}
-              variant={colorDef ? "custom" : "neutral"}
-              data-tag-color={tag.color ?? ""}
-              data-tag-source={isAuto ? "auto" : "manual"}
-              title={isAuto ? t("tag.autoBadge") : undefined}
-              style={colorDef?.pillStyle}
-              className={`group ${colorDef ? `border ${colorDef.pillClass}` : ""}`}
-            >
-              {tag.name}
-              <button
-                className={`hidden rounded text-ink-muted hover:text-danger group-hover:block focus-visible:block ${FOCUS_RING}`}
-                onClick={() => removePill(tag.id)}
-                aria-label={t("tag.remove").replace("{name}", tag.name)}
+      {!compact && (
+        <div className="flex flex-wrap items-center gap-1">
+          {selected.map((tag) => {
+            const colorDef = getTagColorDef(tag.color);
+            const isAuto = tag.source === "auto";
+            return (
+              <Badge
+                key={tag.id}
+                variant={colorDef ? "custom" : "neutral"}
+                data-tag-color={tag.color ?? ""}
+                data-tag-source={isAuto ? "auto" : "manual"}
+                title={isAuto ? t("tag.autoBadge") : undefined}
+                style={colorDef?.pillStyle}
+                className={`group ${colorDef ? `border ${colorDef.pillClass}` : ""}`}
               >
-                <X className="h-3 w-3" aria-hidden="true" />
-              </button>
-            </Badge>
-          );
-        })}
-      </div>
+                {tag.name}
+                <button
+                  className={`hidden rounded text-ink-muted hover:text-danger group-hover:block focus-visible:block ${FOCUS_RING}`}
+                  onClick={() => removePill(tag.id)}
+                  aria-label={t("tag.remove").replace("{name}", tag.name)}
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </Badge>
+            );
+          })}
+        </div>
+      )}
 
       {/* Dropdown */}
       {open && (
-        <Popover className="absolute bottom-full left-0 z-10 mb-1 w-56 overflow-hidden">
+        <Popover
+          className={`absolute left-0 w-56 overflow-hidden ${
+            dropdownPlacement === "bottom" ? "top-full z-50 mt-1" : "bottom-full z-10 mb-1"
+          }`}
+        >
           {error && <AlertBanner className="px-3 pt-2">{error}</AlertBanner>}
           <input
             ref={inputRef}
