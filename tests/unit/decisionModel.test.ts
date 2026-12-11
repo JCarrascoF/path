@@ -140,8 +140,8 @@ describe("decisionModel", () => {
     const models = await listAvailableModels("http://mock-jev:8080");
     expect(models).toEqual(["model-a", "model-b"]);
 
-    const updated = updateAutoTagRuntimeConfig({ jevModel: "model-b", thresholdAuto: 0.82 });
-    expect(updated.jevModel).toBe("model-b");
+    const updated = updateAutoTagRuntimeConfig({ thresholdAuto: 0.82 });
+    expect(updated.thresholdAuto).toBe(0.82);
     expect(getAutoTagRuntimeConfig().thresholdAuto).toBe(0.82);
   });
 

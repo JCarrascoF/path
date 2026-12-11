@@ -129,12 +129,10 @@ export function getAutoTagRuntimeConfig(): AutoTagRuntimeConfig {
  * Updates runtime auto-tagging configuration without restarting Path.
  */
 export function updateAutoTagRuntimeConfig(
-  patch: Partial<Pick<AutoTagRuntimeConfig, "jevModel" | "llmModel" | "jevProtocol" | "thresholdAuto" | "thresholdSuggest" | "maxAutoTags">>
+  patch: Partial<Pick<AutoTagRuntimeConfig, "jevProtocol" | "thresholdAuto" | "thresholdSuggest" | "maxAutoTags">>
 ): AutoTagRuntimeConfig {
   const nextOverrides: Partial<AutoTagRuntimeConfig> = {
     ...(globalForAutoTag.__pathAutoTagOverrides ?? {}),
-    ...(typeof patch.jevModel === "string" ? { jevModel: patch.jevModel.trim() } : {}),
-    ...(typeof patch.llmModel === "string" ? { llmModel: patch.llmModel.trim() } : {}),
     ...(patch.jevProtocol === "systemone" || patch.jevProtocol === "chat"
       ? { jevProtocol: patch.jevProtocol }
       : {}),
