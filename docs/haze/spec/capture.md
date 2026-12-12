@@ -37,7 +37,7 @@ Tests:
 ## §2 Tag picker
 
 - **R6:** Botón "tags" abajo a la izquierda de la card. Click abre un input en esa posición, con foco.
-- **R7:** El picker hace fuzzy search sobre todos los tags de la DB (umbral 0.6), 4 items visibles, scrollable.
+- **R7:** El picker hace fuzzy search sobre todos los tags de la DB (umbral 0.45), 4 items visibles, scrollable.
 - **R8:** Exact match (case-insensitive) arriba y pre-seleccionado. "Create 'X' tag" va en la última posición salvo exact match. `Enter` con exact match selecciona ese tag; sin exact match crea el tag con el query. Sin resultados → "Create" queda preseleccionada.
 - **R9:** Click en un tag lo marca/desmarca. Click fuera del input → los tags seleccionados se muestran como **pills** a la derecha del botón. Hover en la pill muestra "delete"; click elimina el tag de ese haze.
 - **R10:** Borrar una pill elimina solo la relación `HazeTag`; el `Tag` **no** se borra de la DB.
