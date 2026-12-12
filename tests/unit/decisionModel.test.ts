@@ -18,6 +18,7 @@ describe("decisionModel", () => {
     delete process.env.JEV_HF_REPO;
     delete process.env.LLM_HF_REPO;
     delete process.env.PATH_JEV_PROTOCOL;
+    delete process.env.PATH_AI_TIMEOUT_MS;
     // Reset singleton config overrides
     (globalThis as unknown as { __pathAutoTagOverrides?: unknown }).__pathAutoTagOverrides = undefined;
   });
@@ -297,5 +298,94 @@ describe("decisionModel", () => {
     const cfg = getAutoTagRuntimeConfig();
     expect(cfg.jevUrl).toBe("");
     expect(cfg.llmUrl).toBe("http://localhost:18080");
+  });
+
+  it("clamps PATH_AI_TIMEOUT_MS to the minimum and reports the timeout error", async () => {
+    process.env.PATH_JEV_URL = "http://mock-jev:8080";
+    process.env.PATH_JEV_MODEL = "qwen3.5-0.8b-jev";
+    process.env.PATH_AI_TIMEOUT_MS = "100"; // below the 5s floor -> clamped to 5000
+
+    globalThis.fetch = vi.fn((_input, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () =>
+          reject(new Error("This operation was aborted"))
+        );
+      })
+    ) as typeof fetch;
+
+    const errors: string[] = [];
+    vi.useFakeTimers();
+    try {
+      const pending = evaluateTagsWithDecisionModel(
+        "Sifon pierde agua",
+        [{ id: "t1", name: "fontaneria" }],
+        (msg) => errors.push(msg)
+      );
+      await vi.advanceTimersByTimeAsync(5_000);
+      await expect(pending).resolves.toEqual([]);
+      expect(errors).toEqual([
+        "Request timed out after 5000ms calling http://mock-jev:8080/v1/systemone",
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("uses the default 180s timeout when PATH_AI_TIMEOUT_MS is unset", async () => {
+    process.env.PATH_JEV_URL = "http://mock-jev:8080";
+    process.env.PATH_JEV_MODEL = "qwen3.5-0.8b-jev";
+
+    globalThis.fetch = vi.fn((_input, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () =>
+          reject(new Error("This operation was aborted"))
+        );
+      })
+    ) as typeof fetch;
+
+    const errors: string[] = [];
+    vi.useFakeTimers();
+    try {
+      const pending = evaluateTagsWithDecisionModel(
+        "Sifon pierde agua",
+        [{ id: "t1", name: "fontaneria" }],
+        (msg) => errors.push(msg)
+      );
+      await vi.advanceTimersByTimeAsync(180_000);
+      await expect(pending).resolves.toEqual([]);
+      expect(errors).toEqual([
+        "Request timed out after 180000ms calling http://mock-jev:8080/v1/systemone",
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reports the outgoing Jev request via onRequest", async () => {
+    process.env.PATH_JEV_URL = "http://mock-jev:8080";
+    process.env.PATH_JEV_MODEL = "qwen3.5-0.8b-jev";
+
+    globalThis.fetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          answers: [{ id: "t1", value: true, probability: 0.9 }],
+        }),
+        { status: 200 }
+      )
+    ) as typeof fetch;
+
+    const requests: { model: string; request: unknown }[] = [];
+    const res = await evaluateTagsWithDecisionModel(
+      "Sifon pierde agua",
+      [{ id: "t1", name: "fontaneria" }],
+      undefined,
+      undefined,
+      (info) => requests.push(info)
+    );
+
+    expect(res).toEqual([{ tagId: "t1", tagName: "fontaneria", probability: 0.9 }]);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].model).toBe("qwen3.5-0.8b-jev");
+    expect(requests[0].request).toMatchObject({ model: "qwen3.5-0.8b-jev" });
   });
 });

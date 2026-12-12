@@ -655,6 +655,19 @@ test.describe("Haze — Auto-tagging", () => {
       const dialog = page.getByRole("dialog", { name: /Gestionar tags|Manage tags/ });
       await dialog.getByTestId("tag-manager-retag-btn").click();
 
+      // While the queue processes the haze, its run shows up as a `running` trace entry.
+      let sawRunningRun = false;
+      for (let i = 0; i < 50 && !sawRunningRun; i++) {
+        const status = (await (
+          await fetch(`${extra.baseURL}/api/auto-tag/status`)
+        ).json()) as { recentRuns?: { hazeId: string; status: string }[] };
+        sawRunningRun = Boolean(
+          status.recentRuns?.some((r) => r.hazeId === created.id && r.status === "running")
+        );
+        if (!sawRunningRun) await new Promise((r) => setTimeout(r, 100));
+      }
+      expect(sawRunningRun).toBe(true);
+
       await expect(dialog.getByTestId("tag-manager-ai-status")).toBeVisible();
       await expect(dialog.getByTestId("tag-manager-ai-status")).toHaveCount(0, {
         timeout: 10000,
