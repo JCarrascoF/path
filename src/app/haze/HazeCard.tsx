@@ -106,7 +106,7 @@ type Props = {
   touchHovered?: boolean;
   dimmed?: boolean;
   fullscreen: boolean;
-  suppressPositionTransition?: boolean;
+  animatePositionTransition?: boolean;
   deskPosition?: DeskCardPosition;
   maxDeskZ?: number;
   shuffleNonce?: number;
@@ -157,7 +157,7 @@ export default function HazeCard({
   touchHovered = false,
   dimmed = false,
   fullscreen,
-  suppressPositionTransition = false,
+  animatePositionTransition = false,
   deskPosition,
   maxDeskZ,
   shuffleNonce = 0,
@@ -247,7 +247,7 @@ export default function HazeCard({
       }
       className={`${
         deskPosition
-          ? isDragging || suppressTransition || suppressPositionTransition
+          ? isDragging || suppressTransition || !animatePositionTransition
             ? "select-none"
             : "transition-[left,top,width] duration-[var(--motion-duration-normal)] ease-[var(--motion-ease-out)] motion-reduce:transition-none"
           : "relative"
