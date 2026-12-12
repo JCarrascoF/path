@@ -16,6 +16,7 @@ Las *convenciones de repo* (flujo de definición, registro de specs, etc.) sigue
 - **Styling:** Tailwind CSS, `darkMode: "class"` (ver §3).
 - **DB:** PostgreSQL vía Prisma. El schema vive en `prisma/schema.prisma` y es compartido por todas las sub-apps (los modelos `Project` / `Document` de Ground están hoy ahí; Haze y Summit añadirán los suyos en el mismo archivo).
 - **Tests E2E:** Playwright en `tests/e2e/NN-*.spec.ts`, 1:1 con specs `T#`.
+- **Configuración y variables de entorno:** la configuración que lee el proceso de la app usa el prefijo `PATH_`; las variables de orquestación/infraestructura, del sidecar `ai` e identificadores de recursos externos van sin prefijo. El contrato vigente y sus excepciones están en [`spec/env-config.md`](spec/env-config.md).
 
 ## 3. Tema
 
