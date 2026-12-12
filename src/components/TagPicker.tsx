@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Dot, Plus, Tag as TagIcon, X } from "lucide-react";
+import { Check, Plus, Tag as TagIcon, X } from "lucide-react";
 import { api, type Tag } from "@/lib/api";
 import Fuse from "fuse.js";
 import { FOCUS_RING } from "./ui/Button";
 import { Badge } from "./ui/Badge";
+import { Input } from "./ui/Input";
 import { Popover } from "./ui/Popover";
 import { AlertBanner } from "./ui/EmptyState";
 import { useI18n } from "@/lib/i18n";
@@ -40,7 +41,7 @@ type Props = {
   triggerLabel?: string;
 };
 
-const FUZZY_THRESHOLD = 0.6;
+const FUZZY_THRESHOLD = 0.45;
 const MAX_RESULTS = 16;
 
 function ColorDotRow({
@@ -142,29 +143,23 @@ export default function TagPicker({
 
   const currentTagIds = new Set(selected.map((t) => t.id));
 
-  const { results, hasExact } = (() => {
+  const results = (() => {
     const q = query.trim().toLowerCase();
     if (!q) {
-      return { results: tags as (Tag | { __create: true; name: string })[], hasExact: false };
+      return tags as (Tag | { __create: true; name: string })[];
     }
     const fuse = new Fuse(tags, { keys: ["name"], threshold: FUZZY_THRESHOLD, ignoreLocation: true });
     const matches = fuse.search(q);
     const exact = tags.find((t) => t.name.toLowerCase() === q);
-    let list: (Tag | { __create: true; name: string })[];
     if (exact) {
       // Exact match arriba + pre-seleccionado; el resto sigue orden fuzzy.
       const rest = matches
         .map((m) => m.item)
         .filter((t) => t.id !== exact.id);
-      list = [exact, ...rest];
-    } else {
-      const items = matches.map((m) => m.item);
-      list = items.length === 0 ? [{ __create: true, name: q }] : [...items, { __create: true, name: q }];
+      return [exact, ...rest];
     }
-    return {
-      results: list,
-      hasExact: !!exact,
-    };
+    const items = matches.map((m) => m.item);
+    return items.length === 0 ? [{ __create: true, name: q }] : [...items, { __create: true, name: q }];
   })();
 
   const visible = results.slice(0, MAX_RESULTS);
@@ -179,13 +174,18 @@ export default function TagPicker({
 
   const createTag = async (name: string) => {
     if (disabled || !name.trim()) return;
-    const created = await api.createTag(name.trim(), allowColor ? createColor : undefined);
-    const next = new Set(currentTagIds);
-    next.add(created.id);
-    onChange([...next]);
-    setTags((prev) => (prev.some((t) => t.id === created.id) ? prev : [...prev, created]));
-    setCreateColor(undefined);
-    setOpen(false);
+    try {
+      const created = await api.createTag(name.trim(), allowColor ? createColor : undefined);
+      const next = new Set(currentTagIds);
+      next.add(created.id);
+      onChange([...next]);
+      setTags((prev) => (prev.some((t) => t.id === created.id) ? prev : [...prev, created]));
+      setCreateColor(undefined);
+      setOpen(false);
+    } catch (err) {
+      console.error("[TagPicker]", err);
+      setError(t("tag.errorLoad"));
+    }
   };
 
   const updateColor = async (tag: Tag, color: string | null) => {
@@ -210,14 +210,13 @@ export default function TagPicker({
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setHighlightIdx((i) => Math.min(i + 1, visible.length - 1));
+      setHighlightIdx((i) => (visible.length === 0 ? 0 : Math.min(i + 1, visible.length - 1)));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setHighlightIdx((i) => Math.max(i - 1, 0));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      // G2: sin exact match, Enter crea el tag del query (equivalente a visible[0]).
-      const item = hasExact ? visible[highlightIdx] : visible[0];
+      const item = visible[highlightIdx] ?? visible[0];
       if (!item) return;
       if ("__create" in item && item.__create) {
         void createTag(item.name);
@@ -289,13 +288,14 @@ export default function TagPicker({
       {/* Dropdown */}
       {open && (
         <Popover
-          className={`absolute left-0 w-56 overflow-hidden ${
+          className={`absolute left-0 w-56 max-w-[calc(100vw-2rem)] p-2 ${
             dropdownPlacement === "bottom" ? "top-full z-50 mt-1" : "bottom-full z-10 mb-1"
           }`}
         >
-          {error && <AlertBanner className="px-3 pt-2">{error}</AlertBanner>}
-          <input
+          {error && <AlertBanner className="mb-1.5">{error}</AlertBanner>}
+          <Input
             ref={inputRef}
+            uiSize="xs"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -303,11 +303,12 @@ export default function TagPicker({
             }}
             onKeyDown={onKeyDown}
             placeholder={t("tag.searchPlaceholder")}
-            className="w-full border-b border-subtle bg-transparent px-3 py-2 text-sm text-ink-primary placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+            aria-label={t("tag.searchPlaceholder")}
+            className="mb-1.5 w-full"
           />
-          <ul className="max-h-40 overflow-y-auto py-1 text-sm">
+          <ul className="max-h-44 space-y-0.5 overflow-y-auto text-xs">
             {visible.length === 0 && (
-              <li className="px-3 py-2 text-ink-muted">{t("common.noResults")}</li>
+              <li className="px-2 py-1.5 text-ink-muted">{t("common.noResults")}</li>
             )}
             {visible.map((item, i) => {
               const isCreate = "__create" in item && item.__create;
@@ -318,22 +319,33 @@ export default function TagPicker({
               const tagColorDef = tagItem ? getTagColorDef(tagItem.color) : null;
               return (
                 <li key={isCreate ? `create-${item.name}` : tagItem!.id}>
-                  <div className="flex items-center">
+                  <div className="flex items-center gap-1">
                     <button
-                      className={`flex min-w-0 flex-1 items-center gap-2 px-3 py-1.5 text-left text-ink-primary ${FOCUS_RING} ${
-                        i === highlightIdx ? "bg-surface-hover" : ""
+                      type="button"
+                      onMouseEnter={() => setHighlightIdx(i)}
+                      className={`flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-xs text-ink-primary transition-colors ${FOCUS_RING} ${
+                        i === highlightIdx ? "bg-surface-hover" : "hover:bg-surface-hover"
                       } ${exact ? "font-semibold" : ""}`}
                       onClick={() => {
                         if (isCreate) void createTag(item.name);
                         else toggleTag(tagItem!);
                       }}
                     >
-                      {isSelected ? (
-                        <Check className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
-                      ) : (
-                        <Dot className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        {isCreate ? (
+                          <Plus className="h-3 w-3 shrink-0 text-accent" aria-hidden="true" />
+                        ) : tagColorDef ? (
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full"
+                            style={{ backgroundColor: tagColorDef.hex }}
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                        <span className="truncate">{name}</span>
+                      </span>
+                      {isSelected && (
+                        <Check className="h-3 w-3 shrink-0 text-success" aria-hidden="true" />
                       )}
-                      <span className="truncate">{name}</span>
                     </button>
                     {allowColor && tagItem && (
                       <button
@@ -345,10 +357,10 @@ export default function TagPicker({
                           e.stopPropagation();
                           setEditingColorTagId((prev) => (prev === tagItem.id ? null : tagItem.id));
                         }}
-                        className={`mr-2 flex h-5 w-5 shrink-0 items-center justify-center rounded-full hover:bg-surface-hover ${FOCUS_RING}`}
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md hover:bg-surface-hover ${FOCUS_RING}`}
                       >
                         <span
-                          className={`h-3 w-3 rounded-full ${
+                          className={`h-2.5 w-2.5 rounded-full ${
                             tagColorDef ? tagColorDef.dotClass : "border border-default bg-transparent"
                           }`}
                           style={tagColorDef ? { backgroundColor: tagColorDef.hex } : undefined}
@@ -359,7 +371,7 @@ export default function TagPicker({
                   {allowColor && isCreate && (
                     <div
                       data-testid="tag-create-colors"
-                      className="flex items-center gap-1.5 border-t border-subtle/60 px-3 py-1.5"
+                      className="mt-1 flex items-center gap-1.5 border-t border-subtle/60 px-2 pt-1.5 pb-0.5"
                     >
                       <ColorDotRow
                         testIdPrefix="tag-create-color"
@@ -373,7 +385,7 @@ export default function TagPicker({
                   {allowColor && tagItem && editingColorTagId === tagItem.id && (
                     <div
                       data-testid={`tag-edit-colors-${tagItem.name}`}
-                      className="flex items-center gap-1.5 border-t border-subtle/60 bg-surface-subtle/50 px-3 py-1.5"
+                      className="mt-1 flex items-center gap-1.5 rounded-md bg-surface-subtle/70 px-2 py-1"
                     >
                       <ColorDotRow
                         testIdPrefix={`tag-edit-color-${tagItem.name}`}
