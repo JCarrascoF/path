@@ -83,7 +83,7 @@ test.describe("Haze — §2 Tag picker", () => {
     await expect(input).toBeVisible();
     // Exact match "haze" appears in the list.
     await expect(page.locator("ul button", { hasText: "haze" })).toBeVisible();
-    // "ground" and "summit" do not pass the 0.6 threshold for "ha".
+    // "ground" and "summit" do not pass the 0.45 threshold for "ha".
     await expect(page.locator("ul button", { hasText: "ground" })).toHaveCount(0);
     await expect(page.locator("ul button", { hasText: "summit" })).toHaveCount(0);
     // The "haze" item is preselected (highlighted at index 0).
