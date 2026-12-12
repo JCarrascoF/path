@@ -33,8 +33,6 @@ services:
       COMPOSE_PROFILES: ${COMPOSE_PROFILES:-}
       PATH_JEV_URL: ${PATH_JEV_URL:-http://ai:8080}
       PATH_LLM_URL: ${PATH_LLM_URL:-http://ai:8080}
-      VIRTUAL_HOST: path.home.dot
-      VIRTUAL_PORT: 3000
     volumes:
       - uploads-prod:/app/data/uploads
     ports:
@@ -49,9 +47,6 @@ services:
       retries: 5
       start_period: 15s
     restart: unless-stopped
-    networks:
-      - default
-      - proxynet
 
   db:
     image: postgres:16-alpine
@@ -70,7 +65,7 @@ services:
     restart: unless-stopped
 
   ai-init:
-    image: node:22-alpine
+    image: ghcr.io/${GITHUB_USER:-j}/path:${IMAGE_TAG:-latest}
     container_name: path-prod-ai-init
     profiles: ["ai"]
     environment:
@@ -79,9 +74,8 @@ services:
       LLM_HF_REPO: ${LLM_HF_REPO:-}
       HF_TOKEN: ${HF_TOKEN:-}
     volumes:
-      - ./scripts/download-models.mjs:/download-models.mjs:ro
       - ${MODELS_DIR:-./data/models}:/models
-    command: ["node", "/download-models.mjs"]
+    entrypoint: ["node", "/app/download-models.mjs"]
     restart: "no"
 
   ai:
@@ -107,7 +101,3 @@ services:
 volumes:
   pgdata-prod:
   uploads-prod:
-
-networks:
-  proxynet:
-    external: true
