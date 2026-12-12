@@ -73,7 +73,7 @@ export type AutoTagRunRecord = {
   excerpt: string;
   startedAt: string;
   durationMs: number;
-  status: "completed" | "skipped" | "error";
+  status: "running" | "completed" | "skipped" | "error";
   reason?: string;
   jev?: {
     model: string;

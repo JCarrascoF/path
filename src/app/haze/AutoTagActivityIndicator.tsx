@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   ChevronRight,
+  Loader2,
   Trash2,
   X,
 } from "lucide-react";
@@ -14,6 +15,21 @@ import { useAutoTagActivity, useAutoTagInspectorEnabled } from "@/lib/useAutoTag
 import { useI18n } from "@/lib/i18n";
 import { FOCUS_RING } from "@/components/ui/Button";
 import { Popover } from "@/components/ui/Popover";
+
+function RunStatusIcon({ status }: { status: AutoTagRunRecord["status"] }) {
+  if (status === "running") {
+    return (
+      <Loader2
+        className="h-3 w-3 animate-spin text-accent motion-reduce:animate-none"
+        aria-hidden="true"
+      />
+    );
+  }
+  if (status === "error") {
+    return <AlertCircle className="h-3 w-3 text-danger" aria-hidden="true" />;
+  }
+  return <CheckCircle2 className="h-3 w-3 text-accent" aria-hidden="true" />;
+}
 
 function stepPrefix(run: AutoTagRunRecord, step: "jev" | "llm"): string {
   if (step === "jev") return run.llm ? "1. " : "";
@@ -43,12 +59,9 @@ function AutoTagRunDetail({
           {t("haze.ai.back")}
         </button>
         <span className="inline-flex items-center gap-1 text-[10px] tabular-nums text-ink-muted">
-          {run.status === "error" ? (
-            <AlertCircle className="h-3 w-3 text-danger" aria-hidden="true" />
-          ) : (
-            <CheckCircle2 className="h-3 w-3 text-accent" aria-hidden="true" />
-          )}
-          {run.durationMs}ms · {new Date(run.startedAt).toLocaleTimeString()}
+          <RunStatusIcon status={run.status} />
+          {run.status === "running" ? t("haze.ai.running") : `${run.durationMs}ms`} ·{" "}
+          {new Date(run.startedAt).toLocaleTimeString()}
         </span>
       </div>
 
@@ -82,7 +95,11 @@ function AutoTagRunDetail({
           {run.jev.error ? (
             <p className="text-[11px] text-danger">{run.jev.error}</p>
           ) : run.jev.scores.length === 0 ? (
-            <span className="text-[11px] text-ink-muted">{t("haze.ai.noCandidates")}</span>
+            <span className="text-[11px] text-ink-muted">
+              {run.jev.durationMs === undefined
+                ? t("haze.ai.stage.jev")
+                : t("haze.ai.noCandidates")}
+            </span>
           ) : (
             <div className="flex flex-wrap gap-1">
               {run.jev.scores.map((s) => (
@@ -221,12 +238,8 @@ function AutoTagRunsList({
               {run.excerpt || run.hazeId}
             </span>
             <span className="inline-flex shrink-0 items-center gap-1 text-[10px] tabular-nums text-ink-muted">
-              {run.status === "error" ? (
-                <AlertCircle className="h-3 w-3 text-danger" aria-hidden="true" />
-              ) : (
-                <CheckCircle2 className="h-3 w-3 text-accent" aria-hidden="true" />
-              )}
-              {run.durationMs}ms
+              <RunStatusIcon status={run.status} />
+              {run.status === "running" ? "…" : `${run.durationMs}ms`}
               <ChevronRight className="h-3 w-3 text-ink-muted" aria-hidden="true" />
             </span>
           </div>
@@ -252,7 +265,9 @@ function AutoTagRunsList({
                 <p className="text-[10px] text-danger">{run.jev.error}</p>
               ) : run.jev.scores.length === 0 ? (
                 <span className="text-[10px] text-ink-muted">
-                  {t("haze.ai.noCandidates")}
+                  {run.jev.durationMs === undefined
+                    ? t("haze.ai.stage.jev")
+                    : t("haze.ai.noCandidates")}
                 </span>
               ) : (
                 <div className="flex flex-wrap gap-1">
