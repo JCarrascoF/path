@@ -238,6 +238,7 @@ docker compose -f docker-compose.prod.yml up -d
 | `PATH_AUTOTAG_MAX_TAGS` | `3` | Máximo de tags auto-asignados por haze. |
 | `PATH_AUTOTAG_REVIEW_INTERVAL_MIN` | `0` | Intervalo en minutos del revisor periódico (`0` = desactivado). |
 | `PATH_AI_INSPECTOR` | `false` | `true` / `1` muestra el panel flotante de inspector IA en Haze Overview (desactivado en prod por defecto). |
+| `PATH_AI_TIMEOUT_MS` | `180000` | Timeout en ms de las peticiones HTTP a los sidecars Jev/LLM (se ajusta al rango 5000–600000). |
 
 ### Arranque en prod con backlog sin tags y tuning en vivo
 
