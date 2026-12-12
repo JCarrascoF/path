@@ -176,7 +176,7 @@ Path incluye un sistema opcional de auto-etiquetado, sugerencia de color y audit
 
 Los compose de **dev** (`docker-compose.dev.yml`) y **prod** (`docker-compose.prod.yml`) definen dos servicios bajo el perfil opcional `ai`:
 
-- **`ai-init`** (`node:22-alpine`): ejecuta `scripts/download-models.mjs` al arrancar, resuelve los `.gguf` declarados en `JEV_HF_REPO` y/o `LLM_HF_REPO` vía Hugging Face API, los descarga en `MODELS_DIR` (por defecto `./data/models` montado en `/models`) y omite los que ya existan en disco. Si el repo es privado o gated, admite `HF_TOKEN`.
+- **`ai-init`** (`node:22-alpine` en dev con bind-mount de `scripts/download-models.mjs`; la propia imagen de `path` en prod ejecutando `/app/download-models.mjs`): resuelve los `.gguf` declarados en `JEV_HF_REPO` y/o `LLM_HF_REPO` vía Hugging Face API, los descarga en `MODELS_DIR` (por defecto `./data/models` montado en `/models`) y omite los que ya existan en disco. Si el repo es privado o gated, admite `HF_TOKEN`.
 - **`ai`** (`ghcr.io/ggml-org/llama.cpp:server`): corre en **Router Mode** (`LLAMA_ARG_MODELS_DIR=/models`, `LLAMA_ARG_MODELS_MAX=1`) cargando como máximo **1 modelo en RAM a la vez** por LRU y sirviendo tanto `/v1/chat/completions` como `/v1/systemone` en el puerto interno `:8080` (en dev también expuesto en `127.0.0.1:18080`).
 
 Si `COMPOSE_PROFILES` no incluye `ai` (valor por defecto vacío) y no se definen URLs externas (`PATH_JEV_URL` / `PATH_LLM_URL`), Path desactiva `path_ia` silenciosamente sin levantar contenedores extra ni mostrar controles de IA en la UI.
