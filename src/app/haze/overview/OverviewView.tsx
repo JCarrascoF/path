@@ -221,10 +221,27 @@ export function OverviewView() {
   const [cardHeights, setCardHeights] = useState<Record<string, number>>({});
   const [readyForViewKey, setReadyForViewKey] = useState<string | null>(null);
   const [shuffleNonce, setShuffleNonce] = useState(0);
+  const [animatePositions, setAnimatePositions] = useState(false);
+  const animateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [dragPreviewDisplacements, setDragPreviewDisplacements] = useState<Record<
     string,
     { left: number; top: number; posX: number; posY: number }
   > | null>(null);
+
+  const triggerPositionAnimation = useCallback(() => {
+    setAnimatePositions(true);
+    if (animateTimerRef.current) clearTimeout(animateTimerRef.current);
+    animateTimerRef.current = setTimeout(() => {
+      setAnimatePositions(false);
+      animateTimerRef.current = null;
+    }, 300);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (animateTimerRef.current) clearTimeout(animateTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const el = gridRef.current;
@@ -562,6 +579,53 @@ export function OverviewView() {
     [isTemporalMode, deskLayout, cardHeights, visibleHazes, containerWidth, availableHeight]
   );
 
+  const collectUnpositionedCardUpdates = useCallback(
+    (excludeIds: Set<string>): Record<string, { posX: number; posY: number }> => {
+      if (isTemporalMode || !deskLayout) return {};
+      const updates: Record<string, { posX: number; posY: number }> = {};
+      for (const h of visibleHazes) {
+        if (excludeIds.has(h.id)) continue;
+        if (h.posX != null && h.posY != null) continue;
+        const p = deskLayout.positions[h.id];
+        if (!p) continue;
+        const norm = toNormalizedDeskPos(
+          p.left,
+          p.top,
+          p.width,
+          cardHeights[h.id] ?? 120,
+          containerWidth,
+          availableHeight
+        );
+        updates[h.id] = { posX: norm.posX, posY: norm.posY };
+      }
+      return updates;
+    },
+    [isTemporalMode, deskLayout, visibleHazes, cardHeights, containerWidth, availableHeight]
+  );
+
+  const applyDeskPositionUpdates = useCallback(
+    (updates: Record<string, { posX: number; posY: number; posZ?: number }>) => {
+      setHazes((prev) =>
+        prev.map((h) => {
+          const u = updates[h.id];
+          return u ? { ...h, posX: u.posX, posY: u.posY, posZ: u.posZ ?? h.posZ ?? 0 } : h;
+        })
+      );
+      setDesks((prev) =>
+        prev.map((d) => ({
+          ...d,
+          hazes: d.hazes?.map((item) => {
+            const u = updates[item.id];
+            return u
+              ? { ...item, posX: u.posX, posY: u.posY, posZ: u.posZ ?? item.posZ ?? 0 }
+              : item;
+          }),
+        }))
+      );
+    },
+    []
+  );
+
   const handleDragEnd = useCallback(
     (id: string, rawLeft: number, rawTop: number) => {
       setDragPreviewDisplacements(null);
@@ -603,53 +667,50 @@ export function OverviewView() {
 
       // Freeze any remaining unpositioned cards at their current auto-layout
       // coordinates so removing the dragged card from Pass 2 doesn't reflow them.
+      const excluded = new Set([id, ...Object.keys(displaced)]);
       const updates: Record<string, { posX: number; posY: number; posZ?: number }> = {
+        ...collectUnpositionedCardUpdates(excluded),
         [id]: { posX: settled.posX, posY: settled.posY, posZ: nextZ },
       };
       for (const [neighborId, d] of Object.entries(displaced)) {
         updates[neighborId] = { posX: d.posX, posY: d.posY };
       }
-      for (const h of visibleHazes) {
-        if (h.id === id || updates[h.id]) continue;
-        if (h.posX != null && h.posY != null) continue;
-        const p = deskLayout.positions[h.id];
-        if (!p) continue;
-        const norm = toNormalizedDeskPos(
-          p.left,
-          p.top,
-          p.width,
-          cardHeights[h.id] ?? 120,
-          containerWidth,
-          availableHeight
-        );
-        updates[h.id] = { posX: norm.posX, posY: norm.posY };
-      }
 
-      setHazes((prev) =>
-        prev.map((h) => {
-          const u = updates[h.id];
-          return u ? { ...h, posX: u.posX, posY: u.posY, posZ: u.posZ ?? h.posZ ?? 0 } : h;
-        })
-      );
-      setDesks((prev) =>
-        prev.map((d) => ({
-          ...d,
-          hazes: d.hazes?.map((item) => {
-            const u = updates[item.id];
-            return u
-              ? { ...item, posX: u.posX, posY: u.posY, posZ: u.posZ ?? item.posZ ?? 0 }
-              : item;
-          }),
-        }))
-      );
+      triggerPositionAnimation();
+      applyDeskPositionUpdates(updates);
       void Promise.all(
         Object.entries(updates).map(([hazeId, data]) => api.updateHaze(hazeId, data))
       ).catch(console.error);
     },
-    [isTemporalMode, deskLayout, cardHeights, visibleHazes, containerWidth, availableHeight]
+    [
+      isTemporalMode,
+      deskLayout,
+      cardHeights,
+      visibleHazes,
+      containerWidth,
+      availableHeight,
+      collectUnpositionedCardUpdates,
+      applyDeskPositionUpdates,
+      triggerPositionAnimation,
+    ]
+  );
+
+  const freezeRemainingDeskCards = useCallback(
+    async (removedIds: string[]) => {
+      if (isTemporalMode || !isDeskMode || !deskLayout) return;
+      const updates = collectUnpositionedCardUpdates(new Set(removedIds));
+      const entries = Object.entries(updates);
+      if (entries.length === 0) return;
+      applyDeskPositionUpdates(updates);
+      await Promise.all(entries.map(([hazeId, data]) => api.updateHaze(hazeId, data))).catch(
+        console.error
+      );
+    },
+    [isTemporalMode, isDeskMode, deskLayout, collectUnpositionedCardUpdates, applyDeskPositionUpdates]
   );
 
   const handleShuffle = useCallback(() => {
+    triggerPositionAnimation();
     const targetDeskId = activeDeskId ?? desks[0]?.id;
     if (!isTemporalMode && targetDeskId) {
       const hasManual = visibleHazes.some((h) => h.posX != null || h.posY != null);
@@ -679,7 +740,7 @@ export function OverviewView() {
       }
     }
     setShuffleNonce((n) => n + 1);
-  }, [activeDeskId, desks, isTemporalMode, visibleHazes]);
+  }, [activeDeskId, desks, isTemporalMode, visibleHazes, triggerPositionAnimation]);
 
   const handleSelectDesk = useCallback(
     (nextDeskId: string) => {
@@ -788,6 +849,7 @@ export function OverviewView() {
       try {
         const moving = hazes.filter((h) => hazeIds.includes(h.id));
         const finalDeskId = await resolveDestinationDesk(targetDeskId, moving);
+        await freezeRemainingDeskCards(hazeIds);
         await api.moveHazesToDesk(hazeIds, finalDeskId);
         if (ephemeralDeskIdRef.current === finalDeskId) {
           ephemeralDeskIdRef.current = null;
@@ -798,7 +860,7 @@ export function OverviewView() {
         setError(t("haze.errorLoad"));
       }
     },
-    [hazes, resolveDestinationDesk, load, t]
+    [hazes, resolveDestinationDesk, freezeRemainingDeskCards, load, t]
   );
 
   const handleCreateDesk = useCallback(async () => {
@@ -1014,7 +1076,7 @@ export function OverviewView() {
                   touchHovered={touchHoveredId === h.id}
                   dimmed={dimmed}
                   fullscreen={fullscreenCardId === h.id}
-                  suppressPositionTransition={!deskLayoutReady}
+                  animatePositionTransition={deskLayoutReady && (draggingHazeId !== null || animatePositions)}
                   deskPosition={cardDeskPos}
                   maxDeskZ={deskLayout ? maxDeskZ : undefined}
                   shuffleNonce={shuffleNonce}
@@ -1087,6 +1149,7 @@ export function OverviewView() {
             setGroundTarget(null);
             setError(null);
             try {
+              await freezeRemainingDeskCards([id]);
               await api.groundHaze(id, target);
               if (fullscreenCardId === id) setFullscreenCardId(null);
               setSelected((prev) => prev.filter((x) => x !== id));
@@ -1144,17 +1207,18 @@ export function OverviewView() {
             const id = deleteTarget;
             setDeleteTarget(null);
             setError(null);
-            api
-              .deleteHaze(id)
-              .then(() => {
+            void (async () => {
+              try {
+                await freezeRemainingDeskCards([id]);
+                await api.deleteHaze(id);
                 if (fullscreenCardId === id) setFullscreenCardId(null);
                 setSelected((prev) => prev.filter((x) => x !== id));
-                return load();
-              })
-              .catch((e) => {
+                await load();
+              } catch (e) {
                 console.error("[OverviewView]", e);
                 setError(t("haze.errorDelete"));
-              });
+              }
+            })();
           }}
         />
       )}

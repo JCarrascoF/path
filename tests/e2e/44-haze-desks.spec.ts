@@ -1,6 +1,6 @@
 /**
  * Haze — Escritorios (desks).
- * Spec: docs/haze/spec/desks.md — T1–T11, 1:1.
+ * Spec: docs/haze/spec/desks.md — T1–T12, 1:1.
  */
 import { test, expect } from "../helpers/db-fixture";
 import { getBaseUrl } from "../helpers/api";
@@ -534,5 +534,97 @@ test.describe("Haze — Desks", () => {
     expect(namedDesks.length).toBeGreaterThan(1);
     expect(namedDesks.some((d) => d.name === "Trabajo (2)")).toBe(true);
     expect(namedDesks.reduce((sum, d) => sum + d.hazeCount, 0)).toBe(18);
+  });
+
+  test("T12: desks-freeze-remaining-on-remove", async ({ page }) => {
+    const baseUrl = getBaseUrl();
+    const d1 = await createDeskApi(baseUrl, "Mesa");
+    const d2 = await createDeskApi(baseUrl, "Destino");
+    // Filler haze so d2 survives cleanupEmptyDesks (empty desks are auto-removed)
+    await createHazeInDeskApi(baseUrl, "destino filler", d2.id);
+    await createProjectApi(baseUrl, "Ground");
+    await createHazeInDeskApi(baseUrl, "freeze a", d1.id);
+    await createHazeInDeskApi(baseUrl, "freeze b", d1.id);
+    await createHazeInDeskApi(baseUrl, "freeze c", d1.id);
+    await createHazeInDeskApi(baseUrl, "freeze d", d1.id);
+    await createHazeInDeskApi(baseUrl, "freeze e", d1.id);
+
+    await gotoHazeOverview(page);
+    await page.waitForTimeout(200);
+    await expect(page.locator("div[data-haze-id]")).toHaveCount(5);
+
+    const cardA = page.locator("div[data-haze-id]", { hasText: "freeze a" });
+    const cardB = page.locator("div[data-haze-id]", { hasText: "freeze b" });
+    const cardC = page.locator("div[data-haze-id]", { hasText: "freeze c" });
+    const cardD = page.locator("div[data-haze-id]", { hasText: "freeze d" });
+    const cardE = page.locator("div[data-haze-id]", { hasText: "freeze e" });
+
+    const boxD = await cardD.boundingBox();
+    const boxE = await cardE.boundingBox();
+    expect(boxD && boxE).toBeTruthy();
+
+    // Delete "freeze a" -> remaining papers keep their spot (no reflow)
+    await cardA.hover();
+    await cardA.getByRole("button", { name: "Borrar haze" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Borrar" }).click();
+    await expect(page.locator("div[data-haze-id]")).toHaveCount(4);
+    await page.waitForTimeout(300);
+
+    // Ground "freeze b" -> same freeze guarantee for the remaining cards
+    await cardB.hover();
+    await cardB.locator("button", { hasText: "Ground" }).click();
+    const projectInput = page.locator('input[aria-label="Buscar proyecto"]');
+    await projectInput.waitFor({ state: "visible", timeout: 5000 });
+    await projectInput.fill("Ground");
+    await page
+      .locator("[data-testid='project-picker-list'] button", { hasText: "Ground" })
+      .first()
+      .click();
+    const groundRes = page.waitForResponse(
+      (r) => r.url().includes("/ground") && r.request().method() === "POST" && r.ok()
+    );
+    await page.locator("button", { hasText: "Confirmar" }).last().click();
+    await groundRes;
+    await expect(page.locator("div[data-haze-id]")).toHaveCount(3);
+    await page.waitForTimeout(300);
+
+    // Move "freeze c" to Destino via drag & drop over its miniatura
+    const tabBox = await page
+      .locator(`[data-testid="desk-tab"][data-desk-id="${d2.id}"]`)
+      .boundingBox();
+    const boxC = await cardC.boundingBox();
+    expect(tabBox && boxC).toBeTruthy();
+    await page.mouse.move(boxC!.x + boxC!.width / 2, boxC!.y + boxC!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(tabBox!.x + tabBox!.width / 2, tabBox!.y + tabBox!.height / 2, {
+      steps: 10,
+    });
+    await page.mouse.up();
+    await expect(page.locator("div[data-haze-id]")).toHaveCount(2);
+    await page.waitForTimeout(300);
+
+    // d and e never moved during the three removal operations
+    const boxDNow = await cardD.boundingBox();
+    const boxENow = await cardE.boundingBox();
+    expect(boxDNow && boxENow).toBeTruthy();
+    expect(Math.abs(boxDNow!.x - boxD!.x)).toBeLessThanOrEqual(8);
+    expect(Math.abs(boxDNow!.y - boxD!.y)).toBeLessThanOrEqual(8);
+    expect(Math.abs(boxENow!.x - boxE!.x)).toBeLessThanOrEqual(8);
+    expect(Math.abs(boxENow!.y - boxE!.y)).toBeLessThanOrEqual(8);
+
+    // Reload -> frozen positions survive
+    await page.reload();
+    await page.waitForTimeout(200);
+    const dReloaded = await page
+      .locator("div[data-haze-id]", { hasText: "freeze d" })
+      .boundingBox();
+    const eReloaded = await page
+      .locator("div[data-haze-id]", { hasText: "freeze e" })
+      .boundingBox();
+    expect(dReloaded && eReloaded).toBeTruthy();
+    expect(Math.abs(dReloaded!.x - boxD!.x)).toBeLessThanOrEqual(8);
+    expect(Math.abs(dReloaded!.y - boxD!.y)).toBeLessThanOrEqual(8);
+    expect(Math.abs(eReloaded!.x - boxE!.x)).toBeLessThanOrEqual(8);
+    expect(Math.abs(eReloaded!.y - boxE!.y)).toBeLessThanOrEqual(8);
   });
 });
