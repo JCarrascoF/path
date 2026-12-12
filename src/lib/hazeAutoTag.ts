@@ -82,8 +82,13 @@ function getQueueState(): AutoTagQueueState {
   return globalForQueue.__pathAutoTagQueue;
 }
 
-function pushRecentRun(record: AutoTagRunRecord): void {
+function upsertRecentRun(record: AutoTagRunRecord): void {
   const state = getQueueState();
+  const idx = state.recentRuns.findIndex((r) => r.id === record.id);
+  if (idx >= 0) {
+    state.recentRuns[idx] = record;
+    return;
+  }
   state.recentRuns.unshift(record);
   if (state.recentRuns.length > RECENT_RUNS_LIMIT) {
     state.recentRuns.length = RECENT_RUNS_LIMIT;
@@ -91,11 +96,11 @@ function pushRecentRun(record: AutoTagRunRecord): void {
 }
 
 /**
- * Records any `path_ia` interaction (auto-tag, color suggestion, catalog audit)
- * into the in-memory activity ring buffer and notifies live subscribers.
+ * Records or updates any `path_ia` interaction (auto-tag, color suggestion, catalog audit)
+ * in the in-memory activity ring buffer and notifies live subscribers.
  */
 export function recordPathAiRun(record: AutoTagRunRecord): void {
-  pushRecentRun(record);
+  upsertRecentRun(record);
   notifyAutoTagListeners();
 }
 
@@ -178,9 +183,25 @@ export async function processHazeAutoTag(hazeId: string): Promise<void> {
   const state = getQueueState();
   const startedAtMs = Date.now();
   const startedAt = new Date(startedAtMs).toISOString();
+  const runId = `${hazeId}-${startedAtMs}`;
   let excerpt = "";
   let jevTrace: AutoTagRunRecord["jev"];
   let llmTrace: AutoTagRunRecord["llm"];
+
+  const publishRunning = (extra?: Partial<AutoTagRunRecord>) => {
+    upsertRecentRun({
+      id: runId,
+      hazeId,
+      excerpt,
+      startedAt,
+      durationMs: Date.now() - startedAtMs,
+      status: "running",
+      ...(jevTrace ? { jev: jevTrace } : {}),
+      ...(llmTrace ? { llm: llmTrace } : {}),
+      ...extra,
+    });
+    notifyAutoTagListeners();
+  };
 
   try {
     const haze = await prisma.haze.findUnique({
@@ -192,8 +213,8 @@ export async function processHazeAutoTag(hazeId: string): Promise<void> {
     if (!haze) return;
     excerpt = makeExcerpt(haze.contentMdx);
     if (haze.contentMdx.trim().length < 3) {
-      pushRecentRun({
-        id: `${hazeId}-${startedAtMs}`,
+      upsertRecentRun({
+        id: runId,
         hazeId,
         excerpt,
         startedAt,
@@ -203,6 +224,8 @@ export async function processHazeAutoTag(hazeId: string): Promise<void> {
       });
       return;
     }
+
+    publishRunning();
 
     // Wait boundedly for async linkPreview when the note contains an external URL.
     const firstUrl = extractFirstExternalUrl(haze.contentMdx);
@@ -216,7 +239,18 @@ export async function processHazeAutoTag(hazeId: string): Promise<void> {
           where: { id: hazeId },
           select: { linkPreview: true, contentMdx: true },
         });
-        if (!refreshed) return;
+        if (!refreshed) {
+          upsertRecentRun({
+            id: runId,
+            hazeId,
+            excerpt,
+            startedAt,
+            durationMs: Date.now() - startedAtMs,
+            status: "skipped",
+            reason: "Haze deleted",
+          });
+          return;
+        }
         haze.contentMdx = refreshed.contentMdx;
         excerpt = makeExcerpt(haze.contentMdx);
         if (refreshed.linkPreview != null) {
@@ -224,13 +258,25 @@ export async function processHazeAutoTag(hazeId: string): Promise<void> {
           break;
         }
       }
+      publishRunning();
     }
 
     const stateText = buildStateText(
       haze.contentMdx,
       (haze.linkPreview as LinkPreview | null) ?? null
     );
-    if (!stateText) return;
+    if (!stateText) {
+      upsertRecentRun({
+        id: runId,
+        hazeId,
+        excerpt,
+        startedAt,
+        durationMs: Date.now() - startedAtMs,
+        status: "skipped",
+        reason: "Empty content",
+      });
+      return;
+    }
 
     const allTags = await prisma.tag.findMany({
       select: { id: true, name: true, color: true },
@@ -258,6 +304,17 @@ export async function processHazeAutoTag(hazeId: string): Promise<void> {
         },
         (trace) => {
           jevModelTrace = trace;
+        },
+        (req) => {
+          jevTrace = {
+            model: req.model,
+            protocol: cfg.jevProtocol,
+            thresholdAuto: cfg.thresholdAuto,
+            thresholdSuggest: cfg.thresholdSuggest,
+            request: req.request,
+            scores: [],
+          };
+          publishRunning();
         }
       );
       if (scores.length > 0 && !isJevSaturated(scores, cfg.thresholdAuto)) {
@@ -281,6 +338,7 @@ export async function processHazeAutoTag(hazeId: string): Promise<void> {
         })),
         ...(jevError ? { error: jevError } : {}),
       };
+      publishRunning();
     }
 
     // Step 2: Unified LLM evaluation (direct when Jev is off, or fallback when Jev finds nothing / saturates).
@@ -300,6 +358,15 @@ export async function processHazeAutoTag(hazeId: string): Promise<void> {
         },
         (trace) => {
           llmModelTrace = trace;
+        },
+        (req) => {
+          llmTrace = {
+            model: req.model,
+            request: req.request,
+            generatedTags: [],
+            appliedTags: [],
+          };
+          publishRunning();
         }
       );
       const appliedTags: string[] = [];
@@ -404,8 +471,8 @@ export async function processHazeAutoTag(hazeId: string): Promise<void> {
     });
 
     const hasStageError = Boolean(jevTrace?.error || llmTrace?.error);
-    pushRecentRun({
-      id: `${hazeId}-${startedAtMs}`,
+    upsertRecentRun({
+      id: runId,
       hazeId,
       excerpt,
       startedAt,
@@ -415,8 +482,8 @@ export async function processHazeAutoTag(hazeId: string): Promise<void> {
       llm: llmTrace,
     });
   } catch (err) {
-    pushRecentRun({
-      id: `${hazeId}-${startedAtMs}`,
+    upsertRecentRun({
+      id: runId,
       hazeId,
       excerpt,
       startedAt,
@@ -609,6 +676,8 @@ export async function runDeferredAutoTagReview(options?: {
     const auditStartedAt = Date.now();
     let auditError: string | undefined;
     let auditTrace: DecisionModelTrace | undefined;
+    const auditRunId = `${auditStartedAt}-catalog-audit`;
+    const auditExcerpt = `Catalog audit (${allTags.length} tags)`;
     const llmProposals = await auditTagCatalogWithLlm(
       allTags.map((t) => ({
         id: t.id,
@@ -623,14 +692,31 @@ export async function runDeferredAutoTagReview(options?: {
       },
       (trace) => {
         auditTrace = trace;
+      },
+      (req) => {
+        recordPathAiRun({
+          id: auditRunId,
+          kind: "catalog-audit",
+          hazeId: "catalog-audit",
+          excerpt: auditExcerpt,
+          startedAt: new Date(auditStartedAt).toISOString(),
+          durationMs: Date.now() - auditStartedAt,
+          status: "running",
+          llm: {
+            model: req.model,
+            request: req.request,
+            generatedTags: [],
+            appliedTags: [],
+          },
+        });
       }
     );
     proposals.push(...llmProposals);
     recordPathAiRun({
-      id: `${auditStartedAt}-catalog-audit`,
+      id: auditRunId,
       kind: "catalog-audit",
       hazeId: "catalog-audit",
-      excerpt: `Catalog audit (${allTags.length} tags)`,
+      excerpt: auditExcerpt,
       startedAt: new Date(auditStartedAt).toISOString(),
       durationMs: Date.now() - auditStartedAt,
       status: auditError ? "error" : "completed",

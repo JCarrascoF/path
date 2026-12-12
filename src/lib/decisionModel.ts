@@ -49,8 +49,12 @@ export type RawCatalogProposal = {
   reason: string;
 };
 
-const REQUEST_TIMEOUT_MS = 60_000;
+const DEFAULT_REQUEST_TIMEOUT_MS = 180_000;
 const MODELS_TIMEOUT_MS = 2_500;
+
+function getRequestTimeoutMs(): number {
+  return parseIntClamped(process.env.PATH_AI_TIMEOUT_MS, DEFAULT_REQUEST_TIMEOUT_MS, 5_000, 600_000);
+}
 
 function parseThreshold(raw: string | undefined, fallback: number): number {
   if (!raw) return fallback;
@@ -169,6 +173,11 @@ async function fetchJsonWithTimeout(
       throw new Error(`HTTP ${res.status} from ${url}${detail ? `: ${detail}` : ""}`);
     }
     return await res.json();
+  } catch (err) {
+    if (controller.signal.aborted) {
+      throw new Error(`Request timed out after ${timeoutMs}ms calling ${url}`);
+    }
+    throw err;
   } finally {
     clearTimeout(timer);
   }
@@ -289,11 +298,17 @@ export type DecisionModelTrace = {
   error?: string;
 };
 
+export type DecisionModelRequestInfo = {
+  model: string;
+  request: unknown;
+};
+
 export async function evaluateTagsWithDecisionModel(
   stateText: string,
   candidates: CandidateTag[],
   onError?: (message: string) => void,
-  onTrace?: (trace: DecisionModelTrace) => void
+  onTrace?: (trace: DecisionModelTrace) => void,
+  onRequest?: (info: DecisionModelRequestInfo) => void
 ): Promise<TagDecisionScore[]> {
   const cfg = getAutoTagRuntimeConfig();
   if (!cfg.jevUrl || candidates.length === 0 || !stateText.trim()) return [];
@@ -325,6 +340,7 @@ export async function evaluateTagsWithDecisionModel(
         ],
       };
       lastRequest = payload;
+      onRequest?.({ model: lastModelId, request: payload });
       const raw = (await fetchJsonWithTimeout(
         `${cfg.jevUrl}/v1/chat/completions`,
         {
@@ -332,7 +348,7 @@ export async function evaluateTagsWithDecisionModel(
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         },
-        REQUEST_TIMEOUT_MS
+        getRequestTimeoutMs()
       )) as { choices?: { message?: { content?: string } }[] };
       const content = raw?.choices?.[0]?.message?.content ?? "";
       const parsed = JSON.parse(content) as { scores?: { id?: unknown; p?: unknown }[] };
@@ -370,6 +386,7 @@ export async function evaluateTagsWithDecisionModel(
       ),
     };
     lastRequest = payload;
+    onRequest?.({ model: lastModelId, request: payload });
 
     const raw = (await fetchJsonWithTimeout(
       `${cfg.jevUrl}/v1/systemone`,
@@ -378,7 +395,7 @@ export async function evaluateTagsWithDecisionModel(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       },
-      REQUEST_TIMEOUT_MS
+      getRequestTimeoutMs()
     )) as {
       answers?: ({ id?: unknown } & Record<string, unknown>)[] | Record<string, unknown>;
       decisions?: Record<string, unknown>;
@@ -477,7 +494,8 @@ export async function evaluateTagsWithLlm(
   maxAutoTags = 3,
   maxNewTags = 2,
   onError?: (message: string) => void,
-  onTrace?: (trace: DecisionModelTrace) => void
+  onTrace?: (trace: DecisionModelTrace) => void,
+  onRequest?: (info: DecisionModelRequestInfo) => void
 ): Promise<LlmTagEvaluation> {
   const empty: LlmTagEvaluation = { existingTagNames: [], newTags: [] };
   const cfg = getAutoTagRuntimeConfig();
@@ -511,6 +529,7 @@ export async function evaluateTagsWithLlm(
       ],
     };
     lastRequest = payload;
+    onRequest?.({ model: lastModelId, request: payload });
 
     const raw = (await fetchJsonWithTimeout(
       `${cfg.llmUrl}/v1/chat/completions`,
@@ -519,7 +538,7 @@ export async function evaluateTagsWithLlm(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       },
-      REQUEST_TIMEOUT_MS
+      getRequestTimeoutMs()
     )) as { choices?: { message?: { content?: string } }[] };
 
     const content = raw?.choices?.[0]?.message?.content ?? "";
@@ -631,7 +650,8 @@ export async function generateNewTagsWithLlm(
 export async function auditTagCatalogWithLlm(
   catalog: CatalogAuditItem[],
   onError?: (message: string) => void,
-  onTrace?: (trace: DecisionModelTrace) => void
+  onTrace?: (trace: DecisionModelTrace) => void,
+  onRequest?: (info: DecisionModelRequestInfo) => void
 ): Promise<RawCatalogProposal[]> {
   const cfg = getAutoTagRuntimeConfig();
   if (!cfg.llmUrl || catalog.length < 2) return [];
@@ -663,6 +683,7 @@ export async function auditTagCatalogWithLlm(
       ],
     };
     lastRequest = payload;
+    onRequest?.({ model: lastModelId, request: payload });
 
     const raw = (await fetchJsonWithTimeout(
       `${cfg.llmUrl}/v1/chat/completions`,
@@ -671,7 +692,7 @@ export async function auditTagCatalogWithLlm(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       },
-      REQUEST_TIMEOUT_MS
+      getRequestTimeoutMs()
     )) as { choices?: { message?: { content?: string } }[] };
 
     const content = raw?.choices?.[0]?.message?.content ?? "";
@@ -781,7 +802,7 @@ export async function suggestTagColorWithLlm(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       },
-      REQUEST_TIMEOUT_MS
+      getRequestTimeoutMs()
     )) as { choices?: { message?: { content?: string } }[] };
 
     const content = raw?.choices?.[0]?.message?.content ?? "";
