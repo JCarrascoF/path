@@ -293,20 +293,6 @@ export function getAutoTagRuntimeConfig(): AutoTagRuntimeConfig {
 }
 
 /**
- * Updates runtime auto-tagging configuration in memory without restarting Path.
- */
-export function updateAutoTagRuntimeConfig(
-  patch: AutoTagConfigPatch
-): AutoTagRuntimeConfig {
-  const nextOverrides: AutoTagConfigPatch = {
-    ...(globalForAutoTag.__pathAutoTagOverrides ?? {}),
-    ...patch,
-  };
-  globalForAutoTag.__pathAutoTagOverrides = nextOverrides;
-  return getAutoTagRuntimeConfig();
-}
-
-/**
  * Persists auto-tagging overrides to PostgreSQL (`AppSetting`) and updates in-memory cache.
  */
 export async function saveAutoTagConfigToDb(
