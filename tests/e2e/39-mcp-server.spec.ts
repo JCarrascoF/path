@@ -1,5 +1,6 @@
 import { expect, test, startExtraWorkerServer } from "../helpers/db-fixture";
 import { getBaseUrl } from "../helpers/api";
+import { seedHazeTagSource } from "../helpers/db";
 
 const MCP_TOKEN = "test-mcp-secret-token";
 
@@ -472,6 +473,26 @@ test.describe("MCP server (mcp-server)", () => {
       hazeId: haze.id,
     });
     expect(single.data.tags.map((t) => t.name)).toEqual(["plomeria"]);
+
+    // R10: a link already on the haze keeps its original source — seed an
+    // `auto` link directly (the auto-tag pipeline is its only other writer)
+    // and re-include it in the replaced set.
+    const autoTagRes = await fetch(`${getBaseUrl()}/api/tags`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "jardineria" }),
+    });
+    expect(autoTagRes.ok).toBe(true);
+    const autoTag = (await autoTagRes.json()) as { id: string };
+    await seedHazeTagSource(haze.id, autoTag.id, "auto");
+
+    const withAuto = await mcpCallTool<SetTagsResult>(mcpBaseUrl, "set_haze_tags", {
+      hazeId: haze.id,
+      tags: ["plomeria", "jardineria"],
+    });
+    expect(withAuto.isError).toBe(false);
+    expect(withAuto.data.tags.find((t) => t.name === "jardineria")?.source).toBe("auto");
+    expect(withAuto.data.tags.find((t) => t.name === "plomeria")?.source).toBe("manual");
 
     const cleared = await mcpCallTool<SetTagsResult>(mcpBaseUrl, "set_haze_tags", {
       hazeId: haze.id,
