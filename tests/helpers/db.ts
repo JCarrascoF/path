@@ -108,3 +108,22 @@ export async function resetDatabase(
     await client.end();
   }
 }
+
+/** Seeds a HazeTag link with an explicit source, bypassing the auto-tag pipeline. */
+export async function seedHazeTagSource(
+  hazeId: string,
+  tagId: string,
+  source: "manual" | "auto",
+  connectionString = process.env.DATABASE_URL
+): Promise<void> {
+  const client = new Client({ connectionString });
+  try {
+    await client.connect();
+    await client.query(
+      `INSERT INTO haze_tags ("hazeId", "tagId", "source") VALUES ($1, $2, $3)`,
+      [hazeId, tagId, source]
+    );
+  } finally {
+    await client.end();
+  }
+}

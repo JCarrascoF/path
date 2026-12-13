@@ -1,5 +1,6 @@
 import { expect, test, startExtraWorkerServer } from "../helpers/db-fixture";
 import { getBaseUrl } from "../helpers/api";
+import { seedHazeTagSource } from "../helpers/db";
 
 const MCP_TOKEN = "test-mcp-secret-token";
 
@@ -153,6 +154,7 @@ test.describe("MCP server (mcp-server)", () => {
         "add_card_comment",
         "list_hazes",
         "get_haze",
+        "set_haze_tags",
       ])
     );
     expect(toolNames.some((n) => n.startsWith("delete_"))).toBe(false);
@@ -382,7 +384,7 @@ test.describe("MCP server (mcp-server)", () => {
     expect(missingUpdate.isError).toBe(true);
   });
 
-  test("T4 (mcp-haze-readonly): list_hazes and get_haze return Haze captures read-only", async () => {
+  test("T4 (mcp-haze-read-tools): list_hazes and get_haze return Haze captures with tags and source", async () => {
     const tagRes = await fetch(`${getBaseUrl()}/api/tags`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -400,21 +402,124 @@ test.describe("MCP server (mcp-server)", () => {
     const createdHaze = (await hazeRes.json()) as { id: string };
 
     const listed = await mcpCallTool<{
-      hazes: Array<{ id: string; contentMdx: string; tags: Array<{ name: string }> }>;
+      hazes: Array<{ id: string; contentMdx: string; tags: Array<{ name: string; source: string }> }>;
     }>(mcpBaseUrl, "list_hazes", { limit: 10 });
     expect(listed.isError).toBe(false);
-    expect(listed.data.hazes.some((h) => h.id === createdHaze.id)).toBe(true);
+    const listedHaze = listed.data.hazes.find((h) => h.id === createdHaze.id);
+    expect(listedHaze).toBeDefined();
+    expect(listedHaze?.tags.find((t) => t.name === "triage")?.source).toBe("manual");
 
     const single = await mcpCallTool<{
       id: string;
       contentMdx: string;
-      tags: Array<{ name: string }>;
+      tags: Array<{ name: string; source: string }>;
     }>(mcpBaseUrl, "get_haze", { hazeId: createdHaze.id });
     expect(single.isError).toBe(false);
     expect(single.data.contentMdx).toBe("Raw human idea");
     expect(single.data.tags.map((t) => t.name)).toContain("triage");
+    expect(single.data.tags.find((t) => t.name === "triage")?.source).toBe("manual");
 
     const missingHaze = await mcpCallTool(mcpBaseUrl, "get_haze", { hazeId: "non-existent-haze" });
     expect(missingHaze.isError).toBe(true);
+
+    // No Haze mutations beyond set_haze_tags (mcp-server spec R10/X2).
+    const listToolsRes = await mcpPost(
+      mcpBaseUrl,
+      { jsonrpc: "2.0", id: 3, method: "tools/list" },
+      MCP_TOKEN
+    );
+    expect(listToolsRes.status).toBe(200);
+    const hazeToolNames = ((listToolsRes.body as McpJsonRpcResponse).result as {
+      tools: Array<{ name: string }>;
+    })
+      .tools.map((t) => t.name);
+    expect(hazeToolNames).toContain("set_haze_tags");
+    for (const forbidden of ["create_haze", "update_haze", "delete_haze", "ground_haze", "merge_hazes"]) {
+      expect(hazeToolNames).not.toContain(forbidden);
+    }
+  });
+
+  test("T5 (mcp-haze-set-tags): set_haze_tags replaces the tag set, resolves case-insensitively, clears, and errors without side effects", async () => {
+    const hazeRes = await fetch(`${getBaseUrl()}/api/hazes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contentMdx: "Idea de plomeria" }),
+    });
+    expect(hazeRes.status).toBe(201);
+    const haze = (await hazeRes.json()) as { id: string };
+
+    type SetTagsResult = { id: string; tags: Array<{ name: string; source: string }> };
+
+    const first = await mcpCallTool<SetTagsResult>(mcpBaseUrl, "set_haze_tags", {
+      hazeId: haze.id,
+      tags: ["plomeria", "bricolaje"],
+    });
+    expect(first.isError).toBe(false);
+    expect(first.data.tags.map((t) => t.name).sort()).toEqual(["bricolaje", "plomeria"]);
+    expect(first.data.tags.every((t) => t.source === "manual")).toBe(true);
+
+    // Case-insensitive replace: "PLOMERIA" matches the existing tag (no duplicate) and bricolaje is removed.
+    const second = await mcpCallTool<SetTagsResult>(mcpBaseUrl, "set_haze_tags", {
+      hazeId: haze.id,
+      tags: ["PLOMERIA"],
+    });
+    expect(second.isError).toBe(false);
+    expect(second.data.tags).toEqual([expect.objectContaining({ name: "plomeria", source: "manual" })]);
+
+    const catalog = (await (await fetch(`${getBaseUrl()}/api/tags`)).json()) as Array<{ name: string }>;
+    expect(catalog.filter((t) => t.name.toLowerCase() === "plomeria")).toHaveLength(1);
+
+    const single = await mcpCallTool<{ tags: Array<{ name: string }> }>(mcpBaseUrl, "get_haze", {
+      hazeId: haze.id,
+    });
+    expect(single.data.tags.map((t) => t.name)).toEqual(["plomeria"]);
+
+    // R10: a link already on the haze keeps its original source — seed an
+    // `auto` link directly (the auto-tag pipeline is its only other writer)
+    // and re-include it in the replaced set.
+    const autoTagRes = await fetch(`${getBaseUrl()}/api/tags`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "jardineria" }),
+    });
+    expect(autoTagRes.ok).toBe(true);
+    const autoTag = (await autoTagRes.json()) as { id: string };
+    await seedHazeTagSource(haze.id, autoTag.id, "auto");
+
+    const withAuto = await mcpCallTool<SetTagsResult>(mcpBaseUrl, "set_haze_tags", {
+      hazeId: haze.id,
+      tags: ["plomeria", "jardineria"],
+    });
+    expect(withAuto.isError).toBe(false);
+    expect(withAuto.data.tags.find((t) => t.name === "jardineria")?.source).toBe("auto");
+    expect(withAuto.data.tags.find((t) => t.name === "plomeria")?.source).toBe("manual");
+
+    const cleared = await mcpCallTool<SetTagsResult>(mcpBaseUrl, "set_haze_tags", {
+      hazeId: haze.id,
+      tags: [],
+    });
+    expect(cleared.isError).toBe(false);
+    expect(cleared.data.tags).toEqual([]);
+
+    const invalid = await mcpCallTool(mcpBaseUrl, "set_haze_tags", {
+      hazeId: haze.id,
+      tags: ["bad#name"],
+    });
+    expect(invalid.isError).toBe(true);
+
+    const missing = await mcpCallTool(mcpBaseUrl, "set_haze_tags", {
+      hazeId: "non-existent-haze",
+      tags: ["no-debe-existir"],
+    });
+    expect(missing.isError).toBe(true);
+    const catalogAfter = (await (await fetch(`${getBaseUrl()}/api/tags`)).json()) as Array<{
+      name: string;
+    }>;
+    expect(catalogAfter.some((t) => t.name === "no-debe-existir")).toBe(false);
+
+    const stillEmpty = await mcpCallTool<{ tags: Array<{ name: string }> }>(mcpBaseUrl, "get_haze", {
+      hazeId: haze.id,
+    });
+    expect(stillEmpty.data.tags).toEqual([]);
   });
 });

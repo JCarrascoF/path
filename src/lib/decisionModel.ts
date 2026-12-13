@@ -515,12 +515,14 @@ export async function evaluateTagsWithLlm(
     const payload = {
       ...(modelId ? { model: modelId } : {}),
       temperature: 0.2,
-      max_tokens: 1024,
+      max_tokens: 256,
+      chat_template_kwargs: { enable_thinking: false },
+      response_format: { type: "json_object" },
       messages: [
         {
           role: "system",
           content:
-            `You are a bilingual (Spanish/English) note tagger. Think briefly, then respond with a single JSON object. First describe the note's real subject in "topic" (3-6 words; never just copy a custom title or first line word literally). Aim for 2 to ${maxAutoTags} related tags total (combining "existingTags" and "newTags", never exceeding ${maxAutoTags}) covering both the broader domain and a concrete subtopic. Select matching tags ONLY from "Candidate existing tags" for "existingTags" — NEVER put unlisted or unrelated tags in "existingTags". Propose 1 to ${maxNewTags} concise, reusable tags in "newTags" (with hex "#RRGGBB") ONLY for clear domain/subtopic angles not yet covered by "existingTags" (e.g. "fontaneria" alongside "material-de-construccion" — never brand/store names or literal title copies, 1-2 words, alphanumeric/hyphen/space, same language as the note, no # prefix). Example: {"topic":"fontanería y bricolaje","existingTags":["material-de-construccion"],"newTags":[{"name":"fontaneria","color":"#0ea5e9"}]}.`,
+            `You are a bilingual (Spanish/English) note tagger. Respond strictly with a single JSON object. First describe the note's real subject in "topic" (3-6 words; never just copy a custom title or first line word literally). Aim for 2 to ${maxAutoTags} related tags total (combining "existingTags" and "newTags", never exceeding ${maxAutoTags}) covering both the broader domain and a concrete subtopic. Select matching tags ONLY from "Candidate existing tags" for "existingTags" — NEVER put unlisted or unrelated tags in "existingTags". Propose 1 to ${maxNewTags} concise, reusable tags in "newTags" (with hex "#RRGGBB") ONLY for clear domain/subtopic angles not yet covered by "existingTags" (e.g. "fontaneria" alongside "material-de-construccion" — never brand/store names or literal title copies, 1-2 words, alphanumeric/hyphen/space, same language as the note, no # prefix). Example: {"topic":"fontanería y bricolaje","existingTags":["material-de-construccion"],"newTags":[{"name":"fontaneria","color":"#0ea5e9"}]}.`,
         },
         {
           role: "user",
