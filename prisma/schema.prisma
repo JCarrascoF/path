@@ -239,3 +239,11 @@ model Attachment {
   @@index([cardId])
   @@map("attachments")
 }
+
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("app_settings")
+}
