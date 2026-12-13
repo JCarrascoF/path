@@ -76,14 +76,14 @@ Decisión de producto: **exportación e importación lógica y portable de todo 
 
 ### 2.8 Servidor MCP embebido (acceso externo para modelos)
 
-**Estado:** `done` — [`spec/mcp-server.md`](spec/mcp-server.md).
+**Estado:** `defined` — [`spec/mcp-server.md`](spec/mcp-server.md).
 
 Decisión de producto: **la app expone un servidor MCP embebido y autocontenido** para que clientes y modelos externos configurados por el usuario interactúen con su instancia self-hosted de Path sin exponer operaciones destructivas.
 
 - **Alcance por sub-app:**
   - **Ground:** lectura de proyectos/árbol/documentos y escritura controlada (crear proyectos y documentos, actualizar documentos preservando por defecto los bloques `<Task>` embebidos).
   - **Summit:** lectura de tablero, cards y comentarios; creación y actualización de cards (incluyendo movimiento de columna, prioridad, fechas y tags) y creación de comentarios.
-  - **Haze:** solo lectura (listado y detalle de hazes para facilitar triaje hacia Ground/Summit); sin creación, edición ni borrado desde el modelo.
+  - **Haze:** lectura (listado y detalle de hazes para facilitar triaje hacia Ground/Summit) y curación de tags (reemplazo completo del conjunto de tags del haze vía `set_haze_tags`, con tags creados case-insensitive y vinculados como `manual`); sin creación, edición de contenido ni borrado desde el modelo.
 - **Seguridad y borrados:** deshabilitado por defecto si no se configura un token en el entorno; sin herramientas de borrado, archivado masivo ni importación de BD.
 
 ### 2.9 Adjuntos (imágenes y archivos)
