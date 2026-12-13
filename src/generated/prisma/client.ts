@@ -111,3 +111,8 @@ export type SavedView = Prisma.SavedViewModel
  * 
  */
 export type Attachment = Prisma.AttachmentModel
+/**
+ * Model AppSetting
+ * 
+ */
+export type AppSetting = Prisma.AppSettingModel
