@@ -137,7 +137,7 @@ export function PathIaSettingsSection() {
     } catch (err) {
       setFeedback({
         type: "error",
-        text: err instanceof Error ? err.message : t("settings.pathIa.saveError"),
+        text: err instanceof Error ? err.message : t("settings.pathIa.resetError"),
       });
     } finally {
       setResetting(false);
