@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { suggestTagColorWithLlm } from "@/lib/decisionModel";
+import { ensureAutoTagConfigLoaded, suggestTagColorWithLlm } from "@/lib/decisionModel";
 import { recordPathAiRun } from "@/lib/hazeAutoTag";
 import { isColorTooClose, pickAutoTagColor } from "@/lib/tagColors";
 
@@ -7,6 +7,7 @@ export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  await ensureAutoTagConfigLoaded();
   const { id } = await params;
 
   let excludeColors: string[] = [];
