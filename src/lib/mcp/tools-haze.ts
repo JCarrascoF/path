@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { validateTagName } from "@/app/api/tags/lib";
+import { replaceHazeTagsInTx, validateTagName } from "@/app/api/tags/lib";
 import { errorResult, jsonResult } from "./responses";
 import { resolveTagIdsByNames } from "./tags";
 
@@ -91,22 +91,7 @@ export function registerHazeTools(server: McpServer) {
       }
 
       const updated = await prisma.$transaction(async (tx) => {
-        const prevTags = await tx.hazeTag.findMany({
-          where: { hazeId },
-          select: { tagId: true, source: true },
-        });
-        const prevSourceById = new Map(prevTags.map((pt) => [pt.tagId, pt.source]));
-
-        await tx.hazeTag.deleteMany({ where: { hazeId } });
-        if (tagIds.length > 0) {
-          await tx.hazeTag.createMany({
-            data: tagIds.map((tagId) => ({
-              hazeId,
-              tagId,
-              source: prevSourceById.get(tagId) ?? ("manual" as const),
-            })),
-          });
-        }
+        await replaceHazeTagsInTx(tx, hazeId, tagIds);
         return tx.haze.findUnique({ where: { id: hazeId }, include: hazeInclude });
       });
 

@@ -106,4 +106,32 @@ export async function mergeTagsInTx(
   };
 }
 
+/**
+ * Replaces the full HazeTag set of a haze inside an active Prisma transaction:
+ * links to tags already present keep their original source, new links default
+ * to "manual". An empty `tagIds` clears all links.
+ */
+export async function replaceHazeTagsInTx(
+  tx: TxClient,
+  hazeId: string,
+  tagIds: string[]
+) {
+  const prevTags = await tx.hazeTag.findMany({
+    where: { hazeId },
+    select: { tagId: true, source: true },
+  });
+  const prevSourceById = new Map(prevTags.map((pt) => [pt.tagId, pt.source]));
+
+  await tx.hazeTag.deleteMany({ where: { hazeId } });
+  if (tagIds.length > 0) {
+    await tx.hazeTag.createMany({
+      data: tagIds.map((tagId) => ({
+        hazeId,
+        tagId,
+        source: prevSourceById.get(tagId) ?? ("manual" as const),
+      })),
+    });
+  }
+}
+
 export { prisma };
