@@ -4,6 +4,7 @@ import type { LinkPreview } from "@/lib/hazeLinkPreview";
 import { scheduleHazeLinkPreviewRefresh } from "@/lib/linkPreviewServer";
 import { cleanupEmptyDesks } from "@/lib/hazeDesks";
 import { scheduleHazeAutoTag } from "@/lib/hazeAutoTag";
+import { replaceHazeTagsInTx } from "@/app/api/tags/lib";
 
 function toRow(h: {
   id: string;
@@ -107,22 +108,7 @@ export async function PATCH(
 
   const updated = await prisma.$transaction(async (tx) => {
     if (tagIdsToLink !== undefined) {
-      const prevTags = await tx.hazeTag.findMany({
-        where: { hazeId: id },
-        select: { tagId: true, source: true },
-      });
-      const prevSourceById = new Map(prevTags.map((pt) => [pt.tagId, pt.source]));
-
-      await tx.hazeTag.deleteMany({ where: { hazeId: id } });
-      if (tagIdsToLink.length > 0) {
-        await tx.hazeTag.createMany({
-          data: tagIdsToLink.map((tagId) => ({
-            hazeId: id,
-            tagId,
-            source: prevSourceById.get(tagId) ?? ("manual" as const),
-          })),
-        });
-      }
+      await replaceHazeTagsInTx(tx, id, tagIdsToLink);
     }
     const deskChanged = deskId !== undefined && deskId !== existing.deskId;
     const updatedRow = await tx.haze.update({
