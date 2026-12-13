@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { getAutoTagRuntimeConfig } from "@/lib/decisionModel";
+import { ensureAutoTagConfigLoaded, getAutoTagRuntimeConfig } from "@/lib/decisionModel";
 import { scheduleHazeAutoTag } from "@/lib/hazeAutoTag";
 
 export async function POST(
@@ -15,6 +15,7 @@ export async function POST(
     return Response.json({ error: "Haze not found" }, { status: 404 });
   }
 
+  await ensureAutoTagConfigLoaded();
   const cfg = getAutoTagRuntimeConfig();
   if (!cfg.jevUrl && !cfg.llmUrl) {
     return Response.json({ queued: false, configured: false });

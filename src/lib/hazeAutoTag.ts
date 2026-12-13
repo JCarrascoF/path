@@ -5,9 +5,11 @@ import { isHexTagColor, normalizeTagColor, pickAutoTagColor } from "@/lib/tagCol
 import {
   auditTagCatalogWithLlm,
   type DecisionModelTrace,
+  ensureAutoTagConfigLoaded,
   evaluateTagsWithDecisionModel,
   evaluateTagsWithLlm,
   getAutoTagRuntimeConfig,
+  isAutoTagConfigLoaded,
   type RawCatalogProposal,
   type TagDecisionScore,
 } from "@/lib/decisionModel";
@@ -177,6 +179,7 @@ function normalizeForDuplicateCheck(name: string): string {
  * for a single haze, preserving all `manual` tags.
  */
 export async function processHazeAutoTag(hazeId: string): Promise<void> {
+  await ensureAutoTagConfigLoaded();
   const cfg = getAutoTagRuntimeConfig();
   if (!cfg.jevUrl && !cfg.llmUrl) return;
 
@@ -536,6 +539,14 @@ async function drainAutoTagQueue(): Promise<void> {
  * Enqueues a haze for background auto-tagging (`concurrency = 1`).
  */
 export function scheduleHazeAutoTag(hazeId: string): void {
+  if (!isAutoTagConfigLoaded()) {
+    void ensureAutoTagConfigLoaded().then(() => {
+      if (isAutoTagConfigLoaded()) {
+        scheduleHazeAutoTag(hazeId);
+      }
+    });
+    return;
+  }
   const cfg = getAutoTagRuntimeConfig();
   if (!cfg.jevUrl && !cfg.llmUrl) return;
 
@@ -570,6 +581,7 @@ export async function runDeferredAutoTagReview(options?: {
   notifyAutoTagListeners();
 
   try {
+    await ensureAutoTagConfigLoaded();
     let evaluatedHazes = 0;
     const cfg = getAutoTagRuntimeConfig();
 

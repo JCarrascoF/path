@@ -1,8 +1,10 @@
+import { ensureAutoTagConfigLoaded } from "@/lib/decisionModel";
 import { getAutoTagStatus, subscribeAutoTagStatus } from "@/lib/hazeAutoTag";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
+  await ensureAutoTagConfigLoaded();
   const encoder = new TextEncoder();
   let unsubscribe: (() => void) | null = null;
   let keepAlive: ReturnType<typeof setInterval> | null = null;
