@@ -6,7 +6,7 @@ owner: TBD
 # Path — Spec de servidor MCP embebido (mcp-server)
 
 > **Relación con [`docs/product/functional.md §2.8`](../functional.md#28-servidor-mcp-embebido-acceso-externo-para-modelos) y [`docs/product/technical.md §7`](../technical.md#7-servidor-mcp-embebido):**
-> contrato de aceptación para el servidor MCP autocontenido en Path, que permite a modelos y clientes externos leer y operar sobre **Ground** y **Summit**, y leer **Haze** para triaje, sin operaciones destructivas.
+> contrato de aceptación para el servidor MCP autocontenido en Path, que permite a modelos y clientes externos leer y operar sobre **Ground** y **Summit**, leer **Haze** para triaje y curar sus tags, sin operaciones destructivas.
 
 Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación (Playwright, 1:1 con `tests/e2e/39-mcp-server.spec.ts`).
 
@@ -48,23 +48,30 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación 
   - `update_card`: actualiza `cardId` (`title`, `descriptionMdx`, `priority`, `dueDate`, `columnId`, `tags`), manteniendo la regla de `completedAt` de Summit al mover a/desde columnas `isDone`; cuando se envía `tags` reemplaza el conjunto completo de tags de la card (lista vacía = sin tags) en una única transacción junto con el resto de campos.
   - `add_card_comment`: añade un comentario a `cardId` aplicando la misma validación que `POST /api/cards/[id]/comments` (trim del `body`; `body` vacío o card inexistente = error MCP estructurado).
 
-## §4 Herramientas de Haze (Solo lectura)
+## §4 Herramientas de Haze (Lectura y curación de tags)
 
 - **R9:** Lectura de Haze para triaje:
   - `list_hazes`: devuelve hazes ordenados por `createdAt` descendente (opcional `limit`, por defecto `50`) con `id`, `contentMdx`, `tags`, `createdAt`, `updatedAt`.
   - `get_haze`: dado `hazeId`, devuelve el haze completo con sus `tags`.
+- **R10:** Curación de tags de Haze:
+  - `set_haze_tags`: dado `hazeId` y `tags` (lista obligatoria de nombres), reemplaza el conjunto completo de tags del haze (lista vacía = sin tags) en una única transacción, con la misma semántica de `PATCH /api/hazes/:id`. Un `hazeId` inexistente o un nombre inválido (validación de `Tag`: 1–50 caracteres, charset de `src/app/api/tags/lib.ts`) devuelven un error MCP estructurado sin modificar la BD.
+  - Los nombres se resuelven case-insensitive contra el catálogo `Tag` y los inexistentes se crean (mismo helper `resolveTagIdsByNames` que Ground/Summit).
+  - Los links nuevos se crean con `HazeTag.source = "manual"` y los links a tags ya asociados al haze conservan su `source` original; el pipeline de auto-etiquetado nunca elimina ni modifica tags `manual` ([`../haze/spec/auto-tagging.md`](../haze/spec/auto-tagging.md) R6).
+  - Devuelve el haze actualizado con la misma serialización que `get_haze`.
+  - La serialización de tags de Haze (`list_hazes`, `get_haze` y `set_haze_tags`) incluye `source` (`"manual"` | `"auto"`) por tag, alineada con `GET /api/hazes/:id`.
 
 ## §5 Out of scope
 
 - **X1:** Herramientas destructivas (`delete_project`, `delete_doc`, `delete_card`, `delete_comment`, `delete_haze`, `archive_card` masivo) o de importación/exportación de BD (`/api/import`, `/api/export`).
-- **X2:** Herramientas de escritura o transformación sobre Haze (`create_haze`, `update_haze`, `ground_haze`, `merge_hazes`).
+- **X2:** Cualquier otra escritura o transformación sobre Haze (`create_haze`, `update_haze`, `ground_haze`, `merge_hazes`), edición de contenido o borrado de hazes desde el modelo, y disparo del pipeline de auto-etiquetado (`POST /api/hazes/:id/auto-tag`) vía MCP: la única mutación sobre Haze es la curación de tags (R10).
 - **X3:** Servidor MCP por transporte `stdio` como binario/paquete separado (los clientes que solo soporten `stdio` pueden usar un puente HTTP estándar externo).
 - **X4:** Autenticación multi-usuario o permisos granulares por token (single-user, un único `PATH_MCP_TOKEN`).
 - **X5:** Gestión de columnas de Summit, `SavedView` o creación/edición de `<Task>` embebidos directamente desde Summit vía MCP.
 
 ## Tests
 
-- **T1** (`mcp-auth-and-disabled`): sin `PATH_MCP_TOKEN` configurado, `POST /api/mcp` devuelve HTTP `503`; con `PATH_MCP_TOKEN` configurado, una petición sin token o con token inválido devuelve HTTP `401`, y con `Bearer` válido `initialize` y `tools/list` devuelven HTTP `200` con las herramientas esperadas (sin herramientas de borrado ni de escritura en Haze).
+- **T1** (`mcp-auth-and-disabled`): sin `PATH_MCP_TOKEN` configurado, `POST /api/mcp` devuelve HTTP `503`; con `PATH_MCP_TOKEN` configurado, una petición sin token o con token inválido devuelve HTTP `401`, y con `Bearer` válido `initialize` y `tools/list` devuelven HTTP `200` con las herramientas esperadas (sin herramientas de borrado; sobre Haze solo expone `list_hazes`, `get_haze` y `set_haze_tags`).
 - **T2** (`mcp-ground-read-write-and-task-guard`): vía `tools/call` con token válido, crear proyecto (`create_project`), crear documento (`create_doc`), consultar árbol y contenido (`get_project_tree`, `read_doc`), añadir contenido (`update_doc` con `mode: "append"`), y verificar que `update_doc` con `mode: "replace"` que elimina un `<Task>` existente falla sin alterar la BD salvo cuando se pasa `force: true`.
 - **T3** (`mcp-summit-board-cards-comments`): vía `tools/call` con token válido, consultar tablero (`get_board`), crear card (`create_card`), actualizarla/moverla a una columna `isDone` (`update_card`) verificando `completedAt`, añadir un comentario (`add_card_comment`) y comprobar que `list_cards` y `get_card` devuelven los cambios persistidos.
-- **T4** (`mcp-haze-readonly`): vía `tools/call` con token válido, listar hazes (`list_hazes`) y leer uno concreto (`get_haze`) creados previamente, confirmando que el catálogo de herramientas no expone mutaciones sobre Haze.
+- **T4** (`mcp-haze-read-tools`): vía `tools/call` con token válido, listar hazes (`list_hazes`) y leer uno concreto (`get_haze`) creados previamente con sus tags y `source`, confirmando que el catálogo de herramientas no expone mutaciones sobre Haze salvo `set_haze_tags`.
+- **T5** (`mcp-haze-set-tags`): vía `tools/call` con token válido, aplicar `set_haze_tags` sobre un haze creado previamente con una mezcla de nombres existentes (en otro casing) y nuevos: `get_haze` confirma que el conjunto quedó reemplazado (tags previos ausentes, nuevos presentes con `source: "manual"`, sin duplicados por casing); un link `auto` preexistente incluido en el nuevo conjunto conserva su `source: "auto"`; una lista vacía deja el haze sin tags; un nombre inválido o un `hazeId` inexistente devuelven error estructurado sin alterar la BD.
