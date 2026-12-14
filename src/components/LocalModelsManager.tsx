@@ -180,7 +180,7 @@ export function LocalModelsManager({ onAssignModel }: LocalModelsManagerProps) {
           }}
           placeholder={t("settings.pathIa.models.repoPlaceholder")}
           className="flex-1"
-          aria-label="Hugging Face repository"
+          aria-label={t("settings.pathIa.models.repoLabel")}
           data-testid="hf-repo-input"
         />
         <Button
