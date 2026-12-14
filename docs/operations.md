@@ -228,6 +228,7 @@ docker compose -f docker-compose.prod.yml up -d
 | `PATH_JEV_URL` / `PATH_LLM_URL` | `http://ai:8080` | Overrides si usas sidecars externos al compose. |
 | `PATH_JEV_MODEL` / `PATH_LLM_MODEL` | *(derivado del `*_HF_REPO`)* | Override explícito del nombre de modelo enviado a `/v1/*`. |
 | `PATH_JEV_PROTOCOL` | `systemone` | Protocolo del decisor Jev: `systemone` o `chat`. |
+| `PATH_JEV_API_KEY` / `PATH_LLM_API_KEY` | `""` | Token Bearer opcional enviado a los sidecars Jev/LLM cuando requieren autenticación. |
 | `PATH_AUTOTAG_THRESHOLD_AUTO` | `0.75` | Umbral de probabilidad para auto-asignar tag en Jev. |
 | `PATH_AUTOTAG_THRESHOLD_SUGGEST` | `0.45` | Umbral informativo de sugerencia en trazas de Jev. |
 | `PATH_AUTOTAG_MAX_TAGS` | `3` | Máximo de tags auto-asignados por haze. |
