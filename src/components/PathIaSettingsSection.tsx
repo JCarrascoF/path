@@ -7,6 +7,7 @@ import { api, type AutoTagConfig } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Input";
+import { LocalModelsManager } from "@/components/LocalModelsManager";
 
 type ProbeState = {
   probing: boolean;
@@ -85,6 +86,20 @@ export function PathIaSettingsSection() {
         error: err instanceof Error ? err.message : t("settings.pathIa.noModels"),
         probed: true,
       });
+    }
+  }
+
+  function handleAssignLocalModel(target: "jev" | "llm", modelName: string) {
+    if (target === "jev") {
+      setJevModel(modelName);
+      if (jevUrl.trim()) {
+        void handleProbe("jev");
+      }
+    } else {
+      setLlmModel(modelName);
+      if (llmUrl.trim()) {
+        void handleProbe("llm");
+      }
     }
   }
 
@@ -470,6 +485,8 @@ export function PathIaSettingsSection() {
             {feedback.text}
           </p>
         )}
+
+        <LocalModelsManager onAssignModel={handleAssignLocalModel} />
       </div>
     </div>
   );
