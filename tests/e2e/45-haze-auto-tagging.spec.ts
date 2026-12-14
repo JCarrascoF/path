@@ -968,6 +968,39 @@ test.describe("Haze — Auto-tagging", () => {
       expect(toggledOn.jevEnabled).toBe(true);
       expect(toggledOn.jevUrl).toBe(sidecars.jevUrl);
 
+      // Both providers active → flow status reflects the combined mode
+      await expect(page.getByTestId("path-ia-flow-status")).toContainText(/Jev \+ LLM/);
+
+      // LLM toggle round-trips llmEnabled (disables the LLM sidecar, URL preserved)
+      await page.getByTestId("path-ia-llm-enabled").uncheck();
+      await expect(page.getByTestId("path-ia-flow-status")).toContainText(/Solo Jev|Jev only/);
+      await page.getByTestId("path-ia-save").click();
+      await expect(page.getByTestId("path-ia-status")).toContainText(/guardada|saved/i);
+
+      const llmOffRes = await fetch(`${extra.baseURL}/api/auto-tag/config`);
+      const llmOff = (await llmOffRes.json()) as {
+        llmEnabled: boolean;
+        llmConfigured: boolean;
+        llmUrl: string;
+      };
+      expect(llmOff.llmEnabled).toBe(false);
+      expect(llmOff.llmConfigured).toBe(false);
+      expect(llmOff.llmUrl).toBe(sidecars.llmUrl);
+
+      // Re-enable LLM via toggle → combined mode again
+      await page.getByTestId("path-ia-llm-enabled").check();
+      await page.getByTestId("path-ia-save").click();
+      await expect(page.getByTestId("path-ia-status")).toContainText(/guardada|saved/i);
+      await expect(page.getByTestId("path-ia-flow-status")).toContainText(/Jev \+ LLM/);
+
+      const llmOnRes = await fetch(`${extra.baseURL}/api/auto-tag/config`);
+      const llmOn = (await llmOnRes.json()) as {
+        llmEnabled: boolean;
+        llmConfigured: boolean;
+      };
+      expect(llmOn.llmEnabled).toBe(true);
+      expect(llmOn.llmConfigured).toBe(true);
+
       // Empty URL also explicitly disables sidecar even when .env has a URL
       await page.getByTestId("path-ia-jev-url").fill("");
       await page.getByTestId("path-ia-save").click();
