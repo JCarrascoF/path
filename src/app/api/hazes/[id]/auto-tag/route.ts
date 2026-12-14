@@ -1,5 +1,10 @@
 import { prisma } from "@/lib/prisma";
-import { ensureAutoTagConfigLoaded, getAutoTagRuntimeConfig } from "@/lib/decisionModel";
+import {
+  ensureAutoTagConfigLoaded,
+  getAutoTagRuntimeConfig,
+  isJevActive,
+  isLlmActive,
+} from "@/lib/decisionModel";
 import { scheduleHazeAutoTag } from "@/lib/hazeAutoTag";
 
 export async function POST(
@@ -17,7 +22,7 @@ export async function POST(
 
   await ensureAutoTagConfigLoaded();
   const cfg = getAutoTagRuntimeConfig();
-  if (!cfg.jevUrl && !cfg.llmUrl) {
+  if (!isJevActive(cfg) && !isLlmActive(cfg)) {
     return Response.json({ queued: false, configured: false });
   }
 

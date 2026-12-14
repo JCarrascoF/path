@@ -10,6 +10,8 @@ import {
   evaluateTagsWithLlm,
   getAutoTagRuntimeConfig,
   isAutoTagConfigLoaded,
+  isJevActive,
+  isLlmActive,
   type RawCatalogProposal,
   type TagDecisionScore,
 } from "@/lib/decisionModel";
@@ -136,8 +138,8 @@ export function getAutoTagStatus(): {
   const cfg = getAutoTagRuntimeConfig();
   const state = getQueueState();
   return {
-    configured: Boolean(cfg.jevUrl || cfg.llmUrl),
-    llmConfigured: Boolean(cfg.llmUrl),
+    configured: isJevActive(cfg) || isLlmActive(cfg),
+    llmConfigured: isLlmActive(cfg),
     running: state.running,
     reviewRunning: state.reviewRunning,
     queueLength: state.queue.length,
@@ -181,7 +183,7 @@ function normalizeForDuplicateCheck(name: string): string {
 export async function processHazeAutoTag(hazeId: string): Promise<void> {
   await ensureAutoTagConfigLoaded();
   const cfg = getAutoTagRuntimeConfig();
-  if (!cfg.jevUrl && !cfg.llmUrl) return;
+  if (!isJevActive(cfg) && !isLlmActive(cfg)) return;
 
   const state = getQueueState();
   const startedAtMs = Date.now();
@@ -294,7 +296,7 @@ export async function processHazeAutoTag(hazeId: string): Promise<void> {
 
     let desiredAutoTagIds: string[] = [];
 
-    if (cfg.jevUrl && candidateTags.length > 0) {
+    if (isJevActive(cfg) && candidateTags.length > 0) {
       state.activeStage = "jev";
       notifyAutoTagListeners();
       let jevError: string | undefined;
@@ -345,7 +347,7 @@ export async function processHazeAutoTag(hazeId: string): Promise<void> {
     }
 
     // Step 2: Unified LLM evaluation (direct when Jev is off, or fallback when Jev finds nothing / saturates).
-    if (cfg.llmUrl && desiredAutoTagIds.length === 0) {
+    if (isLlmActive(cfg) && desiredAutoTagIds.length === 0) {
       state.activeStage = "llm";
       notifyAutoTagListeners();
       let llmError: string | undefined;
@@ -548,7 +550,7 @@ export function scheduleHazeAutoTag(hazeId: string): void {
     return;
   }
   const cfg = getAutoTagRuntimeConfig();
-  if (!cfg.jevUrl && !cfg.llmUrl) return;
+  if (!isJevActive(cfg) && !isLlmActive(cfg)) return;
 
   const state = getQueueState();
   if (state.queuedSet.has(hazeId)) {
@@ -585,7 +587,7 @@ export async function runDeferredAutoTagReview(options?: {
     let evaluatedHazes = 0;
     const cfg = getAutoTagRuntimeConfig();
 
-    if (cfg.jevUrl || cfg.llmUrl) {
+    if (isJevActive(cfg) || isLlmActive(cfg)) {
       const pending = await prisma.haze.findMany({
         where: options?.includeUntagged
           ? {
@@ -684,7 +686,7 @@ export async function runDeferredAutoTagReview(options?: {
     }
   }
 
-  if (cfg.llmUrl && allTags.length >= 2) {
+  if (isLlmActive(cfg) && allTags.length >= 2) {
     const auditStartedAt = Date.now();
     let auditError: string | undefined;
     let auditTrace: DecisionModelTrace | undefined;
