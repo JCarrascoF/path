@@ -29,6 +29,7 @@ import {
   TAG_LUMINANCE_MIN,
 } from "@/lib/tagColors";
 import { useTagLuminanceCap } from "@/lib/useTagLuminanceCap";
+import { PathIaSettingsSection } from "@/components/PathIaSettingsSection";
 import type { ImportSummary } from "@/lib/data-portability";
 
 export function openSettingsModal() {
@@ -170,7 +171,11 @@ export default function SettingsModal({
   }
 
   return (
-    <Dialog onClose={onClose} ariaLabel={t("settings.title")}>
+    <Dialog
+      onClose={onClose}
+      ariaLabel={t("settings.title")}
+      className="mx-4 max-h-[90vh] w-full max-w-lg overflow-y-auto p-5"
+    >
       <div className="mb-5 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -363,6 +368,8 @@ export default function SettingsModal({
             <option value="rich">{t("settings.linkPreviews.rich")}</option>
           </Select>
         </label>
+
+        <PathIaSettingsSection />
 
         <div className="border-t border-subtle pt-4">
           <div className="mb-1 text-sm font-medium text-ink-primary">

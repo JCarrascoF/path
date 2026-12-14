@@ -1,3 +1,4 @@
+import { prisma } from "@/lib/prisma";
 import { validateTagName } from "@/app/api/tags/lib";
 import {
   getTagColorDef,
@@ -17,9 +18,26 @@ export type AutoTagRuntimeConfig = {
   thresholdAuto: number;
   thresholdSuggest: number;
   maxAutoTags: number;
+  timeoutMs: number;
   reviewIntervalMin: number;
   inspectorEnabled: boolean;
+  hasDbOverrides: boolean;
 };
+
+export type AutoTagConfigPatch = Partial<
+  Pick<
+    AutoTagRuntimeConfig,
+    | "jevUrl"
+    | "jevModel"
+    | "jevProtocol"
+    | "llmUrl"
+    | "llmModel"
+    | "thresholdAuto"
+    | "thresholdSuggest"
+    | "maxAutoTags"
+    | "timeoutMs"
+  >
+>;
 
 export type CandidateTag = {
   id: string;
@@ -50,10 +68,13 @@ export type RawCatalogProposal = {
 };
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 180_000;
-const MODELS_TIMEOUT_MS = 2_500;
+const MIN_TIMEOUT_MS = 5_000;
+const MAX_TIMEOUT_MS = 600_000;
+const MODELS_TIMEOUT_MS = 3_000;
+const AUTO_TAG_SETTING_KEY = "auto_tag";
 
 function getRequestTimeoutMs(): number {
-  return parseIntClamped(process.env.PATH_AI_TIMEOUT_MS, DEFAULT_REQUEST_TIMEOUT_MS, 5_000, 600_000);
+  return getAutoTagRuntimeConfig().timeoutMs;
 }
 
 function parseThreshold(raw: string | undefined, fallback: number): number {
@@ -109,48 +130,200 @@ function loadConfigFromEnv(): AutoTagRuntimeConfig {
     thresholdAuto: parseThreshold(process.env.PATH_AUTOTAG_THRESHOLD_AUTO, 0.75),
     thresholdSuggest: parseThreshold(process.env.PATH_AUTOTAG_THRESHOLD_SUGGEST, 0.45),
     maxAutoTags: parseIntClamped(process.env.PATH_AUTOTAG_MAX_TAGS, 3, 1, 10),
+    timeoutMs: parseIntClamped(
+      process.env.PATH_AI_TIMEOUT_MS,
+      DEFAULT_REQUEST_TIMEOUT_MS,
+      MIN_TIMEOUT_MS,
+      MAX_TIMEOUT_MS
+    ),
     reviewIntervalMin: parseIntClamped(process.env.PATH_AUTOTAG_REVIEW_INTERVAL_MIN, 0, 0, 10080),
     inspectorEnabled:
       process.env.PATH_AI_INSPECTOR === "true" || process.env.PATH_AI_INSPECTOR === "1",
+    hasDbOverrides: false,
   };
 }
 
 const globalForAutoTag = globalThis as unknown as {
-  __pathAutoTagOverrides?: Partial<AutoTagRuntimeConfig>;
+  __pathAutoTagOverrides?: AutoTagConfigPatch;
+  __pathAutoTagHasDbOverrides?: boolean;
+  __pathAutoTagLoaded?: boolean;
+  __pathAutoTagLoadPromise?: Promise<void>;
 };
 
+export function validateSidecarUrl(
+  raw: unknown
+): { ok: true; value: string } | { ok: false; error: string } {
+  if (typeof raw !== "string") {
+    return { ok: false, error: "URL must be a string" };
+  }
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  if (trimmed === "") {
+    return { ok: true, value: "" };
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || !parsed.hostname) {
+      return { ok: false, error: "URL must use http:// or https:// with a valid host" };
+    }
+    return { ok: true, value: trimmed };
+  } catch {
+    return { ok: false, error: "Invalid URL format" };
+  }
+}
+
+export function validateAutoTagConfigPatch(
+  body: unknown
+): { ok: true; patch: AutoTagConfigPatch } | { ok: false; error: string } {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return { ok: false, error: "Invalid configuration payload" };
+  }
+  const b = body as Record<string, unknown>;
+  const patch: AutoTagConfigPatch = {};
+
+  if (b.jevUrl !== undefined) {
+    const res = validateSidecarUrl(b.jevUrl);
+    if (!res.ok) return { ok: false, error: `jevUrl: ${res.error}` };
+    patch.jevUrl = res.value;
+  }
+  if (b.llmUrl !== undefined) {
+    const res = validateSidecarUrl(b.llmUrl);
+    if (!res.ok) return { ok: false, error: `llmUrl: ${res.error}` };
+    patch.llmUrl = res.value;
+  }
+  if (b.jevModel !== undefined) {
+    if (typeof b.jevModel !== "string") {
+      return { ok: false, error: "jevModel must be a string" };
+    }
+    patch.jevModel = b.jevModel.trim().slice(0, 200);
+  }
+  if (b.llmModel !== undefined) {
+    if (typeof b.llmModel !== "string") {
+      return { ok: false, error: "llmModel must be a string" };
+    }
+    patch.llmModel = b.llmModel.trim().slice(0, 200);
+  }
+  if (b.jevProtocol !== undefined) {
+    if (b.jevProtocol !== "systemone" && b.jevProtocol !== "chat") {
+      return { ok: false, error: "jevProtocol must be 'systemone' or 'chat'" };
+    }
+    patch.jevProtocol = b.jevProtocol;
+  }
+  if (b.thresholdAuto !== undefined) {
+    if (typeof b.thresholdAuto !== "number" || !Number.isFinite(b.thresholdAuto)) {
+      return { ok: false, error: "thresholdAuto must be a finite number" };
+    }
+    patch.thresholdAuto = Math.max(0, Math.min(1, b.thresholdAuto));
+  }
+  if (b.thresholdSuggest !== undefined) {
+    if (typeof b.thresholdSuggest !== "number" || !Number.isFinite(b.thresholdSuggest)) {
+      return { ok: false, error: "thresholdSuggest must be a finite number" };
+    }
+    patch.thresholdSuggest = Math.max(0, Math.min(1, b.thresholdSuggest));
+  }
+  if (b.maxAutoTags !== undefined) {
+    if (typeof b.maxAutoTags !== "number" || !Number.isFinite(b.maxAutoTags)) {
+      return { ok: false, error: "maxAutoTags must be a finite number" };
+    }
+    patch.maxAutoTags = Math.max(1, Math.min(10, Math.round(b.maxAutoTags)));
+  }
+  if (b.timeoutMs !== undefined) {
+    if (typeof b.timeoutMs !== "number" || !Number.isFinite(b.timeoutMs)) {
+      return { ok: false, error: "timeoutMs must be a finite number" };
+    }
+    patch.timeoutMs = Math.max(MIN_TIMEOUT_MS, Math.min(MAX_TIMEOUT_MS, Math.round(b.timeoutMs)));
+  }
+
+  return { ok: true, patch };
+}
+
+function sanitizeStoredOverrides(raw: unknown): AutoTagConfigPatch {
+  const res = validateAutoTagConfigPatch(raw);
+  if (!res.ok) return {};
+  return res.patch;
+}
+
+export function isAutoTagConfigLoaded(): boolean {
+  return Boolean(globalForAutoTag.__pathAutoTagLoaded);
+}
+
 /**
- * Returns the active auto-tagging configuration (env defaults + runtime overrides).
+ * Hydrates runtime auto-tag overrides from PostgreSQL (`AppSetting`) once per process.
+ */
+export async function ensureAutoTagConfigLoaded(): Promise<void> {
+  if (globalForAutoTag.__pathAutoTagLoaded) return;
+  if (globalForAutoTag.__pathAutoTagLoadPromise) {
+    await globalForAutoTag.__pathAutoTagLoadPromise;
+    return;
+  }
+  globalForAutoTag.__pathAutoTagLoadPromise = (async () => {
+    try {
+      const row = await prisma.appSetting.findUnique({
+        where: { key: AUTO_TAG_SETTING_KEY },
+      });
+      if (row && row.value && typeof row.value === "object") {
+        const sanitized = sanitizeStoredOverrides(row.value);
+        globalForAutoTag.__pathAutoTagOverrides = sanitized;
+        globalForAutoTag.__pathAutoTagHasDbOverrides = Object.keys(sanitized).length > 0;
+      } else {
+        globalForAutoTag.__pathAutoTagOverrides = undefined;
+        globalForAutoTag.__pathAutoTagHasDbOverrides = false;
+      }
+      globalForAutoTag.__pathAutoTagLoaded = true;
+    } catch (err) {
+      console.warn(
+        "[decisionModel:config] failed to load auto_tag overrides from DB:",
+        err instanceof Error ? err.message : String(err)
+      );
+    } finally {
+      globalForAutoTag.__pathAutoTagLoadPromise = undefined;
+    }
+  })();
+  await globalForAutoTag.__pathAutoTagLoadPromise;
+}
+
+/**
+ * Returns the active auto-tagging configuration (env defaults + DB/runtime overrides).
  */
 export function getAutoTagRuntimeConfig(): AutoTagRuntimeConfig {
   return {
     ...loadConfigFromEnv(),
     ...(globalForAutoTag.__pathAutoTagOverrides ?? {}),
+    hasDbOverrides: Boolean(globalForAutoTag.__pathAutoTagHasDbOverrides),
   };
 }
 
 /**
- * Updates runtime auto-tagging configuration without restarting Path.
+ * Persists auto-tagging overrides to PostgreSQL (`AppSetting`) and updates in-memory cache.
  */
-export function updateAutoTagRuntimeConfig(
-  patch: Partial<Pick<AutoTagRuntimeConfig, "jevProtocol" | "thresholdAuto" | "thresholdSuggest" | "maxAutoTags">>
-): AutoTagRuntimeConfig {
-  const nextOverrides: Partial<AutoTagRuntimeConfig> = {
+export async function saveAutoTagConfigToDb(
+  patch: AutoTagConfigPatch
+): Promise<AutoTagRuntimeConfig> {
+  await ensureAutoTagConfigLoaded();
+  const nextOverrides: AutoTagConfigPatch = {
     ...(globalForAutoTag.__pathAutoTagOverrides ?? {}),
-    ...(patch.jevProtocol === "systemone" || patch.jevProtocol === "chat"
-      ? { jevProtocol: patch.jevProtocol }
-      : {}),
-    ...(typeof patch.thresholdAuto === "number" && Number.isFinite(patch.thresholdAuto)
-      ? { thresholdAuto: Math.max(0, Math.min(1, patch.thresholdAuto)) }
-      : {}),
-    ...(typeof patch.thresholdSuggest === "number" && Number.isFinite(patch.thresholdSuggest)
-      ? { thresholdSuggest: Math.max(0, Math.min(1, patch.thresholdSuggest)) }
-      : {}),
-    ...(typeof patch.maxAutoTags === "number" && Number.isFinite(patch.maxAutoTags)
-      ? { maxAutoTags: Math.max(1, Math.min(10, Math.round(patch.maxAutoTags))) }
-      : {}),
+    ...patch,
   };
+  await prisma.appSetting.upsert({
+    where: { key: AUTO_TAG_SETTING_KEY },
+    create: { key: AUTO_TAG_SETTING_KEY, value: nextOverrides },
+    update: { value: nextOverrides },
+  });
   globalForAutoTag.__pathAutoTagOverrides = nextOverrides;
+  globalForAutoTag.__pathAutoTagHasDbOverrides = Object.keys(nextOverrides).length > 0;
+  globalForAutoTag.__pathAutoTagLoaded = true;
+  return getAutoTagRuntimeConfig();
+}
+
+/**
+ * Removes persisted auto-tagging overrides from PostgreSQL and resets to `.env` defaults.
+ */
+export async function resetAutoTagConfigInDb(): Promise<AutoTagRuntimeConfig> {
+  await prisma.appSetting.deleteMany({
+    where: { key: AUTO_TAG_SETTING_KEY },
+  });
+  globalForAutoTag.__pathAutoTagOverrides = undefined;
+  globalForAutoTag.__pathAutoTagHasDbOverrides = false;
+  globalForAutoTag.__pathAutoTagLoaded = true;
   return getAutoTagRuntimeConfig();
 }
 
@@ -184,32 +357,54 @@ async function fetchJsonWithTimeout(
 }
 
 /**
- * Queries `/v1/models` on a sidecar base URL; returns `[]` if unreachable or unsupported.
+ * Probes `<baseUrl>/v1/models` with a short timeout and returns `{ ok, models, error? }`.
  */
-async function listAvailableModels(baseUrl: string): Promise<string[]> {
-  const trimmed = baseUrl.trim().replace(/\/+$/, "");
-  if (!trimmed) return [];
+export async function probeSidecarModels(baseUrl: string): Promise<{
+  ok: boolean;
+  models: string[];
+  error?: string;
+}> {
+  const validated = validateSidecarUrl(baseUrl);
+  if (!validated.ok || !validated.value) {
+    return {
+      ok: false,
+      models: [],
+      error: validated.ok ? "URL is required" : validated.error,
+    };
+  }
   try {
     const data = (await fetchJsonWithTimeout(
-      `${trimmed}/v1/models`,
+      `${validated.value}/v1/models`,
       { method: "GET" },
       MODELS_TIMEOUT_MS
     )) as { data?: { id?: unknown }[]; models?: { id?: unknown; name?: unknown }[] };
 
+    let models: string[] = [];
     if (Array.isArray(data?.data)) {
-      return data.data
+      models = data.data
         .map((m) => (typeof m?.id === "string" ? m.id : null))
         .filter((x): x is string => Boolean(x));
-    }
-    if (Array.isArray(data?.models)) {
-      return data.models
+    } else if (Array.isArray(data?.models)) {
+      models = data.models
         .map((m) => (typeof m?.id === "string" ? m.id : typeof m?.name === "string" ? m.name : null))
         .filter((x): x is string => Boolean(x));
     }
-    return [];
-  } catch {
-    return [];
+    return { ok: true, models };
+  } catch (err) {
+    return {
+      ok: false,
+      models: [],
+      error: err instanceof Error ? err.message : String(err),
+    };
   }
+}
+
+/**
+ * Queries `/v1/models` on a sidecar base URL; returns `[]` if unreachable or unsupported.
+ */
+async function listAvailableModels(baseUrl: string): Promise<string[]> {
+  const res = await probeSidecarModels(baseUrl);
+  return res.models;
 }
 
 /**

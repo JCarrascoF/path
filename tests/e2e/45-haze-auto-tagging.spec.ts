@@ -1,6 +1,6 @@
 /**
  * Haze — Auto-etiquetado local (LLM unificado / Jev multilingüe opcional).
- * Spec: docs/haze/spec/auto-tagging.md — T1–T15, 1:1.
+ * Spec: docs/haze/spec/auto-tagging.md — T1–T17, 1:1.
  */
 import http from "node:http";
 import { test, expect, startExtraWorkerServer } from "../helpers/db-fixture";
@@ -488,7 +488,7 @@ test.describe("Haze — Auto-tagging", () => {
     }
   });
 
-  test("T9: swappable-model-config — routes evaluations to env-configured model and hides selector in Settings", async ({
+  test("T9: swappable-model-config — routes evaluations to env-configured model and shows model fields in Settings", async ({
     page,
   }, testInfo) => {
     const mockState: MockState = {
@@ -514,12 +514,8 @@ test.describe("Haze — Auto-tagging", () => {
       await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
       await page.getByRole("menuitem", { name: /Ajustes|Settings/ }).click();
 
-      await expect(
-        page.getByLabel(/Modelo decisor \(Jev\)|Decision model \(Jev\)/)
-      ).toHaveCount(0);
-      await expect(
-        page.getByLabel(/Modelo generativo|Generative model/)
-      ).toHaveCount(0);
+      await expect(page.getByTestId("path-ia-jev-model")).toHaveValue("strands-2b-decider");
+      await expect(page.getByTestId("path-ia-llm-model")).toHaveValue("qwen3-4b");
       await page.keyboard.press("Escape");
 
       const created = await createHazeApi(extra.baseURL, "Grifo nuevo");
@@ -821,6 +817,138 @@ test.describe("Haze — Auto-tagging", () => {
       for (const noisy of ["ux", "backend", "design", "atajos", "arquitectura", "remotion"]) {
         expect(tagged.tags.some((t) => t.name === noisy)).toBe(false);
       }
+    } finally {
+      await extra.stop();
+      await sidecars.close();
+    }
+  });
+
+  test("T16: settings-path-ia-persist-and-reset — probes /v1/models, persists config across reload, and resets to .env", async ({
+    page,
+  }, testInfo) => {
+    const mockState: MockState = {
+      jevModels: ["qwen3.5-0.8b-jev", "strands-2b-decider"],
+      llmModels: ["qwen3-4b"],
+      lastJevModel: null,
+      lastLlmModel: null,
+      jevMode: "high",
+      llmTags: [],
+      auditProposals: [],
+    };
+    const sidecars = await startMockSidecars(mockState);
+    const extra = await startExtraWorkerServer(3460 + testInfo.workerIndex, {
+      PATH_JEV_URL: "",
+      PATH_LLM_URL: "",
+    });
+
+    try {
+      await createTagApi(extra.baseURL, "fontaneria");
+      await page.goto(`${extra.baseURL}/haze`);
+      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
+      await page.getByRole("menuitem", { name: /Ajustes|Settings/ }).click();
+
+      await expect(page.getByTestId("settings-path-ia-section")).toBeVisible();
+      await page.getByTestId("path-ia-jev-url").fill(sidecars.jevUrl);
+      await page.getByTestId("path-ia-jev-probe").click();
+
+      const modelOption = page
+        .getByTestId("path-ia-jev-model-option")
+        .filter({ hasText: "strands-2b-decider" });
+      await expect(modelOption).toBeVisible();
+      await modelOption.click();
+      await expect(page.getByTestId("path-ia-jev-model")).toHaveValue("strands-2b-decider");
+
+      await page.getByTestId("path-ia-save").click();
+      await expect(page.getByTestId("path-ia-status")).toContainText(/guardada|saved/i);
+
+      await page.reload();
+      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
+      await page.getByRole("menuitem", { name: /Ajustes|Settings/ }).click();
+      await expect(page.getByTestId("path-ia-jev-url")).toHaveValue(sidecars.jevUrl);
+      await expect(page.getByTestId("path-ia-jev-model")).toHaveValue("strands-2b-decider");
+
+      const created = await createHazeApi(extra.baseURL, "Grifo nuevo");
+      await pollHaze(
+        extra.baseURL,
+        created.id,
+        (h) => h.tags.some((t) => t.name === "fontaneria" && t.source === "auto")
+      );
+      expect(mockState.lastJevModel).toBe("strands-2b-decider");
+
+      await page.getByTestId("path-ia-reset").click();
+      await expect(page.getByTestId("path-ia-status")).toContainText(/restablecida|reset/i);
+      await expect(page.getByTestId("path-ia-jev-url")).toHaveValue("");
+
+      const cfgRes = await fetch(`${extra.baseURL}/api/auto-tag/config`);
+      const cfg = (await cfgRes.json()) as {
+        jevConfigured: boolean;
+        llmConfigured: boolean;
+        jevUrl: string;
+      };
+      expect(cfg.jevConfigured).toBe(false);
+      expect(cfg.llmConfigured).toBe(false);
+      expect(cfg.jevUrl).toBe("");
+    } finally {
+      await extra.stop();
+      await sidecars.close();
+    }
+  });
+
+  test("T17: settings-path-ia-disable-and-validation — rejects invalid URLs and disables sidecar with empty string", async ({
+    page,
+  }, testInfo) => {
+    const mockState: MockState = {
+      jevModels: ["qwen3.5-0.8b-jev"],
+      llmModels: ["qwen3-4b"],
+      lastJevModel: null,
+      lastLlmModel: null,
+      jevMode: "high",
+      llmTags: [],
+      auditProposals: [],
+    };
+    const sidecars = await startMockSidecars(mockState);
+    const extra = await startExtraWorkerServer(3470 + testInfo.workerIndex, {
+      PATH_JEV_URL: sidecars.jevUrl,
+      PATH_LLM_URL: sidecars.llmUrl,
+    });
+
+    try {
+      const badRes = await fetch(`${extra.baseURL}/api/auto-tag/config`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jevUrl: "not-a-url" }),
+      });
+      expect(badRes.status).toBe(400);
+
+      await page.goto(`${extra.baseURL}/haze`);
+      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
+      await page.getByRole("menuitem", { name: /Ajustes|Settings/ }).click();
+
+      await page.getByTestId("path-ia-jev-url").fill("ftp://invalid-scheme");
+      await page.getByTestId("path-ia-save").click();
+      await expect(page.getByTestId("path-ia-status")).toBeVisible();
+
+      const stillEnabledRes = await fetch(`${extra.baseURL}/api/auto-tag/config`);
+      const stillEnabled = (await stillEnabledRes.json()) as {
+        jevConfigured: boolean;
+        jevUrl: string;
+      };
+      expect(stillEnabled.jevConfigured).toBe(true);
+      expect(stillEnabled.jevUrl).toBe(sidecars.jevUrl);
+
+      await page.getByTestId("path-ia-jev-url").fill("");
+      await page.getByTestId("path-ia-save").click();
+      await expect(page.getByTestId("path-ia-status")).toContainText(/guardada|saved/i);
+
+      const disabledRes = await fetch(`${extra.baseURL}/api/auto-tag/config`);
+      const disabled = (await disabledRes.json()) as {
+        jevConfigured: boolean;
+        llmConfigured: boolean;
+        jevUrl: string;
+      };
+      expect(disabled.jevConfigured).toBe(false);
+      expect(disabled.jevUrl).toBe("");
+      expect(disabled.llmConfigured).toBe(true);
     } finally {
       await extra.stop();
       await sidecars.close();
