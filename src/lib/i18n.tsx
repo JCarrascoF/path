@@ -28,7 +28,6 @@ const MESSAGES = {
     // AppSwitcher & Settings
     "app.switch": "Cambiar de sub-app",
     "app.subapps": "Sub-apps",
-    "app.settings": "Ajustes",
     "app.devReload": "Recarga sin caché (dev)",
     "app.updateAvailable": "Nueva versión disponible",
     "app.updateAction": "Actualizar",
@@ -476,7 +475,6 @@ const MESSAGES = {
     // AppSwitcher & Settings
     "app.switch": "Switch sub-app",
     "app.subapps": "Sub-apps",
-    "app.settings": "Settings",
     "app.devReload": "Hard reload (dev)",
     "app.updateAvailable": "New version available",
     "app.updateAction": "Reload",
