@@ -9,9 +9,7 @@ import {
   Sparkles,
   Tag as TagIcon,
   Trash2,
-  X,
 } from "lucide-react";
-import { Dialog } from "@/components/ui/Dialog";
 import { Badge } from "@/components/ui/Badge";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Input";
@@ -1136,46 +1134,5 @@ export function TagManagerPanel({
         />
       )}
     </>
-  );
-}
-
-export default function TagManagerModal({
-  open,
-  onClose,
-}: {
-  open: boolean;
-  onClose: () => void;
-}) {
-  const { t } = useI18n();
-  const [hasSubModal, setHasSubModal] = useState(false);
-  if (!open) return null;
-
-  return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      closeDisabled={hasSubModal}
-      ariaLabel={t("tags.manageTitle")}
-      className="flex max-h-[85dvh] w-[min(42rem,calc(100vw-2rem))] flex-col overflow-hidden p-0"
-    >
-      <div className="flex items-center justify-between border-b border-subtle px-5 py-3.5">
-        <div className="flex items-center gap-2">
-          <TagIcon className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-          <h2 className="text-base font-semibold text-ink-primary">
-            {t("tags.manageTitle")}
-          </h2>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("common.cancel")}
-          data-testid="tag-manager-close"
-          className={`rounded-md p-1 text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
-      <TagManagerPanel active={open} onSubModalChange={setHasSubModal} />
-    </Dialog>
   );
 }
