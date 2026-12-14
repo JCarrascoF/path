@@ -14,8 +14,6 @@ describe("decisionModel", () => {
     delete process.env.PATH_LLM_URL;
     delete process.env.PATH_JEV_MODEL;
     delete process.env.PATH_LLM_MODEL;
-    delete process.env.PATH_JEV_MODEL;
-    delete process.env.PATH_LLM_MODEL;
     delete process.env.PATH_JEV_PROTOCOL;
     delete process.env.PATH_AI_TIMEOUT_MS;
   });
