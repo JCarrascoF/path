@@ -228,7 +228,7 @@ export default function SettingsModal({
       onClose={onClose}
       closeDisabled={tagSubModalOpen}
       ariaLabel={t("settings.title")}
-      className="mx-4 flex h-[min(85dvh,680px)] w-full max-w-4xl flex-col overflow-hidden p-0"
+      className="mx-4 flex h-[92dvh] w-[min(94vw,1200px)] flex-col overflow-hidden p-0"
     >
       {/* Header */}
       <div className="flex shrink-0 items-center justify-between border-b border-subtle px-5 py-3.5">
