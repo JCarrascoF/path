@@ -16,9 +16,9 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 
 ## §1 Acceso al modal de Ajustes
 
-- **R1:** El menú desplegable de [`AppSwitcher`](../../../src/components/AppSwitcher.tsx) incluye una acción `"Ajustes"` / `"Settings"` separada visualmente de la lista de sub-apps.
+- **R1:** Junto a [`AppSwitcher`](../../../src/components/AppSwitcher.tsx) en la barra superior se muestra un botón directo con icono de ajustes (`aria-label` `"Ajustes de Path"` / `"Path Settings"`) que abre el modal de Ajustes; el menú desplegable de `AppSwitcher` queda dedicado únicamente a cambiar de sub-app.
 - **R2:** La paleta global `⌘K` / `Ctrl+K` también incluye una acción para abrir el modal de Ajustes.
-- **R3:** Al abrir Ajustes, se muestra un diálogo modal centrado (`role="dialog"`, `aria-modal="true"`) sobre la vista actual sin navegar ni desmontar el estado de la sub-app. `Esc`, el botón de cierre o click en el backdrop lo cierran.
+- **R3:** Al abrir Ajustes, se muestra un diálogo modal amplio (`role="dialog"`, `aria-modal="true"`) sobre la vista actual sin navegar ni desmontar el estado de la sub-app, organizado en **4 secciones** navegables desde una barra lateral (pestañas horizontales en móvil `< 640px`): **General** (idioma, tema, app de inicio, tamaño de fuente y previews de enlaces), **IA** (`path_ia`), **Tags** (luminancia de pills y gestión global de tags) y **Datos** (exportación e importación). `Esc`, el botón de cierre o click en el backdrop lo cierran.
 - **R10:** El header del modal de Ajustes muestra el logo de Path a la izquierda del título. El trigger del `AppSwitcher` muestra el logo (28 px) a la izquierda de la etiqueta de la sub-app actual. El logo es decorativo en el trigger (`alt=""`) y se etiqueta `alt="Path"` en el modal. El asset vive en `public/logo.png`.
 - **R12:** Debajo del título en el header del modal de Ajustes se muestra la versión del cliente (`v<version>`, leída de `package.json`) junto al estado respecto al servidor (`GET /api/health` con `Cache-Control: no-store`):
   - Al abrir el modal y mediante un botón manual de «Comprobar actualización» / «Check for updates», consulta `GET /api/health`.
@@ -40,7 +40,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 
 ## §4 Sección de Datos
 
-- **R9:** El modal de Ajustes incluye una sección de **Datos** / **Data** (exportar/importar el JSON portable de todas las sub-apps) cuyo contrato completo vive en [`spec/data-portability.md`](data-portability.md) R8–R9 / T5; esta spec cubre únicamente el acceso al modal (R1–R3) y los selectores de idioma y tema (R4–R8).
+- **R9:** La sección **Datos** / **Data** del modal de Ajustes permite exportar e importar el backup `.zip`/`.json` portable de todas las sub-apps cuyo contrato completo vive en [`spec/data-portability.md`](data-portability.md) R8–R9 / T5; esta spec cubre el acceso al modal y la navegación entre secciones (R1–R3) y los selectores de idioma y tema (R4–R8).
 
 ## §5 Out of scope
 
@@ -51,7 +51,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito, `T#` = test de aceptación
 
 ## Tests
 
-- **T1** (open-settings-modal): desde `/ground`, abrir `AppSwitcher` y pulsar `"Ajustes"` abre el diálogo modal sin cambiar la URL; `Esc` lo cierra.
+- **T1** (open-settings-modal): desde `/ground`, pulsar el botón de ajustes junto a `AppSwitcher` abre el diálogo modal sin cambiar la URL; `Esc` lo cierra.
 - **T2** (switch-locale-runtime): en Ajustes, cambiar el idioma de `es` a `en` actualiza de inmediato las etiquetas visibles de la UI (p. ej. botones/cabeceras) sin recargar; al navegar a `/haze` y `/summit`, toda la UI aparece en inglés sin mezclar idiomas.
 - **T3** (locale-persists-reload): con `en` seleccionado, recargar la página mantiene la UI en inglés.
 - **T4** (settings-theme-sync): cambiar el tema a `dark` desde Ajustes aplica `html.dark` al instante y no hay botón de tema en el header.
