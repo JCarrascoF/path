@@ -287,11 +287,11 @@ test.describe("data-portability", () => {
     await seedAllSubapps();
 
     await page.goto("/ground");
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByRole("menuitem", { name: "Ajustes" }).click();
+    await page.getByTestId("topbar-settings-btn").click();
 
     const dialog = page.getByRole("dialog", { name: "Ajustes de Path" });
     await expect(dialog).toBeVisible();
+    await dialog.getByTestId("settings-tab-data").click();
 
     const [download] = await Promise.all([
       page.waitForEvent("download"),
@@ -307,10 +307,10 @@ test.describe("data-portability", () => {
       await page.goto("/ground");
       await expect(page.getByText("Portability Project")).toHaveCount(0);
 
-      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-      await page.getByRole("menuitem", { name: "Ajustes" }).click();
+      await page.getByTestId("topbar-settings-btn").click();
 
       const importDialog = page.getByRole("dialog", { name: "Ajustes de Path" });
+      await importDialog.getByTestId("settings-tab-data").click();
       await importDialog.getByTestId("settings-import-input").setInputFiles(tmpFile);
       await expect(importDialog.getByRole("status")).toContainText("Importación completada");
 

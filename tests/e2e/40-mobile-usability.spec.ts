@@ -257,8 +257,7 @@ test.describe("mobile-usability", () => {
 
   test("T8: home-app-setting-redirect", async ({ page }) => {
     await page.goto(`${getBaseUrl()}/haze`);
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).tap();
-    await page.getByRole("menuitem", { name: "Ajustes" }).tap();
+    await page.getByTestId("topbar-settings-btn").tap();
 
     await page.getByLabel("App de inicio").selectOption("ground");
     await page.keyboard.press("Escape");
@@ -270,8 +269,7 @@ test.describe("mobile-usability", () => {
 
     // Settings still reflects "ground" after full reload, and swipe from / works
     await page.getByRole("button", { name: /barra lateral/i }).tap();
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).tap();
-    await page.getByRole("menuitem", { name: "Ajustes" }).tap();
+    await page.getByTestId("topbar-settings-btn").tap();
     await expect(page.getByLabel("App de inicio")).toHaveValue("ground");
     await page.getByLabel("App de inicio").selectOption("summit");
     await page.keyboard.press("Escape");
@@ -284,8 +282,7 @@ test.describe("mobile-usability", () => {
     await expect(page).toHaveURL(/\/ground$/);
 
     await page.getByRole("button", { name: /barra lateral/i }).tap();
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).tap();
-    await page.getByRole("menuitem", { name: "Ajustes" }).tap();
+    await page.getByTestId("topbar-settings-btn").tap();
     await page.getByLabel("App de inicio").selectOption("haze");
     await page.keyboard.press("Escape");
 

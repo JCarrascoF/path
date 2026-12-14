@@ -8,8 +8,7 @@ import pkg from "../../package.json";
 test.describe("settings-i18n", () => {
   test("T1: open-settings-modal from AppSwitcher and close with Esc", async ({ page }) => {
     await page.goto("/ground");
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByRole("menuitem", { name: "Ajustes" }).click();
+    await page.getByTestId("topbar-settings-btn").click();
 
     const dialog = page.getByRole("dialog", { name: "Ajustes de Path" });
     await expect(dialog).toBeVisible();
@@ -21,8 +20,7 @@ test.describe("settings-i18n", () => {
 
   test("T2: switch-locale-runtime between es and en without reload", async ({ page }) => {
     await page.goto("/ground");
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByRole("menuitem", { name: "Ajustes" }).click();
+    await page.getByTestId("topbar-settings-btn").click();
 
     await page.getByLabel("Idioma").selectOption("en");
     await expect(page.getByRole("dialog", { name: "Path Settings" })).toBeVisible();
@@ -40,8 +38,7 @@ test.describe("settings-i18n", () => {
 
   test("T3: locale-persists-reload keeps selected language", async ({ page }) => {
     await page.goto("/ground");
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByRole("menuitem", { name: "Ajustes" }).click();
+    await page.getByTestId("topbar-settings-btn").click();
     await page.getByLabel("Idioma").selectOption("en");
     await page.keyboard.press("Escape");
 
@@ -53,8 +50,7 @@ test.describe("settings-i18n", () => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/ground");
     await expect(page.getByTestId("theme-toggle")).toHaveCount(0);
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByRole("menuitem", { name: "Ajustes" }).click();
+    await page.getByTestId("topbar-settings-btn").click();
 
     const themeSelect = page.getByLabel("Tema", { exact: true });
     await expect(themeSelect.locator("option", { hasText: "Sistema" })).toHaveCount(1);
@@ -73,8 +69,7 @@ test.describe("settings-i18n", () => {
     await expect(trigger.locator('img[src="/logo.png"][alt=""]')).toHaveCount(1);
 
     // Settings modal header: 48px logo with alt="Path"
-    await trigger.click();
-    await page.getByRole("menuitem", { name: "Ajustes" }).click();
+    await page.getByTestId("topbar-settings-btn").click();
     const dialog = page.getByRole("dialog", { name: "Ajustes de Path" });
     await expect(dialog.locator('img[src="/logo.png"][alt="Path"]')).toHaveCount(1);
   });
@@ -86,8 +81,7 @@ test.describe("settings-i18n", () => {
       page,
     }) => {
       await page.goto("/ground");
-      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-      await page.getByRole("menuitem", { name: "Ajustes" }).click();
+      await page.getByTestId("topbar-settings-btn").click();
 
       const dialog = page.getByRole("dialog", { name: "Ajustes de Path" });
       await expect(dialog.getByTestId("settings-app-version")).toHaveText(`v${pkg.version}`);
@@ -111,8 +105,7 @@ test.describe("settings-i18n", () => {
       page,
     }) => {
       await page.goto("/ground");
-      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-      await page.getByRole("menuitem", { name: "Ajustes" }).click();
+      await page.getByTestId("topbar-settings-btn").click();
 
       const dialog = page.getByRole("dialog", { name: "Ajustes de Path" });
 

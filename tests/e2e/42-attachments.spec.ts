@@ -305,8 +305,7 @@ test.describe("Attachments (attachments.md)", () => {
     ).json();
 
     await page.goto("/ground");
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByRole("menuitem", { name: "Ajustes" }).click();
+    await page.getByTestId("topbar-settings-btn").click();
     const dialog = page.getByRole("dialog", { name: "Ajustes de Path" });
     await expect(dialog).toBeVisible();
 
@@ -328,8 +327,7 @@ test.describe("Attachments (attachments.md)", () => {
       }
 
       await page.goto("/ground");
-      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-      await page.getByRole("menuitem", { name: "Ajustes" }).click();
+      await page.getByTestId("topbar-settings-btn").click();
 
       const importDialog = page.getByRole("dialog", { name: "Ajustes de Path" });
       await importDialog.getByTestId("settings-import-input").setInputFiles(tmpZip);
