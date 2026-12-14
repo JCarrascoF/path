@@ -35,7 +35,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
   - Devuelve `202 Accepted` inmediatamente con el identificador/estado de la descarga sin bloquear la UI ni el resto de la app.
 - **R3 (Progreso en vivo y cancelación):** El backend expone el estado de descargas activas y recientes (`downloadedBytes`, `totalBytes`, `percent`, `status`: `queued | downloading | completed | cancelled | error`, `error?`) en `GET /api/auto-tag/local-models` y emite eventos en vivo por `/api/auto-tag/stream` (y `GET /api/auto-tag/status`).
   - `DELETE /api/auto-tag/hf/download?filename=<basename>` cancela una descarga activa (aborta el `AbortController`), elimina el archivo temporal `.part` y actualiza el estado a `cancelled`.
-- **R4 (Asignación directa a Jev / LLM):** Al completarse una descarga (o sobre cualquier `.gguf` ya presente en `PATH_MODELS_DIR`), la UI permite asignarlo con un clic como modelo de **Jev** o **LLM** en **Ajustes → IA** y refrescar la lista `/v1/models` del sidecar correspondiente.
+- **R4 (Asignación directa a Decisor / LLM):** Al completarse una descarga (o sobre cualquier `.gguf` ya presente en `PATH_MODELS_DIR`), la UI permite asignarlo con un clic como modelo de **Decisor** o **LLM** en **Ajustes → IA** y refrescar la lista `/v1/models` del sidecar correspondiente.
 
 ## §3 Gestión de modelos locales
 
@@ -54,11 +54,11 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 - **X1:** Descarga o ejecución de modelos no-GGUF (MLX, `safetensors`, PyTorch).
 - **X2:** Búsqueda abierta/navegación completa del catálogo de Hugging Face (solo inspección de un identificador `<org>/<repo>` dado).
 - **X3:** Gestión de modelos de servidores externos remotos (LM Studio, Ollama, etc.) fuera de `PATH_MODELS_DIR`.
-- **X4:** Descarga automática en el arranque desde variables de entorno (`JEV_HF_REPO` / `LLM_HF_REPO`).
+- **X4:** Descarga automática en el arranque desde variables de entorno (`DECISION_HF_REPO` / `LLM_HF_REPO`).
 
 ## Tests
 
 - **T1** (hf-inspect-gguf-and-non-gguf): en **Ajustes → IA**, inspeccionar un repo mock con archivos `.gguf` lista los archivos disponibles con su tamaño y marca si ya están descargados; inspeccionar un repo sin `.gguf` (p. ej. MLX) muestra advertencia clara de incompatibilidad.
-- **T2** (hf-download-progress-and-assign): iniciar la descarga de un `.gguf` desde **Ajustes → IA** muestra progreso en vivo, escribe el archivo de forma atómica en `PATH_MODELS_DIR` (sin dejar `.part`), aparece en la lista de modelos locales y permite asignarlo a Jev o LLM.
+- **T2** (hf-download-progress-and-assign): iniciar la descarga de un `.gguf` desde **Ajustes → IA** muestra progreso en vivo, escribe el archivo de forma atómica en `PATH_MODELS_DIR` (sin dejar `.part`), aparece en la lista de modelos locales y permite asignarlo a Decisor o LLM.
 - **T3** (hf-download-cancel-cleanup): cancelar una descarga en curso aborta la petición, limpia el archivo `.part` en `PATH_MODELS_DIR` y no deja el modelo como disponible.
 - **T4** (local-models-list-and-delete): listar modelos locales en `PATH_MODELS_DIR` desde **Ajustes → IA** y borrar un `.gguf` lo elimina del disco y de la lista; intentar path traversal o borrar un archivo inexistente devuelve error `400`/`404`.
