@@ -124,7 +124,7 @@ function resolveSidecarUrl(
 }
 
 function loadConfigFromEnv(): AutoTagRuntimeConfig {
-  const jevModel = (process.env.PATH_JEV_MODEL || process.env.JEV_HF_REPO || "").trim();
+  const jevModel = (process.env.PATH_JEV_MODEL || "").trim();
   const llmUrl = resolveSidecarUrl(process.env.PATH_LLM_URL, "http://ai:8080");
   const rawJevUrl = resolveSidecarUrl(process.env.PATH_JEV_URL, "http://ai:8080");
   // When Jev shares the LLM sidecar URL (e.g. http://ai:8080 or http://localhost:18080)
@@ -140,7 +140,7 @@ function loadConfigFromEnv(): AutoTagRuntimeConfig {
     jevProtocol: process.env.PATH_JEV_PROTOCOL === "chat" ? "chat" : "systemone",
     llmEnabled: true,
     llmUrl,
-    llmModel: (process.env.PATH_LLM_MODEL || process.env.LLM_HF_REPO || "").trim(),
+    llmModel: (process.env.PATH_LLM_MODEL || "").trim(),
     thresholdAuto: parseThreshold(process.env.PATH_AUTOTAG_THRESHOLD_AUTO, 0.75),
     thresholdSuggest: parseThreshold(process.env.PATH_AUTOTAG_THRESHOLD_SUGGEST, 0.45),
     maxAutoTags: parseIntClamped(process.env.PATH_AUTOTAG_MAX_TAGS, 3, 1, 10),
@@ -444,7 +444,7 @@ async function resolveModelId(baseUrl: string, configuredModel: string): Promise
     if (available.length === 1) return available[0];
     if (available.length > 1) {
       throw new Error(
-        "Model name is not configured (set PATH_JEV_MODEL / JEV_HF_REPO or PATH_LLM_MODEL / LLM_HF_REPO in .env)"
+        "Model name is not configured (set PATH_JEV_MODEL or PATH_LLM_MODEL in Settings / .env)"
       );
     }
     return "";

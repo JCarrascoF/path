@@ -14,8 +14,6 @@ describe("decisionModel", () => {
     delete process.env.PATH_LLM_URL;
     delete process.env.PATH_JEV_MODEL;
     delete process.env.PATH_LLM_MODEL;
-    delete process.env.JEV_HF_REPO;
-    delete process.env.LLM_HF_REPO;
     delete process.env.PATH_JEV_PROTOCOL;
     delete process.env.PATH_AI_TIMEOUT_MS;
   });
@@ -274,7 +272,7 @@ describe("decisionModel", () => {
   it("disables internal compose Jev URL when no Jev model is configured", () => {
     process.env.PATH_JEV_URL = "http://ai:8080";
     process.env.PATH_LLM_URL = "http://ai:8080";
-    process.env.LLM_HF_REPO = "Qwen/Qwen3-4B-GGUF:Q4_K_M";
+    process.env.PATH_LLM_MODEL = "Qwen/Qwen3-4B-GGUF:Q4_K_M";
 
     const cfg = getAutoTagRuntimeConfig();
     expect(cfg.jevUrl).toBe("");
@@ -284,7 +282,7 @@ describe("decisionModel", () => {
   it("disables shared localhost Jev URL when no Jev model is configured", () => {
     process.env.PATH_JEV_URL = "http://localhost:18080";
     process.env.PATH_LLM_URL = "http://localhost:18080";
-    process.env.LLM_HF_REPO = "Qwen/Qwen3-4B-GGUF:Q4_K_M";
+    process.env.PATH_LLM_MODEL = "Qwen/Qwen3-4B-GGUF:Q4_K_M";
 
     const cfg = getAutoTagRuntimeConfig();
     expect(cfg.jevUrl).toBe("");

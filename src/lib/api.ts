@@ -116,6 +116,34 @@ export type AutoTagRunRecord = {
   };
 };
 
+export type ModelDownloadStatus = "queued" | "downloading" | "completed" | "cancelled" | "error";
+
+export type ModelDownloadRecord = {
+  id: string;
+  repo: string;
+  filename: string;
+  basename: string;
+  downloadedBytes: number;
+  totalBytes: number | null;
+  percent: number | null;
+  status: ModelDownloadStatus;
+  error?: string;
+  updatedAt: string;
+};
+
+export type HfInspectedFile = {
+  filename: string;
+  basename: string;
+  sizeBytes: number | null;
+  alreadyDownloaded: boolean;
+};
+
+export type LocalModelFile = {
+  filename: string;
+  sizeBytes: number;
+  updatedAt: string;
+};
+
 export type AutoTagStatus = {
   configured: boolean;
   llmConfigured: boolean;
@@ -125,6 +153,7 @@ export type AutoTagStatus = {
   currentHazeId: string | null;
   activeStage: "link-preview" | "jev" | "llm" | "review" | null;
   recentRuns: AutoTagRunRecord[];
+  modelDownloads?: ModelDownloadRecord[];
 };
 
 export type HazeDeskPreviewItem = {
@@ -389,6 +418,34 @@ export const api = {
     ),
   clearAutoTagRuns: () =>
     request<AutoTagStatus>("/api/auto-tag/status", { method: "DELETE" }),
+  inspectHfRepo: (repo: string) =>
+    request<{
+      repo: string;
+      files: HfInspectedFile[];
+      warning: string | null;
+    }>("/api/auto-tag/hf/inspect", post({ repo })),
+  startHfDownload: (repo: string, filename: string) =>
+    request<{
+      download: ModelDownloadRecord;
+      alreadyExists: boolean;
+      alreadyActive: boolean;
+    }>("/api/auto-tag/hf/download", post({ repo, filename })),
+  cancelHfDownload: (filename: string) =>
+    request<{ cancelled: boolean; download: ModelDownloadRecord }>(
+      `/api/auto-tag/hf/download?filename=${encodeURIComponent(filename)}`,
+      { method: "DELETE" }
+    ),
+  getLocalModels: () =>
+    request<{
+      modelsDir: string;
+      models: LocalModelFile[];
+      downloads: ModelDownloadRecord[];
+    }>("/api/auto-tag/local-models"),
+  deleteLocalModel: (filename: string) =>
+    request<{ deleted: string }>(
+      `/api/auto-tag/local-models?filename=${encodeURIComponent(filename)}`,
+      { method: "DELETE" }
+    ),
 
   // Summit — tablero (docs/summit/spec/board.md)
   getBoard: (params?: { includeArchived?: boolean; order?: SummitOrder }) => {
