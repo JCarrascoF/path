@@ -13,6 +13,8 @@ type MockState = {
   lastLlmModel: string | null;
   jevMode: "high" | "low" | "down" | "saturated";
   jevDelayMs?: number;
+  jevRequireApiKey?: string;
+  lastJevModelsAuth?: string | null;
   llmExistingTags?: string[];
   llmTags: (string | { name: string; color?: string })[];
   auditProposals: {
@@ -31,6 +33,15 @@ function startMockSidecars(state: MockState): Promise<{
 }> {
   const jevServer = http.createServer((req, res) => {
     if (req.url === "/v1/models" && req.method === "GET") {
+      state.lastJevModelsAuth = req.headers.authorization ?? null;
+      if (
+        state.jevRequireApiKey &&
+        req.headers.authorization !== `Bearer ${state.jevRequireApiKey}`
+      ) {
+        res.writeHead(401);
+        res.end("unauthorized");
+        return;
+      }
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ data: state.jevModels.map((id) => ({ id })) }));
       return;
@@ -831,6 +842,7 @@ test.describe("Haze — Auto-tagging", () => {
       lastJevModel: null,
       lastLlmModel: null,
       jevMode: "high",
+      jevRequireApiKey: "sk-e2e-jev",
       llmTags: [],
       auditProposals: [],
     };
@@ -838,6 +850,8 @@ test.describe("Haze — Auto-tagging", () => {
     const extra = await startExtraWorkerServer(3460 + testInfo.workerIndex, {
       PATH_JEV_URL: "",
       PATH_LLM_URL: "",
+      PATH_JEV_API_KEY: "",
+      PATH_LLM_API_KEY: "",
     });
 
     try {
@@ -848,6 +862,7 @@ test.describe("Haze — Auto-tagging", () => {
 
       await expect(page.getByTestId("settings-path-ia-section")).toBeVisible();
       await page.getByTestId("path-ia-jev-url").fill(sidecars.jevUrl);
+      await page.getByTestId("path-ia-jev-api-key").fill("sk-e2e-jev");
       await page.getByTestId("path-ia-jev-probe").click();
 
       const modelOption = page
@@ -856,15 +871,39 @@ test.describe("Haze — Auto-tagging", () => {
       await expect(modelOption).toBeVisible();
       await modelOption.click();
       await expect(page.getByTestId("path-ia-jev-model")).toHaveValue("strands-2b-decider");
+      expect(mockState.lastJevModelsAuth).toBe("Bearer sk-e2e-jev");
 
       await page.getByTestId("path-ia-save").click();
       await expect(page.getByTestId("path-ia-status")).toContainText(/guardada|saved/i);
+      const cfgWithKey = (await (
+        await fetch(`${extra.baseURL}/api/auto-tag/config`)
+      ).json()) as { hasJevApiKey?: boolean; jevApiKey?: string };
+      expect(cfgWithKey.hasJevApiKey).toBe(true);
+      expect(cfgWithKey.jevApiKey).toBeUndefined();
 
       await page.reload();
       await page.getByTestId("topbar-settings-btn").click();
       await page.getByTestId("settings-tab-ai").click();
       await expect(page.getByTestId("path-ia-jev-url")).toHaveValue(sidecars.jevUrl);
       await expect(page.getByTestId("path-ia-jev-model")).toHaveValue("strands-2b-decider");
+
+      const jevKeyInput = page.getByTestId("path-ia-jev-api-key");
+      await expect(jevKeyInput).toHaveValue("");
+      await expect(jevKeyInput).toHaveAttribute("placeholder", /guardada|saved/i);
+      await expect(page.getByTestId("path-ia-jev-api-key-clear")).toBeVisible();
+
+      // probe without a typed key reuses the stored one via the target fallback
+      await page.getByTestId("path-ia-jev-probe").click();
+      await expect(page.getByTestId("path-ia-jev-model-option").first()).toBeVisible();
+      expect(mockState.lastJevModelsAuth).toBe("Bearer sk-e2e-jev");
+
+      await page.getByTestId("path-ia-jev-api-key-clear").click();
+      await page.getByTestId("path-ia-save").click();
+      await expect(page.getByTestId("path-ia-status")).toContainText(/guardada|saved/i);
+      const cfgCleared = (await (
+        await fetch(`${extra.baseURL}/api/auto-tag/config`)
+      ).json()) as { hasJevApiKey?: boolean };
+      expect(cfgCleared.hasJevApiKey).toBe(false);
 
       const created = await createHazeApi(extra.baseURL, "Grifo nuevo");
       await pollHaze(
