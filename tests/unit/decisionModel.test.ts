@@ -4,6 +4,7 @@ import {
   evaluateTagsWithLlm,
   generateNewTagsWithLlm,
   getAutoTagRuntimeConfig,
+  probeSidecarModels,
 } from "@/lib/decisionModel";
 
 describe("decisionModel", () => {
@@ -14,6 +15,8 @@ describe("decisionModel", () => {
     delete process.env.PATH_LLM_URL;
     delete process.env.PATH_JEV_MODEL;
     delete process.env.PATH_LLM_MODEL;
+    delete process.env.PATH_JEV_API_KEY;
+    delete process.env.PATH_LLM_API_KEY;
     delete process.env.PATH_JEV_PROTOCOL;
     delete process.env.PATH_AI_TIMEOUT_MS;
   });
@@ -376,5 +379,39 @@ describe("decisionModel", () => {
     expect(requests).toHaveLength(1);
     expect(requests[0].model).toBe("qwen3.5-0.8b-jev");
     expect(requests[0].request).toMatchObject({ model: "qwen3.5-0.8b-jev" });
+  });
+
+  it("sends Authorization Bearer header when apiKey is configured for probeSidecarModels and LLM", async () => {
+    process.env.PATH_LLM_URL = "http://omlx.local:8000";
+    process.env.PATH_LLM_MODEL = "mlx-qwen";
+    process.env.PATH_LLM_API_KEY = "sk-omlx-secret";
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/v1/models")) {
+        return new Response(JSON.stringify({ data: [{ id: "mlx-qwen" }] }), { status: 200 });
+      }
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: '{"existingTags":["ux"],"newTags":[]}' } }],
+        }),
+        { status: 200 }
+      );
+    });
+    globalThis.fetch = fetchMock as typeof fetch;
+
+    const probeRes = await probeSidecarModels("http://omlx.local:8000", "sk-omlx-secret");
+    expect(probeRes).toEqual({ ok: true, models: ["mlx-qwen"] });
+    const probeInit = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect((probeInit.headers as Record<string, string>).Authorization).toBe(
+      "Bearer sk-omlx-secret"
+    );
+
+    const llmRes = await evaluateTagsWithLlm("UX notes", ["ux"], [], 3, 1);
+    expect(llmRes.existingTagNames).toEqual(["ux"]);
+    const llmInit = (fetchMock.mock.calls[1] as unknown as [string, RequestInit])[1];
+    expect((llmInit.headers as Record<string, string>).Authorization).toBe(
+      "Bearer sk-omlx-secret"
+    );
   });
 });
