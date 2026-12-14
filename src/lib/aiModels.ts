@@ -1,33 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
-
-export type ModelDownloadStatus = "queued" | "downloading" | "completed" | "cancelled" | "error";
-
-export type ModelDownloadRecord = {
-  id: string;
-  repo: string;
-  filename: string;
-  basename: string;
-  downloadedBytes: number;
-  totalBytes: number | null;
-  percent: number | null;
-  status: ModelDownloadStatus;
-  error?: string;
-  updatedAt: string;
-};
-
-export type HfInspectedFile = {
-  filename: string;
-  basename: string;
-  sizeBytes: number | null;
-  alreadyDownloaded: boolean;
-};
-
-export type LocalModelFile = {
-  filename: string;
-  sizeBytes: number;
-  updatedAt: string;
-};
+import type {
+  HfInspectedFile,
+  LocalModelFile,
+  ModelDownloadRecord,
+} from "@/lib/api";
 
 type DownloadEntry = {
   record: ModelDownloadRecord;
@@ -92,7 +69,7 @@ const REPO_SEGMENT_RE = /^[a-zA-Z0-9._-]+$/;
 
 export function parseHfRepoInput(
   raw: unknown
-): { ok: true; repo: string; selector?: string } | { ok: false; error: string } {
+): { ok: true; repo: string } | { ok: false; error: string } {
   if (typeof raw !== "string") {
     return { ok: false, error: "Repository identifier must be a string." };
   }
@@ -106,7 +83,6 @@ export function parseHfRepoInput(
 
   const colonIdx = trimmed.indexOf(":");
   const repoPart = colonIdx >= 0 ? trimmed.slice(0, colonIdx) : trimmed;
-  const selectorPart = colonIdx >= 0 ? trimmed.slice(colonIdx + 1).trim() : undefined;
 
   const segments = repoPart.split("/");
   if (segments.length !== 2) {
@@ -129,7 +105,6 @@ export function parseHfRepoInput(
   return {
     ok: true,
     repo: `${org}/${name}`,
-    ...(selectorPart ? { selector: selectorPart } : {}),
   };
 }
 
@@ -179,7 +154,6 @@ export async function inspectHfRepo(rawRepo: unknown): Promise<
   | {
       ok: true;
       repo: string;
-      selector?: string;
       files: HfInspectedFile[];
       warning: string | null;
     }
@@ -190,7 +164,7 @@ export async function inspectHfRepo(rawRepo: unknown): Promise<
     return { ok: false, status: 400, error: parsed.error };
   }
 
-  const { repo, selector } = parsed;
+  const { repo } = parsed;
   const apiUrl = `${getHfBaseUrl()}/api/models/${repo}?blobs=true`;
 
   let res: Response;
@@ -265,7 +239,6 @@ export async function inspectHfRepo(rawRepo: unknown): Promise<
   return {
     ok: true,
     repo,
-    ...(selector ? { selector } : {}),
     files,
     warning,
   };

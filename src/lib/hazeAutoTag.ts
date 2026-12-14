@@ -1,5 +1,5 @@
-import type { AutoTagRunRecord } from "@/lib/api";
-import { getModelDownloads, type ModelDownloadRecord, subscribeModelDownloads } from "@/lib/aiModels";
+import type { AutoTagRunRecord, ModelDownloadRecord } from "@/lib/api";
+import { getModelDownloads, subscribeModelDownloads } from "@/lib/aiModels";
 import { prisma } from "@/lib/prisma";
 import { extractFirstExternalUrl, type LinkPreview } from "@/lib/hazeLinkPreview";
 import { isHexTagColor, normalizeTagColor, pickAutoTagColor } from "@/lib/tagColors";

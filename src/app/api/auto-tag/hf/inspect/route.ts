@@ -18,7 +18,6 @@ export async function POST(req: Request) {
 
   return Response.json({
     repo: result.repo,
-    ...(result.selector ? { selector: result.selector } : {}),
     files: result.files,
     warning: result.warning,
   });

@@ -421,7 +421,6 @@ export const api = {
   inspectHfRepo: (repo: string) =>
     request<{
       repo: string;
-      selector?: string;
       files: HfInspectedFile[];
       warning: string | null;
     }>("/api/auto-tag/hf/inspect", post({ repo })),
