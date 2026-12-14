@@ -23,7 +23,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (exclusión), `T#` = test de
 - **R2:** Las variables propias de la orquestación/infraestructura (compose, deploy,
   `Dockerfile`), del sidecar `ai`, de identificadores de recursos externos (catálogo
   de modelos HF) o de estándares universales **no** llevan prefijo `PATH_`. El
-  entorno es plano y compartido (app + db + `ai-init` + `ai`), de modo que el prefijo
+  entorno es plano y compartido (app + db + `ai`), de modo que el prefijo
   comunica propiedad: `PATH_*` = app; sin prefijo = infraestructura/sidecar/estándar.
 - **R3:** Excepciones documentadas — variables que lee la app pero que **no** llevan
   prefijo, por una razón justificada:
@@ -31,9 +31,6 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (exclusión), `T#` = test de
     se renombran.
   - `COMPOSE_PROFILES`: variable nativa de compose; la app solo la lee para detectar si
     el perfil `ai` está activo (ver [`docs/operations.md`](../../operations.md)).
-  - `JEV_HF_REPO`, `LLM_HF_REPO`: catálogo de modelos del sidecar; la app los usa solo
-    como *fallback* del nombre de modelo cuando `PATH_JEV_MODEL` / `PATH_LLM_MODEL` no
-    están definidos (ver [`docs/operations.md`](../../operations.md)).
 
 ## §2 Exclusiones
 
