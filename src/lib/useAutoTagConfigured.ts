@@ -74,6 +74,7 @@ export function useAutoTagActivity() {
     }
     sharedRefCount += 1;
     startSharedStream();
+    void api.getAutoTagStatus().then(applyAutoTagStatus).catch(() => {});
     return () => {
       sharedRefCount = Math.max(0, sharedRefCount - 1);
       if (sharedRefCount === 0) {
@@ -92,14 +93,13 @@ export function useAutoTagActivity() {
   );
 
   const refresh = useCallback(async () => {
-    if (!configured) return;
     try {
       const next = await api.getAutoTagStatus();
       applyAutoTagStatus(next);
     } catch {
       // Ignore transient polling errors.
     }
-  }, [configured]);
+  }, []);
 
   const clearRuns = useCallback(async () => {
     if (!configured) return;

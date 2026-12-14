@@ -50,9 +50,9 @@ test.describe("tag-management", () => {
 
     // 1. Open from topbar button in /haze
     await page.goto("/haze");
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByTestId("app-switcher-tags").click();
-    const dialog = page.getByRole("dialog", { name: "Gestionar tags" });
+    await page.getByTestId("topbar-settings-btn").click();
+    await page.getByTestId("settings-tab-tags").click();
+    const dialog = page.getByRole("dialog", { name: /Ajustes de Path|Path Settings/ });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByTestId(`tag-row-${tag.id}`)).toContainText("shared-tag");
     await expect(dialog.getByTestId(`tag-counts-${tag.id}`)).toContainText(
@@ -71,13 +71,13 @@ test.describe("tag-management", () => {
     await paletteDialog.locator("input").fill("Gestionar tags");
     await paletteDialog.getByRole("button", { name: "Gestionar tags" }).click();
     await expect(dialog).toBeVisible();
-    await dialog.getByTestId("tag-manager-close").click();
+    await dialog.getByRole("button", { name: /Cerrar|Close/ }).first().click();
     await expect(dialog).toBeHidden();
 
     // 3. Open from topbar button in /summit
     await page.goto("/summit");
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByTestId("app-switcher-tags").click();
+    await page.getByTestId("topbar-settings-btn").click();
+    await page.getByTestId("settings-tab-tags").click();
     await expect(dialog).toBeVisible();
   });
 
@@ -86,9 +86,9 @@ test.describe("tag-management", () => {
     await createTagApi(baseURL!, "beta");
 
     await page.goto("/haze");
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByTestId("app-switcher-tags").click();
-    const dialog = page.getByRole("dialog", { name: "Gestionar tags" });
+    await page.getByTestId("topbar-settings-btn").click();
+    await page.getByTestId("settings-tab-tags").click();
+    const dialog = page.getByRole("dialog", { name: /Ajustes de Path|Path Settings/ });
 
     // Attempt case-insensitive collision -> 409 error (click tag name to rename)
     await dialog.getByTestId(`tag-rename-trigger-${alpha.id}`).click();
@@ -155,9 +155,9 @@ test.describe("tag-management", () => {
     const h2 = await createHazeApi(baseURL!, "Source only haze", [srcTag.id]);
 
     await page.goto("/haze");
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByTestId("app-switcher-tags").click();
-    const dialog = page.getByRole("dialog", { name: "Gestionar tags" });
+    await page.getByTestId("topbar-settings-btn").click();
+    await page.getByTestId("settings-tab-tags").click();
+    const dialog = page.getByRole("dialog", { name: /Ajustes de Path|Path Settings/ });
 
     await dialog.getByTestId(`tag-merge-${srcTag.id}`).click();
     await dialog.getByTestId(`tag-merge-select-${srcTag.id}`).selectOption(dstTag.id);
@@ -181,9 +181,9 @@ test.describe("tag-management", () => {
     const extraA = await createTagApi(baseURL!, "extra-a");
     const extraB = await createTagApi(baseURL!, "extra-b");
     await createHazeApi(baseURL!, "Haze extra", [extraA.id]);
-    await dialog.getByTestId("tag-manager-close").click();
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByTestId("app-switcher-tags").click();
+    await dialog.getByRole("button", { name: /Cerrar|Close/ }).first().click();
+    await page.getByTestId("topbar-settings-btn").click();
+    await page.getByTestId("settings-tab-tags").click();
 
     await dialog.getByTestId(`tag-select-${extraA.id}`).check();
     await dialog.getByTestId(`tag-select-${extraB.id}`).check();
@@ -205,9 +205,9 @@ test.describe("tag-management", () => {
     const haze = await createHazeApi(baseURL!, "Tagged haze", [doomed.id]);
 
     await page.goto("/haze");
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByTestId("app-switcher-tags").click();
-    const dialog = page.getByRole("dialog", { name: "Gestionar tags" });
+    await page.getByTestId("topbar-settings-btn").click();
+    await page.getByTestId("settings-tab-tags").click();
+    const dialog = page.getByRole("dialog", { name: /Ajustes de Path|Path Settings/ });
 
     await dialog.getByTestId(`tag-delete-${doomed.id}`).click();
     const confirmDialog = page.getByRole("dialog", { name: "Borrar tag" });
@@ -270,9 +270,9 @@ test.describe("tag-management", () => {
     }
 
     await page.goto("/haze");
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByTestId("app-switcher-tags").click();
-    const dialog = page.getByRole("dialog", { name: "Gestionar tags" });
+    await page.getByTestId("topbar-settings-btn").click();
+    await page.getByTestId("settings-tab-tags").click();
+    const dialog = page.getByRole("dialog", { name: /Ajustes de Path|Path Settings/ });
     const inbox = dialog.getByTestId("tag-proposals-inbox");
     await expect(inbox).toBeVisible();
     await expect(inbox.getByTestId(`tag-proposal-${mergeProposalId}`)).toBeVisible();
@@ -305,9 +305,9 @@ test.describe("tag-management", () => {
   test("T6: retag-untagged-and-live-status-indicator", async ({ page }) => {
     // 1. Without path_ia configured, controls are hidden.
     await page.goto("/haze");
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByTestId("app-switcher-tags").click();
-    const dialog = page.getByRole("dialog", { name: "Gestionar tags" });
+    await page.getByTestId("topbar-settings-btn").click();
+    await page.getByTestId("settings-tab-tags").click();
+    const dialog = page.getByRole("dialog", { name: /Ajustes de Path|Path Settings/ });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByTestId("tag-manager-retag-btn")).toHaveCount(0);
     await expect(dialog.getByTestId("tag-manager-ai-status")).toHaveCount(0);
@@ -316,6 +316,11 @@ test.describe("tag-management", () => {
 
     // 2. With path_ia configured, retag button & live status indicator work and refresh on idle.
     const mockJev = http.createServer((req, res) => {
+      if (req.url === "/v1/models" && req.method === "GET") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ data: [{ id: "mock-jev" }] }));
+        return;
+      }
       if (req.url === "/v1/systemone" && req.method === "POST") {
         let body = "";
         req.on("data", (c) => (body += c));
@@ -352,9 +357,9 @@ test.describe("tag-management", () => {
       await createTagApi(extra.baseURL, "general");
 
       await page.goto(`${extra.baseURL}/haze`);
-      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByTestId("app-switcher-tags").click();
-      const extraDialog = page.getByRole("dialog", { name: /Gestionar tags|Manage tags/ });
+      await page.getByTestId("topbar-settings-btn").click();
+      await page.getByTestId("settings-tab-tags").click();
+      const extraDialog = page.getByRole("dialog", { name: /Ajustes de Path|Path Settings/ });
       await expect(extraDialog.getByTestId("tag-manager-retag-btn")).toBeVisible();
       await extraDialog.getByTestId("tag-manager-retag-btn").click();
       await expect(extraDialog.getByTestId("tag-manager-ai-status")).toBeVisible();
@@ -375,9 +380,9 @@ test.describe("tag-management", () => {
     // 1. Without LLM configured, suggest button is hidden in color popover.
     const unconfiguredTag = await createTagApi(baseURL!, "plain-tag");
     await page.goto("/haze");
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByTestId("app-switcher-tags").click();
-    const dialog = page.getByRole("dialog", { name: "Gestionar tags" });
+    await page.getByTestId("topbar-settings-btn").click();
+    await page.getByTestId("settings-tab-tags").click();
+    const dialog = page.getByRole("dialog", { name: /Ajustes de Path|Path Settings/ });
     await dialog.getByTestId(`tag-color-trigger-${unconfiguredTag.id}`).click();
     await expect(
       dialog.getByTestId(`tag-color-suggest-${unconfiguredTag.id}`)
@@ -413,9 +418,9 @@ test.describe("tag-management", () => {
     try {
       const llmTag = await createTagApi(extra.baseURL, "nature");
       await page.goto(`${extra.baseURL}/haze`);
-      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByTestId("app-switcher-tags").click();
-      const extraDialog = page.getByRole("dialog", { name: /Gestionar tags|Manage tags/ });
+      await page.getByTestId("topbar-settings-btn").click();
+      await page.getByTestId("settings-tab-tags").click();
+      const extraDialog = page.getByRole("dialog", { name: /Ajustes de Path|Path Settings/ });
       await extraDialog.getByTestId(`tag-color-trigger-${llmTag.id}`).click();
       await expect(
         extraDialog.getByTestId(`tag-color-suggest-${llmTag.id}`)

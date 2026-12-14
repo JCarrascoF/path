@@ -9,9 +9,7 @@ import {
   Sparkles,
   Tag as TagIcon,
   Trash2,
-  X,
 } from "lucide-react";
-import { Dialog } from "@/components/ui/Dialog";
 import { Badge } from "@/components/ui/Badge";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Input";
@@ -79,12 +77,14 @@ export function TagManagerButton() {
   );
 }
 
-export default function TagManagerModal({
-  open,
-  onClose,
+export function TagManagerPanel({
+  active,
+  embedded = false,
+  onSubModalChange,
 }: {
-  open: boolean;
-  onClose: () => void;
+  active: boolean;
+  embedded?: boolean;
+  onSubModalChange?: (hasSubModal: boolean) => void;
 }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
@@ -136,7 +136,11 @@ export default function TagManagerModal({
   const [processingProposalId, setProcessingProposalId] = useState<string | null>(null);
 
   // Auto-tag status & manual batch re-tag (R9, R10)
-  const { configured: aiConfigured, status: autoTagStatus } = useAutoTagActivity();
+  const {
+    configured: aiConfigured,
+    status: autoTagStatus,
+    refresh: refreshAutoTagStatus,
+  } = useAutoTagActivity();
   const [triggeringRetag, setTriggeringRetag] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -171,24 +175,27 @@ export default function TagManagerModal({
   }, [queryClient]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!active) return;
     setQuery("");
     setEditingId(null);
     setMergingId(null);
     setDeleteCandidate(null);
     setManualProposalConfirm(null);
     void loadData();
-  }, [open, loadData]);
+    void refreshAutoTagStatus();
+  }, [active, loadData, refreshAutoTagStatus]);
 
   // Refresh tags/proposals when the shared stream reports idle after a busy run.
   useEffect(() => {
-    if (!open) return;
+    if (!active) return;
     const onUpdated = () => void loadData();
     window.addEventListener("path:hazes-updated", onUpdated);
     return () => window.removeEventListener("path:hazes-updated", onUpdated);
-  }, [open, loadData]);
+  }, [active, loadData]);
 
-  const isAiBusy = Boolean(autoTagStatus?.running || autoTagStatus?.reviewRunning);
+  const isAiBusy = Boolean(
+    triggeringRetag || autoTagStatus?.running || autoTagStatus?.reviewRunning
+  );
 
   const handleRetagUntagged = async () => {
     setTriggeringRetag(true);
@@ -198,6 +205,7 @@ export default function TagManagerModal({
         includeUntagged: true,
         asyncHazeQueue: true,
       });
+      await refreshAutoTagStatus();
       const next = await api.getAutoTagStatus().catch(() => null);
       if (!next?.running && !next?.reviewRunning) {
         await Promise.all([loadData(), invalidateAppTags()]);
@@ -511,38 +519,17 @@ export default function TagManagerModal({
     }
   };
 
-  if (!open) return null;
+  const hasSubModal = Boolean(deleteCandidate || batchDeleteConfirm || manualProposalConfirm);
 
-  const hasSubModal = Boolean(deleteCandidate || manualProposalConfirm);
+  useEffect(() => {
+    onSubModalChange?.(hasSubModal);
+  }, [hasSubModal, onSubModalChange]);
+
+  if (!active) return null;
 
   return (
     <>
-      <Dialog
-        open={open}
-        onClose={onClose}
-        closeDisabled={hasSubModal}
-        ariaLabel={t("tags.manageTitle")}
-        className="flex max-h-[85dvh] w-[min(42rem,calc(100vw-2rem))] flex-col overflow-hidden p-0"
-      >
-        <div className="flex items-center justify-between border-b border-subtle px-5 py-3.5">
-          <div className="flex items-center gap-2">
-            <TagIcon className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-            <h2 className="text-base font-semibold text-ink-primary">
-              {t("tags.manageTitle")}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("common.cancel")}
-            data-testid="tag-manager-close"
-            className={`rounded-md p-1 text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+      <div className={embedded ? "space-y-4" : "flex-1 space-y-4 overflow-y-auto px-5 py-4"}>
           {aiConfigured && autoTagStatus && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-subtle bg-surface-muted/30 px-3 py-2">
               <div className="flex min-w-0 items-center gap-2 text-xs text-ink-secondary">
@@ -1097,7 +1084,6 @@ export default function TagManagerModal({
           </div>
           );
         })()}
-      </Dialog>
 
       {deleteCandidate && (
         <ConfirmDialog

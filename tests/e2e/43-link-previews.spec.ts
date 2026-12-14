@@ -115,8 +115,7 @@ test.describe("link-previews", () => {
     await expect(card).not.toContainText("Rich preview description text.");
 
     // Switch to rich in Settings
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByRole("menuitem", { name: "Ajustes" }).click();
+    await page.getByTestId("topbar-settings-btn").click();
     const select = page.getByLabel("Previews de enlaces");
     await select.selectOption("rich");
     await page.keyboard.press("Escape");
@@ -126,8 +125,7 @@ test.describe("link-previews", () => {
     await expect(card.locator("img")).toHaveCount(1); // og:image
 
     // Switch to off in Settings
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByRole("menuitem", { name: "Ajustes" }).click();
+    await page.getByTestId("topbar-settings-btn").click();
     await page.getByLabel("Previews de enlaces").selectOption("off");
     await page.keyboard.press("Escape");
 

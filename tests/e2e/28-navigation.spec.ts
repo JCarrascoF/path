@@ -237,8 +237,7 @@ test.describe("Navigation — §3 deep links", () => {
 
     // With a Dialog open (Settings): pressing 1 does NOT navigate
     await page.keyboard.press("Escape");
-    const menu = await openAppMenu(page);
-    await menu.getByRole("menuitem", { name: "Ajustes" }).click();
+    await page.getByTestId("topbar-settings-btn").click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.getByRole("dialog").click();
     await page.keyboard.press("1");
