@@ -41,7 +41,6 @@ COPY --from=builder /app/prisma      ./prisma
 COPY --from=builder /app/prisma.config.cjs ./prisma.config.cjs
 COPY --from=builder /opt/prisma      /opt/prisma
 COPY scripts/docker-entrypoint.sh ./docker-entrypoint.sh
-COPY scripts/download-models.mjs ./download-models.mjs
 RUN chmod +x ./docker-entrypoint.sh
 
 EXPOSE 3000
