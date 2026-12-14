@@ -170,7 +170,11 @@ export default function SettingsModal({
         });
       } else {
         const text = await file.text();
-        JSON.parse(text);
+        try {
+          JSON.parse(text);
+        } catch {
+          throw new Error(t("settings.data.importError"));
+        }
         res = await fetch("/api/import", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
