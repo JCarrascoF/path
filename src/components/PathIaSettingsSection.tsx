@@ -33,12 +33,14 @@ export function PathIaSettingsSection() {
     retry: false,
   });
 
+  const [jevEnabled, setJevEnabled] = useState(true);
   const [jevUrl, setJevUrl] = useState("");
   const [jevModel, setJevModel] = useState("");
   const [jevProtocol, setJevProtocol] = useState<"systemone" | "chat">("systemone");
   const [thresholdAuto, setThresholdAuto] = useState("0.75");
   const [thresholdSuggest, setThresholdSuggest] = useState("0.45");
   const [maxAutoTags, setMaxAutoTags] = useState("3");
+  const [llmEnabled, setLlmEnabled] = useState(true);
   const [llmUrl, setLlmUrl] = useState("");
   const [llmModel, setLlmModel] = useState("");
   const [timeoutSec, setTimeoutSec] = useState("180");
@@ -51,12 +53,14 @@ export function PathIaSettingsSection() {
 
   useEffect(() => {
     if (!config) return;
+    setJevEnabled(config.jevEnabled ?? true);
     setJevUrl(config.jevUrl ?? "");
     setJevModel(config.jevModel ?? "");
     setJevProtocol(config.jevProtocol ?? "systemone");
     setThresholdAuto(String(config.thresholdAuto ?? 0.75));
     setThresholdSuggest(String(config.thresholdSuggest ?? 0.45));
     setMaxAutoTags(String(config.maxAutoTags ?? 3));
+    setLlmEnabled(config.llmEnabled ?? true);
     setLlmUrl(config.llmUrl ?? "");
     setLlmModel(config.llmModel ?? "");
     setTimeoutSec(String(Math.round((config.timeoutMs ?? 180_000) / 1000)));
@@ -99,9 +103,11 @@ export function PathIaSettingsSection() {
       const parsedTimeoutSec = Number(timeoutSec);
 
       const next = await api.updateAutoTagConfig({
+        jevEnabled,
         jevUrl: jevUrl.trim(),
         jevModel: jevModel.trim(),
         jevProtocol,
+        llmEnabled,
         llmUrl: llmUrl.trim(),
         llmModel: llmModel.trim(),
         ...(Number.isFinite(parsedThresholdAuto) ? { thresholdAuto: parsedThresholdAuto } : {}),
@@ -144,72 +150,109 @@ export function PathIaSettingsSection() {
     }
   }
 
+  const jevActive = jevEnabled && Boolean(jevUrl.trim());
+  const llmActive = llmEnabled && Boolean(llmUrl.trim());
+  const flowStatusKey =
+    jevActive && llmActive
+      ? "settings.pathIa.flow.both"
+      : !jevActive && llmActive
+        ? "settings.pathIa.flow.llmOnly"
+        : jevActive && !llmActive
+          ? "settings.pathIa.flow.jevOnly"
+          : "settings.pathIa.flow.off";
+
   return (
-    <div className="border-t border-subtle pt-4" data-testid="settings-path-ia-section">
+    <div data-testid="settings-path-ia-section">
       <div className="mb-1 text-sm font-medium text-ink-primary">
         {t("settings.pathIa.title")}
       </div>
       <p className="mb-3 text-xs text-ink-muted">{t("settings.pathIa.description")}</p>
 
-      <div className="space-y-2.5 text-xs">
-        {/* Jev URL + Probe */}
-        <div className="space-y-1">
-          <label className="block text-ink-secondary" htmlFor="path-ia-jev-url">
-            {t("settings.pathIa.jevUrl")}
-          </label>
-          <div className="flex items-center gap-2">
-            <Input
-              id="path-ia-jev-url"
-              uiSize="xs"
-              value={jevUrl}
-              onChange={(e) => setJevUrl(e.target.value)}
-              placeholder="http://localhost:18081"
-              className="flex-1"
-              aria-label={t("settings.pathIa.jevUrl")}
-              data-testid="path-ia-jev-url"
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              size="xs"
-              onClick={() => void handleProbe("jev")}
-              disabled={jevProbe.probing || !jevUrl.trim()}
-              data-testid="path-ia-jev-probe"
-            >
-              {jevProbe.probing ? t("settings.pathIa.probing") : t("settings.pathIa.probeModels")}
-            </Button>
-          </div>
-          {jevProbe.probed && (
-            <div className="pt-1">
-              {jevProbe.error ? (
-                <p className="text-[11px] text-danger">{jevProbe.error}</p>
-              ) : jevProbe.models.length === 0 ? (
-                <p className="text-[11px] text-ink-muted">{t("settings.pathIa.noModels")}</p>
-              ) : (
-                <div className="flex flex-wrap gap-1">
-                  {jevProbe.models.map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setJevModel(m)}
-                      data-testid="path-ia-jev-model-option"
-                      className={`rounded border px-1.5 py-0.5 text-[11px] transition-colors ${
-                        jevModel === m
-                          ? "border-accent bg-accent/10 text-ink-primary font-medium"
-                          : "border-subtle bg-surface-subtle text-ink-secondary hover:border-default"
-                      }`}
-                    >
-                      {m}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+      <div
+        data-testid="path-ia-flow-status"
+        className={`mb-4 rounded-md border px-3 py-2 text-xs ${
+          jevActive || llmActive
+            ? "border-subtle bg-surface-subtle/60 text-ink-secondary"
+            : "border-subtle bg-surface-muted/30 text-ink-muted"
+        }`}
+      >
+        {t(flowStatusKey)}
+      </div>
 
-        {/* Jev Model + Protocol */}
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="space-y-4 text-xs">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {/* Jev Column */}
+          <div className="space-y-2 rounded-lg border border-subtle bg-surface-subtle/40 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <label className="block text-ink-secondary" htmlFor="path-ia-jev-url">
+              {t("settings.pathIa.jevUrl")}
+            </label>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-ink-secondary">
+              <input
+                type="checkbox"
+                checked={jevEnabled}
+                onChange={(e) => setJevEnabled(e.target.checked)}
+                aria-label={t("settings.pathIa.jevEnabled")}
+                data-testid="path-ia-jev-enabled"
+                className="h-3.5 w-3.5 rounded border-default accent-accent"
+              />
+              <span>{t("settings.pathIa.jevEnabled")}</span>
+            </label>
+          </div>
+          <div className={`space-y-2.5 transition-opacity ${jevEnabled ? "" : "opacity-60"}`}>
+            <div className="flex items-center gap-2">
+              <Input
+                id="path-ia-jev-url"
+                uiSize="xs"
+                value={jevUrl}
+                onChange={(e) => setJevUrl(e.target.value)}
+                placeholder="http://localhost:18081"
+                className="flex-1"
+                aria-label={t("settings.pathIa.jevUrl")}
+                data-testid="path-ia-jev-url"
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                size="xs"
+                onClick={() => void handleProbe("jev")}
+                disabled={jevProbe.probing || !jevUrl.trim()}
+                data-testid="path-ia-jev-probe"
+                className="shrink-0 whitespace-nowrap"
+              >
+                {jevProbe.probing ? t("settings.pathIa.probing") : t("settings.pathIa.probeModels")}
+              </Button>
+            </div>
+            {jevProbe.probed && (
+              <div className="pt-1">
+                {jevProbe.error ? (
+                  <p className="text-[11px] text-danger">{jevProbe.error}</p>
+                ) : jevProbe.models.length === 0 ? (
+                  <p className="text-[11px] text-ink-muted">{t("settings.pathIa.noModels")}</p>
+                ) : (
+                  <div className="flex max-h-28 flex-wrap gap-1 overflow-y-auto pr-1">
+                    {jevProbe.models.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setJevModel(m)}
+                        data-testid="path-ia-jev-model-option"
+                        className={`rounded border px-1.5 py-0.5 text-[11px] transition-colors ${
+                          jevModel === m
+                            ? "border-accent bg-accent/10 text-ink-primary font-medium"
+                            : "border-subtle bg-surface-subtle text-ink-secondary hover:border-default"
+                        }`}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Jev Model + Protocol */}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <label className="space-y-1 text-ink-secondary">
             <span className="block">{t("settings.pathIa.jevModel")}</span>
             <Input
@@ -283,92 +326,111 @@ export function PathIaSettingsSection() {
             />
           </label>
         </div>
-
-        {/* LLM URL + Probe */}
-        <div className="space-y-1 pt-1">
-          <label className="block text-ink-secondary" htmlFor="path-ia-llm-url">
-            {t("settings.pathIa.llmUrl")}
-          </label>
-          <div className="flex items-center gap-2">
-            <Input
-              id="path-ia-llm-url"
-              uiSize="xs"
-              value={llmUrl}
-              onChange={(e) => setLlmUrl(e.target.value)}
-              placeholder="http://localhost:18080"
-              className="flex-1"
-              aria-label={t("settings.pathIa.llmUrl")}
-              data-testid="path-ia-llm-url"
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              size="xs"
-              onClick={() => void handleProbe("llm")}
-              disabled={llmProbe.probing || !llmUrl.trim()}
-              data-testid="path-ia-llm-probe"
-            >
-              {llmProbe.probing ? t("settings.pathIa.probing") : t("settings.pathIa.probeModels")}
-            </Button>
-          </div>
-          {llmProbe.probed && (
-            <div className="pt-1">
-              {llmProbe.error ? (
-                <p className="text-[11px] text-danger">{llmProbe.error}</p>
-              ) : llmProbe.models.length === 0 ? (
-                <p className="text-[11px] text-ink-muted">{t("settings.pathIa.noModels")}</p>
-              ) : (
-                <div className="flex flex-wrap gap-1">
-                  {llmProbe.models.map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setLlmModel(m)}
-                      data-testid="path-ia-llm-model-option"
-                      className={`rounded border px-1.5 py-0.5 text-[11px] transition-colors ${
-                        llmModel === m
-                          ? "border-accent bg-accent/10 text-ink-primary font-medium"
-                          : "border-subtle bg-surface-subtle text-ink-secondary hover:border-default"
-                      }`}
-                    >
-                      {m}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+        </div>
         </div>
 
-        {/* LLM Model + Timeout */}
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <label className="space-y-1 text-ink-secondary">
-            <span className="block">{t("settings.pathIa.llmModel")}</span>
-            <Input
-              uiSize="xs"
-              value={llmModel}
-              onChange={(e) => setLlmModel(e.target.value)}
-              placeholder="qwen3-4b"
-              className="w-full"
-              aria-label={t("settings.pathIa.llmModel")}
-              data-testid="path-ia-llm-model"
-            />
-          </label>
-          <label className="space-y-1 text-ink-secondary">
-            <span className="block">{t("settings.pathIa.timeoutSec")}</span>
-            <Input
-              uiSize="xs"
-              type="number"
-              min={5}
-              max={600}
-              step={1}
-              value={timeoutSec}
-              onChange={(e) => setTimeoutSec(e.target.value)}
-              className="w-full"
-              aria-label={t("settings.pathIa.timeoutSec")}
-              data-testid="path-ia-timeout-sec"
-            />
-          </label>
+        {/* LLM Column */}
+        <div className="space-y-2 rounded-lg border border-subtle bg-surface-subtle/40 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <label className="block text-ink-secondary" htmlFor="path-ia-llm-url">
+              {t("settings.pathIa.llmUrl")}
+            </label>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-ink-secondary">
+              <input
+                type="checkbox"
+                checked={llmEnabled}
+                onChange={(e) => setLlmEnabled(e.target.checked)}
+                aria-label={t("settings.pathIa.llmEnabled")}
+                data-testid="path-ia-llm-enabled"
+                className="h-3.5 w-3.5 rounded border-default accent-accent"
+              />
+              <span>{t("settings.pathIa.llmEnabled")}</span>
+            </label>
+          </div>
+          <div className={`space-y-2.5 transition-opacity ${llmEnabled ? "" : "opacity-60"}`}>
+            <div className="flex items-center gap-2">
+              <Input
+                id="path-ia-llm-url"
+                uiSize="xs"
+                value={llmUrl}
+                onChange={(e) => setLlmUrl(e.target.value)}
+                placeholder="http://localhost:18080"
+                className="flex-1"
+                aria-label={t("settings.pathIa.llmUrl")}
+                data-testid="path-ia-llm-url"
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                size="xs"
+                onClick={() => void handleProbe("llm")}
+                disabled={llmProbe.probing || !llmUrl.trim()}
+                data-testid="path-ia-llm-probe"
+                className="shrink-0 whitespace-nowrap"
+              >
+                {llmProbe.probing ? t("settings.pathIa.probing") : t("settings.pathIa.probeModels")}
+              </Button>
+            </div>
+            {llmProbe.probed && (
+              <div className="pt-1">
+                {llmProbe.error ? (
+                  <p className="text-[11px] text-danger">{llmProbe.error}</p>
+                ) : llmProbe.models.length === 0 ? (
+                  <p className="text-[11px] text-ink-muted">{t("settings.pathIa.noModels")}</p>
+                ) : (
+                  <div className="flex max-h-28 flex-wrap gap-1 overflow-y-auto pr-1">
+                    {llmProbe.models.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setLlmModel(m)}
+                        data-testid="path-ia-llm-model-option"
+                        className={`rounded border px-1.5 py-0.5 text-[11px] transition-colors ${
+                          llmModel === m
+                            ? "border-accent bg-accent/10 text-ink-primary font-medium"
+                            : "border-subtle bg-surface-subtle text-ink-secondary hover:border-default"
+                        }`}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* LLM Model + Timeout */}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <label className="space-y-1 text-ink-secondary">
+                <span className="block">{t("settings.pathIa.llmModel")}</span>
+                <Input
+                  uiSize="xs"
+                  value={llmModel}
+                  onChange={(e) => setLlmModel(e.target.value)}
+                  placeholder="qwen3-4b"
+                  className="w-full"
+                  aria-label={t("settings.pathIa.llmModel")}
+                  data-testid="path-ia-llm-model"
+                />
+              </label>
+              <label className="space-y-1 text-ink-secondary">
+                <span className="block">{t("settings.pathIa.timeoutSec")}</span>
+                <Input
+                  uiSize="xs"
+                  type="number"
+                  min={5}
+                  max={600}
+                  step={1}
+                  value={timeoutSec}
+                  onChange={(e) => setTimeoutSec(e.target.value)}
+                  className="w-full"
+                  aria-label={t("settings.pathIa.timeoutSec")}
+                  data-testid="path-ia-timeout-sec"
+                />
+              </label>
+            </div>
+          </div>
+        </div>
         </div>
 
         {/* Actions */}
