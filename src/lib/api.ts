@@ -60,10 +60,12 @@ export type AutoTagConfig = {
   jevEnabled: boolean;
   jevUrl: string;
   jevModel: string;
+  hasJevApiKey?: boolean;
   jevProtocol: "systemone" | "chat";
   llmEnabled: boolean;
   llmUrl: string;
   llmModel: string;
+  hasLlmApiKey?: boolean;
   thresholdAuto: number;
   thresholdSuggest: number;
   maxAutoTags: number;
@@ -76,10 +78,12 @@ export type AutoTagConfigUpdate = {
   jevEnabled?: boolean;
   jevUrl?: string;
   jevModel?: string;
+  jevApiKey?: string;
   jevProtocol?: "systemone" | "chat";
   llmEnabled?: boolean;
   llmUrl?: string;
   llmModel?: string;
+  llmApiKey?: string;
   thresholdAuto?: number;
   thresholdSuggest?: number;
   maxAutoTags?: number;
@@ -398,10 +402,10 @@ export const api = {
     request<AutoTagConfig>("/api/auto-tag/config", patch(data)),
   resetAutoTagConfig: () =>
     request<AutoTagConfig>("/api/auto-tag/config", { method: "DELETE" }),
-  probeAutoTagModels: (url: string) =>
+  probeAutoTagModels: (url: string, opts?: { target?: "jev" | "llm"; apiKey?: string }) =>
     request<{ ok: boolean; models: string[]; error?: string }>(
       "/api/auto-tag/models",
-      post({ url })
+      post({ url, ...(opts?.target ? { target: opts.target } : {}), ...(opts?.apiKey ? { apiKey: opts.apiKey } : {}) })
     ),
   triggerAutoTagReview: (options?: {
     includeUntagged?: boolean;

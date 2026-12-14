@@ -1,4 +1,9 @@
-import { probeSidecarModels, validateSidecarUrl } from "@/lib/decisionModel";
+import {
+  ensureAutoTagConfigLoaded,
+  getAutoTagRuntimeConfig,
+  probeSidecarModels,
+  validateSidecarUrl,
+} from "@/lib/decisionModel";
 
 export const dynamic = "force-dynamic";
 
@@ -10,8 +15,8 @@ export async function POST(req: Request) {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const rawUrl = (body as { url?: unknown } | null)?.url;
-  const validated = validateSidecarUrl(rawUrl);
+  const parsed = body as { url?: unknown; target?: unknown; apiKey?: unknown } | null;
+  const validated = validateSidecarUrl(parsed?.url);
   if (!validated.ok || !validated.value) {
     return Response.json(
       { ok: false, models: [], error: validated.ok ? "URL is required" : validated.error },
@@ -19,6 +24,13 @@ export async function POST(req: Request) {
     );
   }
 
-  const result = await probeSidecarModels(validated.value);
+  let apiKey = typeof parsed?.apiKey === "string" ? parsed.apiKey.trim() : "";
+  if (!apiKey && (parsed?.target === "jev" || parsed?.target === "llm")) {
+    await ensureAutoTagConfigLoaded();
+    const cfg = getAutoTagRuntimeConfig();
+    apiKey = parsed.target === "jev" ? cfg.jevApiKey : cfg.llmApiKey;
+  }
+
+  const result = await probeSidecarModels(validated.value, apiKey);
   return Response.json(result);
 }

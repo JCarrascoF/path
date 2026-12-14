@@ -13,10 +13,12 @@ export type AutoTagRuntimeConfig = {
   jevEnabled: boolean;
   jevUrl: string;
   jevModel: string;
+  jevApiKey: string;
   jevProtocol: DecisionProtocol;
   llmEnabled: boolean;
   llmUrl: string;
   llmModel: string;
+  llmApiKey: string;
   thresholdAuto: number;
   thresholdSuggest: number;
   maxAutoTags: number;
@@ -32,10 +34,12 @@ export type AutoTagConfigPatch = Partial<
     | "jevEnabled"
     | "jevUrl"
     | "jevModel"
+    | "jevApiKey"
     | "jevProtocol"
     | "llmEnabled"
     | "llmUrl"
     | "llmModel"
+    | "llmApiKey"
     | "thresholdAuto"
     | "thresholdSuggest"
     | "maxAutoTags"
@@ -137,10 +141,12 @@ function loadConfigFromEnv(): AutoTagRuntimeConfig {
     jevEnabled: true,
     jevUrl,
     jevModel,
+    jevApiKey: (process.env.PATH_JEV_API_KEY || "").trim(),
     jevProtocol: process.env.PATH_JEV_PROTOCOL === "chat" ? "chat" : "systemone",
     llmEnabled: true,
     llmUrl,
     llmModel: (process.env.PATH_LLM_MODEL || "").trim(),
+    llmApiKey: (process.env.PATH_LLM_API_KEY || "").trim(),
     thresholdAuto: parseThreshold(process.env.PATH_AUTOTAG_THRESHOLD_AUTO, 0.75),
     thresholdSuggest: parseThreshold(process.env.PATH_AUTOTAG_THRESHOLD_SUGGEST, 0.45),
     maxAutoTags: parseIntClamped(process.env.PATH_AUTOTAG_MAX_TAGS, 3, 1, 10),
@@ -227,6 +233,18 @@ export function validateAutoTagConfigPatch(
       return { ok: false, error: "llmModel must be a string" };
     }
     patch.llmModel = b.llmModel.trim().slice(0, 200);
+  }
+  if (b.jevApiKey !== undefined) {
+    if (typeof b.jevApiKey !== "string") {
+      return { ok: false, error: "jevApiKey must be a string" };
+    }
+    patch.jevApiKey = b.jevApiKey.trim();
+  }
+  if (b.llmApiKey !== undefined) {
+    if (typeof b.llmApiKey !== "string") {
+      return { ok: false, error: "llmApiKey must be a string" };
+    }
+    patch.llmApiKey = b.llmApiKey.trim();
   }
   if (b.jevProtocol !== undefined) {
     if (b.jevProtocol !== "systemone" && b.jevProtocol !== "chat") {
@@ -382,10 +400,25 @@ async function fetchJsonWithTimeout(
   }
 }
 
+function buildSidecarHeaders(apiKey?: string, includeJson = false): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (includeJson) {
+    headers["Content-Type"] = "application/json";
+  }
+  const token = apiKey?.trim();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
+
 /**
  * Probes `<baseUrl>/v1/models` with a short timeout and returns `{ ok, models, error? }`.
  */
-export async function probeSidecarModels(baseUrl: string): Promise<{
+export async function probeSidecarModels(
+  baseUrl: string,
+  apiKey?: string
+): Promise<{
   ok: boolean;
   models: string[];
   error?: string;
@@ -401,7 +434,7 @@ export async function probeSidecarModels(baseUrl: string): Promise<{
   try {
     const data = (await fetchJsonWithTimeout(
       `${validated.value}/v1/models`,
-      { method: "GET" },
+      { method: "GET", headers: buildSidecarHeaders(apiKey, false) },
       MODELS_TIMEOUT_MS
     )) as { data?: { id?: unknown }[]; models?: { id?: unknown; name?: unknown }[] };
 
@@ -428,8 +461,8 @@ export async function probeSidecarModels(baseUrl: string): Promise<{
 /**
  * Queries `/v1/models` on a sidecar base URL; returns `[]` if unreachable or unsupported.
  */
-async function listAvailableModels(baseUrl: string): Promise<string[]> {
-  const res = await probeSidecarModels(baseUrl);
+async function listAvailableModels(baseUrl: string, apiKey?: string): Promise<string[]> {
+  const res = await probeSidecarModels(baseUrl, apiKey);
   return res.models;
 }
 
@@ -437,10 +470,14 @@ async function listAvailableModels(baseUrl: string): Promise<string[]> {
  * Resolves a configured model (including HuggingFace `<org>/<repo>:<quant>` specs)
  * against the sidecar's `/v1/models` list when available.
  */
-async function resolveModelId(baseUrl: string, configuredModel: string): Promise<string> {
+async function resolveModelId(
+  baseUrl: string,
+  configuredModel: string,
+  apiKey?: string
+): Promise<string> {
   const trimmed = configuredModel.trim();
   if (!trimmed) {
-    const available = await listAvailableModels(baseUrl);
+    const available = await listAvailableModels(baseUrl, apiKey);
     if (available.length === 1) return available[0];
     if (available.length > 1) {
       throw new Error(
@@ -452,7 +489,7 @@ async function resolveModelId(baseUrl: string, configuredModel: string): Promise
   if (!trimmed.includes("/") && !trimmed.includes(":")) {
     return trimmed;
   }
-  const available = await listAvailableModels(baseUrl);
+  const available = await listAvailableModels(baseUrl, apiKey);
   if (available.length === 0 || available.includes(trimmed)) {
     return trimmed;
   }
@@ -540,7 +577,7 @@ export async function evaluateTagsWithDecisionModel(
   let lastRequest: unknown;
 
   try {
-    const modelId = await resolveModelId(cfg.jevUrl, cfg.jevModel);
+    const modelId = await resolveModelId(cfg.jevUrl, cfg.jevModel, cfg.jevApiKey);
     if (modelId) lastModelId = modelId;
     if (cfg.jevProtocol === "chat") {
       const payload = {
@@ -566,7 +603,7 @@ export async function evaluateTagsWithDecisionModel(
         `${cfg.jevUrl}/v1/chat/completions`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: buildSidecarHeaders(cfg.jevApiKey, true),
           body: JSON.stringify(payload),
         },
         getRequestTimeoutMs()
@@ -613,7 +650,7 @@ export async function evaluateTagsWithDecisionModel(
       `${cfg.jevUrl}/v1/systemone`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildSidecarHeaders(cfg.jevApiKey, true),
         body: JSON.stringify(payload),
       },
       getRequestTimeoutMs()
@@ -731,7 +768,7 @@ export async function evaluateTagsWithLlm(
   let lastRequest: unknown;
 
   try {
-    const modelId = await resolveModelId(cfg.llmUrl, cfg.llmModel);
+    const modelId = await resolveModelId(cfg.llmUrl, cfg.llmModel, cfg.llmApiKey);
     if (modelId) lastModelId = modelId;
     const payload = {
       ...(modelId ? { model: modelId } : {}),
@@ -758,7 +795,7 @@ export async function evaluateTagsWithLlm(
       `${cfg.llmUrl}/v1/chat/completions`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildSidecarHeaders(cfg.llmApiKey, true),
         body: JSON.stringify(payload),
       },
       getRequestTimeoutMs()
@@ -885,7 +922,7 @@ export async function auditTagCatalogWithLlm(
   let lastRequest: unknown;
 
   try {
-    const modelId = await resolveModelId(cfg.llmUrl, cfg.llmModel);
+    const modelId = await resolveModelId(cfg.llmUrl, cfg.llmModel, cfg.llmApiKey);
     if (modelId) lastModelId = modelId;
     const payload = {
       ...(modelId ? { model: modelId } : {}),
@@ -912,7 +949,7 @@ export async function auditTagCatalogWithLlm(
       `${cfg.llmUrl}/v1/chat/completions`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildSidecarHeaders(cfg.llmApiKey, true),
         body: JSON.stringify(payload),
       },
       getRequestTimeoutMs()
@@ -997,7 +1034,7 @@ export async function suggestTagColorWithLlm(
   let modelId = cfg.llmModel || "(unset)";
   let lastRequest: unknown;
   try {
-    modelId = (await resolveModelId(cfg.llmUrl, cfg.llmModel)) || modelId;
+    modelId = (await resolveModelId(cfg.llmUrl, cfg.llmModel, cfg.llmApiKey)) || modelId;
     const payload = {
       ...(modelId && modelId !== "(unset)" ? { model: modelId } : {}),
       temperature: 0.75,
@@ -1022,7 +1059,7 @@ export async function suggestTagColorWithLlm(
       `${cfg.llmUrl}/v1/chat/completions`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildSidecarHeaders(cfg.llmApiKey, true),
         body: JSON.stringify(payload),
       },
       getRequestTimeoutMs()
