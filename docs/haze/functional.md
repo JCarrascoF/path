@@ -31,7 +31,7 @@
 4. **Tags globales** compartidos con el resto de la app.
 5. **Tema light/dark** con la misma paleta y mechanism que Ground.
 6. **Adjuntos (imágenes y archivos)** siguiendo la capacidad transversal en [`docs/product/spec/attachments.md`](../product/spec/attachments.md).
-7. **Auto-etiquetado local de hazes** (opt-in vía sidecar local: modo LLM unificado o decisor *Jev* multilingüe opcional + escalado LLM, recálculo al editar y revisión diferida del catálogo) según [`spec/auto-tagging.md`](spec/auto-tagging.md).
+7. **Auto-etiquetado local de hazes** (opt-in vía sidecar local: modo LLM unificado o decisor multilingüe opcional + escalado LLM, recálculo al editar y revisión diferida del catálogo) según [`spec/auto-tagging.md`](spec/auto-tagging.md).
 
 ### ❌ Qué NO incluye (Out of Scope para Fase 2)
 
