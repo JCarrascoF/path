@@ -10,9 +10,11 @@ import {
 export type DecisionProtocol = "systemone" | "chat";
 
 export type AutoTagRuntimeConfig = {
+  jevEnabled: boolean;
   jevUrl: string;
   jevModel: string;
   jevProtocol: DecisionProtocol;
+  llmEnabled: boolean;
   llmUrl: string;
   llmModel: string;
   thresholdAuto: number;
@@ -27,9 +29,11 @@ export type AutoTagRuntimeConfig = {
 export type AutoTagConfigPatch = Partial<
   Pick<
     AutoTagRuntimeConfig,
+    | "jevEnabled"
     | "jevUrl"
     | "jevModel"
     | "jevProtocol"
+    | "llmEnabled"
     | "llmUrl"
     | "llmModel"
     | "thresholdAuto"
@@ -38,6 +42,14 @@ export type AutoTagConfigPatch = Partial<
     | "timeoutMs"
   >
 >;
+
+export function isJevActive(cfg: Pick<AutoTagRuntimeConfig, "jevEnabled" | "jevUrl">): boolean {
+  return cfg.jevEnabled && Boolean(cfg.jevUrl);
+}
+
+export function isLlmActive(cfg: Pick<AutoTagRuntimeConfig, "llmEnabled" | "llmUrl">): boolean {
+  return cfg.llmEnabled && Boolean(cfg.llmUrl);
+}
 
 export type CandidateTag = {
   id: string;
@@ -122,9 +134,11 @@ function loadConfigFromEnv(): AutoTagRuntimeConfig {
       ? ""
       : rawJevUrl;
   return {
+    jevEnabled: true,
     jevUrl,
     jevModel,
     jevProtocol: process.env.PATH_JEV_PROTOCOL === "chat" ? "chat" : "systemone",
+    llmEnabled: true,
     llmUrl,
     llmModel: (process.env.PATH_LLM_MODEL || process.env.LLM_HF_REPO || "").trim(),
     thresholdAuto: parseThreshold(process.env.PATH_AUTOTAG_THRESHOLD_AUTO, 0.75),
@@ -180,6 +194,18 @@ export function validateAutoTagConfigPatch(
   const b = body as Record<string, unknown>;
   const patch: AutoTagConfigPatch = {};
 
+  if (b.jevEnabled !== undefined) {
+    if (typeof b.jevEnabled !== "boolean") {
+      return { ok: false, error: "jevEnabled must be a boolean" };
+    }
+    patch.jevEnabled = b.jevEnabled;
+  }
+  if (b.llmEnabled !== undefined) {
+    if (typeof b.llmEnabled !== "boolean") {
+      return { ok: false, error: "llmEnabled must be a boolean" };
+    }
+    patch.llmEnabled = b.llmEnabled;
+  }
   if (b.jevUrl !== undefined) {
     const res = validateSidecarUrl(b.jevUrl);
     if (!res.ok) return { ok: false, error: `jevUrl: ${res.error}` };
@@ -506,7 +532,7 @@ export async function evaluateTagsWithDecisionModel(
   onRequest?: (info: DecisionModelRequestInfo) => void
 ): Promise<TagDecisionScore[]> {
   const cfg = getAutoTagRuntimeConfig();
-  if (!cfg.jevUrl || candidates.length === 0 || !stateText.trim()) return [];
+  if (!isJevActive(cfg) || candidates.length === 0 || !stateText.trim()) return [];
 
   const byId = new Map(candidates.map((c) => [c.id, c]));
   const startedAt = Date.now();
@@ -694,7 +720,7 @@ export async function evaluateTagsWithLlm(
 ): Promise<LlmTagEvaluation> {
   const empty: LlmTagEvaluation = { existingTagNames: [], newTags: [] };
   const cfg = getAutoTagRuntimeConfig();
-  if (!cfg.llmUrl || !stateText.trim() || (maxAutoTags <= 0 && maxNewTags <= 0)) {
+  if (!isLlmActive(cfg) || !stateText.trim() || (maxAutoTags <= 0 && maxNewTags <= 0)) {
     return empty;
   }
 
@@ -851,7 +877,7 @@ export async function auditTagCatalogWithLlm(
   onRequest?: (info: DecisionModelRequestInfo) => void
 ): Promise<RawCatalogProposal[]> {
   const cfg = getAutoTagRuntimeConfig();
-  if (!cfg.llmUrl || catalog.length < 2) return [];
+  if (!isLlmActive(cfg) || catalog.length < 2) return [];
 
   const validIds = new Set(catalog.map((t) => t.id));
   const startedAt = Date.now();
@@ -957,7 +983,7 @@ export async function suggestTagColorWithLlm(
   }) => void
 ): Promise<string | null> {
   const cfg = getAutoTagRuntimeConfig();
-  if (!cfg.llmUrl || !tagName.trim()) return null;
+  if (!isLlmActive(cfg) || !tagName.trim()) return null;
 
   const normalizedExisting = Array.from(
     new Set(
