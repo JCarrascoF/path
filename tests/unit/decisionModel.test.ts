@@ -5,6 +5,7 @@ import {
   generateNewTagsWithLlm,
   getAutoTagRuntimeConfig,
   probeSidecarModels,
+  validateAutoTagConfigPatch,
 } from "@/lib/decisionModel";
 
 describe("decisionModel", () => {
@@ -412,6 +413,50 @@ describe("decisionModel", () => {
     const llmInit = (fetchMock.mock.calls[1] as unknown as [string, RequestInit])[1];
     expect((llmInit.headers as Record<string, string>).Authorization).toBe(
       "Bearer sk-omlx-secret"
+    );
+  });
+
+  it("validates and trims sidecar api keys in config patches", () => {
+    const ok = validateAutoTagConfigPatch({ jevApiKey: "  sk-jev  ", llmApiKey: "sk-llm" });
+    expect(ok).toEqual({ ok: true, patch: { jevApiKey: "sk-jev", llmApiKey: "sk-llm" } });
+    expect(validateAutoTagConfigPatch({ jevApiKey: "" })).toEqual({
+      ok: true,
+      patch: { jevApiKey: "" },
+    });
+    expect(validateAutoTagConfigPatch({ jevApiKey: 42 })).toEqual({
+      ok: false,
+      error: "jevApiKey must be a string",
+    });
+    expect(validateAutoTagConfigPatch({ llmApiKey: null })).toEqual({
+      ok: false,
+      error: "llmApiKey must be a string",
+    });
+  });
+
+  it("sends Authorization Bearer header when apiKey is configured for Jev systemone", async () => {
+    process.env.PATH_JEV_URL = "http://mock-jev:8080";
+    process.env.PATH_JEV_MODEL = "qwen3.5-0.8b-jev";
+    process.env.PATH_JEV_API_KEY = "sk-jev-secret";
+
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          answers: [{ id: "t1", value: true, probability: 0.9 }],
+        }),
+        { status: 200 }
+      )
+    );
+    globalThis.fetch = fetchMock as typeof fetch;
+
+    const res = await evaluateTagsWithDecisionModel(
+      "Sifon pierde agua",
+      [{ id: "t1", name: "fontaneria" }]
+    );
+
+    expect(res).toEqual([{ tagId: "t1", tagName: "fontaneria", probability: 0.9 }]);
+    const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect((init.headers as Record<string, string>).Authorization).toBe(
+      "Bearer sk-jev-secret"
     );
   });
 });
