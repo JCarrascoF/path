@@ -196,8 +196,7 @@ test.describe("Theme (claro/oscuro)", () => {
     await page.goto("/ground");
     await expect(page.getByTestId("theme-toggle")).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByRole("menuitem", { name: "Ajustes" }).click();
+    await page.getByTestId("topbar-settings-btn").click();
     const themeSelect = page.getByLabel("Tema", { exact: true });
     await expect(themeSelect).toHaveValue("system");
 
@@ -211,15 +210,13 @@ test.describe("Theme (claro/oscuro)", () => {
   test("T9: theme-persists-reload keeps manual dark over light system", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/ground");
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByRole("menuitem", { name: "Ajustes" }).click();
+    await page.getByTestId("topbar-settings-btn").click();
     await page.getByLabel("Tema", { exact: true }).selectOption("dark");
     await expect(page.locator("html")).toHaveClass(/dark/);
 
     await page.reload();
     await expect(page.locator("html")).toHaveClass(/dark/);
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByRole("menuitem", { name: "Ajustes" }).click();
+    await page.getByTestId("topbar-settings-btn").click();
     await expect(page.getByLabel("Tema", { exact: true })).toHaveValue("dark");
   });
 
@@ -274,8 +271,7 @@ test.describe("Theme (claro/oscuro)", () => {
     expect(await fontSizeOf()).toBe("16px");
 
     // Settings: increase once → 17px applied to the editor container.
-    await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-    await page.getByRole("menuitem", { name: "Ajustes" }).click();
+    await page.getByTestId("topbar-settings-btn").click();
     await page.getByRole("dialog", { name: "Ajustes de Path" }).getByRole("button", { name: "Aumentar tamaño de fuente" }).click();
     await expect(async () => expect(await fontSizeOf()).toBe("17px")).toPass({ timeout: 3_000 });
     await page.keyboard.press("Escape");

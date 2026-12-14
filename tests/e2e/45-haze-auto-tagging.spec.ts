@@ -400,8 +400,7 @@ test.describe("Haze — Auto-tagging", () => {
       await expect(pill).not.toHaveClass(/auto-tag-pill/);
       await expect(pill).not.toHaveClass(/auto-tag-shimmer/);
 
-      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-      await page.getByRole("menuitem", { name: /Ajustes|Settings/ }).click();
+      await page.getByTestId("topbar-settings-btn").click();
 
       const toggle = page.getByRole("switch", {
         name: /Brillo en tags auto-asignados|Glow on auto-assigned tags/,
@@ -511,8 +510,8 @@ test.describe("Haze — Auto-tagging", () => {
     try {
       await createTagApi(extra.baseURL, "fontaneria");
       await page.goto(`${extra.baseURL}/haze`);
-      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-      await page.getByRole("menuitem", { name: /Ajustes|Settings/ }).click();
+      await page.getByTestId("topbar-settings-btn").click();
+      await page.getByTestId("settings-tab-ai").click();
 
       await expect(page.getByTestId("path-ia-jev-model")).toHaveValue("strands-2b-decider");
       await expect(page.getByTestId("path-ia-llm-model")).toHaveValue("qwen3-4b");
@@ -602,9 +601,9 @@ test.describe("Haze — Auto-tagging", () => {
       await createTagApi(extra.baseURL, "fontaneria");
 
       await page.goto(`${extra.baseURL}/haze`);
-      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-      await page.getByTestId("app-switcher-tags").click();
-      const dialog = page.getByRole("dialog", { name: /Gestionar tags|Manage tags/ });
+      await page.getByTestId("topbar-settings-btn").click();
+      await page.getByTestId("settings-tab-tags").click();
+      const dialog = page.getByRole("dialog", { name: /Ajustes de Path|Path Settings/ });
       await dialog.getByTestId("tag-manager-retag-btn").click();
 
       const updated = await pollHaze(
@@ -646,9 +645,9 @@ test.describe("Haze — Auto-tagging", () => {
       await createTagApi(extra.baseURL, "fontaneria");
 
       await page.goto(`${extra.baseURL}/haze`);
-      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-      await page.getByTestId("app-switcher-tags").click();
-      const dialog = page.getByRole("dialog", { name: /Gestionar tags|Manage tags/ });
+      await page.getByTestId("topbar-settings-btn").click();
+      await page.getByTestId("settings-tab-tags").click();
+      const dialog = page.getByRole("dialog", { name: /Ajustes de Path|Path Settings/ });
       await dialog.getByTestId("tag-manager-retag-btn").click();
 
       // While the queue processes the haze, its run shows up as a `running` trace entry.
@@ -844,8 +843,8 @@ test.describe("Haze — Auto-tagging", () => {
     try {
       await createTagApi(extra.baseURL, "fontaneria");
       await page.goto(`${extra.baseURL}/haze`);
-      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-      await page.getByRole("menuitem", { name: /Ajustes|Settings/ }).click();
+      await page.getByTestId("topbar-settings-btn").click();
+      await page.getByTestId("settings-tab-ai").click();
 
       await expect(page.getByTestId("settings-path-ia-section")).toBeVisible();
       await page.getByTestId("path-ia-jev-url").fill(sidecars.jevUrl);
@@ -862,8 +861,8 @@ test.describe("Haze — Auto-tagging", () => {
       await expect(page.getByTestId("path-ia-status")).toContainText(/guardada|saved/i);
 
       await page.reload();
-      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-      await page.getByRole("menuitem", { name: /Ajustes|Settings/ }).click();
+      await page.getByTestId("topbar-settings-btn").click();
+      await page.getByTestId("settings-tab-ai").click();
       await expect(page.getByTestId("path-ia-jev-url")).toHaveValue(sidecars.jevUrl);
       await expect(page.getByTestId("path-ia-jev-model")).toHaveValue("strands-2b-decider");
 
@@ -921,8 +920,8 @@ test.describe("Haze — Auto-tagging", () => {
       expect(badRes.status).toBe(400);
 
       await page.goto(`${extra.baseURL}/haze`);
-      await page.getByRole("button", { name: "Cambiar de sub-app" }).click();
-      await page.getByRole("menuitem", { name: /Ajustes|Settings/ }).click();
+      await page.getByTestId("topbar-settings-btn").click();
+      await page.getByTestId("settings-tab-ai").click();
 
       await page.getByTestId("path-ia-jev-url").fill("ftp://invalid-scheme");
       await page.getByTestId("path-ia-save").click();
@@ -936,6 +935,73 @@ test.describe("Haze — Auto-tagging", () => {
       expect(stillEnabled.jevConfigured).toBe(true);
       expect(stillEnabled.jevUrl).toBe(sidecars.jevUrl);
 
+      // Restore valid URL in input, then disable via toggle (URL stays preserved)
+      await page.getByTestId("path-ia-jev-url").fill(sidecars.jevUrl);
+      await page.getByTestId("path-ia-jev-enabled").uncheck();
+      await page.getByTestId("path-ia-save").click();
+      await expect(page.getByTestId("path-ia-status")).toContainText(/guardada|saved/i);
+
+      const toggledOffRes = await fetch(`${extra.baseURL}/api/auto-tag/config`);
+      const toggledOff = (await toggledOffRes.json()) as {
+        jevConfigured: boolean;
+        jevEnabled: boolean;
+        llmConfigured: boolean;
+        jevUrl: string;
+      };
+      expect(toggledOff.jevConfigured).toBe(false);
+      expect(toggledOff.jevEnabled).toBe(false);
+      expect(toggledOff.jevUrl).toBe(sidecars.jevUrl);
+      expect(toggledOff.llmConfigured).toBe(true);
+
+      // Re-enable via toggle without retyping URL
+      await page.getByTestId("path-ia-jev-enabled").check();
+      await page.getByTestId("path-ia-save").click();
+      await expect(page.getByTestId("path-ia-status")).toContainText(/guardada|saved/i);
+
+      const toggledOnRes = await fetch(`${extra.baseURL}/api/auto-tag/config`);
+      const toggledOn = (await toggledOnRes.json()) as {
+        jevConfigured: boolean;
+        jevEnabled: boolean;
+        jevUrl: string;
+      };
+      expect(toggledOn.jevConfigured).toBe(true);
+      expect(toggledOn.jevEnabled).toBe(true);
+      expect(toggledOn.jevUrl).toBe(sidecars.jevUrl);
+
+      // Both providers active → flow status reflects the combined mode
+      await expect(page.getByTestId("path-ia-flow-status")).toContainText(/Jev \+ LLM/);
+
+      // LLM toggle round-trips llmEnabled (disables the LLM sidecar, URL preserved)
+      await page.getByTestId("path-ia-llm-enabled").uncheck();
+      await expect(page.getByTestId("path-ia-flow-status")).toContainText(/Solo Jev|Jev only/);
+      await page.getByTestId("path-ia-save").click();
+      await expect(page.getByTestId("path-ia-status")).toContainText(/guardada|saved/i);
+
+      const llmOffRes = await fetch(`${extra.baseURL}/api/auto-tag/config`);
+      const llmOff = (await llmOffRes.json()) as {
+        llmEnabled: boolean;
+        llmConfigured: boolean;
+        llmUrl: string;
+      };
+      expect(llmOff.llmEnabled).toBe(false);
+      expect(llmOff.llmConfigured).toBe(false);
+      expect(llmOff.llmUrl).toBe(sidecars.llmUrl);
+
+      // Re-enable LLM via toggle → combined mode again
+      await page.getByTestId("path-ia-llm-enabled").check();
+      await page.getByTestId("path-ia-save").click();
+      await expect(page.getByTestId("path-ia-status")).toContainText(/guardada|saved/i);
+      await expect(page.getByTestId("path-ia-flow-status")).toContainText(/Jev \+ LLM/);
+
+      const llmOnRes = await fetch(`${extra.baseURL}/api/auto-tag/config`);
+      const llmOn = (await llmOnRes.json()) as {
+        llmEnabled: boolean;
+        llmConfigured: boolean;
+      };
+      expect(llmOn.llmEnabled).toBe(true);
+      expect(llmOn.llmConfigured).toBe(true);
+
+      // Empty URL also explicitly disables sidecar even when .env has a URL
       await page.getByTestId("path-ia-jev-url").fill("");
       await page.getByTestId("path-ia-save").click();
       await expect(page.getByTestId("path-ia-status")).toContainText(/guardada|saved/i);

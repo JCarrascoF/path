@@ -6,8 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { isEffectiveDark, usePrefersDark } from "@/lib/theme";
 import { I18nProvider } from "@/lib/i18n";
 import CommandPalette from "@/components/CommandPalette";
-import SettingsModal from "@/components/SettingsModal";
-import TagManagerModal from "@/components/TagManagerModal";
+import SettingsModal, { type SettingsSection } from "@/components/SettingsModal";
 import { SubAppTransitionProvider } from "@/components/SubAppTransition";
 import AppUpdateBanner from "@/components/AppUpdateBanner";
 import { SUBAPP_SHORTCUTS } from "@/lib/subapp-shortcuts";
@@ -99,11 +98,18 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       })
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [tagManagerOpen, setTagManagerOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>("general");
 
   useEffect(() => {
-    const onOpen = () => setSettingsOpen(true);
-    const onOpenTags = () => setTagManagerOpen(true);
+    const onOpen = (e: Event) => {
+      const detail = (e as CustomEvent<{ section?: SettingsSection }>).detail;
+      setSettingsSection(detail?.section ?? "general");
+      setSettingsOpen(true);
+    };
+    const onOpenTags = () => {
+      setSettingsSection("tags");
+      setSettingsOpen(true);
+    };
     window.addEventListener("path:open-settings", onOpen);
     window.addEventListener("path:open-tag-manager", onOpenTags);
     return () => {
@@ -135,10 +141,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
           <SettingsModal
             open={settingsOpen}
             onClose={() => setSettingsOpen(false)}
-          />
-          <TagManagerModal
-            open={tagManagerOpen}
-            onClose={() => setTagManagerOpen(false)}
+            initialSection={settingsSection}
           />
           <AppUpdateBanner />
         </SubAppTransitionProvider>

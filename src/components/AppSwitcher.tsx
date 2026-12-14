@@ -2,12 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, RotateCw, Settings, Tag } from "lucide-react";
+import { ChevronDown, Settings } from "lucide-react";
 import { Popover } from "./ui/Popover";
 import { FOCUS_RING } from "./ui/Button";
 import { useI18n } from "@/lib/i18n";
 import { openSettingsModal } from "./SettingsModal";
-import { openTagManagerModal } from "./TagManagerModal";
 
 /**
  * AppSwitcher — menú desplegable de navegación entre sub-apps.
@@ -49,25 +48,8 @@ export default function AppSwitcher({ current }: AppSwitcherProps) {
     router.push(app.path);
   };
 
-  const forceHardReload = async () => {
-    setOpen(false);
-    try {
-      if ("serviceWorker" in navigator) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((r) => r.unregister()));
-      }
-      if ("caches" in window) {
-        const keys = await window.caches.keys();
-        await Promise.all(keys.map((k) => window.caches.delete(k)));
-      }
-    } catch {
-      /* ignore */
-    }
-    window.location.reload();
-  };
-
   return (
-    <div ref={rootRef} className="relative flex items-center">
+    <div ref={rootRef} className="relative flex items-center gap-0.5">
       <button
         className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold text-ink-primary transition-colors hover:bg-surface-hover ${FOCUS_RING}`}
         aria-label={t("app.switch")}
@@ -85,6 +67,19 @@ export default function AppSwitcher({ current }: AppSwitcherProps) {
         />
         <span>{current.label}</span>
         <ChevronDown className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(false);
+          openSettingsModal();
+        }}
+        aria-label={t("settings.title")}
+        title={t("settings.title")}
+        data-testid="topbar-settings-btn"
+        className={`inline-flex items-center justify-center rounded-md p-1.5 text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
+      >
+        <Settings className="h-4 w-4" aria-hidden="true" />
       </button>
       {open && (
         <Popover
@@ -109,40 +104,6 @@ export default function AppSwitcher({ current }: AppSwitcherProps) {
               {app.label}
             </button>
           ))}
-          <div className="my-1 border-t border-subtle" role="separator" />
-          <button
-            role="menuitem"
-            data-testid="app-switcher-tags"
-            className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
-            onClick={() => {
-              setOpen(false);
-              openTagManagerModal();
-            }}
-          >
-            <Tag className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
-            <span>{t("tags.manageTitle")}</span>
-          </button>
-          <button
-            role="menuitem"
-            className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
-            onClick={() => {
-              setOpen(false);
-              openSettingsModal();
-            }}
-          >
-            <Settings className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
-            <span>{t("app.settings")}</span>
-          </button>
-          {process.env.NODE_ENV === "development" && (
-            <button
-              role="menuitem"
-              className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
-              onClick={() => void forceHardReload()}
-            >
-              <RotateCw className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
-              <span>{t("app.devReload")}</span>
-            </button>
-          )}
         </Popover>
       )}
     </div>

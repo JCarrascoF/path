@@ -57,9 +57,11 @@ export type HazeTag = {
 export type AutoTagConfig = {
   jevConfigured: boolean;
   llmConfigured: boolean;
+  jevEnabled: boolean;
   jevUrl: string;
   jevModel: string;
   jevProtocol: "systemone" | "chat";
+  llmEnabled: boolean;
   llmUrl: string;
   llmModel: string;
   thresholdAuto: number;
@@ -71,9 +73,11 @@ export type AutoTagConfig = {
 };
 
 export type AutoTagConfigUpdate = {
+  jevEnabled?: boolean;
   jevUrl?: string;
   jevModel?: string;
   jevProtocol?: "systemone" | "chat";
+  llmEnabled?: boolean;
   llmUrl?: string;
   llmModel?: string;
   thresholdAuto?: number;

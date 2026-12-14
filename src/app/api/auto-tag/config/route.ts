@@ -1,6 +1,8 @@
 import {
   ensureAutoTagConfigLoaded,
   getAutoTagRuntimeConfig,
+  isJevActive,
+  isLlmActive,
   resetAutoTagConfigInDb,
   saveAutoTagConfigToDb,
   validateAutoTagConfigPatch,
@@ -11,11 +13,13 @@ export const dynamic = "force-dynamic";
 
 function serializeConfig(cfg: AutoTagRuntimeConfig) {
   return {
-    jevConfigured: Boolean(cfg.jevUrl),
-    llmConfigured: Boolean(cfg.llmUrl),
+    jevConfigured: isJevActive(cfg),
+    llmConfigured: isLlmActive(cfg),
+    jevEnabled: cfg.jevEnabled,
     jevUrl: cfg.jevUrl,
     jevModel: cfg.jevModel,
     jevProtocol: cfg.jevProtocol,
+    llmEnabled: cfg.llmEnabled,
     llmUrl: cfg.llmUrl,
     llmModel: cfg.llmModel,
     thresholdAuto: cfg.thresholdAuto,
