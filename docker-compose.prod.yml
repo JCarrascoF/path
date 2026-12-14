@@ -33,8 +33,11 @@ services:
       COMPOSE_PROFILES: ${COMPOSE_PROFILES:-}
       PATH_JEV_URL: ${PATH_JEV_URL:-http://ai:8080}
       PATH_LLM_URL: ${PATH_LLM_URL:-http://ai:8080}
+      PATH_MODELS_DIR: /models
+      PATH_HF_TOKEN: ${HF_TOKEN:-}
     volumes:
       - uploads-prod:/app/data/uploads
+      - ${MODELS_DIR:-./data/models}:/models
     ports:
       - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3001}:3000"
     depends_on:
@@ -64,27 +67,10 @@ services:
       retries: 10
     restart: unless-stopped
 
-  ai-init:
-    image: ghcr.io/${GITHUB_USER:-j}/path:${IMAGE_TAG:-latest}
-    container_name: path-prod-ai-init
-    profiles: ["ai"]
-    environment:
-      MODELS_DIR: /models
-      JEV_HF_REPO: ${JEV_HF_REPO:-}
-      LLM_HF_REPO: ${LLM_HF_REPO:-}
-      HF_TOKEN: ${HF_TOKEN:-}
-    volumes:
-      - ${MODELS_DIR:-./data/models}:/models
-    entrypoint: ["node", "/app/download-models.mjs"]
-    restart: "no"
-
   ai:
     image: ${LLAMA_SERVER_IMAGE:-ghcr.io/ggml-org/llama.cpp:server}
     container_name: path-prod-ai
     profiles: ["ai"]
-    depends_on:
-      ai-init:
-        condition: service_completed_successfully
     environment:
       LLAMA_ARG_MODELS_DIR: /models
       LLAMA_ARG_MODELS_MAX: 1

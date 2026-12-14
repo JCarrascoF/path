@@ -34,8 +34,6 @@ echo "Starting dev database..."
 docker compose -f "$COMPOSE_FILE" up -d --wait db
 
 if [[ ",${COMPOSE_PROFILES:-}," == *",ai,"* ]]; then
-  echo "Checking/downloading AI models (ai-init)..."
-  docker compose -f "$COMPOSE_FILE" up --remove-orphans ai-init
   echo "Starting AI sidecar (ai router mode)..."
   docker compose -f "$COMPOSE_FILE" up -d --remove-orphans ai
   export PATH_JEV_URL="${PATH_JEV_URL:-http://127.0.0.1:18080}"
