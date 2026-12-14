@@ -4,7 +4,6 @@ import {
   evaluateTagsWithLlm,
   generateNewTagsWithLlm,
   getAutoTagRuntimeConfig,
-  updateAutoTagRuntimeConfig,
 } from "@/lib/decisionModel";
 
 describe("decisionModel", () => {
@@ -19,8 +18,6 @@ describe("decisionModel", () => {
     delete process.env.LLM_HF_REPO;
     delete process.env.PATH_JEV_PROTOCOL;
     delete process.env.PATH_AI_TIMEOUT_MS;
-    // Reset singleton config overrides
-    (globalThis as unknown as { __pathAutoTagOverrides?: unknown }).__pathAutoTagOverrides = undefined;
   });
 
   afterEach(() => {
@@ -127,12 +124,6 @@ describe("decisionModel", () => {
 
     const tags = await generateNewTagsWithLlm("Cambiar grifo", ["Trabajo"], 2);
     expect(tags).toEqual([{ name: "Fontaneria" }, { name: "bricolaje" }]);
-  });
-
-  it("supports runtime config swap", async () => {
-    const updated = updateAutoTagRuntimeConfig({ thresholdAuto: 0.82 });
-    expect(updated.thresholdAuto).toBe(0.82);
-    expect(getAutoTagRuntimeConfig().thresholdAuto).toBe(0.82);
   });
 
   it("parses /v1/chat/completions scores and sorts by probability", async () => {

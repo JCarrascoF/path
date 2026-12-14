@@ -57,13 +57,29 @@ export type HazeTag = {
 export type AutoTagConfig = {
   jevConfigured: boolean;
   llmConfigured: boolean;
+  jevUrl: string;
   jevModel: string;
   jevProtocol: "systemone" | "chat";
+  llmUrl: string;
   llmModel: string;
   thresholdAuto: number;
   thresholdSuggest: number;
   maxAutoTags: number;
+  timeoutMs: number;
   inspectorEnabled?: boolean;
+  hasDbOverrides?: boolean;
+};
+
+export type AutoTagConfigUpdate = {
+  jevUrl?: string;
+  jevModel?: string;
+  jevProtocol?: "systemone" | "chat";
+  llmUrl?: string;
+  llmModel?: string;
+  thresholdAuto?: number;
+  thresholdSuggest?: number;
+  maxAutoTags?: number;
+  timeoutMs?: number;
 };
 
 export type AutoTagRunRecord = {
@@ -345,12 +361,15 @@ export const api = {
   // Auto-tagging config, status & review
   getAutoTagConfig: () => request<AutoTagConfig>("/api/auto-tag/config"),
   getAutoTagStatus: () => request<AutoTagStatus>("/api/auto-tag/status"),
-  updateAutoTagConfig: (data: {
-    jevProtocol?: "systemone" | "chat";
-    thresholdAuto?: number;
-    thresholdSuggest?: number;
-    maxAutoTags?: number;
-  }) => request<AutoTagConfig>("/api/auto-tag/config", patch(data)),
+  updateAutoTagConfig: (data: AutoTagConfigUpdate) =>
+    request<AutoTagConfig>("/api/auto-tag/config", patch(data)),
+  resetAutoTagConfig: () =>
+    request<AutoTagConfig>("/api/auto-tag/config", { method: "DELETE" }),
+  probeAutoTagModels: (url: string) =>
+    request<{ ok: boolean; models: string[]; error?: string }>(
+      "/api/auto-tag/models",
+      post({ url })
+    ),
   triggerAutoTagReview: (options?: {
     includeUntagged?: boolean;
     asyncHazeQueue?: boolean;
