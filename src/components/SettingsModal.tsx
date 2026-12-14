@@ -2,7 +2,19 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download, Minus, Plus, RefreshCw, Upload, X } from "lucide-react";
+import {
+  Database,
+  Download,
+  Minus,
+  Plus,
+  RefreshCw,
+  RotateCw,
+  SlidersHorizontal,
+  Sparkles,
+  Tag as TagIcon,
+  Upload,
+  X,
+} from "lucide-react";
 import {
   CLIENT_VERSION,
   checkServerVersion,
@@ -30,10 +42,17 @@ import {
 } from "@/lib/tagColors";
 import { useTagLuminanceCap } from "@/lib/useTagLuminanceCap";
 import { PathIaSettingsSection } from "@/components/PathIaSettingsSection";
+import { TagManagerPanel } from "@/components/TagManagerModal";
 import type { ImportSummary } from "@/lib/data-portability";
 
-export function openSettingsModal() {
-  window.dispatchEvent(new Event("path:open-settings"));
+export type SettingsSection = "general" | "ai" | "tags" | "data";
+
+export function openSettingsModal(section: SettingsSection = "general") {
+  window.dispatchEvent(
+    new CustomEvent<{ section?: SettingsSection }>("path:open-settings", {
+      detail: { section },
+    })
+  );
 }
 
 function sumCounts(counts: Record<string, number>): number {
@@ -43,12 +62,17 @@ function sumCounts(counts: Record<string, number>): number {
 export default function SettingsModal({
   open,
   onClose,
+  initialSection = "general",
 }: {
   open: boolean;
   onClose: () => void;
+  initialSection?: SettingsSection;
 }) {
   const router = useRouter();
   const { locale, setLocale, t } = useI18n();
+  const [activeSection, setActiveSection] = useState<SettingsSection>(initialSection);
+  const [tagSubModalOpen, setTagSubModalOpen] = useState(false);
+
   const [themePref, setThemePref] = useThemePreference();
   const [editorFontSize, setEditorFontSize] = useEditorFontSize();
   const [tagLuminanceCap, setTagLuminanceCap] = useTagLuminanceCap();
@@ -68,10 +92,14 @@ export default function SettingsModal({
 
   useEffect(() => {
     if (open) {
+      setActiveSection(initialSection);
       setHomeApp(getStoredHomeApp());
       void runVersionCheck();
+    } else {
+      setTagSubModalOpen(false);
     }
-  }, [open, runVersionCheck]);
+  }, [open, initialSection, runVersionCheck]);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [exporting, setExporting] = useState(false);
@@ -81,6 +109,22 @@ export default function SettingsModal({
   );
 
   if (!open) return null;
+
+  async function forceHardReload() {
+    try {
+      if ("serviceWorker" in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+      if ("caches" in window) {
+        const keys = await window.caches.keys();
+        await Promise.all(keys.map((k) => window.caches.delete(k)));
+      }
+    } catch {
+      /* ignore */
+    }
+    window.location.reload();
+  }
 
   async function handleExport() {
     setExporting(true);
@@ -126,18 +170,14 @@ export default function SettingsModal({
         });
       } else {
         const text = await file.text();
-        let parsed: unknown;
-        try {
-          parsed = JSON.parse(text);
-        } catch {
-          throw new Error(t("settings.data.importError"));
-        }
+        JSON.parse(text);
         res = await fetch("/api/import", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(parsed),
+          body: text,
         });
       }
+
       const body = (await res.json().catch(() => null)) as {
         error?: string;
         summary?: ImportSummary;
@@ -156,8 +196,6 @@ export default function SettingsModal({
           .replace("{skipped}", String(skipped)),
       });
 
-      // La app no usa React Query para sus datos: la vista activa (p. ej. /
-      // ground) escucha "path:data-imported" para recargar su estado.
       window.dispatchEvent(new Event("path:data-imported"));
     } catch (err) {
       setStatusMsg({
@@ -170,13 +208,26 @@ export default function SettingsModal({
     }
   }
 
+  const sections: {
+    id: SettingsSection;
+    label: string;
+    icon: typeof SlidersHorizontal;
+  }[] = [
+    { id: "general", label: t("settings.section.general"), icon: SlidersHorizontal },
+    { id: "ai", label: t("settings.section.ai"), icon: Sparkles },
+    { id: "tags", label: t("settings.section.tags"), icon: TagIcon },
+    { id: "data", label: t("settings.section.data"), icon: Database },
+  ];
+
   return (
     <Dialog
       onClose={onClose}
+      closeDisabled={tagSubModalOpen}
       ariaLabel={t("settings.title")}
-      className="mx-4 max-h-[90vh] w-full max-w-lg overflow-y-auto p-5"
+      className="mx-4 flex h-[min(85dvh,680px)] w-full max-w-4xl flex-col overflow-hidden p-0"
     >
-      <div className="mb-5 flex items-center justify-between">
+      {/* Header */}
+      <div className="flex shrink-0 items-center justify-between border-b border-subtle px-5 py-3.5">
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -184,7 +235,7 @@ export default function SettingsModal({
             alt="Path"
             width={48}
             height={48}
-            className="h-12 w-12 shrink-0 object-contain"
+            className="h-10 w-10 shrink-0 object-contain"
           />
           <div>
             <h2 className="text-base font-semibold text-ink-primary">
@@ -218,17 +269,17 @@ export default function SettingsModal({
                   </button>
                 </span>
               ) : versionState?.status === "error" ? (
-                <span className="text-danger">{t("settings.version.checkError")}</span>
+                <span>{t("settings.version.checkError")}</span>
               ) : versionState?.status === "up-to-date" ? (
                 <span>{t("settings.version.upToDate")}</span>
               ) : null}
               <button
                 type="button"
                 onClick={() => void runVersionCheck()}
-                disabled={checkingVersion || reloadingApp}
-                aria-label={t("settings.version.checkAction")}
+                disabled={checkingVersion}
                 title={t("settings.version.checkAction")}
-                className="inline-flex items-center rounded p-0.5 text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary disabled:opacity-50"
+                aria-label={t("settings.version.checkAction")}
+                className="rounded p-0.5 text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary disabled:opacity-50"
               >
                 <RefreshCw
                   className={`h-3 w-3 ${checkingVersion ? "animate-spin" : ""}`}
@@ -238,192 +289,280 @@ export default function SettingsModal({
             </div>
           </div>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onClose}
-          aria-label={t("settings.close")}
-        >
+        <Button variant="ghost" size="xs" onClick={onClose} aria-label={t("settings.close")}>
           <X className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
 
-      <div className="space-y-4">
-        <label className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
-          <span>{t("settings.language")}</span>
-          <Select
-            aria-label={t("settings.language")}
-            value={locale}
-            onChange={(e) => setLocale(e.target.value as Locale)}
-            className="w-40"
-          >
-            <option value="es">Español</option>
-            <option value="en">English</option>
-          </Select>
-        </label>
+      {/* Body: Sidebar (desktop) / Top tabs (mobile) + Section content */}
+      <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+        {/* Mobile tabs */}
+        <nav
+          aria-label={t("settings.title")}
+          className="flex shrink-0 gap-1 overflow-x-auto border-b border-subtle px-4 py-2 sm:hidden"
+        >
+          {sections.map((sec) => {
+            const Icon = sec.icon;
+            const active = activeSection === sec.id;
+            return (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => setActiveSection(sec.id)}
+                data-testid={`settings-mobile-tab-${sec.id}`}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  active
+                    ? "bg-surface-muted text-ink-primary"
+                    : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{sec.label}</span>
+              </button>
+            );
+          })}
+        </nav>
 
-        <label className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
-          <span>{t("settings.theme")}</span>
-          <Select
-            aria-label={t("settings.theme")}
-            value={themePref}
-            onChange={(e) => setThemePref(e.target.value as ThemePreference)}
-            className="w-40"
-          >
-            <option value="system">{t("settings.theme.system")}</option>
-            <option value="light">{t("settings.theme.light")}</option>
-            <option value="dark">{t("settings.theme.dark")}</option>
-          </Select>
-        </label>
+        {/* Desktop sidebar */}
+        <nav
+          aria-label={t("settings.title")}
+          className="hidden w-44 shrink-0 flex-col gap-1 border-r border-subtle p-3 sm:flex"
+        >
+          {sections.map((sec) => {
+            const Icon = sec.icon;
+            const active = activeSection === sec.id;
+            return (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => setActiveSection(sec.id)}
+                data-testid={`settings-tab-${sec.id}`}
+                className={`flex items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors ${
+                  active
+                    ? "bg-surface-muted font-medium text-ink-primary"
+                    : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{sec.label}</span>
+              </button>
+            );
+          })}
+        </nav>
 
-        <label className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
-          <span>{t("settings.homeApp")}</span>
-          <Select
-            aria-label={t("settings.homeApp")}
-            value={homeApp}
-            onChange={(e) => {
-              const next = e.target.value as HomeApp;
-              setHomeApp(next);
-              setStoredHomeApp(next);
-              router.refresh();
-            }}
-            className="w-40"
-          >
-            <option value="haze">Haze</option>
-            <option value="ground">Ground</option>
-            <option value="summit">Summit</option>
-          </Select>
-        </label>
+        {/* Active section content */}
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+          {activeSection === "general" && (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2" data-testid="settings-section-general">
+              <div className="space-y-4 rounded-lg border border-subtle bg-surface-subtle/40 p-4">
+                <label className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
+                  <span>{t("settings.language")}</span>
+                  <Select
+                    aria-label={t("settings.language")}
+                    value={locale}
+                    onChange={(e) => setLocale(e.target.value as Locale)}
+                    className="w-40"
+                  >
+                    <option value="es">Español</option>
+                    <option value="en">English</option>
+                  </Select>
+                </label>
 
-        <div className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
-          <span>{t("settings.fontSize")}</span>
-          <div className="flex w-40 items-center justify-between rounded-md border border-default bg-surface px-1 py-0.5">
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => setEditorFontSize(editorFontSize - 1)}
-              disabled={editorFontSize <= EDITOR_FONT_SIZE_MIN}
-              aria-label={t("settings.fontSize.decrease")}
-            >
-              <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-            </Button>
-            <span className="tabular-nums text-xs font-medium text-ink-primary">
-              {editorFontSize}px
-            </span>
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => setEditorFontSize(editorFontSize + 1)}
-              disabled={editorFontSize >= EDITOR_FONT_SIZE_MAX}
-              aria-label={t("settings.fontSize.increase")}
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            </Button>
-          </div>
-        </div>
+                <label className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
+                  <span>{t("settings.theme")}</span>
+                  <Select
+                    aria-label={t("settings.theme")}
+                    value={themePref}
+                    onChange={(e) => setThemePref(e.target.value as ThemePreference)}
+                    className="w-40"
+                  >
+                    <option value="system">{t("settings.theme.system")}</option>
+                    <option value="light">{t("settings.theme.light")}</option>
+                    <option value="dark">{t("settings.theme.dark")}</option>
+                  </Select>
+                </label>
 
-        <div className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
-          <div className="flex flex-col gap-1">
-            <span>{t("settings.tagLuminance")}</span>
-            <div className="flex items-center gap-1" aria-hidden="true">
-              {TAG_COLOR_KEYS.map((key) => {
-                const hex = getTagColorDef(key, tagLuminanceCap)?.hex;
-                return (
-                  <span
-                    key={key}
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={hex ? { backgroundColor: hex } : undefined}
-                  />
-                );
-              })}
+                <div className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
+                  <span>{t("settings.fontSize")}</span>
+                  <div className="flex w-40 items-center justify-between rounded-md border border-default bg-surface px-1 py-0.5">
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      onClick={() => setEditorFontSize(editorFontSize - 1)}
+                      disabled={editorFontSize <= EDITOR_FONT_SIZE_MIN}
+                      aria-label={t("settings.fontSize.decrease")}
+                    >
+                      <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
+                    <span className="tabular-nums text-xs font-medium text-ink-primary">
+                      {editorFontSize}px
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      onClick={() => setEditorFontSize(editorFontSize + 1)}
+                      disabled={editorFontSize >= EDITOR_FONT_SIZE_MAX}
+                      aria-label={t("settings.fontSize.increase")}
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4 rounded-lg border border-subtle bg-surface-subtle/40 p-4">
+                <label className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
+                  <span>{t("settings.homeApp")}</span>
+                  <Select
+                    aria-label={t("settings.homeApp")}
+                    value={homeApp}
+                    onChange={(e) => {
+                      const next = e.target.value as HomeApp;
+                      setHomeApp(next);
+                      setStoredHomeApp(next);
+                      router.refresh();
+                    }}
+                    className="w-40"
+                  >
+                    <option value="haze">Haze</option>
+                    <option value="ground">Ground</option>
+                    <option value="summit">Summit</option>
+                  </Select>
+                </label>
+
+                <label className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
+                  <span>{t("settings.linkPreviews")}</span>
+                  <Select
+                    aria-label={t("settings.linkPreviews")}
+                    value={linkPreviewMode}
+                    onChange={(e) => setLinkPreviewMode(e.target.value as LinkPreviewMode)}
+                    className="w-40"
+                  >
+                    <option value="off">{t("settings.linkPreviews.off")}</option>
+                    <option value="compact">{t("settings.linkPreviews.compact")}</option>
+                    <option value="rich">{t("settings.linkPreviews.rich")}</option>
+                  </Select>
+                </label>
+
+                {process.env.NODE_ENV === "development" && (
+                  <div className="border-t border-subtle pt-3">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void forceHardReload()}
+                      data-testid="settings-dev-reload"
+                    >
+                      <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t("app.devReload")}</span>
+                    </Button>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-          <div className="flex w-40 items-center gap-2">
-            <input
-              type="range"
-              aria-label={t("settings.tagLuminance")}
-              min={TAG_LUMINANCE_MIN}
-              max={TAG_LUMINANCE_MAX}
-              step={5}
-              value={tagLuminanceCap}
-              onChange={(e) => setTagLuminanceCap(Number(e.target.value))}
-              className="h-1.5 flex-1 cursor-pointer accent-accent"
-            />
-            <span className="w-9 text-right tabular-nums text-xs font-medium text-ink-primary">
-              {tagLuminanceCap}%
-            </span>
-          </div>
-        </div>
+          )}
 
-        <label className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
-          <span>{t("settings.linkPreviews")}</span>
-          <Select
-            aria-label={t("settings.linkPreviews")}
-            value={linkPreviewMode}
-            onChange={(e) => setLinkPreviewMode(e.target.value as LinkPreviewMode)}
-            className="w-40"
-          >
-            <option value="off">{t("settings.linkPreviews.off")}</option>
-            <option value="compact">{t("settings.linkPreviews.compact")}</option>
-            <option value="rich">{t("settings.linkPreviews.rich")}</option>
-          </Select>
-        </label>
+          {activeSection === "ai" && <PathIaSettingsSection />}
 
-        <PathIaSettingsSection />
+          {activeSection === "tags" && (
+            <div className="space-y-5" data-testid="settings-section-tags">
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-subtle bg-surface-subtle/40 p-3.5 text-sm text-ink-secondary">
+                <div className="flex flex-col gap-1">
+                  <span>{t("settings.tagLuminance")}</span>
+                  <div className="flex items-center gap-1" aria-hidden="true">
+                    {TAG_COLOR_KEYS.map((key) => {
+                      const hex = getTagColorDef(key, tagLuminanceCap)?.hex;
+                      return (
+                        <span
+                          key={key}
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={hex ? { backgroundColor: hex } : undefined}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="flex w-44 items-center gap-2">
+                  <input
+                    type="range"
+                    aria-label={t("settings.tagLuminance")}
+                    min={TAG_LUMINANCE_MIN}
+                    max={TAG_LUMINANCE_MAX}
+                    step={5}
+                    value={tagLuminanceCap}
+                    onChange={(e) => setTagLuminanceCap(Number(e.target.value))}
+                    className="h-1.5 flex-1 cursor-pointer accent-accent"
+                  />
+                  <span className="w-9 text-right tabular-nums text-xs font-medium text-ink-primary">
+                    {tagLuminanceCap}%
+                  </span>
+                </div>
+              </div>
 
-        <div className="border-t border-subtle pt-4">
-          <div className="mb-1 text-sm font-medium text-ink-primary">
-            {t("settings.data.title")}
-          </div>
-          <p className="mb-3 text-xs text-ink-muted">
-            {t("settings.data.description")}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleExport}
-              disabled={exporting || importing}
-            >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {exporting ? t("settings.data.exporting") : t("settings.data.export")}
-              </span>
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={exporting || importing}
-            >
-              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {importing ? t("settings.data.importing") : t("settings.data.import")}
-              </span>
-            </Button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".zip,.json,application/zip,application/json"
-              className="hidden"
-              data-testid="settings-import-input"
-              onChange={(e) => handleImportFile(e.target.files?.[0])}
-            />
-          </div>
-          {statusMsg && (
-            <p
-              role="status"
-              className={`mt-2 text-xs ${
-                statusMsg.type === "error" ? "text-danger" : "text-ink-secondary"
-              }`}
-            >
-              {statusMsg.text}
-            </p>
+              <TagManagerPanel
+                active={open && activeSection === "tags"}
+                embedded
+                onSubModalChange={setTagSubModalOpen}
+              />
+            </div>
+          )}
+
+          {activeSection === "data" && (
+            <div data-testid="settings-section-data">
+              <div className="mb-1 text-sm font-medium text-ink-primary">
+                {t("settings.data.title")}
+              </div>
+              <p className="mb-4 text-xs text-ink-muted">
+                {t("settings.data.description")}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleExport}
+                  disabled={exporting || importing}
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {exporting ? t("settings.data.exporting") : t("settings.data.export")}
+                  </span>
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={exporting || importing}
+                >
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {importing ? t("settings.data.importing") : t("settings.data.import")}
+                  </span>
+                </Button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".zip,.json,application/zip,application/json"
+                  className="hidden"
+                  data-testid="settings-import-input"
+                  onChange={(e) => handleImportFile(e.target.files?.[0])}
+                />
+              </div>
+              {statusMsg && (
+                <p
+                  role="status"
+                  className={`mt-3 text-xs ${
+                    statusMsg.type === "error" ? "text-danger" : "text-ink-secondary"
+                  }`}
+                >
+                  {statusMsg.text}
+                </p>
+              )}
+            </div>
           )}
         </div>
       </div>
 
-      <div className="mt-6 flex justify-end">
+      {/* Footer */}
+      <div className="flex shrink-0 justify-end border-t border-subtle px-5 py-3">
         <Button variant="primary" size="md" onClick={onClose}>
           {t("settings.close")}
         </Button>
