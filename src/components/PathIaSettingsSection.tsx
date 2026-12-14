@@ -37,6 +37,9 @@ export function PathIaSettingsSection() {
   const [jevEnabled, setJevEnabled] = useState(true);
   const [jevUrl, setJevUrl] = useState("");
   const [jevModel, setJevModel] = useState("");
+  const [jevApiKey, setJevApiKey] = useState("");
+  const [hasJevApiKey, setHasJevApiKey] = useState(false);
+  const [clearJevApiKey, setClearJevApiKey] = useState(false);
   const [jevProtocol, setJevProtocol] = useState<"systemone" | "chat">("systemone");
   const [thresholdAuto, setThresholdAuto] = useState("0.75");
   const [thresholdSuggest, setThresholdSuggest] = useState("0.45");
@@ -44,6 +47,9 @@ export function PathIaSettingsSection() {
   const [llmEnabled, setLlmEnabled] = useState(true);
   const [llmUrl, setLlmUrl] = useState("");
   const [llmModel, setLlmModel] = useState("");
+  const [llmApiKey, setLlmApiKey] = useState("");
+  const [hasLlmApiKey, setHasLlmApiKey] = useState(false);
+  const [clearLlmApiKey, setClearLlmApiKey] = useState(false);
   const [timeoutSec, setTimeoutSec] = useState("180");
 
   const [jevProbe, setJevProbe] = useState<ProbeState>(EMPTY_PROBE);
@@ -57,6 +63,9 @@ export function PathIaSettingsSection() {
     setJevEnabled(config.jevEnabled ?? true);
     setJevUrl(config.jevUrl ?? "");
     setJevModel(config.jevModel ?? "");
+    setJevApiKey("");
+    setHasJevApiKey(Boolean(config.hasJevApiKey));
+    setClearJevApiKey(false);
     setJevProtocol(config.jevProtocol ?? "systemone");
     setThresholdAuto(String(config.thresholdAuto ?? 0.75));
     setThresholdSuggest(String(config.thresholdSuggest ?? 0.45));
@@ -64,15 +73,22 @@ export function PathIaSettingsSection() {
     setLlmEnabled(config.llmEnabled ?? true);
     setLlmUrl(config.llmUrl ?? "");
     setLlmModel(config.llmModel ?? "");
+    setLlmApiKey("");
+    setHasLlmApiKey(Boolean(config.hasLlmApiKey));
+    setClearLlmApiKey(false);
     setTimeoutSec(String(Math.round((config.timeoutMs ?? 180_000) / 1000)));
   }, [config]);
 
   async function handleProbe(target: "jev" | "llm") {
     const url = target === "jev" ? jevUrl.trim() : llmUrl.trim();
+    const typedKey = target === "jev" ? jevApiKey.trim() : llmApiKey.trim();
     const setProbe = target === "jev" ? setJevProbe : setLlmProbe;
     setProbe({ probing: true, models: [], error: null, probed: false });
     try {
-      const res = await api.probeAutoTagModels(url);
+      const res = await api.probeAutoTagModels(url, {
+        target,
+        ...(typedKey ? { apiKey: typedKey } : {}),
+      });
       setProbe({
         probing: false,
         models: res.models ?? [],
@@ -121,10 +137,20 @@ export function PathIaSettingsSection() {
         jevEnabled,
         jevUrl: jevUrl.trim(),
         jevModel: jevModel.trim(),
+        ...(jevApiKey.trim()
+          ? { jevApiKey: jevApiKey.trim() }
+          : clearJevApiKey
+            ? { jevApiKey: "" }
+            : {}),
         jevProtocol,
         llmEnabled,
         llmUrl: llmUrl.trim(),
         llmModel: llmModel.trim(),
+        ...(llmApiKey.trim()
+          ? { llmApiKey: llmApiKey.trim() }
+          : clearLlmApiKey
+            ? { llmApiKey: "" }
+            : {}),
         ...(Number.isFinite(parsedThresholdAuto) ? { thresholdAuto: parsedThresholdAuto } : {}),
         ...(Number.isFinite(parsedThresholdSuggest)
           ? { thresholdSuggest: parsedThresholdSuggest }
@@ -296,6 +322,42 @@ export function PathIaSettingsSection() {
           </label>
         </div>
 
+        {/* Jev API Key */}
+        <label className="block space-y-1 text-ink-secondary">
+          <span className="block">{t("settings.pathIa.jevApiKey")}</span>
+          <div className="flex items-center gap-1.5">
+            <Input
+              uiSize="xs"
+              type="password"
+              autoComplete="off"
+              value={jevApiKey}
+              onChange={(e) => {
+                setJevApiKey(e.target.value);
+                if (e.target.value) setClearJevApiKey(false);
+              }}
+              placeholder={
+                hasJevApiKey && !clearJevApiKey
+                  ? t("settings.pathIa.apiKeyConfigured")
+                  : t("settings.pathIa.apiKeyPlaceholder")
+              }
+              className="flex-1"
+              aria-label={t("settings.pathIa.jevApiKey")}
+              data-testid="path-ia-jev-api-key"
+            />
+            {hasJevApiKey && !clearJevApiKey && !jevApiKey && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => setClearJevApiKey(true)}
+                data-testid="path-ia-jev-api-key-clear"
+              >
+                {t("settings.pathIa.clearApiKey")}
+              </Button>
+            )}
+          </div>
+        </label>
+
         {/* Thresholds + maxAutoTags */}
         <div className="grid grid-cols-3 gap-2">
           <label className="space-y-1 text-ink-secondary">
@@ -444,6 +506,41 @@ export function PathIaSettingsSection() {
                 />
               </label>
             </div>
+            {/* LLM API Key */}
+            <label className="block space-y-1 text-ink-secondary">
+              <span className="block">{t("settings.pathIa.llmApiKey")}</span>
+              <div className="flex items-center gap-1.5">
+                <Input
+                  uiSize="xs"
+                  type="password"
+                  autoComplete="off"
+                  value={llmApiKey}
+                  onChange={(e) => {
+                    setLlmApiKey(e.target.value);
+                    if (e.target.value) setClearLlmApiKey(false);
+                  }}
+                  placeholder={
+                    hasLlmApiKey && !clearLlmApiKey
+                      ? t("settings.pathIa.apiKeyConfigured")
+                      : t("settings.pathIa.apiKeyPlaceholder")
+                  }
+                  className="flex-1"
+                  aria-label={t("settings.pathIa.llmApiKey")}
+                  data-testid="path-ia-llm-api-key"
+                />
+                {hasLlmApiKey && !clearLlmApiKey && !llmApiKey && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => setClearLlmApiKey(true)}
+                    data-testid="path-ia-llm-api-key-clear"
+                  >
+                    {t("settings.pathIa.clearApiKey")}
+                  </Button>
+                )}
+              </div>
+            </label>
           </div>
         </div>
         </div>
