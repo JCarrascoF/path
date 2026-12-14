@@ -6,7 +6,7 @@ import pkg from "../../package.json";
  * 1:1 with T1–T7.
  */
 test.describe("settings-i18n", () => {
-  test("T1: open-settings-modal from AppSwitcher and close with Esc", async ({ page }) => {
+  test("T1: open-settings-modal from topbar settings button and close with Esc", async ({ page }) => {
     await page.goto("/ground");
     await page.getByTestId("topbar-settings-btn").click();
 
