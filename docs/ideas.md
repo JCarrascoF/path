@@ -114,3 +114,33 @@ Si el cliente System-1 local de [`haze/spec/auto-tagging.md`](haze/spec/auto-tag
 - **Haze → Ground (`ProjectPicker`):** preseleccionar o destacar el proyecto de Ground más probable al hacer *Add to Ground project*.
 - **Haze (triaje y escritorios):** detectar hazes redundantes o complementarios para sugerir **Merge**, y asignar un haze nuevo al escritorio (`HazeDesk`) más afín por contenido cuando aún no tiene tags.
 - **Summit (triage de cards):** sugerir `priority` (`low` / `medium` / `high`) o columna inicial al crear una card desde Ground o desde el tablero.
+
+## Ground — UX y foco
+
+- **Enter en el título enfoca el editor del documento:** hoy `Enter`/`Escape` en el input de título solo hace `blur()` (`src/app/ground/page.tsx`). La idea es que `Enter` pase el foco directamente al editor MDX del documento para seguir escribiendo.
+- **Pin de proyectos y documentos de acceso rápido:** pinear proyectos o documentos para acceso rápido (área destacada en el árbol o en `⌘K`).
+- **Compartir real de documento:** hoy el único share es `copyDocLink` (copia la URL `/ground?doc=<id>`). Valorar `navigator.share()` con fallback a copiar link; antes falta definir qué se espera del botón actual.
+- **Mover el estado de guardado bajo el título:** la línea de estado (idle/dirty/saving/saved/error) vive en el header junto a copy-link; moverla bajo el título del documento es cambio de posición CSS sin lógica.
+
+## Haze — visual y triaje
+
+- **Stacks de hazes / hazes linkados:** agrupar visualmente varios hazes "apilados" en Overview y, al hacer click, rotar el detalle entre cada uno. Distinto del movimiento libre de papeles (`haze/spec/desks.md` R11): aquí el stack sería una entidad de navegación.
+- **"Bomba" de dispersión de hazes:** acción puntual que separa los hazes del centro hacia los bordes del lienzo para buscar claridad; combinable con stacks.
+
+## Summit — detalle y móvil
+
+- **Swipe e interacción con el detalle de card:** cerrar `CardPanel` con swipe o navegar entre cards con gestos; hoy no hay swipe en el panel (el patrón existe en `useTopbarSwipe.ts`). Falta definir si el swipe cierra, navega o ambas, y qué significa "repasar secciones" del detalle. Enmarca: `product/spec/mobile-usability.md`.
+
+## Enlaces y contenido
+
+- **Preview de direcciones / link a Maps:** reconocer direcciones o enlaces explícitos de Google/Apple Maps y ofrecer preview o link a Maps. Regex libre sobre texto tiene falsos positivos; valorar primero enriquecer enlaces explícitos (`product/spec/link-previews.md`) o una sintaxis/slash command explícito.
+- **Icono por documento (emoji o imagen subida):** estilo Notion — selector de emoji o subida de imagen en la cabecera del documento, render en árbol, breadcrumb, `<Subdocs />` y `⌘K`, e inclusión en export/import. Implica modelo `Document` en Prisma.
+
+## Navegación y PWA
+
+- **Navegación móvil inferior + swipe vertical entre subapps:** mover el AppSwitcher abajo a la izquierda y cambiar Haze/Ground/Summit con swipe vertical; resolver conflictos con scroll de listas/editores, FAB y teclado.
+- **Shortcuts long-press en la PWA (Android):** añadir shortcuts al manifest (`src/app/manifest.ts`) para abrir directamente una subapp desde el icono de la app; iOS/Safari no lo soporta, por lo que el comportamiento es desigual entre plataformas.
+
+## Casos de uso
+
+- **Listas ligeras (compra, etc.):** usar Path para listas cotidianas; evaluar si el formato Haze/Summit basta o hace falta un modo de lista simple.
