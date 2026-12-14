@@ -33,7 +33,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
   - Si el archivo ya existe en `PATH_MODELS_DIR` con tamaño > 0 o ya está descargándose en ese momento, no duplica la descarga.
   - Descarga mediante streaming hacia `<PATH_MODELS_DIR>/<basename>.part` y realiza rename atómico a `<PATH_MODELS_DIR>/<basename>` al completarse.
   - Devuelve `202 Accepted` inmediatamente con el identificador/estado de la descarga sin bloquear la UI ni el resto de la app.
-- **R3 (Progreso en vivo y cancelación):** El backend expone el estado de descargas activas y recientes (`downloadedBytes`, `totalBytes`, `percent`, `status`: `queued | downloading | completed | cancelled | error`, `error?`) en `GET /api/auto-tag/models/local` (o `GET /api/auto-tag/hf/downloads`) y emite eventos en vivo por `/api/auto-tag/stream` (y `GET /api/auto-tag/status`).
+- **R3 (Progreso en vivo y cancelación):** El backend expone el estado de descargas activas y recientes (`downloadedBytes`, `totalBytes`, `percent`, `status`: `queued | downloading | completed | cancelled | error`, `error?`) en `GET /api/auto-tag/local-models` y emite eventos en vivo por `/api/auto-tag/stream` (y `GET /api/auto-tag/status`).
   - `DELETE /api/auto-tag/hf/download?filename=<basename>` cancela una descarga activa (aborta el `AbortController`), elimina el archivo temporal `.part` y actualiza el estado a `cancelled`.
 - **R4 (Asignación directa a Jev / LLM):** Al completarse una descarga (o sobre cualquier `.gguf` ya presente en `PATH_MODELS_DIR`), la UI permite asignarlo con un clic como modelo de **Jev** o **LLM** en **Ajustes → IA** y refrescar la lista `/v1/models` del sidecar correspondiente.
 
