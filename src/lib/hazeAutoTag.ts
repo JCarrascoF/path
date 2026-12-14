@@ -1,4 +1,5 @@
 import type { AutoTagRunRecord } from "@/lib/api";
+import { getModelDownloads, type ModelDownloadRecord, subscribeModelDownloads } from "@/lib/aiModels";
 import { prisma } from "@/lib/prisma";
 import { extractFirstExternalUrl, type LinkPreview } from "@/lib/hazeLinkPreview";
 import { isHexTagColor, normalizeTagColor, pickAutoTagColor } from "@/lib/tagColors";
@@ -42,6 +43,7 @@ type AutoTagQueueState = {
 const globalForQueue = globalThis as unknown as {
   __pathAutoTagQueue?: AutoTagQueueState;
   __pathAutoTagListeners?: Set<() => void>;
+  __pathModelDownloadsSubscribed?: boolean;
 };
 
 function getListeners(): Set<() => void> {
@@ -62,6 +64,10 @@ function notifyAutoTagListeners(): void {
 }
 
 export function subscribeAutoTagStatus(listener: () => void): () => void {
+  if (!globalForQueue.__pathModelDownloadsSubscribed) {
+    globalForQueue.__pathModelDownloadsSubscribed = true;
+    subscribeModelDownloads(notifyAutoTagListeners);
+  }
   const listeners = getListeners();
   listeners.add(listener);
   return () => {
@@ -134,6 +140,7 @@ export function getAutoTagStatus(): {
   currentHazeId: string | null;
   activeStage: AutoTagStage | null;
   recentRuns: AutoTagRunRecord[];
+  modelDownloads: ModelDownloadRecord[];
 } {
   const cfg = getAutoTagRuntimeConfig();
   const state = getQueueState();
@@ -146,6 +153,7 @@ export function getAutoTagStatus(): {
     currentHazeId: state.currentHazeId,
     activeStage: state.activeStage,
     recentRuns: [...state.recentRuns],
+    modelDownloads: getModelDownloads(),
   };
 }
 
