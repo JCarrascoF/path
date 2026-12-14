@@ -220,6 +220,20 @@ test.describe("48-ai-models", () => {
       expect(fs.statSync(finalPath).size).toBe(64 * 1024);
       expect(fs.existsSync(partPath)).toBe(false);
 
+      // Re-triggering an already-present file does not duplicate the download
+      const redownload = await page.request.post(`${srv.baseURL}/api/auto-tag/hf/download`, {
+        data: { repo: "org/dl-repo", filename: "qwen3-4b-Q4_K_M.gguf" },
+      });
+      expect(redownload.status()).toBe(202);
+      const redownloadBody = (await redownload.json()) as {
+        alreadyExists: boolean;
+        download: { status: string };
+      };
+      expect(redownloadBody.alreadyExists).toBe(true);
+      expect(redownloadBody.download.status).toBe("completed");
+      expect(fs.statSync(finalPath).size).toBe(64 * 1024);
+      expect(fs.existsSync(partPath)).toBe(false);
+
       // Assign to LLM and verify /v1/models refresh
       await page.getByTestId("local-model-assign-llm-qwen3-4b-Q4_K_M.gguf").click();
       await expect(page.getByTestId("path-ia-llm-model")).toHaveValue("qwen3-4b-Q4_K_M.gguf");
