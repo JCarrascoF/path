@@ -20,6 +20,7 @@ import {
   getHazeColorBarTailHex,
 } from "@/lib/tagColors";
 import { useTagLuminanceCap } from "@/lib/useTagLuminanceCap";
+import { contentFontStyle } from "@/lib/theme";
 import { hashHazeId, type DeskCardPosition } from "./overview/deskLayout";
 
 function formatRelativeDate(iso: string, locale: Locale): string {
@@ -540,7 +541,7 @@ export default function HazeCard({
         {title ? (
           titleIsUrl ? null : (
             <p
-              style={{ fontSize: "calc(1rem * var(--content-font-scale))" }}
+              style={contentFontStyle()}
               className={`text-ink-primary ${
                 isShortNote
                   ? "font-medium leading-snug"
@@ -552,7 +553,7 @@ export default function HazeCard({
           )
         ) : (
           <p
-            style={{ fontSize: "calc(1rem * var(--content-font-scale))" }}
+            style={contentFontStyle()}
             className="italic text-ink-muted"
           >
             {t("cmd.untitled")}
@@ -560,11 +561,7 @@ export default function HazeCard({
         )}
         {body && (
           <p
-            style={{
-              fontSize: isShortNote
-                ? "calc(0.875rem * var(--content-font-scale))"
-                : "calc(0.8125rem * var(--content-font-scale))",
-            }}
+            style={contentFontStyle(isShortNote ? 0.875 : 0.8125)}
             className={`mt-1.5 whitespace-pre-wrap break-words leading-relaxed text-ink-secondary ${
               isShortNote ? "" : "line-clamp-6"
             } ${

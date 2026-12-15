@@ -11,6 +11,7 @@ import TagPicker from "@/components/TagPicker";
 import CardComments from "./CardComments";
 import { api, type CardComment, type SummitPriority, type SummitTag } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { contentFontStyle } from "@/lib/theme";
 import { Badge } from "@/components/ui/Badge";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Input";
@@ -223,7 +224,7 @@ export default function CardPanel({
                 (e.target as HTMLTextAreaElement).blur();
               }
             }}
-            style={{ fontSize: "calc(1rem * var(--content-font-scale))" }}
+            style={contentFontStyle()}
             className={`min-w-0 flex-1 resize-none overflow-hidden rounded-md border border-transparent bg-transparent px-1 py-0.5 font-semibold leading-snug text-ink-primary placeholder:text-ink-muted focus:border-default ${FOCUS_RING}`}
           />
           <div className="flex shrink-0 items-center gap-1">
