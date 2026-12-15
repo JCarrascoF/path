@@ -51,7 +51,7 @@ Tests:
 - **R9:** Aplicar una vista restaura exactamente sus criterios.
 - **R10:** Se pueden borrar vistas. No se renombran ni se reordenan.
 - **R11:** Un nombre de vista vacío no se guarda.
-- **R16:** La barra de filtros agrupa los controles de forma compacta a la izquierda (sin dejar un hueco vacío en pantallas anchas): buscador de texto, popover `Tags (N)`, selector de orden, popover/menú `Vistas` y un botón rápido para limpiar filtros cuando hay algún filtro activo.
+- **R16:** La barra de filtros agrupa los controles de forma compacta a la izquierda (sin dejar un hueco vacío en pantallas anchas): buscador de texto, popover `Tags (N)`, selector de orden, popover/menú `Vistas` y un botón rápido `Limpiar` que restablece el texto y los tags cuando alguno de los dos está activo.
 
 - **X3:** No hay gestor de vistas (renombrar, editar criterios, reordenar).
 - **X4:** No hay vistas compartidas ni por usuario (single-user).
