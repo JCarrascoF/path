@@ -23,7 +23,8 @@ import FilterBar from "./FilterBar";
 import { Badge } from "@/components/ui/Badge";
 import { TagBadge } from "@/components/TagBadge";
 import { useTagLuminanceCap } from "@/lib/useTagLuminanceCap";
-import { useSummitCardPrefs } from "@/lib/summitPrefs";
+import { useSummitCardPrefs, summitIndicatorVisibility } from "@/lib/summitPrefs";
+import { contentFontStyle } from "@/lib/theme";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { useI18n } from "@/lib/i18n";
 import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
@@ -46,6 +47,7 @@ import {
   ColumnDropZone,
   DraggableCard,
 } from "./Draggables";
+import { dragPreviewShift } from "./dragPreview";
 
 const PRIORITY_BORDER: Record<string, string> = {
   low: "border-l-[3px] border-l-emerald-500",
@@ -572,32 +574,27 @@ export default function Board({
                   ) : (
                     column.cards.map((card, cardIdx) => {
                       const showTags = cardPrefs.tags && card.tags.length > 0;
+                      const indicators = summitIndicatorVisibility(card, cardPrefs);
                       const showIndicators =
-                        (cardPrefs.dueDate && Boolean(card.dueDate)) ||
-                        (cardPrefs.comments && (card.commentsCount ?? 0) > 0) ||
-                        (cardPrefs.attachments && (card.attachmentsCount ?? 0) > 0) ||
-                        (cardPrefs.sourceDoc && Boolean(card.sourceDocumentId));
+                        indicators.dueDate ||
+                        indicators.comments ||
+                        indicators.attachments ||
+                        indicators.sourceDoc;
                       const hasMeta = showTags || showIndicators;
-                      let shiftY = 0;
-                      if (dragTarget && movedCardId && card.id !== movedCardId && dragCardHeight > 0) {
-                        const step = dragCardHeight + 8;
-                        const fromIdx = sourceCardColumn?.id === column.id
-                          ? column.cards.findIndex((c) => c.id === movedCardId)
-                          : -1;
-                        if (column.id === dragTarget.columnId) {
-                          if (fromIdx !== -1) {
-                            if (fromIdx > dragTarget.position && cardIdx >= dragTarget.position && cardIdx < fromIdx) {
-                              shiftY = step;
-                            } else if (fromIdx < dragTarget.position && cardIdx > fromIdx && cardIdx <= dragTarget.position) {
-                              shiftY = -step;
-                            }
-                          } else if (cardIdx >= dragTarget.position) {
-                            shiftY = step;
-                          }
-                        } else if (fromIdx !== -1 && cardIdx > fromIdx) {
-                          shiftY = -step;
-                        }
-                      }
+                      const shiftY =
+                        dragTarget && movedCardId && dragCardHeight > 0
+                          ? dragPreviewShift({
+                              cardIndex: cardIdx,
+                              isMovedCard: card.id === movedCardId,
+                              sourceIndex:
+                                sourceCardColumn?.id === column.id
+                                  ? column.cards.findIndex((c) => c.id === movedCardId)
+                                  : -1,
+                              sameColumnAsTarget: column.id === dragTarget.columnId,
+                              targetPosition: dragTarget.position,
+                              step: dragCardHeight + 8,
+                            })
+                          : 0;
                       return (
                       <DraggableCard
                         key={card.id}
@@ -626,7 +623,7 @@ export default function Board({
                           )}
                           <span
                             data-testid="card-title"
-                            style={{ fontSize: "calc(1rem * var(--content-font-scale))" }}
+                            style={contentFontStyle()}
                             className="line-clamp-3 min-w-0 flex-1 break-words font-normal leading-snug text-ink-primary"
                           >
                             {card.title || (
@@ -774,7 +771,7 @@ export default function Board({
                         }`}
                       >
                         <span
-                          style={{ fontSize: "calc(1rem * var(--content-font-scale))" }}
+                          style={contentFontStyle()}
                           className="line-clamp-3 break-words font-normal leading-snug"
                         >
                           {card.title || <span className="text-ink-muted">Sin título</span>}
