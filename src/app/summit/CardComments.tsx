@@ -7,6 +7,7 @@ import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Input";
 import { AlertBanner } from "@/components/ui/EmptyState";
 import { useI18n } from "@/lib/i18n";
+import { contentFontStyle } from "@/lib/theme";
 
 function formatMoment(iso: string): string {
   return new Intl.DateTimeFormat("es-ES", {
@@ -162,7 +163,10 @@ export default function CardComments({
               />
             ) : (
               // Texto plano: sin Markdown ni MDX (R15).
-              <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink-primary">
+              <p
+                style={contentFontStyle()}
+                className="mt-1 whitespace-pre-wrap break-words text-ink-primary"
+              >
                 {comment.body}
               </p>
             )}

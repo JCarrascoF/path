@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bookmark, ChevronDown, SlidersHorizontal, Tag as TagIcon, Trash2 } from "lucide-react";
+import { Bookmark, ChevronDown, SlidersHorizontal, Tag as TagIcon, Trash2, X } from "lucide-react";
 import { api, type SavedView, type SummitOrder, type Tag } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -108,6 +108,7 @@ export default function FilterBar({
   };
 
   const selectedCount = criteria.tagIds.length;
+  const hasTextOrTags = criteria.text.trim().length > 0 || selectedCount > 0;
   const activeFilterCount =
     (criteria.text.trim().length > 0 ? 1 : 0) +
     selectedCount +
@@ -207,7 +208,7 @@ export default function FilterBar({
         )}
       </div>
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="flex items-center gap-2">
         <Select
           uiSize="xs"
           aria-label={t("summit.cardOrder")}
@@ -237,7 +238,7 @@ export default function FilterBar({
             <Popover
               role="menu"
               aria-label={t("summit.savedViews")}
-              className="absolute right-0 top-full z-40 mt-1.5 w-64 space-y-2 p-2.5"
+              className="absolute left-0 top-full z-40 mt-1.5 w-64 space-y-2 p-2.5 md:right-auto"
             >
               <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
                 {t("summit.savedViews")}
@@ -301,6 +302,22 @@ export default function FilterBar({
             </Popover>
           )}
         </div>
+
+        {hasTextOrTags && (
+          <Button
+            variant="ghost"
+            size="xs"
+            title="Limpiar filtros"
+            onClick={() => {
+              setTextDraft("");
+              onChange({ text: "", tagIds: [] });
+            }}
+            className="inline-flex items-center gap-1 text-ink-muted hover:text-ink-primary"
+          >
+            <X className="h-3 w-3" aria-hidden="true" />
+            <span>Limpiar</span>
+          </Button>
+        )}
       </div>
       </div>
 

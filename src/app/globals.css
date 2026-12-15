@@ -36,6 +36,7 @@
   --motion-nav-duration: 0.38s;
   --motion-nav-ease: var(--motion-ease-out);
   --motion-nav-distance: 24px;
+  --content-font-scale: 1;
 }
 
 :root.dark {

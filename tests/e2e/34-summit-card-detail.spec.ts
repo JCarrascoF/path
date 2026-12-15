@@ -156,7 +156,9 @@ test.describe("Card detail — §2 campos", () => {
     await expect(page.getByLabel("Prioridad", { exact: true })).toHaveValue("high");
     // Como indicadores en la card del tablero (R11).
     const boardCard = page.getByText("con campos", { exact: true }).first();
-    await expect(boardCard.locator("xpath=..").locator("[data-priority='high']")).toHaveCount(1);
+    await expect(
+      boardCard.locator('xpath=ancestor::*[@role="button"][1]')
+    ).toHaveAttribute("data-priority", "high");
 
     // Quitar ambos (R7, R8).
     const clearDueRes = page.waitForResponse(
@@ -185,7 +187,9 @@ test.describe("Card detail — §2 campos", () => {
     await expect(page.getByTestId("summit-canvas")).toBeVisible();
 
     const row = page.getByText("atrasada", { exact: true }).first();
-    await expect(row.locator("xpath=..").locator("[data-overdue='true']")).toHaveCount(1);
+    await expect(
+      row.locator('xpath=ancestor::*[@role="button"][1]').locator("[data-overdue='true']")
+    ).toHaveCount(1);
   });
 
   test("T9: detail-tags — add an existing tag, create a new one and remove a chip", async ({
@@ -351,7 +355,9 @@ test.describe("Card detail — §3 comentarios", () => {
     await page.keyboard.press("Escape");
     await expect(confirm).toHaveCount(0);
     await expect(panel).toBeVisible();
-    await expect(page.getByText("Para borrar en detalle")).toHaveCount(1);
+    await expect(
+      page.getByTestId("summit-canvas").getByText("Para borrar en detalle")
+    ).toHaveCount(1);
 
     await panel.getByRole("button", { name: "Borrar", exact: true }).click();
     await expect(confirm).toBeVisible();
