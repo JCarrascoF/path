@@ -1190,9 +1190,9 @@ export function OverviewView() {
 
       {groupConfirmOpen && (
         <ConfirmDialog
-          title={t("haze.desks.groupByTags")}
-          body={t("haze.desks.groupByTagsConfirm")}
-          confirmLabel={t("haze.desks.groupByTags")}
+          title={t("haze.desks.reorderAll")}
+          body={t("haze.desks.reorderAllConfirm")}
+          confirmLabel={t("haze.desks.reorderAll")}
           onCancel={() => setGroupConfirmOpen(false)}
           onConfirm={() => {
             setGroupConfirmOpen(false);
