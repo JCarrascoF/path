@@ -1,5 +1,5 @@
 /**
- * docs/summit/spec/board.md — T1–T22 (R1–R17, X1–X7).
+ * docs/summit/spec/board.md — T1–T23 (R1–R17, X1–X7).
  *
  * One test per acceptance criterion, 1:1 with the spec. Card detail, filters and
  * the Ground integration live in their own specs (34-, 35-, ...).
@@ -700,5 +700,59 @@ test.describe("Summit board — §2 cards", () => {
     expect(backlogCards.map((c) => c.id)).toContain(c1.id);
     expect(backlogCards.map((c) => c.id)).toContain(c2.id);
     expect(after.archived?.some((c) => c.id === c1.id || c.id === c2.id)).toBe(false);
+  });
+
+  test("T23: card-batch-move-under-automatic-order — multi-drag under automatic order keeps the automatic display and ignores the drop position", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    const inProgress = board.columns.find((c) => c.name === "En curso")!;
+
+    const high = await createCard(page, backlog.id, "ao-high");
+    const low = await createCard(page, backlog.id, "ao-low");
+    await createCard(page, inProgress.id, "ao-plain");
+    await page.request.patch(`/api/cards/${high.id}`, { data: { priority: "high" } });
+    await page.request.patch(`/api/cards/${low.id}`, { data: { priority: "low" } });
+
+    const orderSelect = page.getByLabel("Orden de las cards");
+    await orderSelect.selectOption("priority");
+    await expect(column(page, "Backlog").getByTestId("card-title")).toHaveText([
+      "ao-high",
+      "ao-low",
+    ]);
+
+    await column(page, "Backlog")
+      .getByText("ao-high", { exact: true })
+      .locator('xpath=ancestor::*[@role="button"][1]')
+      .click({ modifiers: [process.platform === "darwin" ? "Meta" : "Control"] });
+    await column(page, "Backlog").getByLabel("Seleccionar card ao-low").check();
+
+    // Multi-drag onto ao-plain in En curso: the block changes column, the
+    // display stays automatic (high, low, no-priority last) and the selection
+    // is kept.
+    await dragInto(
+      page,
+      column(page, "Backlog").getByText("ao-high", { exact: true }),
+      column(page, "En curso").getByText("ao-plain", { exact: true })
+    );
+
+    await expect(column(page, "En curso").getByTestId("card-title")).toHaveText([
+      "ao-high",
+      "ao-low",
+      "ao-plain",
+    ]);
+    const bar = page.getByRole("region", { name: "Acciones de la selección" });
+    await expect(bar).toContainText("2 seleccionada(s)");
+
+    // The drop position is ignored under automatic order: back to Manual the
+    // block sits at the end of the target column.
+    await orderSelect.selectOption("manual");
+    await expect(column(page, "En curso").getByTestId("card-title")).toHaveText([
+      "ao-plain",
+      "ao-high",
+      "ao-low",
+    ]);
   });
 });
