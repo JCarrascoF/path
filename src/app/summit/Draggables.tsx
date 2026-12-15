@@ -80,6 +80,7 @@ export function ColumnDragHandle({ columnId, children }: { columnId: string; chi
 export function DraggableCard({
   cardId,
   priority,
+  isBatchDragging,
   children,
   className,
   style,
@@ -87,10 +88,11 @@ export function DraggableCard({
 }: {
   cardId: string;
   priority?: string | null;
+  isBatchDragging?: boolean;
   children: React.ReactNode;
   className?: string;
   style?: React.CSSProperties;
-  onOpen?: () => void;
+  onOpen?: (e: React.MouseEvent) => void;
 }) {
   const drag = useDraggable({ id: `${CARD_DRAG}${cardId}` });
   const drop = useDroppable({ id: `${CARD_DROP}${cardId}` });
@@ -106,16 +108,16 @@ export function DraggableCard({
       {...drag.listeners}
       role="button"
       tabIndex={0}
-      onClick={onOpen}
+      onClick={(e) => onOpen?.(e)}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          onOpen?.();
+          onOpen?.(e as unknown as React.MouseEvent);
         }
       }}
-      data-dragging={drag.isDragging ? "true" : undefined}
+      data-dragging={drag.isDragging || isBatchDragging ? "true" : undefined}
       data-priority={priority || undefined}
-      className={`${className ?? ""} ${drag.isDragging ? "opacity-40" : ""} ${FOCUS_RING} touch-manipulation`}
+      className={`${className ?? ""} ${drag.isDragging || isBatchDragging ? "opacity-40" : ""} ${FOCUS_RING} touch-manipulation`}
     >
       {children}
     </div>
