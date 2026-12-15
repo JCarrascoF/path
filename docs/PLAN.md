@@ -35,7 +35,6 @@ pero todavía no tiene spec.
 | [`ground/spec/mdx-editor.md`](ground/spec/mdx-editor.md) | R6/R7/X5 pendientes de cobertura de datos vivos (T7/T8) |
 | [`ground/spec/doc-tasks.md`](ground/spec/doc-tasks.md) | Panel colapsable con contador e indicadores de tarea (R4, R13–R14, T5, T12) |
 | [`ground/spec/doc-subdocs.md`](ground/spec/doc-subdocs.md) | Sección derivada de subdocumentos y bloque `<Subdocs />` (R1–R12, T1–T5) |
-| [`summit/spec/filtering.md`](summit/spec/filtering.md) | Popovers de `Tags (N)` y `Vistas` en `FilterBar` (R16, T9) |
 | [`product/spec/attachments.md`](product/spec/attachments.md) | Implementación de adjuntos híbridos en Haze, Ground y Summit + export/import `.zip` (R1–R13, T1–T6) |
 | [`product/spec/release-pipeline.md`](product/spec/release-pipeline.md) | GitHub Release automático en `release.yml` tras el push de la imagen (R19–R23, T12–T14) |
 | [`haze/spec/auto-tagging.md`](haze/spec/auto-tagging.md) | Rename completo `jev` → `decision` (`PATH_DECISION_*`, API/BD/UI) y separación de «Modelos» vs test real de inferencia (`POST /api/auto-tag/test`, R17, T18) |

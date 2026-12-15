@@ -40,8 +40,8 @@ Tests:
 
 ## §2 Campos
 
-- **R5:** El título se edita en el panel. Puede quedar vacío; un título formado
-  solo por espacios se recorta a vacío.
+- **R5:** El título se edita en la cabecera del panel como campo multilínea prominente (autoajustable al contenido). Puede quedar vacío; un título formado
+  solo por espacios se recorta a vacío. Los metadatos de la card (fecha límite, prioridad, columna, documento de origen y tags) se agrupan de forma estructurada y separados visualmente de descripción, adjuntos y comentarios.
 - **R6:** La descripción es **MDX** y se autoguarda con el debounce existente
   (500 ms) mostrando indicador "guardando…/guardado". No acepta componentes
   embebidos.
@@ -52,8 +52,7 @@ Tests:
   los existentes, entrada explícita "crear tag" y eliminación desde el chip.
   Nunca se crea un tag de forma silenciosa.
 - **R10:** El panel permite asignar, cambiar o desvincular (`Sin documento de origen`) el documento de origen en cualquier momento; cuando tiene uno asignado, muestra además el enlace directo a Ground (`/ground?doc=<id>`).
-- **R11:** En el tablero, la card muestra los indicadores de prioridad (punto de
-  color) y de fecha límite; una fecha pasada se muestra como vencida.
+- **R11:** En el tablero, la card muestra la prioridad mediante el borde izquierdo de acento y la fecha límite en la fila inferior de metadatos; una fecha pasada se muestra como vencida.
 - **R12:** Los errores de guardado se muestran en el panel y no descartan lo
   escrito.
 - **R18:** El panel de detalle ofrece la acción `Borrar` con confirmación explícita; al confirmar, la card se elimina definitivamente, se cierra el panel volviendo a `/summit` y desaparece del tablero.
