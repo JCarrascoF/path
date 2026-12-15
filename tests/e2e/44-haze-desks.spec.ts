@@ -319,11 +319,13 @@ test.describe("Haze — Desks", () => {
     const baseUrl = getBaseUrl();
     const tagAlpha = await createTagApi(baseUrl, "alpha");
     const tagBeta = await createTagApi(baseUrl, "beta");
+    const tagGamma = await createTagApi(baseUrl, "gamma");
     const d1 = await createDeskApi(baseUrl, "D1");
     const d2 = await createDeskApi(baseUrl, "D2");
     await createHazeInDeskApi(baseUrl, "d1 alpha", d1.id, [tagAlpha.id]);
-    await createHazeInDeskApi(baseUrl, "d2 beta 1", d2.id, [tagBeta.id]);
+    await createHazeInDeskApi(baseUrl, "d2 beta 1", d2.id, [tagBeta.id, tagGamma.id]);
     await createHazeInDeskApi(baseUrl, "d2 beta 2", d2.id, [tagBeta.id]);
+    await createHazeInDeskApi(baseUrl, "sin etiqueta", d1.id);
 
     await gotoHazeOverview(page);
     await page.waitForTimeout(200);
@@ -343,12 +345,16 @@ test.describe("Haze — Desks", () => {
     await page.locator(`[data-testid="desk-tab"][data-desk-id="${d2.id}"]`).click();
     await expect(page.locator("div[data-haze-id]", { hasText: "nueva idea en beta" })).toBeVisible();
 
-    // Group by tags explicitly
-    await page.locator('[data-testid="desk-actions-btn"]').click();
-    await page.locator('[data-testid="group-desks-by-tags-btn"]').click();
-    await page.getByRole("button", { name: "Agrupar por tags", exact: true }).click();
+    // Reorder all desks by tag proximity from FiltersBar
+    await page.locator('[data-testid="haze-reorder-menu-btn"]').click();
+    await page.locator('[data-testid="haze-reorder-all-btn"]').click();
+    await page.getByRole("button", { name: "Reordenar todos los escritorios", exact: true }).click();
 
-    await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(2);
+    await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(3);
+    const deskNames = await page.locator('[data-testid="desk-tab"]').allInnerTexts();
+    expect(deskNames.some((t) => t.includes("beta · gamma"))).toBe(true);
+    expect(deskNames.some((t) => t.includes("alpha"))).toBe(true);
+    expect(deskNames.some((t) => t.includes("Sin tag"))).toBe(true);
   });
 
   test("T9: desks-collapse-and-auto-expand-on-drag", async ({ page }) => {

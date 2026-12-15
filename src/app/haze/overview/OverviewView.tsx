@@ -952,6 +952,17 @@ export function OverviewView() {
         filters={filters}
         onChange={setFilters}
         onShuffle={handleShuffle}
+        onReorganizeAll={
+          isDeskMode
+            ? () => {
+                if (desks.length > 1) {
+                  setGroupConfirmOpen(true);
+                } else {
+                  void handleGroupByTags();
+                }
+              }
+            : undefined
+        }
         onHoverTagChange={setHoveredTagId}
         resultsCount={sortedHazes.length}
         centerSlot={
@@ -964,13 +975,6 @@ export function OverviewView() {
               onRenameDesk={handleRenameDesk}
               onMergeDesks={handleMergeDesks}
               onGroundDesk={(deskId) => setGroundDeskTarget(deskId)}
-              onGroupByTags={() => {
-                if (desks.length > 1) {
-                  setGroupConfirmOpen(true);
-                } else {
-                  void handleGroupByTags();
-                }
-              }}
               isTemporalMode={isTemporalMode}
               hasActiveFilters={hasActiveFilters}
               matchingHazeIds={hasActiveFilters ? new Set(sortedHazes.map((h) => h.id)) : undefined}
