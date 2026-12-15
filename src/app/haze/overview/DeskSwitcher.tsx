@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Check,
   ChevronDown,
@@ -9,7 +10,6 @@ import {
   MoreHorizontal,
   Plus,
   RotateCcw,
-  Tags,
 } from "lucide-react";
 import type { HazeDesk, HazeDeskPreviewItem } from "@/lib/api";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
@@ -28,7 +28,6 @@ type Props = {
   onRenameDesk: (deskId: string, name: string | null) => Promise<void>;
   onMergeDesks: (sourceDeskIds: string[], targetDeskId: string) => Promise<void>;
   onGroundDesk: (deskId: string) => void;
-  onGroupByTags: () => void;
   isTemporalMode: boolean;
   hasActiveFilters?: boolean;
   matchingHazeIds?: Set<string>;
@@ -179,7 +178,6 @@ export default function DeskSwitcher({
   onRenameDesk,
   onMergeDesks,
   onGroundDesk,
-  onGroupByTags,
   isTemporalMode,
   hasActiveFilters = false,
   matchingHazeIds,
@@ -625,7 +623,7 @@ export default function DeskSwitcher({
       {menuState && (() => {
         const targetDesk = desks.find((d) => d.id === menuState.deskId);
         if (!targetDesk) return null;
-        return (
+        return createPortal(
           <div
             ref={menuWrapRef}
             style={{ top: menuState.top, left: menuState.left }}
@@ -656,20 +654,9 @@ export default function DeskSwitcher({
               >
                 <span>{t("haze.desks.ground")}</span>
               </button>
-              <button
-                type="button"
-                data-testid="group-desks-by-tags-btn"
-                onClick={() => {
-                  setMenuState(null);
-                  onGroupByTags();
-                }}
-                className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs text-ink-primary hover:bg-surface-hover"
-              >
-                <Tags className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
-                <span>{t("haze.desks.groupByTags")}</span>
-              </button>
             </Popover>
-          </div>
+          </div>,
+          document.body
         );
       })()}
     </div>
