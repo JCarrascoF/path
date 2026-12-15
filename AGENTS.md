@@ -61,6 +61,7 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
 - La spec aprobada describe el contrato completo vigente de su capacidad. Actualiza la spec existente cuando cambia una capacidad; no conserves versiones, notas de supersesión ni documentos de tareas temporales. Git conserva el historial.
 - La aprobación de la definición no autoriza implementación. Tras la aprobación, cierra la etapa y espera una petición explícita en una nueva sesión.
 - Antes de implementar, confirma el estado `defined` en el frontmatter de la spec y revisa `docs/PLAN.md`, el flujo y los documentos funcionales/técnicos. Con autorización explícita, crea rama y `PLAN.md` raíz, cambia la spec a `in-progress` y ejecuta los pasos de verificación y cierre de `docs/definition-flow.md`.
+- Si un cambio introduce o modifica tokens de diseño, primitivas compartidas o patrones de interacción reutilizables entre sub-apps (p. ej. DnD, overlays, accesibilidad), ubícalos en `docs/product/` (`technical.md` y `spec/design-system.md`) en lugar de dejarlos solo en la documentación de una sub-app.
 
 ## Alcance de cambios
 
