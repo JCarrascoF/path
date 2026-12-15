@@ -24,7 +24,7 @@ Las *convenciones de repo* (flujo de definición, registro de specs, etc.) sigue
 
 - **Ground — señal y paleta:** `darkMode: "class"` en `tailwind.config.ts`; la clase `.dark`/`.light` se aplica en `<html>` por `usePrefersDark()` en `src/app/providers.tsx`; los tokens de color son variables CSS en `src/app/globals.css` (`:root` y `:root.dark`). Canon en [`ground/spec/theme.md`](../ground/spec/theme.md).
 - **Product — bootstrap antes del primer pintado:** evitar el flash de tema incorrecto en la primera carga es una decisión transversal, no de Ground. Canon pendiente de la spec transversal `spec/theme-initial-render.md`; hasta que exista, el reparto queda fijado aquí y el pendiente consta en la sección *Pendiente de especificar* de [`docs/PLAN.md`](../PLAN.md).
-- **Product — Design System y primitivas UI:** tokens semánticos CSS en `src/app/globals.css` (`:root` y `:root.dark`) expuestos en `tailwind.config.ts`, primitivas compartidas en `src/components/ui/` e iconografía mediante `lucide-react`. Canon en [`spec/design-system.md`](spec/design-system.md).
+- **Product — Design System y primitivas UI:** tokens semánticos CSS en `src/app/globals.css` (`:root` y `:root.dark`, incluidos `--interactive*` y `--motion-*`) expuestos en `tailwind.config.ts`, primitivas compartidas en `src/components/ui/`, estándar transversal de DnD en `src/lib/dnd.ts` e iconografía mediante `lucide-react`. Canon en [`spec/design-system.md`](spec/design-system.md).
 
 ## 4. Release & Deployment
 

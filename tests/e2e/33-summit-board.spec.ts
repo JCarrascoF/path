@@ -1,5 +1,5 @@
 /**
- * docs/summit/spec/board.md — T1–T13 (R1–R17, X1–X7).
+ * docs/summit/spec/board.md — T1–T23 (R1–R17, X1–X7).
  *
  * One test per acceptance criterion, 1:1 with the spec. Card detail, filters and
  * the Ground integration live in their own specs (34-, 35-, ...).
@@ -315,7 +315,7 @@ test.describe("Summit board — §2 cards", () => {
     for (const title of ["uno", "dos", "tres"]) await createCard(page, backlog.id, title);
     await reloadBoard(page);
 
-    await expect(column(page, "Backlog").locator("input[type=checkbox]")).toHaveCount(0);
+    await expect(column(page, "Backlog").locator("input[type=checkbox]").first()).toBeHidden();
     await column(page, "Backlog")
       .getByRole("button", { name: "Acciones de la card uno", exact: true })
       .click();
@@ -327,7 +327,7 @@ test.describe("Summit board — §2 cards", () => {
       "3 seleccionada(s)"
     );
     await page.getByRole("button", { name: "Archivar", exact: true }).click();
-    await expect(column(page, "Backlog").locator("input[type=checkbox]")).toHaveCount(0);
+    await expect(column(page, "Backlog").locator("input[type=checkbox]").first()).toBeHidden();
 
     const after = await getBoard(page);
     expect(after.columns.find((c) => c.name === "Backlog")!.cards).toHaveLength(0);
@@ -448,5 +448,311 @@ test.describe("Summit board — §2 cards", () => {
     await reloadBoard(page);
     await expect(card.getByLabel("Documento de origen")).toBeVisible();
     await expect(card.getByText("ui-tag")).toHaveCount(0);
+  });
+
+  test("T17: card-batch-activation-and-clear — Cmd/Ctrl+Click, hover checkbox, Esc and Deseleccionar todo", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    await createCard(page, backlog.id, "sel-1");
+    await createCard(page, backlog.id, "sel-2");
+    await reloadBoard(page);
+
+    const card1 = column(page, "Backlog")
+      .getByText("sel-1", { exact: true })
+      .locator('xpath=ancestor::*[@role="button"][1]');
+    await card1.click({ modifiers: [process.platform === "darwin" ? "Meta" : "Control"] });
+
+    const bar = page.getByRole("region", { name: "Acciones de la selección" });
+    await expect(bar).toContainText("1 seleccionada(s)");
+    await expect(column(page, "Backlog").getByLabel("Seleccionar card sel-2")).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(bar).toHaveCount(0);
+
+    // Hover checkbox activation
+    await card1.hover();
+    await column(page, "Backlog").getByLabel("Seleccionar card sel-1").check();
+    await column(page, "Backlog").getByLabel("Seleccionar card sel-2").check();
+    await expect(bar).toContainText("2 seleccionada(s)");
+
+    await bar.getByRole("button", { name: "Deseleccionar todo" }).click();
+    await expect(bar).toHaveCount(0);
+  });
+
+  test("T18: card-batch-move-and-multi-drag — batch move keeps selection and multi-drag drops at target position", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    const inProgress = board.columns.find((c) => c.name === "En curso")!;
+    const done = board.columns.find((c) => c.name === "Hecho")!;
+
+    await createCard(page, backlog.id, "m1");
+    await createCard(page, backlog.id, "m2");
+    await createCard(page, inProgress.id, "dest-1");
+    await createCard(page, inProgress.id, "dest-2");
+    await reloadBoard(page);
+
+    await column(page, "Backlog")
+      .getByText("m1", { exact: true })
+      .locator('xpath=ancestor::*[@role="button"][1]')
+      .click({ modifiers: [process.platform === "darwin" ? "Meta" : "Control"] });
+    await column(page, "Backlog").getByLabel("Seleccionar card m2").check();
+
+    // Multi-drag onto dest-2 in En curso -> inserts [m1, m2] before dest-2
+    const m1Loc = column(page, "Backlog").getByText("m1", { exact: true });
+    const dest2Loc = column(page, "En curso").getByText("dest-2", { exact: true });
+    await dragInto(page, m1Loc, dest2Loc);
+
+    await expect(column(page, "En curso").getByTestId("card-title")).toHaveText([
+      "dest-1",
+      "m1",
+      "m2",
+      "dest-2",
+    ]);
+
+    // Selection is preserved after move -> chain "Mover a…" to Hecho
+    const bar = page.getByRole("region", { name: "Acciones de la selección" });
+    await expect(bar).toContainText("2 seleccionada(s)");
+    const moveBtn = bar.getByRole("button", { name: "Mover a…" });
+    await expect(moveBtn).toBeEnabled();
+    await moveBtn.click();
+    await page.getByRole("menuitem", { name: "Hecho" }).click();
+
+    await expect(column(page, "Hecho").getByTestId("card-title")).toHaveText(["m1", "m2"]);
+    await expect(bar).toContainText("2 seleccionada(s)");
+
+    const after = await getBoard(page);
+    const doneCards = after.columns.find((c) => c.id === done.id)!.cards;
+    expect(doneCards.every((c) => c.completedAt !== null)).toBe(true);
+  });
+
+  test("T19: card-batch-fields — priority and dueDate set and clear persist and keep selection", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    const c1 = await createCard(page, backlog.id, "f1");
+    const c2 = await createCard(page, backlog.id, "f2");
+    await reloadBoard(page);
+
+    await column(page, "Backlog")
+      .getByText("f1", { exact: true })
+      .locator('xpath=ancestor::*[@role="button"][1]')
+      .click({ modifiers: [process.platform === "darwin" ? "Meta" : "Control"] });
+    await column(page, "Backlog").getByLabel("Seleccionar card f2").check();
+
+    const bar = page.getByRole("region", { name: "Acciones de la selección" });
+    await bar.getByRole("button", { name: "Prioridad" }).click();
+    await page.getByRole("menuitem", { name: "Alta" }).click();
+    await expect(bar).toContainText("2 seleccionada(s)");
+
+    await bar.getByRole("button", { name: "Fecha límite" }).click();
+    await page.getByLabel("Fecha límite").fill("2027-03-15");
+    await expect(bar).toContainText("2 seleccionada(s)");
+
+    await reloadBoard(page);
+    const mid = await getBoard(page);
+    const midCards = mid.columns
+      .flatMap((c) => c.cards)
+      .filter((c) => c.id === c1.id || c.id === c2.id) as Array<
+      ApiCard & { priority?: string | null; dueDate?: string | null }
+    >;
+    expect(midCards.every((c) => c.priority === "high" && c.dueDate?.startsWith("2027-03-15"))).toBe(
+      true
+    );
+
+    // Clear priority and dueDate
+    await column(page, "Backlog")
+      .getByText("f1", { exact: true })
+      .locator('xpath=ancestor::*[@role="button"][1]')
+      .click({ modifiers: [process.platform === "darwin" ? "Meta" : "Control"] });
+    await column(page, "Backlog").getByLabel("Seleccionar card f2").check();
+
+    await bar.getByRole("button", { name: "Prioridad" }).click();
+    await page.getByRole("menuitem", { name: "Sin prioridad" }).click();
+    await bar.getByRole("button", { name: "Fecha límite" }).click();
+    await page.getByRole("button", { name: "Quitar fecha" }).click();
+
+    await reloadBoard(page);
+    const end = await getBoard(page);
+    const endCards = end.columns
+      .flatMap((c) => c.cards)
+      .filter((c) => c.id === c1.id || c.id === c2.id) as Array<
+      ApiCard & { priority?: string | null; dueDate?: string | null }
+    >;
+    expect(endCards.every((c) => c.priority === null && c.dueDate === null)).toBe(true);
+  });
+
+  test("T20: card-batch-tags-and-filter — tri-state tags and active filter pruning", async ({
+    page,
+  }) => {
+    const t1Res = await page.request.post("/api/tags", { data: { name: "alfa" } });
+    const t1 = (await t1Res.json()) as { id: string };
+    const t2Res = await page.request.post("/api/tags", { data: { name: "beta" } });
+    const t2 = (await t2Res.json()) as { id: string };
+
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    const c1 = await createCard(page, backlog.id, "tg-1");
+    const c2 = await createCard(page, backlog.id, "tg-2");
+    await page.request.patch(`/api/cards/${c1.id}`, { data: { tagIds: [t1.id, t2.id] } });
+    await page.request.patch(`/api/cards/${c2.id}`, { data: { tagIds: [t1.id] } });
+    await reloadBoard(page);
+
+    // Filter by tag alfa
+    await page.getByRole("button", { name: /^Tags/ }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Filtrar por tag alfa" }).click();
+    await page.keyboard.press("Escape");
+
+    await column(page, "Backlog")
+      .getByText("tg-1", { exact: true })
+      .locator('xpath=ancestor::*[@role="button"][1]')
+      .click({ modifiers: [process.platform === "darwin" ? "Meta" : "Control"] });
+    await column(page, "Backlog").getByLabel("Seleccionar card tg-2").check();
+
+    const bar = page.getByRole("region", { name: "Acciones de la selección" });
+    await bar.getByRole("button", { name: "Tags" }).click();
+
+    // beta is partial ("some") -> click adds beta to both
+    const betaBtn = page.locator("button[data-tag-state]", { hasText: "beta" });
+    await expect(betaBtn).toHaveAttribute("data-tag-state", "some");
+    await betaBtn.click();
+    await expect(betaBtn).toHaveAttribute("data-tag-state", "all");
+
+    // alfa is common ("all") -> click removes alfa from both -> filtered out & selection cleared
+    const alfaBtn = page.locator("button[data-tag-state]", { hasText: "alfa" });
+    await expect(alfaBtn).toHaveAttribute("data-tag-state", "all");
+    await alfaBtn.click();
+
+    await expect(column(page, "Backlog").getByText("tg-1")).toHaveCount(0);
+    await expect(column(page, "Backlog").getByText("tg-2")).toHaveCount(0);
+    await expect(bar).toHaveCount(0);
+  });
+
+  test("T21: card-batch-delete-active — batch delete on active cards requires confirmation", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    const c1 = await createCard(page, backlog.id, "del-1");
+    const c2 = await createCard(page, backlog.id, "del-2");
+    await reloadBoard(page);
+
+    await column(page, "Backlog")
+      .getByText("del-1", { exact: true })
+      .locator('xpath=ancestor::*[@role="button"][1]')
+      .click({ modifiers: [process.platform === "darwin" ? "Meta" : "Control"] });
+    await column(page, "Backlog").getByLabel("Seleccionar card del-2").check();
+
+    const bar = page.getByRole("region", { name: "Acciones de la selección" });
+    await bar.getByRole("button", { name: "Eliminar" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Borrar" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await expect(bar).toHaveCount(0);
+    await expect(column(page, "Backlog").getByText("del-1")).toHaveCount(0);
+    await expect(column(page, "Backlog").getByText("del-2")).toHaveCount(0);
+
+    const after = await getBoard(page);
+    expect(after.columns.flatMap((c) => c.cards).some((c) => c.id === c1.id || c.id === c2.id)).toBe(
+      false
+    );
+    expect(after.archived?.some((c) => c.id === c1.id || c.id === c2.id)).toBe(false);
+  });
+
+  test("T22: card-batch-unarchive — selecting archived cards and unarchiving restores them to the active column", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    const c1 = await createCard(page, backlog.id, "ua-1");
+    const c2 = await createCard(page, backlog.id, "ua-2");
+    await page.request.post(`/api/cards/${c1.id}/archive`);
+    await page.request.post(`/api/cards/${c2.id}/archive`);
+
+    await page.goto(`/summit?archived=1`);
+    const row1 = column(page, "Backlog").locator('[data-archived="true"]', { hasText: "ua-1" });
+    await row1.hover();
+    await row1.getByLabel("Seleccionar card ua-1").check();
+    await column(page, "Backlog").getByLabel("Seleccionar card ua-2").check();
+
+    const bar = page.getByRole("region", { name: "Acciones de la selección" });
+    await expect(bar).toContainText("2 seleccionada(s)");
+    // R15: en la vista de archivadas solo hay acciones de ciclo de vida.
+    await expect(bar.getByRole("button", { name: "Mover a…" })).toHaveCount(0);
+    await bar.getByRole("button", { name: "Desarchivar" }).click();
+
+    await expect(bar).toHaveCount(0);
+    const after = await getBoard(page);
+    const backlogCards = after.columns.find((c) => c.id === backlog.id)!.cards;
+    expect(backlogCards.map((c) => c.id)).toContain(c1.id);
+    expect(backlogCards.map((c) => c.id)).toContain(c2.id);
+    expect(after.archived?.some((c) => c.id === c1.id || c.id === c2.id)).toBe(false);
+  });
+
+  test("T23: card-batch-move-under-automatic-order — multi-drag under automatic order keeps the automatic display and ignores the drop position", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    const inProgress = board.columns.find((c) => c.name === "En curso")!;
+
+    const high = await createCard(page, backlog.id, "ao-high");
+    const low = await createCard(page, backlog.id, "ao-low");
+    await createCard(page, inProgress.id, "ao-plain");
+    await page.request.patch(`/api/cards/${high.id}`, { data: { priority: "high" } });
+    await page.request.patch(`/api/cards/${low.id}`, { data: { priority: "low" } });
+
+    const orderSelect = page.getByLabel("Orden de las cards");
+    await orderSelect.selectOption("priority");
+    await expect(column(page, "Backlog").getByTestId("card-title")).toHaveText([
+      "ao-high",
+      "ao-low",
+    ]);
+
+    await column(page, "Backlog")
+      .getByText("ao-high", { exact: true })
+      .locator('xpath=ancestor::*[@role="button"][1]')
+      .click({ modifiers: [process.platform === "darwin" ? "Meta" : "Control"] });
+    await column(page, "Backlog").getByLabel("Seleccionar card ao-low").check();
+
+    // Multi-drag onto ao-plain in En curso: the block changes column, the
+    // display stays automatic (high, low, no-priority last) and the selection
+    // is kept.
+    await dragInto(
+      page,
+      column(page, "Backlog").getByText("ao-high", { exact: true }),
+      column(page, "En curso").getByText("ao-plain", { exact: true })
+    );
+
+    await expect(column(page, "En curso").getByTestId("card-title")).toHaveText([
+      "ao-high",
+      "ao-low",
+      "ao-plain",
+    ]);
+    const bar = page.getByRole("region", { name: "Acciones de la selección" });
+    await expect(bar).toContainText("2 seleccionada(s)");
+
+    // The drop position is ignored under automatic order: back to Manual the
+    // block sits at the end of the target column.
+    await orderSelect.selectOption("manual");
+    await expect(column(page, "En curso").getByTestId("card-title")).toHaveText([
+      "ao-plain",
+      "ao-high",
+      "ao-low",
+    ]);
   });
 });

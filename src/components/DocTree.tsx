@@ -8,9 +8,6 @@ import { useI18n } from "@/lib/i18n";
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
-  useSensor,
-  useSensors,
   useDraggable,
   useDroppable,
   closestCenter,
@@ -20,6 +17,15 @@ import {
   type DragEndEvent,
   type CollisionDetection,
 } from "@dnd-kit/core";
+import {
+  DND_DROP_RING_CLASS,
+  DND_DROP_TARGET_CLASS,
+  DND_OVERLAY_CLASS,
+  DND_SOURCE_CLASS,
+  DND_TRANSITION_CLASS,
+  getDndDropAnimation,
+  useDndSensors,
+} from "@/lib/dnd";
 import type { DocTreeNode, Document } from "@/lib/api";
 
 /**
@@ -86,9 +92,7 @@ export default function DocTree({
   // Track the last "over" doc id from dragOver (used in dragEnd to get the deepest target).
   const lastOverIdRef = useRef<string | null>(null);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
-  );
+  const sensors = useDndSensors();
 
   const flat = nodes.flatMap(collectIds);
   const byId = new Map(flat.map((n) => [n.doc.id, n]));
@@ -309,9 +313,9 @@ export default function DocTree({
             />
           ))}
 
-        <DragOverlay>
+        <DragOverlay dropAnimation={getDndDropAnimation()}>
           {draggingNode ? (
-            <div className="rounded-md border border-blue-400 bg-surface px-2 py-1 text-sm text-ink-primary shadow-lg dark:border-blue-600">
+            <div className={`rounded-md px-2 py-1 text-sm text-ink-primary ${DND_OVERLAY_CLASS}`}>
               {draggingNode.doc.title}
             </div>
           ) : null}
@@ -404,9 +408,9 @@ function ProjectDrop({ projectId, name, isOver }: ProjectDropProps) {
   return (
     <div
       ref={setNodeRef}
-      className={`mt-1 cursor-pointer rounded-md border-2 px-3 py-2 text-sm transition-colors ${
+      className={`mt-1 cursor-pointer rounded-md border-2 px-3 py-2 text-sm ${DND_TRANSITION_CLASS} ${
         isOver || isDroppableOver
-          ? "border-blue-400 bg-blue-50 dark:border-blue-500 dark:bg-blue-900/20"
+          ? DND_DROP_TARGET_CLASS
           : "border-transparent"
       }`}
     >
@@ -466,7 +470,7 @@ function SortableDocNode({
     <div style={{ paddingLeft: `${depth * 14 + 6}px` }}>
       {isDropTarget && (
         <div className="mb-0.5 flex items-center gap-1">
-          <div className="h-0.5 flex-1 rounded bg-blue-400 dark:bg-blue-500" />
+          <div className="h-0.5 flex-1 rounded bg-interactive" />
           <span className="shrink-0 text-[11px] text-link">
             {dropMode === "child" ? `como hijo de ${node.doc.title}` : `después de ${node.doc.title}`}
           </span>
@@ -483,14 +487,15 @@ function SortableDocNode({
           onContextMenu(e.clientX, e.clientY);
         }}
         style={{
-          opacity: isInvalid ? 0.4 : isDragging ? 0.3 : 1,
           cursor: isInvalid ? "not-allowed" : undefined,
         }}
-        className={`group flex items-center gap-1 rounded-md py-1 pr-1.5 text-sm transition-colors ${
+        className={`group flex items-center gap-1 rounded-md py-1 pr-1.5 text-sm ${DND_TRANSITION_CLASS} ${
+          isInvalid || isDragging ? DND_SOURCE_CLASS : ""
+        } ${
           isSelected
             ? "bg-surface-hover font-medium text-ink-primary"
             : "text-ink-secondary hover:bg-surface-hover/60"
-        } ${isDropTarget ? "ring-2 ring-blue-500" : ""}`}
+        } ${isDropTarget ? DND_DROP_RING_CLASS : ""}`}
       >
         <button
           onClick={(e) => {

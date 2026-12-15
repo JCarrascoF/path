@@ -23,7 +23,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 ## §1 Tokens semánticos y paleta única
 
 - **R1 (Escala neutra única y superficies):** toda la UI usa una única escala neutra (`neutral-*` / tokens semánticos en `src/app/globals.css` expuestos en `tailwind.config.ts`) en 3 niveles de superficie (`canvas` = `--background`, `surface` = `white`/`neutral-900`, `elevated` = `white`/`neutral-900` con borde y sombra). Ningún componente en `src/app/` o `src/components/` utiliza clases `gray-*`, `slate-*`, `zinc-*` o `stone-*` (salvo estilos internos de terceros).
-- **R2 (Acento conceptual por sub-app y paleta semántica):** cada sub-app aplica un matiz propio alineado con su concepto sobre neutros cálidos (`Haze`: perla/niebla; `Ground`: tierra/terracota cálido; `Summit`: piedra/grafito hacia cumbre), reflejado en acciones primarias, selecciones activas y fondo de topbar (`--topbar-bg`). El resto de color cromático se reserva exclusivamente para enlaces/foco (`blue-600` / `dark:blue-400`, anillo `focus-visible:ring-blue-500`), estados semánticos (`danger`: `red-600` / `dark:red-400`, `warning`: `amber-600` / `dark:amber-400`, `success`: `emerald-600` / `dark:emerald-400`), indicadores de prioridad/vencimiento y la paleta de `Tag.color` en Summit (con contraste legible en light y dark).
+- **R2 (Acento conceptual por sub-app y paleta semántica):** cada sub-app aplica un matiz propio alineado con su concepto sobre neutros cálidos (`Haze`: perla/niebla; `Ground`: tierra/terracota cálido; `Summit`: piedra/grafito hacia cumbre), reflejado en acciones primarias, selecciones activas y fondo de topbar (`--topbar-bg`). El resto de color cromático se reserva exclusivamente para enlaces/foco e interacción/selección/drop (`--interactive`, `--interactive-ring`, `--interactive-soft` en `globals.css` y `tailwind.config.ts`), estados semánticos (`danger`, `warning`, `success`), indicadores de prioridad/vencimiento y la paleta de `Tag.color` en Haze y Summit (con contraste legible en light y dark, y luminancia configurable en Ajustes → Tags).
 - **R3 (Cobertura light/dark y canvas unificado):** todo token y clase de color/estado (incluidos los indicadores de guardado de Ground y los `input[type="date"]` de Haze `FiltersBar`) tiene contraste legible en `:root` y `:root.dark`. Las tres sub-apps comparten el mismo fondo base de canvas (`--background` / token de canvas).
 
 ## §2 Geometría, tipografía, primitivas e iconografía
@@ -33,7 +33,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
   - Radios: `rounded-md` para controles (`Button`, `Input`, `Select`) y tarjetas compactas de tablero; `rounded-lg` para paneles principales, columnas, cards de overview, popovers y diálogos/drawers.
   - Elevación: `shadow-md` en popovers/menús desplegables; `shadow-lg` en modales y drawers laterales.
   - Tipografía cerrada en 5 roles: título de documento/vista (`text-lg font-medium`), título de diálogo (`text-base font-semibold`), cuerpo/navegación/cards (`text-sm`), controles compactos y metadatos (`text-xs`), y etiquetas de sección/badges (`text-[11px]`, eliminando `text-[10px]`).
-- **R6 (Primitivas compartidas):** los controles repetidos se centralizan en `src/components/ui/` (al menos `Button`, `Input`, `Badge`, `Dialog`, `Popover`, `EmptyState`) y son consumidos por `src/components/` y las tres sub-apps con variantes uniformes.
+- **R6 (Primitivas compartidas):** los controles repetidos se centralizan en `src/components/ui/` (al menos `Button`, `Input`, `Badge`, `Dialog`, `Popover`, `EmptyState`) y componentes transversales como `TagBadge` (`src/components/TagBadge.tsx`, pills de tag con soporte de `Tag.color` y cap de luminancia), consumidos por `src/components/` y las tres sub-apps con variantes uniformes.
 - **R7 (Iconografía SVG uniforme):** todos los iconos de acción e indicadores de UI usan `lucide-react` con tamaño y trazo consistentes. No quedan glifos de texto (`+`, `×`, `✕`, `≡`, `⋯`, `⛶`, `↗`, `✓`, `✗`, `→`) ni el emoji `🏷` como iconos de interfaz.
 
 ## §3 Interacción, accesibilidad y feedback
@@ -50,7 +50,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
   - Las operaciones asíncronas fallidas en Haze (`HazeCapture`, `OverviewView`, `BatchBar`, `ProjectPicker`, `TagPicker`) muestran un mensaje de error visible con `role="alert"`, alineado con Ground y Summit.
   - `HazeCapture` muestra un indicador discreto de guardado (`aria-live="polite"`) alineado con Ground y `CardPanel`.
   - `EmptyState` y los estados de carga comparten tono y tipografía unificados (`text-sm text-ink-muted`).
-  - Las columnas de Summit (`Draggables.tsx`) muestran resaltado visual en el destino durante drag-and-drop (`data-[over=true]`).
+  - Todo drag-and-drop en la app (`DocTree` en Ground; cards y columnas en Summit vía `src/lib/dnd.ts`) comparte estándar visual y físico: origen atenuado (`DND_SOURCE_CLASS` / `DND_CONTAINER_SOURCE_CLASS`), destino resaltado con tokens `interactive` (`DND_DROP_TARGET_CLASS` / `DND_DROP_RING_CLASS`, y `data-[over=true]` en cuerpos de columna), `DragOverlay` elevado (`DND_OVERLAY_CLASS`) con `dropAnimation` ligada a `--motion-duration-normal` / `--motion-ease-out` (desactivada con `prefers-reduced-motion: reduce`), y sensores unificados (`MouseSensor` 5 px + `TouchSensor` 250 ms / 8 px).
 
 ---
 
@@ -59,7 +59,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 - **X1:** No se rediseñan flujos de negocio ni layouts estructurales (p. ej. columnas de Summit, sidebar de Ground, grid de Haze Overview).
 - **X2:** No se sobrescriben los tokens internos de `@mdxeditor/editor` (ver [`docs/ground/spec/theme.md`](../../ground/spec/theme.md) X5).
 - **X3:** No se redefine la paleta de tema: la selección manual (`system`/`light`/`dark`) y la persistencia son responsabilidad de [`docs/ground/spec/theme.md`](../../ground/spec/theme.md) R10–R12, fuera del alcance de esta spec.
-- **X4:** No se implementa el render de `Tag.color` en Haze y Ground (pendiente P4 en [`docs/product/functional.md`](../functional.md)).
+- **X4:** No se implementa el render de `Tag.color` en Ground (pendiente P4 en [`docs/product/functional.md`](../functional.md)).
 - **X5:** No se añade alternativa por teclado al drag-and-drop de Summit (pendiente P5 en `docs/product/functional.md`).
 
 ---
