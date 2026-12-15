@@ -1,5 +1,5 @@
 /**
- * docs/summit/spec/board.md — T1–T13 (R1–R17, X1–X7).
+ * docs/summit/spec/board.md — T1–T22 (R1–R17, X1–X7).
  *
  * One test per acceptance criterion, 1:1 with the spec. Card detail, filters and
  * the Ground integration live in their own specs (34-, 35-, ...).
@@ -668,6 +668,37 @@ test.describe("Summit board — §2 cards", () => {
     expect(after.columns.flatMap((c) => c.cards).some((c) => c.id === c1.id || c.id === c2.id)).toBe(
       false
     );
+    expect(after.archived?.some((c) => c.id === c1.id || c.id === c2.id)).toBe(false);
+  });
+
+  test("T22: card-batch-unarchive — selecting archived cards and unarchiving restores them to the active column", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    const c1 = await createCard(page, backlog.id, "ua-1");
+    const c2 = await createCard(page, backlog.id, "ua-2");
+    await page.request.post(`/api/cards/${c1.id}/archive`);
+    await page.request.post(`/api/cards/${c2.id}/archive`);
+
+    await page.goto(`/summit?archived=1`);
+    const row1 = column(page, "Backlog").locator('[data-archived="true"]', { hasText: "ua-1" });
+    await row1.hover();
+    await row1.getByLabel("Seleccionar card ua-1").check();
+    await column(page, "Backlog").getByLabel("Seleccionar card ua-2").check();
+
+    const bar = page.getByRole("region", { name: "Acciones de la selección" });
+    await expect(bar).toContainText("2 seleccionada(s)");
+    // R15: en la vista de archivadas solo hay acciones de ciclo de vida.
+    await expect(bar.getByRole("button", { name: "Mover a…" })).toHaveCount(0);
+    await bar.getByRole("button", { name: "Desarchivar" }).click();
+
+    await expect(bar).toHaveCount(0);
+    const after = await getBoard(page);
+    const backlogCards = after.columns.find((c) => c.id === backlog.id)!.cards;
+    expect(backlogCards.map((c) => c.id)).toContain(c1.id);
+    expect(backlogCards.map((c) => c.id)).toContain(c2.id);
     expect(after.archived?.some((c) => c.id === c1.id || c.id === c2.id)).toBe(false);
   });
 });

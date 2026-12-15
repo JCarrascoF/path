@@ -103,6 +103,7 @@ Tests:
 - **T19** (card-batch-fields): con varias cards seleccionadas, asignar y luego limpiar prioridad y fecha límite en bloque persiste tras recargar y mantiene la selección.
 - **T20** (card-batch-tags-and-filter): en el selector tri-estado de tags, pulsar un tag presente en solo algunas cards lo añade a todas y pulsar un tag común lo quita de todas; con un filtro activo por tag, al quitar ese tag en bloque las cards salen de la vista y de la selección.
 - **T21** (card-batch-delete-active): seleccionar varias cards activas y pulsar `Borrar` pide confirmación; al confirmar, desaparecen del tablero, no están en archivadas y persiste tras recargar.
+- **T22** (card-batch-unarchive): en la vista de archivadas, seleccionar cards archivadas y pulsar `Desarchivar` las devuelve a su columna activa, la barra solo ofrece acciones de ciclo de vida y la selección se limpia.
 
 ## §3 Límites
 
