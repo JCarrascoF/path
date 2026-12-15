@@ -2,6 +2,10 @@
 
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { FOCUS_RING } from "@/components/ui/Button";
+import {
+  DND_CONTAINER_SOURCE_CLASS,
+  DND_SOURCE_CLASS,
+} from "@/lib/dnd";
 
 /**
  * Piezas arrastrables del tablero (board.md R4, R10–R12).
@@ -14,23 +18,46 @@ export const CARD_DRAG = "card:";
 export const CARD_DROP = "dcard:";
 export const COL_BODY_DROP = "colbody:";
 
-/** Contenedor droppable de una columna completa (cabecera + cuerpo). */
+/** Contenedor droppable de una columna completa (cabecera + cuerpo).
+ * El nodo droppable exterior permanece fijo en su slot flex para que las
+ * colisiones de `dnd-kit` no oscilen mientras la columna interior se desplaza.
+ */
 export function ColumnDropZone({
   columnId,
   label,
+  isDragging,
+  isReordering,
+  style,
   children,
+  wrapperClassName,
   className,
 }: {
   columnId: string;
   label: string;
+  isDragging?: boolean;
+  isReordering?: boolean;
+  style?: React.CSSProperties;
   children: React.ReactNode;
+  wrapperClassName?: string;
   className?: string;
 }) {
   const { setNodeRef } = useDroppable({ id: `${COL_DROP}${columnId}` });
   return (
-    <section ref={setNodeRef} className={className} aria-label={label} data-column-id={columnId}>
-      {children}
-    </section>
+    <div ref={setNodeRef} className={wrapperClassName}>
+      <section
+        style={style}
+        className={`${className ?? ""} ${isDragging ? DND_CONTAINER_SOURCE_CLASS : ""} ${
+          isReordering
+            ? "transition-[transform,opacity] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] motion-reduce:transition-none"
+            : ""
+        }`}
+        aria-label={label}
+        data-column-id={columnId}
+        data-dragging={isDragging ? "true" : undefined}
+      >
+        {children}
+      </section>
+    </div>
   );
 }
 
@@ -49,7 +76,7 @@ export function ColumnBodyDropZone({
     <div
       ref={setNodeRef}
       data-over={isOver ? "true" : undefined}
-      className={`${className ?? ""} rounded-md transition-colors data-[over=true]:bg-surface-hover/70 data-[over=true]:ring-2 data-[over=true]:ring-inset data-[over=true]:ring-blue-500/40`}
+      className={`${className ?? ""} rounded-md transition-colors data-[over=true]:bg-surface-hover/70 data-[over=true]:ring-2 data-[over=true]:ring-inset data-[over=true]:ring-interactive-ring`}
     >
       {children}
     </div>
@@ -68,7 +95,7 @@ export function ColumnDragHandle({ columnId, children }: { columnId: string; chi
       {...listeners}
       data-dragging={isDragging ? "true" : undefined}
       className={`flex items-center gap-2 min-w-0 flex-1 cursor-grab touch-manipulation ${
-        isDragging ? "opacity-40" : ""
+        isDragging ? DND_SOURCE_CLASS : ""
       }`}
     >
       {children}
@@ -80,6 +107,7 @@ export function ColumnDragHandle({ columnId, children }: { columnId: string; chi
 export function DraggableCard({
   cardId,
   priority,
+  isBatchDragging,
   children,
   className,
   style,
@@ -87,10 +115,11 @@ export function DraggableCard({
 }: {
   cardId: string;
   priority?: string | null;
+  isBatchDragging?: boolean;
   children: React.ReactNode;
   className?: string;
   style?: React.CSSProperties;
-  onOpen?: () => void;
+  onOpen?: (e: React.MouseEvent) => void;
 }) {
   const drag = useDraggable({ id: `${CARD_DRAG}${cardId}` });
   const drop = useDroppable({ id: `${CARD_DROP}${cardId}` });
@@ -106,16 +135,16 @@ export function DraggableCard({
       {...drag.listeners}
       role="button"
       tabIndex={0}
-      onClick={onOpen}
+      onClick={(e) => onOpen?.(e)}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          onOpen?.();
+          onOpen?.(e as unknown as React.MouseEvent);
         }
       }}
-      data-dragging={drag.isDragging ? "true" : undefined}
+      data-dragging={drag.isDragging || isBatchDragging ? "true" : undefined}
       data-priority={priority || undefined}
-      className={`${className ?? ""} ${drag.isDragging ? "opacity-40" : ""} ${FOCUS_RING} touch-manipulation`}
+      className={`${className ?? ""} ${drag.isDragging || isBatchDragging ? DND_SOURCE_CLASS : ""} ${FOCUS_RING} touch-manipulation`}
     >
       {children}
     </div>

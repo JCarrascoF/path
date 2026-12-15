@@ -492,6 +492,17 @@ export const api = {
   ) => request<SummitCard>(`/api/cards/${id}`, patch(data)),
   archiveCards: (ids: string[]) =>
     request<{ ok: boolean; count: number }>("/api/cards/batch", post({ ids, action: "archive" })),
+  unarchiveCards: (ids: string[]) =>
+    request<{ ok: boolean; count: number }>("/api/cards/batch", post({ ids, action: "unarchive" })),
+  batchUpdateCards: (data: {
+    ids: string[];
+    priority?: SummitPriority | null;
+    dueDate?: string | null;
+    addTagIds?: string[];
+    removeTagIds?: string[];
+  }) => request<SummitCard[]>("/api/cards/batch", patch(data)),
+  batchMoveCards: (data: { ids: string[]; columnId: string; position?: number }) =>
+    request<{ ok: boolean; count: number }>("/api/cards/batch/move", patch(data)),
   deleteCard: (id: string) =>
     request<{ ok: boolean }>(`/api/cards/${id}`, { method: "DELETE" }),
   deleteCards: (ids: string[]) =>

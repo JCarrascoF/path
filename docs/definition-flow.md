@@ -47,7 +47,7 @@ No usar términos subjetivos sin criterio verificable. Si hay varias interpretac
 
 ### 3. Comprobar el contexto actual
 
-Inspeccionar solo los documentos, código y tests necesarios para localizar la capacidad propietaria y detectar restricciones, dependencias y contradicciones. Identificar si el cambio afecta a una o varias capacidades o cruza el límite de una sub-app. No duplicar una capacidad bajo un nombre nuevo ni ampliar el alcance sin autorización.
+Inspeccionar solo los documentos, código y tests necesarios para localizar la capacidad propietaria y detectar restricciones, dependencias y contradicciones. Identificar si el cambio afecta a una o varias capacidades, cruza el límite de una sub-app o introduce tokens, primitivas UI o patrones transversales (en cuyo caso se ubican en `docs/product/`, p. ej. `product/technical.md` y [`product/spec/design-system.md`](product/spec/design-system.md)). No duplicar una capacidad bajo un nombre nuevo ni ampliar el alcance sin autorización.
 
 ### 4. Actualizar las definiciones vigentes
 

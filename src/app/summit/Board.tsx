@@ -4,16 +4,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
-  MouseSensor,
-  TouchSensor,
   closestCenter,
-  useSensor,
-  useSensors,
   type CollisionDetection,
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import {
+  DND_OVERLAY_CLASS,
+  DND_TRANSITION_CLASS,
+  getDndDropAnimation,
+  useDndSensors,
+} from "@/lib/dnd";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import AppSwitcher from "@/components/AppSwitcher";
@@ -30,9 +32,17 @@ import { useI18n } from "@/lib/i18n";
 import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
 import { Input, Select } from "@/components/ui/Input";
 import { AlertBanner, EmptyState } from "@/components/ui/EmptyState";
-import { api, type SummitBoard, type SummitCard, type SummitColumn } from "@/lib/api";
+import {
+  api,
+  type SummitBoard,
+  type SummitCard,
+  type SummitColumn,
+  type SummitPriority,
+  type Tag,
+} from "@/lib/api";
 import type { SetBoardParams } from "./SummitBoardRoute";
 
+import BatchBar from "./BatchBar";
 import CardIndicators from "./CardIndicators";
 import CardMenu from "./CardMenu";
 import ColumnMenu from "./ColumnMenu";
@@ -103,12 +113,19 @@ export default function Board({
   const [newName, setNewName] = useState("");
   const [deleting, setDeleting] = useState<SummitColumn | null>(null);
   const [pendingDeleteCard, setPendingDeleteCard] = useState<SummitCard | null>(null);
+  const [pendingBatchDelete, setPendingBatchDelete] = useState(false);
+  const [allTags, setAllTags] = useState<Tag[]>([]);
   const [moveTo, setMoveTo] = useState("");
   const [isPending, setIsPending] = useState(false);
   const [selection, setSelection] = useState<string[]>([]);
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [dragCardHeight, setDragCardHeight] = useState(0);
+  const [dragColWidth, setDragColWidth] = useState(0);
+  const [colTargetPos, setColTargetPos] = useState<number | null>(null);
+  const colSlotCentersRef = useRef<number[]>([]);
+  const colDragStartXRef = useRef<number | null>(null);
+  const [lastDragKind, setLastDragKind] = useState<"card" | "col" | null>(null);
   const [activeMobileColId, setActiveMobileColId] = useState<string | null>(null);
   const [addingCardColId, setAddingCardColId] = useState<string | null>(null);
   const [newCardTitle, setNewCardTitle] = useState("");
@@ -126,7 +143,12 @@ export default function Board({
 
   const load = useCallback(async () => {
     try {
-      setBoard(await api.getBoard({ includeArchived: showArchived, order: sortOrder }));
+      const [nextBoard, nextTags] = await Promise.all([
+        api.getBoard({ includeArchived: showArchived, order: sortOrder }),
+        api.getTags(),
+      ]);
+      setBoard(nextBoard);
+      setAllTags(nextTags);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : t("summit.errorLoadBoard"));
@@ -188,6 +210,39 @@ export default function Board({
     await run(() => api.archiveCards(ids));
   };
 
+  const unarchiveSelected = async () => {
+    const ids = selection;
+    setSelection([]);
+    await run(() => api.unarchiveCards(ids));
+  };
+
+  const moveSelectedToColumn = async (columnId: string) => {
+    const ids = columns
+      .flatMap((c) => c.cards)
+      .filter((c) => selection.includes(c.id))
+      .map((c) => c.id);
+    if (ids.length === 0) return;
+    await run(() => api.batchMoveCards({ ids, columnId }));
+  };
+
+  const setSelectedPriority = async (priority: SummitPriority | null) => {
+    if (selection.length === 0) return;
+    await run(() => api.batchUpdateCards({ ids: selection, priority }));
+  };
+
+  const setSelectedDueDate = async (dueDate: string | null) => {
+    if (selection.length === 0) return;
+    await run(() => api.batchUpdateCards({ ids: selection, dueDate }));
+  };
+
+  const updateSelectedTags = async (patch: {
+    addTagIds?: string[];
+    removeTagIds?: string[];
+  }) => {
+    if (selection.length === 0) return;
+    await run(() => api.batchUpdateCards({ ids: selection, ...patch }));
+  };
+
   const submitColumn = async () => {
     const name = newName.trim();
     setAdding(false);
@@ -244,16 +299,49 @@ export default function Board({
     archivedCards
       .filter((card) => card.columnId === columnId)
       .filter((card) => matchesFilters(card, needle, filterTagIds));
+
+  // R16: si tras editar en bloque una card deja de cumplir el filtro activo,
+  // sale de la vista y de la selección.
+  const visibleCardIdSet = new Set([
+    ...visibleColumns.flatMap((c) => c.cards.map((card) => card.id)),
+    ...archivedCards
+      .filter((card) => matchesFilters(card, needle, filterTagIds))
+      .map((card) => card.id),
+  ]);
+  const visibleIdsKey = Array.from(visibleCardIdSet).join(",");
+
+  useEffect(() => {
+    if (!board) return;
+    setSelection((prev) => {
+      const next = prev.filter((id) => visibleCardIdSet.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [board, visibleIdsKey]);
+
+  // Esc limpia la selección cuando no hay un diálogo o input inline abierto (R15).
+  useEffect(() => {
+    if (selection.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (deleting || pendingDeleteCard || pendingBatchDelete || adding || addingCardColId) return;
+      setSelection([]);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [selection.length, deleting, pendingDeleteCard, pendingBatchDelete, adding, addingCardColId]);
+
+  const selectedCards = [
+    ...visibleColumns.flatMap((c) => c.cards),
+    ...archivedCards.filter((c) => matchesFilters(c, needle, filterTagIds)),
+  ].filter((c) => selection.includes(c.id));
   const destinationOptions = deleting
     ? columns.filter((c) => c.id !== deleting.id)
     : [];
 
   // Mouse: umbral corto. Táctil: pulsación larga para no secuestrar el scroll
   // horizontal del canvas (board.md R4, technical.md §4).
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } })
-  );
+  const sensors = useDndSensors();
 
   // Un arrastre de card solo puede caer en una card o en el cuerpo de una
   // columna; un arrastre de columna, solo en otra columna.
@@ -271,23 +359,29 @@ export default function Board({
     []
   );
 
-  /** Índice final de una columna arrastrada, excluyéndola de la lista. */
-  const columnTargetIndex = (movedId: string, overId: string) => {
-    const others = columns.filter((c) => c.id !== movedId).map((c) => c.id);
-    const index = others.indexOf(overId);
-    return index === -1 ? null : index;
+  /** IDs que se mueven en un arrastre de card (bloque seleccionado o card individual). */
+  const movingIdsForDrag = (movedCardId: string): string[] => {
+    if (selection.includes(movedCardId) && selection.length > 1) {
+      return columns
+        .flatMap((c) => c.cards)
+        .filter((c) => selection.includes(c.id))
+        .map((c) => c.id);
+    }
+    return [movedCardId];
   };
 
-  /** Posición final de una card arrastrada (índice entre las demás cards). */
+  /** Posición final de una card o bloque arrastrado (índice entre las demás cards). */
   const cardDropTarget = (
     movedCardId: string,
     overId: string
   ): { columnId: string; position: number } | null => {
+    const movingSet = new Set(movingIdsForDrag(movedCardId));
     if (overId.startsWith(CARD_DROP)) {
       const overCardId = overId.slice(CARD_DROP.length);
+      if (movingSet.has(overCardId)) return null;
       const column = columns.find((c) => c.cards.some((card) => card.id === overCardId));
       if (!column) return null;
-      const others = column.cards.filter((card) => card.id !== movedCardId);
+      const others = column.cards.filter((card) => !movingSet.has(card.id));
       const index = others.findIndex((card) => card.id === overCardId);
       return index === -1 ? null : { columnId: column.id, position: index };
     }
@@ -298,7 +392,7 @@ export default function Board({
       // Suelta en el cuerpo: al final de la columna (R10).
       return {
         columnId,
-        position: column.cards.filter((card) => card.id !== movedCardId).length,
+        position: column.cards.filter((card) => !movingSet.has(card.id)).length,
       };
     }
     return null;
@@ -311,23 +405,29 @@ export default function Board({
     const overId = String(over.id);
     if (activeId === overId) return;
 
-    if (activeId.startsWith(COL_DRAG)) {
-      const movedId = activeId.slice(COL_DRAG.length);
-      const overColumnId = overId.slice(COL_DROP.length);
-      if (overColumnId === movedId) return;
-      const position = columnTargetIndex(movedId, overColumnId);
-      if (position === null) return;
-      void run(() => api.moveColumn(movedId, position));
-      return;
-    }
-
+    // El drag de columnas lo gestiona el wrapper `onDragEnd` del `DndContext`
+    // (posición derivada del puntero); aquí solo hay drag de cards.
     if (activeId.startsWith(CARD_DRAG)) {
-      // Solo se mueve la card arrastrada, nunca una selección (R11).
       const movedCardId = activeId.slice(CARD_DRAG.length);
+      const movingIds = movingIdsForDrag(movedCardId);
       const target = cardDropTarget(movedCardId, overId);
       if (!target) return;
-      // R14: con un orden distinto de `Manual` el arrastre solo cambia de
-      // columna; el orden manual guardado no se toca.
+      if (movingIds.length > 1) {
+        const allInTarget = movingIds.every((id) => {
+          const col = columns.find((c) => c.cards.some((card) => card.id === id));
+          return col?.id === target.columnId;
+        });
+        if (sortOrder !== "manual" && allInTarget) return;
+        void run(() =>
+          api.batchMoveCards({
+            ids: movingIds,
+            columnId: target.columnId,
+            position: sortOrder === "manual" ? target.position : undefined,
+          })
+        );
+        return;
+      }
+      // Con un orden distinto de `Manual` el arrastre solo cambia de columna.
       const source = columns.find((c) => c.cards.some((card) => card.id === movedCardId));
       if (sortOrder !== "manual" && source?.id === target.columnId) return;
       void run(() =>
@@ -347,6 +447,9 @@ export default function Board({
     rawDragTarget && !(sortOrder !== "manual" && sourceCardColumn?.id === rawDragTarget.columnId)
       ? rawDragTarget
       : null;
+  const movedColId = activeDragId?.startsWith(COL_DRAG)
+    ? activeDragId.slice(COL_DRAG.length)
+    : null;
 
   return (
     <div
@@ -488,9 +591,64 @@ export default function Board({
                 setActiveDragId(id);
                 setDragOverId(null);
                 if (id.startsWith(CARD_DRAG)) {
+                  setLastDragKind("card");
                   setDragCardHeight(e.active.rect.current.initial?.height ?? 68);
-                } else {
+                  setDragColWidth(0);
+                  setColTargetPos(null);
+                  colSlotCentersRef.current = [];
+                } else if (id.startsWith(COL_DRAG)) {
+                  setLastDragKind("col");
+                  const colId = id.slice(COL_DRAG.length);
+                  const colEl = document.querySelector<HTMLElement>(`[data-column-id="${colId}"]`);
+                  setDragColWidth(colEl?.offsetWidth ?? 288);
                   setDragCardHeight(0);
+                  const slotCenters = visibleColumns.map((c) => {
+                    const el = document.querySelector<HTMLElement>(`[data-column-id="${c.id}"]`);
+                    if (!el) return 0;
+                    const rect = el.getBoundingClientRect();
+                    return rect.left + rect.width / 2;
+                  });
+                  colSlotCentersRef.current = slotCenters;
+                  const activator = e.activatorEvent;
+                  colDragStartXRef.current =
+                    activator && "clientX" in activator
+                      ? (activator as PointerEvent).clientX
+                      : null;
+                  setColTargetPos(visibleColumns.findIndex((c) => c.id === colId));
+                } else {
+                  setLastDragKind(null);
+                  setDragCardHeight(0);
+                  setDragColWidth(0);
+                  setColTargetPos(null);
+                  colSlotCentersRef.current = [];
+                  colDragStartXRef.current = null;
+                }
+              }}
+              onDragMove={(e) => {
+                if (!movedColId || colTargetPos === null) return;
+                const startX = colDragStartXRef.current;
+                const pointerX =
+                  startX !== null
+                    ? startX + e.delta.x
+                    : e.active.rect.current.translated
+                      ? e.active.rect.current.translated.left +
+                        e.active.rect.current.translated.width / 2
+                      : null;
+                if (pointerX === null) return;
+                const centers = colSlotCentersRef.current;
+                const margin = dragColWidth * 0.1;
+                let nextPos = colTargetPos;
+                while (
+                  nextPos < centers.length - 1 &&
+                  pointerX >= centers[nextPos + 1] - margin
+                ) {
+                  nextPos++;
+                }
+                while (nextPos > 0 && pointerX <= centers[nextPos - 1] + margin) {
+                  nextPos--;
+                }
+                if (nextPos !== colTargetPos) {
+                  setColTargetPos(nextPos);
                 }
               }}
               onDragOver={(e: DragOverEvent) => {
@@ -500,20 +658,61 @@ export default function Board({
                 setActiveDragId(null);
                 setDragOverId(null);
                 setDragCardHeight(0);
+                setDragColWidth(0);
+                setColTargetPos(null);
+                colSlotCentersRef.current = [];
+                colDragStartXRef.current = null;
               }}
               onDragEnd={(e) => {
+                const targetPos = colTargetPos;
                 setActiveDragId(null);
                 setDragOverId(null);
                 setDragCardHeight(0);
+                setDragColWidth(0);
+                setColTargetPos(null);
+                colSlotCentersRef.current = [];
+                colDragStartXRef.current = null;
+                if (String(e.active.id).startsWith(COL_DRAG) && targetPos !== null) {
+                  const movedId = String(e.active.id).slice(COL_DRAG.length);
+                  const sourceIdx = columns.findIndex((c) => c.id === movedId);
+                  if (targetPos !== sourceIdx) {
+                    setBoard((prev) => {
+                      if (!prev) return prev;
+                      const moved = prev.columns.find((c) => c.id === movedId);
+                      if (!moved) return prev;
+                      const nextCols = prev.columns.filter((c) => c.id !== movedId);
+                      nextCols.splice(targetPos, 0, moved);
+                      return { ...prev, columns: nextCols };
+                    });
+                    void run(() => api.moveColumn(movedId, targetPos));
+                  }
+                  return;
+                }
                 void handleDragEnd(e);
               }}
             >
-              {visibleColumns.map((column) => (
+              {visibleColumns.map((column, colIdx) => {
+                const shiftX =
+                  movedColId && colTargetPos !== null && dragColWidth > 0
+                    ? dragPreviewShift({
+                        cardIndex: colIdx,
+                        isMovedCard: column.id === movedColId,
+                        sourceIndex: visibleColumns.findIndex((c) => c.id === movedColId),
+                        sameColumnAsTarget: true,
+                        targetPosition: colTargetPos,
+                        step: dragColWidth + 14,
+                      })
+                    : 0;
+                return (
               <ColumnDropZone
                 key={column.id}
                 columnId={column.id}
                 label={column.name}
-                className="group flex max-h-full w-[calc(100vw-1.5rem)] shrink-0 snap-center flex-col overflow-hidden rounded-xl border border-subtle bg-surface shadow-sm md:min-w-72 md:max-w-[25rem] md:flex-1 md:snap-align-none"
+                isDragging={movedColId === column.id}
+                isReordering={movedColId !== null}
+                style={shiftX ? { transform: `translateX(${shiftX}px)` } : undefined}
+                wrapperClassName="flex max-h-full w-[calc(100vw-1.5rem)] shrink-0 snap-center md:min-w-72 md:max-w-[25rem] md:flex-1 md:snap-align-none"
+                className="group flex max-h-full w-full flex-col overflow-hidden rounded-xl border border-subtle bg-surface shadow-sm"
               >
                 <div className="flex items-center gap-2 border-b border-subtle bg-surface-subtle/60 px-3 py-2.5">
                   <ColumnDragHandle columnId={column.id}>
@@ -595,32 +794,45 @@ export default function Board({
                               step: dragCardHeight + 8,
                             })
                           : 0;
+                      const activeMovingIds = movedCardId ? movingIdsForDrag(movedCardId) : [];
                       return (
                       <DraggableCard
                         key={card.id}
                         cardId={card.id}
                         priority={cardPrefs.priority ? card.priority : null}
-                        style={shiftY ? { transform: `translateY(${shiftY}px)` } : undefined}
-                        onOpen={() =>
-                          router.push(`/summit/card/${card.id}`, { scroll: false })
+                        isBatchDragging={
+                          activeMovingIds.length > 1 && activeMovingIds.includes(card.id)
                         }
-                        className={`group/card flex cursor-grab flex-col gap-2 rounded-lg border border-subtle bg-surface-subtle p-3 text-sm text-ink-primary shadow-sm transition-[transform,background-color,box-shadow] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] motion-reduce:transition-none [@media(hover:hover)]:hover:-translate-y-[1px] [@media(hover:hover)]:hover:bg-surface-hover [@media(hover:hover)]:hover:shadow ${
+                        style={shiftY ? { transform: `translateY(${shiftY}px)` } : undefined}
+                        onOpen={(e) => {
+                          if (e && (e.metaKey || e.ctrlKey)) {
+                            e.preventDefault();
+                            toggleSelection(card.id);
+                            return;
+                          }
+                          router.push(`/summit/card/${card.id}`, { scroll: false });
+                        }}
+                        className={`group/card flex cursor-grab flex-col gap-2 rounded-lg border bg-surface-subtle p-3 text-sm text-ink-primary shadow-sm ${DND_TRANSITION_CLASS} [@media(hover:hover)]:hover:-translate-y-[1px] [@media(hover:hover)]:hover:bg-surface-hover [@media(hover:hover)]:hover:shadow ${
+                          selection.includes(card.id) ? "border-interactive/60" : "border-subtle"
+                        } ${
                           cardPrefs.priority && card.priority ? PRIORITY_BORDER[card.priority] ?? "" : ""
                         }`}
                       >
                         <div className="flex items-start gap-2">
-                          {selection.length > 0 && (
-                            <input
-                              type="checkbox"
-                              aria-label={`Seleccionar card ${card.title || "sin título"}`}
-                              checked={selection.includes(card.id)}
-                              onPointerDown={(e) => e.stopPropagation()}
-                              onClick={(e) => e.stopPropagation()}
-                              onKeyDown={(e) => e.stopPropagation()}
-                              onChange={() => toggleSelection(card.id)}
-                              className={`mt-0.5 shrink-0 rounded accent-blue-600 ${FOCUS_RING}`}
-                            />
-                          )}
+                          <input
+                            type="checkbox"
+                            aria-label={`Seleccionar card ${card.title || "sin título"}`}
+                            checked={selection.includes(card.id)}
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            onChange={() => toggleSelection(card.id)}
+                            className={`mt-0.5 shrink-0 rounded accent-interactive transition-[width,opacity] duration-[var(--motion-duration-fast)] ${
+                              selection.length > 0
+                                ? "w-3.5 opacity-100"
+                                : "w-0 overflow-hidden opacity-0 [@media(hover:hover)]:group-hover/card:w-3.5 [@media(hover:hover)]:group-hover/card:opacity-100 focus-visible:w-3.5 focus-visible:opacity-100"
+                            } ${FOCUS_RING}`}
+                          />
                           <span
                             data-testid="card-title"
                             style={contentFontStyle()}
@@ -674,8 +886,19 @@ export default function Board({
                     <div
                       key={card.id}
                       data-archived="true"
-                      className="flex items-center gap-2 rounded-lg border border-dashed border-subtle bg-surface-subtle/60 px-2.5 py-2 text-sm text-ink-muted opacity-65"
+                      className="group/archived flex items-center gap-2 rounded-lg border border-dashed border-subtle bg-surface-subtle/60 px-2.5 py-2 text-sm text-ink-muted opacity-65"
                     >
+                      <input
+                        type="checkbox"
+                        aria-label={`Seleccionar card ${card.title || "sin título"}`}
+                        checked={selection.includes(card.id)}
+                        onChange={() => toggleSelection(card.id)}
+                        className={`shrink-0 rounded accent-interactive transition-[width,opacity] duration-[var(--motion-duration-fast)] ${
+                          selection.length > 0
+                            ? "w-3.5 opacity-100"
+                            : "w-0 overflow-hidden opacity-0 [@media(hover:hover)]:group-hover/archived:w-3.5 [@media(hover:hover)]:group-hover/archived:opacity-100 focus-visible:w-3.5 focus-visible:opacity-100"
+                        } ${FOCUS_RING}`}
+                      />
                       <Badge variant="neutral" title={t("summit.archivedBadge")} className="shrink-0">
                         {t("summit.archivedBadge")}
                       </Badge>
@@ -756,20 +979,30 @@ export default function Board({
                   )}
                 </ColumnBodyDropZone>
               </ColumnDropZone>
-              ))}
-              <DragOverlay dropAnimation={{ duration: 180, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}>
+                );
+              })}
+              <DragOverlay dropAnimation={lastDragKind === "col" ? null : getDndDropAnimation()}>
                 {(() => {
                   if (!activeDragId) return null;
                   if (activeDragId.startsWith(CARD_DRAG)) {
                     const id = activeDragId.slice(CARD_DRAG.length);
                     const card = columns.flatMap((c) => c.cards).find((c) => c.id === id);
                     if (!card) return null;
+                    const movingCount = movingIdsForDrag(id).length;
                     return (
                       <div
-                        className={`flex w-72 rotate-1 scale-[1.02] cursor-grabbing flex-col gap-2 rounded-lg border border-default bg-surface p-3 text-sm text-ink-primary shadow-lg ${
+                        className={`relative flex w-72 flex-col gap-2 rounded-lg p-3 text-sm text-ink-primary ${DND_OVERLAY_CLASS} ${
                           cardPrefs.priority && card.priority ? PRIORITY_BORDER[card.priority] ?? "" : ""
                         }`}
                       >
+                        {movingCount > 1 && (
+                          <Badge
+                            variant="neutral"
+                            className="absolute -right-2 -top-2 bg-interactive text-white shadow"
+                          >
+                            {movingCount}
+                          </Badge>
+                        )}
                         <span
                           style={contentFontStyle()}
                           className="line-clamp-3 break-words font-normal leading-snug"
@@ -784,11 +1017,41 @@ export default function Board({
                   }
                   if (activeDragId.startsWith(COL_DRAG)) {
                     const id = activeDragId.slice(COL_DRAG.length);
-                    const col = columns.find((c) => c.id === id);
+                    const col = visibleColumns.find((c) => c.id === id);
                     if (!col) return null;
+                    const previewCards = col.cards.slice(0, 3);
                     return (
-                      <div className="w-72 rounded-xl border border-default bg-surface px-3 py-2.5 text-sm font-semibold text-ink-primary shadow-lg">
-                        {col.name}
+                      <div className={`w-72 overflow-hidden rounded-xl ${DND_OVERLAY_CLASS}`}>
+                        <div className="flex items-center gap-2 border-b border-subtle bg-surface-subtle/60 px-3 py-2.5">
+                          <span className="truncate text-sm font-semibold text-ink-primary">
+                            {col.name}
+                          </span>
+                          {col.isDone && (
+                            <Badge variant="success" className="shrink-0">
+                              {t("summit.doneColumn")}
+                            </Badge>
+                          )}
+                          <span className="ml-auto shrink-0 text-xs font-medium text-ink-muted">
+                            {col.cards.length}
+                          </span>
+                        </div>
+                        {previewCards.length > 0 && (
+                          <div className="flex flex-col gap-1.5 p-2.5">
+                            {previewCards.map((c) => (
+                              <div
+                                key={c.id}
+                                className="truncate rounded-md border border-subtle bg-surface-subtle px-2.5 py-1.5 text-xs text-ink-secondary"
+                              >
+                                {c.title || t("summit.cardUntitled")}
+                              </div>
+                            ))}
+                            {col.cards.length > 3 && (
+                              <span className="px-1 text-[11px] text-ink-muted">
+                                +{col.cards.length - 3}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     );
                   }
@@ -833,31 +1096,22 @@ export default function Board({
         </div>
       )}
 
-      {selection.length > 0 && (
-        <div
-          role="region"
-          aria-label={t("summit.actionsSelection")}
-          className="flex items-center gap-3 border-t border-subtle bg-surface px-4 py-2"
-        >
-          <span className="text-xs text-ink-secondary">
-            {t("summit.selectedCount").replace("{count}", String(selection.length))}
-          </span>
-          <Button
-            variant="secondary"
-            size="xs"
-            disabled={isPending}
-            onClick={() => void archiveSelected()}
-          >
-            {t("summit.archive")}
-          </Button>
-          <Button
-            variant="link"
-            size="xs"
-            onClick={() => setSelection([])}
-          >
-            {t("summit.deselectAll")}
-          </Button>
-        </div>
+      {selectedCards.length > 0 && (
+        <BatchBar
+          selectedCards={selectedCards}
+          hasArchived={archivedCards.some((c) => selection.includes(c.id))}
+          columns={columns}
+          allTags={allTags}
+          isPending={isPending}
+          onMoveToColumn={moveSelectedToColumn}
+          onSetPriority={setSelectedPriority}
+          onSetDueDate={setSelectedDueDate}
+          onUpdateTags={updateSelectedTags}
+          onArchive={archiveSelected}
+          onUnarchive={unarchiveSelected}
+          onRequestDelete={() => setPendingBatchDelete(true)}
+          onClearSelection={() => setSelection([])}
+        />
       )}
 
       {deleting && (
@@ -911,6 +1165,25 @@ export default function Board({
             setPendingDeleteCard(null);
             setSelection((prev) => prev.filter((id) => id !== card.id));
             void run(() => api.deleteCard(card.id));
+          }}
+          body={t("summit.deleteCardBody")}
+        />
+      )}
+
+      {pendingBatchDelete && (
+        <ConfirmDialog
+          title={t("summit.deleteSelectedTitle").replace(
+            "{count}",
+            String(selection.length)
+          )}
+          confirmLabel={t("haze.confirm")}
+          isPending={isPending}
+          onCancel={() => setPendingBatchDelete(false)}
+          onConfirm={() => {
+            const ids = selection;
+            setPendingBatchDelete(false);
+            setSelection([]);
+            void run(() => api.deleteCards(ids));
           }}
           body={t("summit.deleteCardBody")}
         />
