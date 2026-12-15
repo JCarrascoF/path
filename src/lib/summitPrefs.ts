@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
+import type { SummitCard } from "@/lib/api";
 
 export type SummitCardDisplayPrefs = {
   tags: boolean;
@@ -93,4 +94,21 @@ export function useSummitCardPrefs(): [
     setSummitCardPrefs(patch);
   }, []);
   return [prefs, update];
+}
+
+/**
+ * Visibilidad de cada indicador de la card del tablero según las prefs de
+ * display (board.md R18/R20). Fuente única consumida por `Board` y
+ * `CardIndicators` para que las condiciones no se disparen.
+ */
+export function summitIndicatorVisibility(
+  card: SummitCard,
+  prefs: SummitCardDisplayPrefs,
+): { dueDate: boolean; comments: boolean; attachments: boolean; sourceDoc: boolean } {
+  return {
+    dueDate: prefs.dueDate && Boolean(card.dueDate),
+    comments: prefs.comments && (card.commentsCount ?? 0) > 0,
+    attachments: prefs.attachments && (card.attachmentsCount ?? 0) > 0,
+    sourceDoc: prefs.sourceDoc && Boolean(card.sourceDocumentId),
+  };
 }

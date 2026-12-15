@@ -5,6 +5,7 @@ import type { SummitCard } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import {
   DEFAULT_SUMMIT_CARD_PREFS,
+  summitIndicatorVisibility,
   type SummitCardDisplayPrefs,
 } from "@/lib/summitPrefs";
 
@@ -43,10 +44,12 @@ export default function CardIndicators({
   prefs?: SummitCardDisplayPrefs;
 }) {
   const { t } = useI18n();
-  const hasComments = prefs.comments && (card.commentsCount ?? 0) > 0;
-  const hasAttachments = prefs.attachments && (card.attachmentsCount ?? 0) > 0;
-  const hasSourceDoc = prefs.sourceDoc && Boolean(card.sourceDocumentId);
-  const showDueDate = prefs.dueDate && Boolean(card.dueDate);
+  const {
+    dueDate: showDueDate,
+    comments: hasComments,
+    attachments: hasAttachments,
+    sourceDoc: hasSourceDoc,
+  } = summitIndicatorVisibility(card, prefs);
   if (!showDueDate && !hasComments && !hasAttachments && !hasSourceDoc) return null;
 
   const overdue = showDueDate && card.dueDate ? isOverdue(card.dueDate) : false;
