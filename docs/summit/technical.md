@@ -184,13 +184,11 @@ conflicto si la precondición no se cumple (p. ej. borrar la última columna).
 - **Borrar una columna:** en una transacción se mueven sus cards al destino
   (`moveToColumnId`) —activas primero en su orden relativo, archivadas después—,
   se borra la columna y se reindexan las restantes.
-- **Cliente:** `dnd-kit` con `MouseSensor` (umbral de 5 px) + `TouchSensor`
-  (pulsación larga, `delay` 250 ms / `tolerance` 8) para no secuestrar el scroll
-  horizontal del canvas. Si la card arrastrada no está en `selection`, mueve solo
+- **Cliente:** `dnd-kit` usando los sensores y clases transversales de `src/lib/dnd.ts` (`useDndSensors()`, `DND_OVERLAY_CLASS`, `getDndDropAnimation()`, `DND_TRANSITION_CLASS`; canon en [`product/spec/design-system.md`](../product/spec/design-system.md) R11). Si la card arrastrada no está en `selection`, mueve solo
   esa card (`PATCH /api/cards/:id/move`); si pertenece a `selection`, mueve todo
   el bloque seleccionado en su orden visual relativo (`PATCH /api/cards/batch/move`).
-  El drag de columna se activa desde el asa de la cabecera (nombre + badge), no desde
-  toda la cabecera: el menú `⋯` vive en ella y el asa capturaría sus clics.
+  El drag de columna usa `ColumnDropZone` y `ColumnDragHandle` (cabecera, sin capturar
+  los clics del menú `⋯`) con desplazamiento horizontal de previsualización (`translateX`).
 - **Detección de colisiones filtrada por tipo:** un arrastre de columna solo
   considera zonas de columna; uno de card, solo cards y cuerpos de columna, con
   `closestCenter` sobre ese subconjunto.
