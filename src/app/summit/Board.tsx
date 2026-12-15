@@ -405,23 +405,8 @@ export default function Board({
     const overId = String(over.id);
     if (activeId === overId) return;
 
-    if (activeId.startsWith(COL_DRAG)) {
-      const movedId = activeId.slice(COL_DRAG.length);
-      const sourceIdx = columns.findIndex((c) => c.id === movedId);
-      const position = colTargetPos;
-      if (position === null || position === sourceIdx) return;
-      setBoard((prev) => {
-        if (!prev) return prev;
-        const moved = prev.columns.find((c) => c.id === movedId);
-        if (!moved) return prev;
-        const nextCols = prev.columns.filter((c) => c.id !== movedId);
-        nextCols.splice(position, 0, moved);
-        return { ...prev, columns: nextCols };
-      });
-      void run(() => api.moveColumn(movedId, position));
-      return;
-    }
-
+    // El drag de columnas lo gestiona el wrapper `onDragEnd` del `DndContext`
+    // (posición derivada del puntero); aquí solo hay drag de cards.
     if (activeId.startsWith(CARD_DRAG)) {
       const movedCardId = activeId.slice(CARD_DRAG.length);
       const movingIds = movingIdsForDrag(movedCardId);
