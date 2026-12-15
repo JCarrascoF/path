@@ -45,6 +45,7 @@ type Props = {
   filters: OverviewFilters;
   onChange: (f: OverviewFilters) => void;
   onShuffle?: () => void;
+  onReorganizeAll?: () => void;
   onHoverTagChange?: (tagId: string | null) => void;
   resultsCount?: number;
   centerSlot?: ReactNode;
@@ -63,6 +64,7 @@ export default function FiltersBar({
   filters,
   onChange,
   onShuffle,
+  onReorganizeAll,
   onHoverTagChange,
   resultsCount,
   centerSlot,
@@ -72,6 +74,7 @@ export default function FiltersBar({
   const [tagQuery, setTagQuery] = useState("");
   const [tagOpen, setTagOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
+  const [reorderOpen, setReorderOpen] = useState(false);
   const [activeTagIdx, setActiveTagIdx] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -81,6 +84,8 @@ export default function FiltersBar({
   const tagSearchInputRef = useRef<HTMLInputElement | null>(null);
   const dateWrapRef = useRef<HTMLDivElement | null>(null);
   const dateBtnRef = useRef<HTMLButtonElement | null>(null);
+  const reorderWrapRef = useRef<HTMLDivElement | null>(null);
+  const reorderMenuBtnRef = useRef<HTMLButtonElement | null>(null);
   const { t } = useI18n();
 
   useEffect(() => {
@@ -157,6 +162,28 @@ export default function FiltersBar({
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [dateOpen]);
+
+  // Outside click & Escape for Reorder popover
+  useEffect(() => {
+    if (!reorderOpen) return;
+    const onMouseDown = (e: MouseEvent) => {
+      if (reorderWrapRef.current && !reorderWrapRef.current.contains(e.target as Node)) {
+        setReorderOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setReorderOpen(false);
+        reorderMenuBtnRef.current?.focus();
+      }
+    };
+    document.addEventListener("mousedown", onMouseDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [reorderOpen]);
 
   const cycleTag = (id: string) => {
     if (filters.tagsSelected.includes(id)) {
@@ -626,18 +653,72 @@ export default function FiltersBar({
         </div>
 
         {onShuffle && (
-          <Button
-            variant="secondary"
-            size="xs"
-            data-testid="haze-reorder-btn"
-            aria-label={t("haze.reorder")}
-            title={t("haze.reorder")}
-            onClick={onShuffle}
-            className="hidden rounded-full bg-surface shadow-sm sm:inline-flex"
-          >
-            <Shuffle className="h-3 w-3" aria-hidden="true" />
-            <span className="hidden xl:inline">{t("haze.reorder")}</span>
-          </Button>
+          <div ref={reorderWrapRef} className="relative hidden sm:inline-flex">
+            <div className="inline-flex items-center rounded-full border border-default bg-surface shadow-sm">
+              <Button
+                variant="secondary"
+                size="xs"
+                data-testid="haze-reorder-btn"
+                aria-label={t("haze.reorder")}
+                title={t("haze.reorder")}
+                onClick={() => {
+                  setReorderOpen(false);
+                  onShuffle();
+                }}
+                className="rounded-l-full rounded-r-none border-0 bg-transparent shadow-none"
+              >
+                <Shuffle className="h-3 w-3" aria-hidden="true" />
+                <span className="hidden xl:inline">{t("haze.reorder")}</span>
+              </Button>
+              {onReorganizeAll && (
+                <button
+                  ref={reorderMenuBtnRef}
+                  type="button"
+                  data-testid="haze-reorder-menu-btn"
+                  aria-label={t("haze.reorderMenu")}
+                  aria-haspopup="menu"
+                  aria-expanded={reorderOpen}
+                  onClick={() => setReorderOpen((v) => !v)}
+                  className={`inline-flex h-7 items-center justify-center rounded-r-full border-l border-subtle px-1.5 text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
+                >
+                  <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            {reorderOpen && onReorganizeAll && (
+              <Popover
+                role="menu"
+                className="absolute right-0 top-full z-30 mt-1.5 min-w-[185px] p-1"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="haze-reorder-desk-btn"
+                  onClick={() => {
+                    setReorderOpen(false);
+                    onShuffle();
+                  }}
+                  className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs text-ink-primary hover:bg-surface-hover"
+                >
+                  <Shuffle className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+                  <span>{t("haze.reorderDesk")}</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="haze-reorder-all-btn"
+                  onClick={() => {
+                    setReorderOpen(false);
+                    onReorganizeAll();
+                  }}
+                  className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs text-ink-primary hover:bg-surface-hover"
+                >
+                  <Shuffle className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+                  <span>{t("haze.reorderAll")}</span>
+                </button>
+              </Popover>
+            )}
+          </div>
         )}
       </div>
     </div>

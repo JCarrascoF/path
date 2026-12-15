@@ -153,21 +153,42 @@ export function computeDeskLayout(
     });
   }
 
-  // Pass 2: Place remaining cards into an expanded rectangular distribution.
-  const autoCount = items.filter((it) => it.posX == null || it.posY == null).length;
+  // Pass 2: Place remaining cards into an expanded rectangular distribution,
+  // pre-grouped by primary tag so related cards settle near each other.
+  const autoItems = items.filter((it) => !positions[it.id]);
+  const autoCount = autoItems.length;
   // Adaptive rectangular spread: slightly inset when few cards, full desk when dense
   const spreadFactor = autoCount <= 4 ? 0.68 : autoCount <= 9 ? 0.84 : 1.0;
 
-  for (const item of items) {
+  const tagCountsInDesk = new Map<string, number>();
+  for (const it of items) {
+    for (const tid of it.tagIds ?? []) {
+      tagCountsInDesk.set(tid, (tagCountsInDesk.get(tid) ?? 0) + 1);
+    }
+  }
+  const getGroupKey = (it: DeskLayoutInput): string => {
+    const tags = it.tagIds ?? [];
+    if (tags.length === 0) return "\uffff";
+    return [...tags].sort((a, b) => {
+      const diff = (tagCountsInDesk.get(b) ?? 0) - (tagCountsInDesk.get(a) ?? 0);
+      return diff !== 0 ? diff : a.localeCompare(b);
+    })[0];
+  };
+  const sortedAutoItems = [...autoItems].sort((a, b) =>
+    getGroupKey(a).localeCompare(getGroupKey(b))
+  );
+
+  for (const item of sortedAutoItems) {
     if (positions[item.id]) continue;
     const seed = (hashHazeId(item.id) ^ salt) >>> 0;
     const { width, estHeight } = getEstimatedCardDims(item, usableWidth, seed);
     const maxX = Math.max(PADDING_X, containerWidth - PADDING_X - width);
     const maxYInViewport = Math.max(PADDING_Y, effectiveHeight - estHeight - PADDING_Y);
 
-    // Soft tag-affinity target inside the rectangular region
+    // Tag-affinity target inside the rectangular region
     let targetCX = deskCenterX;
     let targetCY = deskCenterY;
+    let hasTagAffinity = false;
     const tags = item.tagIds ?? [];
     if (tags.length > 0 && placedRects.length > 0) {
       let sumX = 0;
@@ -185,8 +206,9 @@ export function computeDeskLayout(
         }
       }
       if (totalWeight > 0) {
-        targetCX = deskCenterX * 0.55 + (sumX / totalWeight) * 0.45;
-        targetCY = deskCenterY * 0.55 + (sumY / totalWeight) * 0.45;
+        hasTagAffinity = true;
+        targetCX = deskCenterX * 0.15 + (sumX / totalWeight) * 0.85;
+        targetCY = deskCenterY * 0.15 + (sumY / totalWeight) * 0.85;
       }
     }
 
@@ -263,7 +285,9 @@ export function computeDeskLayout(
           if (Math.abs(c.y - p.top) < 18) alignPenalty += 0.2;
         }
 
-        const score = rectDist * 0.55 + tagDist * 0.35 + alignPenalty;
+        const score = hasTagAffinity
+          ? tagDist * 0.7 + rectDist * 0.2 + alignPenalty
+          : rectDist * 0.85 + alignPenalty;
         if (score < bestScore) {
           bestScore = score;
           chosen = c;
