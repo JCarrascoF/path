@@ -44,7 +44,7 @@ function TriStateCheckbox({
       readOnly
       tabIndex={-1}
       checked={state === "all"}
-      className="pointer-events-none h-3.5 w-3.5 shrink-0 rounded accent-blue-600"
+      className="pointer-events-none h-3.5 w-3.5 shrink-0 rounded accent-interactive"
     />
   );
 }
