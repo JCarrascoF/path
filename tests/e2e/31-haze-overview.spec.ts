@@ -516,9 +516,11 @@ test.describe("Haze — §7 Cross-cutting", () => {
   });
 
   test("T20: overview-desk-shuffle", async ({ page }) => {
-    await createHazeApi(getBaseUrl(), "desk note one");
-    await createHazeApi(getBaseUrl(), "desk note two");
-    await createHazeApi(getBaseUrl(), "desk note three");
+    const tAlpha = await createTagApi(getBaseUrl(), "alpha");
+    const tBeta = await createTagApi(getBaseUrl(), "beta");
+    await createHazeApi(getBaseUrl(), "desk note one", [tAlpha.id]);
+    await createHazeApi(getBaseUrl(), "desk note two", [tAlpha.id]);
+    await createHazeApi(getBaseUrl(), "desk note three", [tBeta.id]);
 
     await gotoHazeOverview(page);
     const cards = page.locator("[data-haze-id]");
@@ -530,7 +532,8 @@ test.describe("Haze — §7 Cross-cutting", () => {
         return `${Math.round(r.left)},${Math.round(r.top)}`;
       })
     );
-    await page.locator('[data-testid="haze-reorder-btn"]').click();
+    await page.locator('[data-testid="haze-reorder-menu-btn"]').click();
+    await page.locator('[data-testid="haze-reorder-desk-btn"]').click();
     await expect
       .poll(async () =>
         cards.evaluateAll((els) =>
