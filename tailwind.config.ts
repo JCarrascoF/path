@@ -38,6 +38,11 @@ const config: Config = {
         danger: "var(--danger)",
         warning: "var(--warning)",
         success: "var(--success)",
+        interactive: {
+          DEFAULT: "var(--interactive)",
+          ring: "var(--interactive-ring)",
+          soft: "var(--interactive-soft)",
+        },
         link: "var(--link)",
       },
     },
