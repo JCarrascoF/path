@@ -89,8 +89,8 @@ Una card **es** una tarea: no hay una entidad separada de la tarjeta visual.
 ### 3.1. Tablero
 
 - **Cabecera:** selector de vistas guardadas, barra de filtros, selector de orden y control de archivadas.
-- **Columnas:** cabecera con nombre, contador y menú de acciones (renombrar, borrar, marcar como final) visible al hover, con foco de teclado y en táctil.
-- **Añadir columna:** botón `+` al final del canvas.
+- **Columnas:** carriles de altura completa en desktop con ancho fluido (mínimo y máximo acotados) y scroll horizontal si exceden el viewport; cabecera con nombre, contador, botón rápido `+` para añadir card, badge discreto si es columna final y menú de acciones (renombrar, borrar, marcar como final) visible al hover, con foco de teclado y en táctil.
+- **Añadir columna:** botón `+ Nueva columna` al final del canvas.
 - **Cards:** arrastrables con ratón y con dedo. Arrastrar mueve una card a la vez; la selección múltiple se usa para acciones en bloque, no para arrastrar.
 - **Reordenar columnas:** arrastrando la cabecera. En táctil, con pulsación larga, para no competir con el scroll horizontal.
 - **Estados vacíos:** tablero sin cards, columna sin cards y filtro sin resultados son estados distintos con su propio mensaje.

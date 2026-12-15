@@ -156,3 +156,11 @@ export function useEditorFontSize(): [number, (next: number) => void] {
   const setSize = useCallback((next: number) => setEditorFontSize(next), []);
   return [size, setSize];
 }
+
+/**
+ * Fuente de contenido de lectura escalada por el tamaño de fuente del editor
+ * (theme.md R15): `baseRem` × `--content-font-scale` (lo fija `providers.tsx`).
+ */
+export function contentFontStyle(baseRem = 1): { fontSize: string } {
+  return { fontSize: `calc(${baseRem}rem * var(--content-font-scale))` };
+}

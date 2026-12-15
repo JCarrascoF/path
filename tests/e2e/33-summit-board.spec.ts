@@ -401,4 +401,52 @@ test.describe("Summit board — §2 cards", () => {
     expect(after.columns.flatMap((c) => c.cards).some((c) => c.id === card.id)).toBe(false);
     expect(after.archived?.some((c) => c.id === card.id)).toBe(false);
   });
+
+  test("T16: card-display-prefs — Settings → Summit controls visible card metadata", async ({
+    page,
+  }) => {
+    const projRes = await page.request.post("/api/projects", { data: { name: "P" } });
+    const proj = (await projRes.json()) as { id: string };
+    const docRes = await page.request.post(`/api/projects/${proj.id}/docs`, {
+      data: { title: "Doc origen" },
+    });
+    const doc = (await docRes.json()) as { id: string };
+    const tagRes = await page.request.post("/api/tags", { data: { name: "ui-tag" } });
+    const tag = (await tagRes.json()) as { id: string };
+
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    const cardRes = await page.request.post("/api/cards", {
+      data: {
+        columnId: backlog.id,
+        title: "Card configurable",
+        sourceDocumentId: doc.id,
+      },
+    });
+    const createdCard = (await cardRes.json()) as { id: string };
+    await page.request.patch(`/api/cards/${createdCard.id}`, {
+      data: { tagIds: [tag.id] },
+    });
+    await reloadBoard(page);
+
+    const card = column(page, "Backlog")
+      .getByText("Card configurable", { exact: true })
+      .locator('xpath=ancestor::*[@role="button"][1]');
+    await expect(card.getByText("ui-tag")).toBeVisible();
+    await expect(card.getByLabel("Documento de origen")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Ajustes" }).click();
+    await page.getByTestId("settings-tab-summit").click();
+    await page.getByLabel("Indicador de documento vinculado").check();
+    await page.getByLabel("Tags").uncheck();
+    await page.getByRole("button", { name: "Cerrar" }).last().click();
+
+    await expect(card.getByLabel("Documento de origen")).toBeVisible();
+    await expect(card.getByText("ui-tag")).toHaveCount(0);
+
+    await reloadBoard(page);
+    await expect(card.getByLabel("Documento de origen")).toBeVisible();
+    await expect(card.getByText("ui-tag")).toHaveCount(0);
+  });
 });

@@ -18,7 +18,7 @@ owner: TBD
 
 - **R1:** En el primer acceso, el tablero se inicializa con tres columnas:
   `Backlog`, `En curso` y `Hecho` (esta última marcada como final).
-- **R2:** El botón `+` al final del canvas crea una columna al final. El nombre no
+- **R2:** El botón `+ Nueva columna` al final del canvas crea una columna al final. El nombre no
   puede ser vacío (se recorta y se limita a 50 caracteres).
 - **R3:** Cada columna expone un menú `⋯` en el extremo derecho de su cabecera con
   renombrar, borrar y marcar/desmarcar como final. El disparador es visible al
@@ -30,8 +30,7 @@ owner: TBD
 - **R6:** No se puede borrar la única columna que queda: la acción está deshabilitada.
 - **R7:** Marcar o desmarcar una columna como final no altera `completedAt` de sus
   cards actuales; solo afecta a las que entren o salgan después.
-- **R8:** Si las columnas no caben en el ancho disponible, el canvas hace scroll
-  horizontal sin romper el layout.
+- **R8:** En pantallas medianas y anchas (`md+`), las columnas se ajustan verticalmente a su contenido hasta el alto máximo disponible del canvas (con scroll vertical interno cuando lo superan) y tienen ancho fluido entre un mínimo (`288 px`) y un máximo (`~400 px`); si las columnas no caben en el ancho disponible, el canvas hace scroll horizontal sin romper el layout. La columna marcada como final muestra un badge discreto en su cabecera.
 
 - **X1:** No hay límite de columnas.
 - **X2:** No hay WIP limits ni avisos de capacidad.
@@ -52,8 +51,9 @@ Tests:
 
 ## §2 Cards
 
-- **R9:** Pulsar `+ Card` al final de una columna abre un campo de texto *inline*: `Enter` crea la card al final de esa columna con ese título (si está vacío, puede quedar vacío y editarse después) y `Esc` cancela sin crear ninguna card.
-- **R18:** Cada card en el tablero muestra sus tags como pills compactas e indicadores discretos cuando tiene comentarios (`> 0`) o documento de origen vinculado.
+- **R9:** Cada columna ofrece un botón rápido `+` en su cabecera (junto al contador) y `+ Card` al final de la columna. Pulsar cualquiera de los dos abre un campo de texto *inline*: `Enter` crea la card al final de esa columna con ese título (si está vacío, puede quedar vacío y editarse después) y `Esc` cancela sin crear ninguna card.
+- **R18:** Cada card en el tablero muestra el título arriba en multilínea (hasta 3 líneas, `line-clamp-3`) ocupando el ancho disponible, un borde izquierdo de acento cuando tiene prioridad asignada, y una fila inferior dedicada a metadatos: tags como pills compactas con su color configurado (`TagBadge`) e indicadores discretos (fecha límite, comentarios `> 0`, adjuntos `> 0` y, si se activa en Ajustes, documento de origen).
+- **R20:** La pestaña `Summit` en Ajustes permite configurar qué metadatos se muestran en las cards del tablero (`tags`, `priority`, `dueDate`, `comments`, `attachments`, `sourceDoc`), persistiendo en `localStorage["path.summitCardDisplay"]` con `sourceDoc` desactivado por defecto (T16).
 - **R10:** Arrastrar una card la mueve a otra columna o a otra posición. El
   resultado (columna y posición) persiste tras recargar.
 - **R11:** El arrastre mueve **una** card a la vez: con varias cards seleccionadas,
@@ -92,9 +92,14 @@ Tests:
   confirmación y la card ya no existe.
 - **T14** (card-inline-create-and-indicators): pulsar `+ Card` en `Backlog` abre el input inline; `Esc` cancela sin crear; `Enter` con texto crea la card; una card con tags, comentario y documento de origen muestra sus pills e indicadores en el tablero.
 - **T15** (card-delete-active): desde el menú contextual `⋯` de una card activa, pulsar `Borrar` pide confirmación; al confirmar, la card desaparece del tablero y no existe en archivadas ni tras recargar.
+- **T16** (card-display-prefs): una card con documento vinculado no muestra el indicador por defecto; en Ajustes → `Summit` se puede activar el indicador de documento vinculado y ocultar los tags, aplicándose en vivo y persistiendo tras recargar.
 
 ## §3 Límites
 
 - **X6:** No hay más de un tablero; no existe selector ni creación de tableros.
 - **X7:** La vista de archivadas (`?archived=1`) no permite editar el detalle
   completo: solo desarchivar y borrar.
+
+## §4 Coherencia visual y de interacción
+
+- **R19:** El tablero, las cards, los botones de acción, los menús y el panel de detalle reutilizan las primitivas compartidas (`src/components/ui/*`: `Button`, `Badge`, `Input`, `Select`, `Popover`, `ContextMenu`, `EmptyState`), los tokens de animación de `globals.css` (`--motion-duration-fast`, `--motion-duration-normal`, `--motion-ease-out`, `motion-reduce:transition-none`) y guardas `[@media(hover:hover)]` en efectos hover, manteniendo coherencia con Haze y Ground. (Verificación: revisión de código e inspección visual UI QA).

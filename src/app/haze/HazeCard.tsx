@@ -6,7 +6,7 @@ import { api, type Haze } from "@/lib/api";
 import { useActiveAutoTagHazeId, useAutoTagConfigured, waitForAutoTagIdle } from "@/lib/useAutoTagConfigured";
 import { useI18n, type Locale } from "@/lib/i18n";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
+import { TagBadge } from "@/components/TagBadge";
 import TagPicker from "@/components/TagPicker";
 import {
   extractFirstExternalUrl,
@@ -18,9 +18,9 @@ import {
   buildHazeFooterBarBackground,
   buildHazeLBarBackground,
   getHazeColorBarTailHex,
-  getTagColorDef,
 } from "@/lib/tagColors";
 import { useTagLuminanceCap } from "@/lib/useTagLuminanceCap";
+import { contentFontStyle } from "@/lib/theme";
 import { hashHazeId, type DeskCardPosition } from "./overview/deskLayout";
 
 function formatRelativeDate(iso: string, locale: Locale): string {
@@ -541,22 +541,29 @@ export default function HazeCard({
         {title ? (
           titleIsUrl ? null : (
             <p
+              style={contentFontStyle()}
               className={`text-ink-primary ${
                 isShortNote
-                  ? "text-[15px] font-medium leading-snug"
-                  : "line-clamp-2 text-sm font-semibold leading-snug"
+                  ? "font-medium leading-snug"
+                  : "line-clamp-2 font-semibold leading-snug"
               }`}
             >
               {title}
             </p>
           )
         ) : (
-          <p className="text-sm italic text-ink-muted">{t("cmd.untitled")}</p>
+          <p
+            style={contentFontStyle()}
+            className="italic text-ink-muted"
+          >
+            {t("cmd.untitled")}
+          </p>
         )}
         {body && (
           <p
+            style={contentFontStyle(isShortNote ? 0.875 : 0.8125)}
             className={`mt-1.5 whitespace-pre-wrap break-words leading-relaxed text-ink-secondary ${
-              isShortNote ? "text-[13px]" : "line-clamp-6 text-xs"
+              isShortNote ? "" : "line-clamp-6"
             } ${
               isTruncatedBody
                 ? "[mask-image:linear-gradient(to_bottom,black_90%,rgba(0,0,0,0.25)_100%)]"
@@ -655,19 +662,16 @@ export default function HazeCard({
           className="flex flex-wrap items-center gap-1"
         >
           {haze.tags.map((tItem) => {
-            const colorDef = getTagColorDef(tItem.color, tagLuminanceCap);
             const isAuto = tItem.source === "auto";
             return (
-              <Badge
+              <TagBadge
                 key={tItem.id}
-                variant={colorDef ? "custom" : "accent"}
-                data-tag-color={tItem.color ?? ""}
+                tag={tItem}
+                luminanceCap={tagLuminanceCap}
                 data-tag-source={isAuto ? "auto" : "manual"}
                 title={isAuto ? t("tag.autoBadge") : undefined}
-                style={colorDef?.pillStyle}
-                className={`group/tag ${colorDef ? `border ${colorDef.pillClass}` : ""}`}
+                className="group/tag"
               >
-                <span>{tItem.name}</span>
                 {onUnlinkTag && (
                   <button
                     type="button"
@@ -686,7 +690,7 @@ export default function HazeCard({
                     <X className="h-2.5 w-2.5" aria-hidden="true" />
                   </button>
                 )}
-              </Badge>
+              </TagBadge>
             );
           })}
           {onUpdateTags && (

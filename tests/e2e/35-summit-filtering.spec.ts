@@ -42,7 +42,7 @@ function column(page: Page, name: string) {
 
 /** Títulos visibles en las columnas del tablero, en orden de columna. */
 async function visibleTitles(page: Page): Promise<string[]> {
-  return page.locator('[data-testid="summit-canvas"] section span.flex-1.truncate').allInnerTexts();
+  return page.locator('[data-testid="summit-canvas"] section [data-testid="card-title"]').allInnerTexts();
 }
 
 async function openBoard(page: Page, query = ""): Promise<void> {
@@ -250,5 +250,8 @@ test.describe("Summit filtering — §3 explicit order", () => {
     await page.getByPlaceholder("Nombre de la vista").fill("Urgentes");
     await page.getByRole("button", { name: "Guardar vista" }).click();
     await expect(page.getByRole("button", { name: "Urgentes", exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Limpiar", exact: true }).click();
+    await expect(page.getByText("SinTag")).toBeVisible();
   });
 });
