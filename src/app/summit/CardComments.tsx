@@ -162,7 +162,10 @@ export default function CardComments({
               />
             ) : (
               // Texto plano: sin Markdown ni MDX (R15).
-              <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink-primary">
+              <p
+                style={{ fontSize: "calc(1rem * var(--content-font-scale))" }}
+                className="mt-1 whitespace-pre-wrap break-words text-ink-primary"
+              >
                 {comment.body}
               </p>
             )}
