@@ -34,6 +34,16 @@ const deskInterleaved: DeskLayoutInput[] = [
   { id: "a4", contentWeight: 40, tagIds: ["t-alpha"] },
 ];
 
+// Desk with equal in-desk tag counts (alpha 3 = beta 3, m1 counted in both)
+// so the group key falls back to the alphabetical tie-break.
+const deskTieBreak = (m1Tags: string[]): DeskLayoutInput[] => [
+  { id: "a1", contentWeight: 40, tagIds: ["t-alpha"] },
+  { id: "m1", contentWeight: 40, tagIds: m1Tags },
+  { id: "b1", contentWeight: 40, tagIds: ["t-beta"] },
+  { id: "a2", contentWeight: 40, tagIds: ["t-alpha"] },
+  { id: "b2", contentWeight: 40, tagIds: ["t-beta"] },
+];
+
 function dist(
   positions: Record<string, { left: number; top: number }>,
   a: string,
@@ -130,6 +140,26 @@ describe("computeDeskLayout — tag proximity", () => {
         DESK_HEIGHT
       ).positions;
       expect(grouped).toEqual(interleaved);
+    }
+  });
+
+  it("breaks tag-count ties independently of tag order", () => {
+    // With equal in-desk counts (alpha 3 = beta 3) the group key falls back
+    // to localeCompare, so the layout must not depend on m1's tag order.
+    for (let nonce = 0; nonce < NONCES; nonce++) {
+      const first = computeDeskLayout(
+        deskTieBreak(["t-beta", "t-alpha"]),
+        DESK_WIDTH,
+        nonce,
+        DESK_HEIGHT
+      ).positions;
+      const second = computeDeskLayout(
+        deskTieBreak(["t-alpha", "t-beta"]),
+        DESK_WIDTH,
+        nonce,
+        DESK_HEIGHT
+      ).positions;
+      expect(first).toEqual(second);
     }
   });
 });
