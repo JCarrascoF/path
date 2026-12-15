@@ -79,13 +79,17 @@ export function ColumnDragHandle({ columnId, children }: { columnId: string; chi
 /** Card arrastrable y también destino de drop de otras cards (R10). */
 export function DraggableCard({
   cardId,
+  priority,
   children,
   className,
+  style,
   onOpen,
 }: {
   cardId: string;
+  priority?: string | null;
   children: React.ReactNode;
   className?: string;
+  style?: React.CSSProperties;
   onOpen?: () => void;
 }) {
   const drag = useDraggable({ id: `${CARD_DRAG}${cardId}` });
@@ -97,6 +101,7 @@ export function DraggableCard({
         drag.setNodeRef(node);
         drop.setNodeRef(node);
       }}
+      style={style}
       {...drag.attributes}
       {...drag.listeners}
       role="button"
@@ -109,6 +114,7 @@ export function DraggableCard({
         }
       }}
       data-dragging={drag.isDragging ? "true" : undefined}
+      data-priority={priority || undefined}
       className={`${className ?? ""} ${drag.isDragging ? "opacity-40" : ""} ${FOCUS_RING} touch-manipulation`}
     >
       {children}

@@ -11,6 +11,7 @@ import {
   useSensors,
   type CollisionDetection,
   type DragEndEvent,
+  type DragOverEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { useRouter } from "next/navigation";
@@ -20,6 +21,9 @@ import { CommandPaletteButton } from "@/components/CommandPalette";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import FilterBar from "./FilterBar";
 import { Badge } from "@/components/ui/Badge";
+import { TagBadge } from "@/components/TagBadge";
+import { useTagLuminanceCap } from "@/lib/useTagLuminanceCap";
+import { useSummitCardPrefs } from "@/lib/summitPrefs";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { useI18n } from "@/lib/i18n";
 import { useTopbarSwipe } from "@/lib/useTopbarSwipe";
@@ -42,6 +46,12 @@ import {
   ColumnDropZone,
   DraggableCard,
 } from "./Draggables";
+
+const PRIORITY_BORDER: Record<string, string> = {
+  low: "border-l-[3px] border-l-emerald-500",
+  medium: "border-l-[3px] border-l-amber-500",
+  high: "border-l-[3px] border-l-red-500",
+};
 
 /** Los tres órdenes de filtering.md R12 (U5 los conecta al selector). */
 const SUMMIT_ORDERS = ["manual", "dueDate", "priority"] as const;
@@ -95,6 +105,8 @@ export default function Board({
   const [isPending, setIsPending] = useState(false);
   const [selection, setSelection] = useState<string[]>([]);
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [dragCardHeight, setDragCardHeight] = useState(0);
   const [activeMobileColId, setActiveMobileColId] = useState<string | null>(null);
   const [addingCardColId, setAddingCardColId] = useState<string | null>(null);
   const [newCardTitle, setNewCardTitle] = useState("");
@@ -102,6 +114,8 @@ export default function Board({
   const addInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { t } = useI18n();
+  const [tagLuminanceCap] = useTagLuminanceCap();
+  const [cardPrefs] = useSummitCardPrefs();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const topbarSwipe = useTopbarSwipe("summit", rootRef);
 
@@ -320,6 +334,18 @@ export default function Board({
     }
   };
 
+  const movedCardId = activeDragId?.startsWith(CARD_DRAG)
+    ? activeDragId.slice(CARD_DRAG.length)
+    : null;
+  const sourceCardColumn = movedCardId
+    ? columns.find((c) => c.cards.some((card) => card.id === movedCardId)) ?? null
+    : null;
+  const rawDragTarget = movedCardId && dragOverId ? cardDropTarget(movedCardId, dragOverId) : null;
+  const dragTarget =
+    rawDragTarget && !(sortOrder !== "manual" && sourceCardColumn?.id === rawDragTarget.columnId)
+      ? rawDragTarget
+      : null;
+
   return (
     <div
       ref={rootRef}
@@ -451,14 +477,32 @@ export default function Board({
               </Button>
             </div>
           )}
-          <div className="flex h-full items-start gap-3">
+          <div className="flex h-full items-start gap-3.5">
             <DndContext
               sensors={sensors}
               collisionDetection={collisionDetection}
-              onDragStart={(e: DragStartEvent) => setActiveDragId(String(e.active.id))}
-              onDragCancel={() => setActiveDragId(null)}
+              onDragStart={(e: DragStartEvent) => {
+                const id = String(e.active.id);
+                setActiveDragId(id);
+                setDragOverId(null);
+                if (id.startsWith(CARD_DRAG)) {
+                  setDragCardHeight(e.active.rect.current.initial?.height ?? 68);
+                } else {
+                  setDragCardHeight(0);
+                }
+              }}
+              onDragOver={(e: DragOverEvent) => {
+                setDragOverId(e.over ? String(e.over.id) : null);
+              }}
+              onDragCancel={() => {
+                setActiveDragId(null);
+                setDragOverId(null);
+                setDragCardHeight(0);
+              }}
               onDragEnd={(e) => {
                 setActiveDragId(null);
+                setDragOverId(null);
+                setDragCardHeight(0);
                 void handleDragEnd(e);
               }}
             >
@@ -467,25 +511,39 @@ export default function Board({
                 key={column.id}
                 columnId={column.id}
                 label={column.name}
-                className="group flex max-h-full w-[calc(100vw-1.5rem)] shrink-0 snap-center flex-col overflow-hidden rounded-xl border border-subtle bg-surface shadow-sm md:w-72 md:snap-align-none"
+                className="group flex max-h-full w-[calc(100vw-1.5rem)] shrink-0 snap-center flex-col overflow-hidden rounded-xl border border-subtle bg-surface shadow-sm md:min-w-72 md:max-w-[25rem] md:flex-1 md:snap-align-none"
               >
-                <div className="flex items-center gap-2 border-b border-subtle bg-surface-subtle/50 px-3 py-2.5">
+                <div className="flex items-center gap-2 border-b border-subtle bg-surface-subtle/60 px-3 py-2.5">
                   <ColumnDragHandle columnId={column.id}>
-                    <h2 className="truncate text-sm font-medium text-ink-primary">
+                    <h2 className="truncate text-sm font-semibold text-ink-primary">
                       {column.name}
                     </h2>
                     {column.isDone && (
-                      <span
+                      <Badge
+                        variant="success"
                         title={t("summit.doneColumn")}
-                        className="text-[11px] uppercase tracking-wide text-success"
+                        className="shrink-0"
                       >
                         {t("summit.doneColumn")}
-                      </span>
+                      </Badge>
                     )}
                   </ColumnDragHandle>
-                  <span className="ml-auto text-xs text-ink-muted">
+                  <span className="ml-auto rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium tabular-nums text-ink-muted">
                     {filtersActive ? `${column.cards.length}/${column.total}` : column.cards.length}
                   </span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => {
+                      setNewCardTitle("");
+                      setAddingCardColId(column.id);
+                    }}
+                    aria-label={`Añadir card rápida en ${column.name}`}
+                    title={t("summit.addCard")}
+                    className="h-6 w-6 shrink-0 p-0 text-ink-muted"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Button>
                   <ColumnMenu
                     name={column.name}
                     isDone={column.isDone}
@@ -504,84 +562,126 @@ export default function Board({
 
                 <ColumnBodyDropZone
                   columnId={column.id}
-                  className="flex-1 space-y-2 overflow-y-auto p-2"
+                  className="flex flex-1 flex-col gap-2 overflow-y-auto p-2.5"
                 >
                   {column.cards.length === 0 &&
                   archivedCardsForColumn(column.id).length === 0 ? (
-                    <p className="px-1 py-2 text-xs text-ink-muted">
-                      Sin cards
-                    </p>
+                    <div className="flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-subtle/80 px-3 py-6 text-center">
+                      <EmptyState className="text-xs">Sin cards</EmptyState>
+                    </div>
                   ) : (
-                    column.cards.map((card) => (
+                    column.cards.map((card, cardIdx) => {
+                      const showTags = cardPrefs.tags && card.tags.length > 0;
+                      const showIndicators =
+                        (cardPrefs.dueDate && Boolean(card.dueDate)) ||
+                        (cardPrefs.comments && (card.commentsCount ?? 0) > 0) ||
+                        (cardPrefs.attachments && (card.attachmentsCount ?? 0) > 0) ||
+                        (cardPrefs.sourceDoc && Boolean(card.sourceDocumentId));
+                      const hasMeta = showTags || showIndicators;
+                      let shiftY = 0;
+                      if (dragTarget && movedCardId && card.id !== movedCardId && dragCardHeight > 0) {
+                        const step = dragCardHeight + 8;
+                        const fromIdx = sourceCardColumn?.id === column.id
+                          ? column.cards.findIndex((c) => c.id === movedCardId)
+                          : -1;
+                        if (column.id === dragTarget.columnId) {
+                          if (fromIdx !== -1) {
+                            if (fromIdx > dragTarget.position && cardIdx >= dragTarget.position && cardIdx < fromIdx) {
+                              shiftY = step;
+                            } else if (fromIdx < dragTarget.position && cardIdx > fromIdx && cardIdx <= dragTarget.position) {
+                              shiftY = -step;
+                            }
+                          } else if (cardIdx >= dragTarget.position) {
+                            shiftY = step;
+                          }
+                        } else if (fromIdx !== -1 && cardIdx > fromIdx) {
+                          shiftY = -step;
+                        }
+                      }
+                      return (
                       <DraggableCard
                         key={card.id}
                         cardId={card.id}
+                        priority={cardPrefs.priority ? card.priority : null}
+                        style={shiftY ? { transform: `translateY(${shiftY}px)` } : undefined}
                         onOpen={() =>
                           router.push(`/summit/card/${card.id}`, { scroll: false })
                         }
-                        className="group/card flex cursor-grab items-start gap-2 rounded-lg border border-subtle bg-surface-subtle px-2.5 py-2 text-sm text-ink-primary shadow-sm transition-all hover:-translate-y-[1px] hover:bg-surface-hover hover:shadow"
+                        className={`group/card flex cursor-grab flex-col gap-2 rounded-lg border border-subtle bg-surface-subtle p-3 text-sm text-ink-primary shadow-sm transition-[transform,background-color,box-shadow] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] motion-reduce:transition-none [@media(hover:hover)]:hover:-translate-y-[1px] [@media(hover:hover)]:hover:bg-surface-hover [@media(hover:hover)]:hover:shadow ${
+                          cardPrefs.priority && card.priority ? PRIORITY_BORDER[card.priority] ?? "" : ""
+                        }`}
                       >
-                        {selection.length > 0 && (
-                          <input
-                            type="checkbox"
-                            aria-label={`Seleccionar card ${card.title || "sin título"}`}
-                            checked={selection.includes(card.id)}
-                            onPointerDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                            onKeyDown={(e) => e.stopPropagation()}
-                            onChange={() => toggleSelection(card.id)}
-                            className={`mt-0.5 rounded accent-blue-600 ${FOCUS_RING}`}
-                          />
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="flex-1 truncate">
-                              {card.title || (
-                                <span className="text-ink-muted">Sin título</span>
-                              )}
-                            </span>
-                            <CardIndicators card={card} />
-                          </div>
-                          {card.tags.length > 0 && (
-                            <div className="mt-1.5 flex flex-wrap gap-1">
-                              {card.tags.map((tag) => (
-                                <Badge key={tag.id} variant="accent">
-                                  {tag.name}
-                                </Badge>
-                              ))}
-                            </div>
+                        <div className="flex items-start gap-2">
+                          {selection.length > 0 && (
+                            <input
+                              type="checkbox"
+                              aria-label={`Seleccionar card ${card.title || "sin título"}`}
+                              checked={selection.includes(card.id)}
+                              onPointerDown={(e) => e.stopPropagation()}
+                              onClick={(e) => e.stopPropagation()}
+                              onKeyDown={(e) => e.stopPropagation()}
+                              onChange={() => toggleSelection(card.id)}
+                              className={`mt-0.5 shrink-0 rounded accent-blue-600 ${FOCUS_RING}`}
+                            />
                           )}
+                          <span
+                            data-testid="card-title"
+                            style={{ fontSize: "calc(1rem * var(--content-font-scale))" }}
+                            className="line-clamp-3 min-w-0 flex-1 break-words font-normal leading-snug text-ink-primary"
+                          >
+                            {card.title || (
+                              <span className="font-normal text-ink-muted">Sin título</span>
+                            )}
+                          </span>
+                          <CardMenu
+                            title={card.title}
+                            selected={selection.includes(card.id)}
+                            disabled={isPending}
+                            columns={board.columns}
+                            currentColumnId={column.id}
+                            onToggleSelect={() => toggleSelection(card.id)}
+                            onMoveToColumn={(targetColId) =>
+                              void run(() =>
+                                api.moveCard(card.id, { columnId: targetColId, position: 0 })
+                              )
+                            }
+                            onArchive={() => void run(() => api.archiveCards([card.id]))}
+                            onDelete={() => setPendingDeleteCard(card)}
+                          />
                         </div>
-                        <CardMenu
-                          title={card.title}
-                          selected={selection.includes(card.id)}
-                          disabled={isPending}
-                          columns={board.columns}
-                          currentColumnId={column.id}
-                          onToggleSelect={() => toggleSelection(card.id)}
-                          onMoveToColumn={(targetColId) =>
-                            void run(() =>
-                              api.moveCard(card.id, { columnId: targetColId, position: 0 })
-                            )
-                          }
-                          onArchive={() => void run(() => api.archiveCards([card.id]))}
-                          onDelete={() => setPendingDeleteCard(card)}
-                        />
+                        {hasMeta && (
+                          <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+                            {showTags && (
+                              <div className="flex flex-wrap gap-1">
+                                {card.tags.map((tag) => (
+                                  <TagBadge
+                                    key={tag.id}
+                                    tag={tag}
+                                    luminanceCap={tagLuminanceCap}
+                                  />
+                                ))}
+                              </div>
+                            )}
+                            {showIndicators && (
+                              <div className="ml-auto">
+                                <CardIndicators card={card} prefs={cardPrefs} />
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </DraggableCard>
-                    ))
+                      );
+                    })
                   )}
                   {archivedCardsForColumn(column.id).map((card) => (
                     <div
                       key={card.id}
                       data-archived="true"
-                      className="flex items-start gap-2 rounded-md border border-dashed border-subtle bg-surface-subtle/60 px-2 py-1.5 text-sm text-ink-muted opacity-60"
+                      className="flex items-center gap-2 rounded-lg border border-dashed border-subtle bg-surface-subtle/60 px-2.5 py-2 text-sm text-ink-muted opacity-65"
                     >
-                      <span
-                        title={t("summit.archivedBadge")}
-                        className="text-[11px] uppercase tracking-wide text-ink-muted"
-                      >
+                      <Badge variant="neutral" title={t("summit.archivedBadge")} className="shrink-0">
                         {t("summit.archivedBadge")}
-                      </span>
+                      </Badge>
                       <button
                         type="button"
                         onClick={() =>
@@ -593,24 +693,26 @@ export default function Board({
                           <span className="text-ink-muted">Sin título</span>}
                       </button>
                       {/* board.md R13–R15, X7: solo desarchivar y borrar. */}
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="xs"
                         disabled={isPending}
                         onClick={() => void run(() => api.unarchiveCard(card.id))}
                         aria-label={`Desarchivar card ${card.title || "sin título"}`}
-                        className={`rounded text-[11px] uppercase tracking-wide hover:text-ink-primary ${FOCUS_RING}`}
+                        className="px-1.5 py-0.5 text-[11px] uppercase tracking-wide"
                       >
                         Desarchivar
-                      </button>
-                      <button
-                        type="button"
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="xs"
                         disabled={isPending}
                         onClick={() => setPendingDeleteCard(card)}
                         aria-label={`Borrar card ${card.title || "sin título"}`}
-                        className={`rounded text-[11px] uppercase tracking-wide text-danger ${FOCUS_RING}`}
+                        className="px-1.5 py-0.5 text-[11px] uppercase tracking-wide text-danger hover:text-danger"
                       >
                         Borrar
-                      </button>
+                      </Button>
                     </div>
                   ))}
                   {addingCardColId === column.id ? (
@@ -641,23 +743,24 @@ export default function Board({
                       className="w-full"
                     />
                   ) : (
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="xs"
                       onClick={() => {
                         setNewCardTitle("");
                         setAddingCardColId(column.id);
                       }}
                       aria-label={`Nueva card en ${column.name}`}
-                      className={`flex w-full items-center gap-1 rounded-md px-1 py-1 text-left text-xs text-ink-muted hover:text-ink-primary ${FOCUS_RING}`}
+                      className="w-full justify-start text-ink-muted hover:text-ink-primary"
                     >
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{t("summit.addCard")}</span>
-                    </button>
+                    </Button>
                   )}
                 </ColumnBodyDropZone>
               </ColumnDropZone>
               ))}
-              <DragOverlay dropAnimation={{ duration: 150, easing: "ease" }}>
+              <DragOverlay dropAnimation={{ duration: 180, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}>
                 {(() => {
                   if (!activeDragId) return null;
                   if (activeDragId.startsWith(CARD_DRAG)) {
@@ -665,11 +768,20 @@ export default function Board({
                     const card = columns.flatMap((c) => c.cards).find((c) => c.id === id);
                     if (!card) return null;
                     return (
-                      <div className="flex w-64 rotate-1 scale-[1.02] cursor-grabbing items-start gap-2 rounded-md border border-default bg-surface px-2.5 py-2 text-sm text-ink-primary shadow-lg">
-                        <span className="flex-1 truncate">
+                      <div
+                        className={`flex w-72 rotate-1 scale-[1.02] cursor-grabbing flex-col gap-2 rounded-lg border border-default bg-surface p-3 text-sm text-ink-primary shadow-lg ${
+                          cardPrefs.priority && card.priority ? PRIORITY_BORDER[card.priority] ?? "" : ""
+                        }`}
+                      >
+                        <span
+                          style={{ fontSize: "calc(1rem * var(--content-font-scale))" }}
+                          className="line-clamp-3 break-words font-normal leading-snug"
+                        >
                           {card.title || <span className="text-ink-muted">Sin título</span>}
                         </span>
-                        <CardIndicators card={card} />
+                        <div className="flex items-center justify-end">
+                          <CardIndicators card={card} prefs={cardPrefs} />
+                        </div>
                       </div>
                     );
                   }
@@ -678,7 +790,7 @@ export default function Board({
                     const col = columns.find((c) => c.id === id);
                     if (!col) return null;
                     return (
-                      <div className="w-72 rounded-lg border border-default bg-surface px-3 py-2 text-sm font-medium text-ink-primary shadow-lg">
+                      <div className="w-72 rounded-xl border border-default bg-surface px-3 py-2.5 text-sm font-semibold text-ink-primary shadow-lg">
                         {col.name}
                       </div>
                     );
@@ -688,7 +800,7 @@ export default function Board({
               </DragOverlay>
             </DndContext>
 
-            <div className="w-72 shrink-0">
+            <div className="w-52 shrink-0 self-start">
               {adding ? (
                 <Input
                   ref={addInputRef}
@@ -708,14 +820,16 @@ export default function Board({
                   placeholder={t("summit.columnName")}
                 />
               ) : (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setAdding(true)}
                   aria-label={t("summit.newColumn")}
-                  className={`flex w-full items-center justify-center rounded-lg border border-dashed border-default px-3 py-2 text-sm text-ink-muted hover:text-ink-primary ${FOCUS_RING}`}
+                  className="w-full justify-center border-dashed bg-surface/60 text-ink-muted hover:text-ink-primary"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
-                </button>
+                  <span>{t("summit.newColumn")}</span>
+                </Button>
               )}
             </div>
           </div>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   Database,
   Download,
+  Kanban,
   Minus,
   Plus,
   RefreshCw,
@@ -33,6 +34,10 @@ import {
   type ThemePreference,
 } from "@/lib/theme";
 import { getStoredHomeApp, setStoredHomeApp, type HomeApp } from "@/lib/homeApp";
+import {
+  useSummitCardPrefs,
+  type SummitCardDisplayPrefs,
+} from "@/lib/summitPrefs";
 import { useLinkPreviewMode, type LinkPreviewMode } from "@/lib/linkPreview";
 import {
   getTagColorDef,
@@ -45,7 +50,7 @@ import { PathIaSettingsSection } from "@/components/PathIaSettingsSection";
 import { TagManagerPanel } from "@/components/TagManagerModal";
 import type { ImportSummary } from "@/lib/data-portability";
 
-export type SettingsSection = "general" | "ai" | "tags" | "data";
+export type SettingsSection = "general" | "summit" | "ai" | "tags" | "data";
 
 export function openSettingsModal(section: SettingsSection = "general") {
   window.dispatchEvent(
@@ -75,6 +80,7 @@ export default function SettingsModal({
 
   const [themePref, setThemePref] = useThemePreference();
   const [editorFontSize, setEditorFontSize] = useEditorFontSize();
+  const [summitCardPrefs, setSummitCardPrefs] = useSummitCardPrefs();
   const [tagLuminanceCap, setTagLuminanceCap] = useTagLuminanceCap();
   const [linkPreviewMode, setLinkPreviewMode] = useLinkPreviewMode();
   const [homeApp, setHomeApp] = useState<HomeApp>(() => getStoredHomeApp());
@@ -218,6 +224,7 @@ export default function SettingsModal({
     icon: typeof SlidersHorizontal;
   }[] = [
     { id: "general", label: t("settings.section.general"), icon: SlidersHorizontal },
+    { id: "summit", label: "Summit", icon: Kanban },
     { id: "ai", label: t("settings.section.ai"), icon: Sparkles },
     { id: "tags", label: t("settings.section.tags"), icon: TagIcon },
     { id: "data", label: t("settings.section.data"), icon: Database },
@@ -356,6 +363,48 @@ export default function SettingsModal({
 
         {/* Active section content */}
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
+          {activeSection === "summit" && (
+            <div className="max-w-lg space-y-4" data-testid="settings-section-summit">
+              <div className="space-y-3 rounded-lg border border-subtle bg-surface-subtle/40 p-4">
+                <div>
+                  <h3 className="text-sm font-medium text-ink-primary">
+                    Información visible en las cards
+                  </h3>
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    Elige qué metadatos se muestran en las tarjetas del tablero de Summit.
+                  </p>
+                </div>
+                <div className="space-y-2.5 pt-1">
+                  {(
+                    [
+                      { key: "tags", label: "Tags" },
+                      { key: "priority", label: "Prioridad (borde lateral)" },
+                      { key: "dueDate", label: "Fecha límite" },
+                      { key: "comments", label: "Contador de comentarios" },
+                      { key: "attachments", label: "Contador de adjuntos" },
+                      { key: "sourceDoc", label: "Indicador de documento vinculado" },
+                    ] as { key: keyof SummitCardDisplayPrefs; label: string }[]
+                  ).map((item) => (
+                    <label
+                      key={item.key}
+                      className="flex cursor-pointer items-center justify-between gap-4 text-sm text-ink-secondary"
+                    >
+                      <span>{item.label}</span>
+                      <input
+                        type="checkbox"
+                        checked={summitCardPrefs[item.key]}
+                        onChange={(e) =>
+                          setSummitCardPrefs({ [item.key]: e.target.checked })
+                        }
+                        className="h-4 w-4 rounded accent-blue-600"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
           {activeSection === "general" && (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2" data-testid="settings-section-general">
               <div className="space-y-4 rounded-lg border border-subtle bg-surface-subtle/40 p-4">

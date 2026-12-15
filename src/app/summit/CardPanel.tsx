@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Maximize2, Minimize2, Trash2, X } from "lucide-react";
 import MarkdownEditor, { type EditorSaveState } from "@/components/MarkdownEditor";
@@ -11,6 +11,7 @@ import TagPicker from "@/components/TagPicker";
 import CardComments from "./CardComments";
 import { api, type CardComment, type SummitPriority, type SummitTag } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { Badge } from "@/components/ui/Badge";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Input";
 import { AlertBanner } from "@/components/ui/EmptyState";
@@ -96,7 +97,15 @@ export default function CardPanel({
   const [expanded, setExpanded] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
   const { t } = useI18n();
+
+  useEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [title, expanded]);
 
   /**
    * Guardado de campos: el estado local no se descarta si falla (R12) y el error
@@ -199,46 +208,58 @@ export default function CardPanel({
           expanded ? "max-w-3xl" : "max-w-lg"
         }`}
       >
-        <header className="flex items-center gap-2 border-b border-subtle px-4 py-3 max-md:pt-[calc(0.75rem+env(safe-area-inset-top))]">
-          <input
+        <header className="flex items-start gap-2 border-b border-subtle px-4 py-3 max-md:pt-[calc(0.75rem+env(safe-area-inset-top))]">
+          <textarea
+            ref={titleRef}
+            rows={1}
             value={title}
             aria-label={t("summit.cardTitle")}
             placeholder={t("summit.cardUntitled")}
             onChange={(e) => setTitle(e.target.value)}
             onBlur={() => void saveFields({ title })}
             onKeyDown={(e) => {
-              if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+              if (e.key === "Enter") {
+                e.preventDefault();
+                (e.target as HTMLTextAreaElement).blur();
+              }
             }}
-            className={`min-w-0 flex-1 rounded border-b border-transparent bg-transparent text-sm font-semibold text-ink-primary placeholder:text-ink-muted focus:border-default ${FOCUS_RING}`}
+            style={{ fontSize: "calc(1rem * var(--content-font-scale))" }}
+            className={`min-w-0 flex-1 resize-none overflow-hidden rounded-md border border-transparent bg-transparent px-1 py-0.5 font-semibold leading-snug text-ink-primary placeholder:text-ink-muted focus:border-default ${FOCUS_RING}`}
           />
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setExpanded((v) => !v)}
-            aria-label={expanded ? t("summit.collapsePanel") : t("summit.expandPanel")}
-            title={expanded ? t("summit.collapsePanel") : t("summit.expandPanel")}
-          >
-            {expanded ? (
-              <Minimize2 className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Maximize2 className="h-4 w-4" aria-hidden="true" />
-            )}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={close}
-            aria-label={t("summit.closeDetail")}
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </Button>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setExpanded((v) => !v)}
+              aria-label={expanded ? t("summit.collapsePanel") : t("summit.expandPanel")}
+              title={expanded ? t("summit.collapsePanel") : t("summit.expandPanel")}
+            >
+              {expanded ? (
+                <Minimize2 className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Maximize2 className="h-4 w-4" aria-hidden="true" />
+              )}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={close}
+              aria-label={t("summit.closeDetail")}
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
         </header>
-        <div className="flex-1 space-y-4 overflow-y-auto p-4">
+        <div className="flex-1 space-y-5 overflow-y-auto p-4">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-ink-muted">
-              {card.completedAt ? t("summit.statusDone") : t("summit.statusOpen")}
-              {card.archived ? t("summit.statusArchivedSuffix") : ""}
-            </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge variant={card.completedAt ? "success" : "neutral"}>
+                {card.completedAt ? t("summit.statusDone") : t("summit.statusOpen")}
+              </Badge>
+              {card.archived && (
+                <Badge variant="warning">{t("summit.archivedBadge")}</Badge>
+              )}
+            </div>
             <Button
               variant="ghost"
               size="xs"
@@ -253,180 +274,182 @@ export default function CardPanel({
 
           {fieldError && <AlertBanner>{fieldError}</AlertBanner>}
 
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-xs text-ink-secondary">
-              {t("summit.dueDate")}
-              <Input
-                type="date"
-                value={dueDate}
-                aria-label={t("summit.dueDate")}
-                className="max-md:min-h-11"
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setDueDate(next);
-                  void saveFields({
-                    dueDate: next ? new Date(`${next}T00:00:00Z`).toISOString() : null,
-                  });
-                }}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs text-ink-secondary">
-              {t("summit.priority")}
-              <Select
-                value={priority}
-                aria-label={t("summit.priority")}
-                className="max-md:min-h-11"
-                onChange={(e) => {
-                  const next = e.target.value as SummitPriority | "";
-                  setPriority(next);
-                  void saveFields({ priority: next === "" ? null : next });
-                }}
-              >
-                <option value="">{t("summit.noPriority")}</option>
-                {priorityOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            {columns.length > 0 && (
-              <label className="flex flex-col gap-1 text-xs text-ink-secondary">
-                {t("summit.moveToColumn")}
+          <div className="space-y-3.5 rounded-xl border border-subtle bg-surface-subtle/50 p-3.5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <label className="flex flex-col gap-1 text-xs font-medium text-ink-secondary">
+                {t("summit.dueDate")}
+                <Input
+                  type="date"
+                  value={dueDate}
+                  aria-label={t("summit.dueDate")}
+                  className="w-full max-md:min-h-11"
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setDueDate(next);
+                    void saveFields({
+                      dueDate: next ? new Date(`${next}T00:00:00Z`).toISOString() : null,
+                    });
+                  }}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-medium text-ink-secondary">
+                {t("summit.priority")}
                 <Select
-                  value={columnId}
-                  aria-label={t("summit.moveToColumn")}
-                  data-testid="card-panel-move-column"
-                  className="max-md:min-h-11"
-                  onChange={async (e) => {
-                    const nextColId = e.target.value;
-                    if (!nextColId || nextColId === columnId) return;
-                    setColumnId(nextColId);
-                    setFieldError(null);
-                    try {
-                      await api.moveCard(card.id, { columnId: nextColId, position: 0 });
-                      notifyBoardChanged();
-                    } catch (err) {
-                      setFieldError(
-                        err instanceof Error ? err.message : t("common.errorSave")
-                      );
-                    }
+                  value={priority}
+                  aria-label={t("summit.priority")}
+                  className="w-full max-md:min-h-11"
+                  onChange={(e) => {
+                    const next = e.target.value as SummitPriority | "";
+                    setPriority(next);
+                    void saveFields({ priority: next === "" ? null : next });
                   }}
                 >
-                  {columns.map((col) => (
-                    <option key={col.id} value={col.id}>
-                      {col.name}
+                  <option value="">{t("summit.noPriority")}</option>
+                  {priorityOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
                     </option>
                   ))}
                 </Select>
               </label>
-            )}
-          </div>
+              {columns.length > 0 && (
+                <label className="flex flex-col gap-1 text-xs font-medium text-ink-secondary">
+                  {t("summit.moveToColumn")}
+                  <Select
+                    value={columnId}
+                    aria-label={t("summit.moveToColumn")}
+                    data-testid="card-panel-move-column"
+                    className="w-full max-md:min-h-11"
+                    onChange={async (e) => {
+                      const nextColId = e.target.value;
+                      if (!nextColId || nextColId === columnId) return;
+                      setColumnId(nextColId);
+                      setFieldError(null);
+                      try {
+                        await api.moveCard(card.id, { columnId: nextColId, position: 0 });
+                        notifyBoardChanged();
+                      } catch (err) {
+                        setFieldError(
+                          err instanceof Error ? err.message : t("common.errorSave")
+                        );
+                      }
+                    }}
+                  >
+                    {columns.map((col) => (
+                      <option key={col.id} value={col.id}>
+                        {col.name}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+              )}
+            </div>
 
-          <div className="space-y-1">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-              {t("summit.sourceDoc")}
-            </h3>
-            {sourceDoc && !editingSource ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <a
-                  href={`/ground?doc=${sourceDoc.id}`}
-                  className={`inline-flex items-center gap-1 rounded text-sm text-link hover:underline ${FOCUS_RING}`}
-                >
-                  <span>{sourceDoc.title}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  onClick={() => setEditingSource(true)}
-                >
-                  {t("summit.changeSourceDoc")}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  className="text-danger hover:text-danger"
-                  onClick={async () => {
+            <div className="space-y-1 border-t border-subtle pt-3">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                {t("summit.sourceDoc")}
+              </h3>
+              {sourceDoc && !editingSource ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={`/ground?doc=${sourceDoc.id}`}
+                    className={`inline-flex items-center gap-1 rounded text-sm text-link hover:underline ${FOCUS_RING}`}
+                  >
+                    <span>{sourceDoc.title}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => setEditingSource(true)}
+                  >
+                    {t("summit.changeSourceDoc")}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    className="text-danger hover:text-danger"
+                    onClick={async () => {
+                      setFieldError(null);
+                      try {
+                        await api.updateCard(card.id, { sourceDocumentId: null });
+                        notifyBoardChanged();
+                        setSourceDoc(null);
+                      } catch (error) {
+                        setFieldError(
+                          error instanceof Error
+                            ? error.message
+                            : t("summit.errorUnlinkDoc")
+                        );
+                      }
+                    }}
+                  >
+                    {t("summit.unlinkSourceDoc")}
+                  </Button>
+                </div>
+              ) : (
+                <Select
+                  value={sourceDoc?.id ?? ""}
+                  aria-label={t("summit.sourceDoc")}
+                  onChange={async (e) => {
+                    const documentId = e.target.value || null;
                     setFieldError(null);
                     try {
-                      await api.updateCard(card.id, { sourceDocumentId: null });
+                      await api.updateCard(card.id, { sourceDocumentId: documentId });
                       notifyBoardChanged();
-                      setSourceDoc(null);
+                      setSourceDoc(
+                        documentId
+                          ? sourceOptions.find((doc) => doc.id === documentId) ?? null
+                          : null
+                      );
+                      setEditingSource(false);
                     } catch (error) {
                       setFieldError(
                         error instanceof Error
                           ? error.message
-                          : t("summit.errorUnlinkDoc")
+                          : t("summit.errorLinkDoc")
                       );
                     }
                   }}
+                  className="w-full max-w-full"
                 >
-                  {t("summit.unlinkSourceDoc")}
-                </Button>
-              </div>
-            ) : (
-              <Select
-                value={sourceDoc?.id ?? ""}
-                aria-label={t("summit.sourceDoc")}
-                onChange={async (e) => {
-                  const documentId = e.target.value || null;
+                  <option value="">{t("summit.noSourceDoc")}</option>
+                  {sourceOptions.map((doc) => (
+                    <option key={doc.id} value={doc.id}>
+                      {doc.projectName} · {doc.title}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </div>
+
+            <div className="space-y-1.5 border-t border-subtle pt-3">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                Tags
+              </h3>
+              <TagPicker
+                selected={tagList}
+                open={tagsOpen}
+                setOpen={setTagsOpen}
+                onChange={async (tagIds) => {
+                  // Optimista con los nombres ya conocidos; el servidor confirma los ids.
+                  setTagList((current) => current.filter((tag) => tagIds.includes(tag.id)));
                   setFieldError(null);
                   try {
-                    await api.updateCard(card.id, { sourceDocumentId: documentId });
+                    const updated = await api.updateCard(card.id, { tagIds });
+                    setTagList(updated.tags ?? []);
                     notifyBoardChanged();
-                    setSourceDoc(
-                      documentId
-                        ? sourceOptions.find((doc) => doc.id === documentId) ?? null
-                        : null
-                    );
-                    setEditingSource(false);
-                  } catch (error) {
+                  } catch (e) {
                     setFieldError(
-                      error instanceof Error
-                        ? error.message
-                        : t("summit.errorLinkDoc")
+                      e instanceof Error ? e.message : t("summit.errorTags")
                     );
                   }
                 }}
-                className="max-w-full"
-              >
-                <option value="">{t("summit.noSourceDoc")}</option>
-                {sourceOptions.map((doc) => (
-                  <option key={doc.id} value={doc.id}>
-                    {doc.projectName} · {doc.title}
-                  </option>
-                ))}
-              </Select>
-            )}
+              />
+            </div>
           </div>
 
-          <div className="space-y-1">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-              Tags
-            </h3>
-            <TagPicker
-              selected={tagList}
-              open={tagsOpen}
-              setOpen={setTagsOpen}
-              onChange={async (tagIds) => {
-                // Optimista con los nombres ya conocidos; el servidor confirma los ids.
-                setTagList((current) => current.filter((tag) => tagIds.includes(tag.id)));
-                setFieldError(null);
-                try {
-                  const updated = await api.updateCard(card.id, { tagIds });
-                  setTagList(updated.tags ?? []);
-                  notifyBoardChanged();
-                } catch (e) {
-                  setFieldError(
-                    e instanceof Error ? e.message : t("summit.errorTags")
-                  );
-                }
-              }}
-            />
-          </div>
-
-          <section className="space-y-1">
+          <section className="space-y-1.5">
             <div className="flex items-center gap-2">
               <h3 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
                 {t("summit.description")}
@@ -438,7 +461,7 @@ export default function CardPanel({
                 {saveLabels[saveState.status]}
               </span>
             </div>
-            <div className="min-h-40 rounded-md border border-subtle">
+            <div className="min-h-40 rounded-lg border border-subtle bg-surface">
               <MarkdownEditor
                 docId={card.id}
                 contentMdx={savedDescription}
@@ -460,15 +483,19 @@ export default function CardPanel({
             </div>
           </section>
 
-          <AttachmentTray
-            entityType="card"
-            entityId={card.id}
-            refreshKey={attachmentsNonce}
-            onUploaded={() => notifyBoardChanged()}
-            onDeleted={() => notifyBoardChanged()}
-          />
+          <div className="border-t border-subtle pt-4">
+            <AttachmentTray
+              entityType="card"
+              entityId={card.id}
+              refreshKey={attachmentsNonce}
+              onUploaded={() => notifyBoardChanged()}
+              onDeleted={() => notifyBoardChanged()}
+            />
+          </div>
 
-          <CardComments cardId={card.id} initialComments={card.comments} />
+          <div className="border-t border-subtle pt-4">
+            <CardComments cardId={card.id} initialComments={card.comments} />
+          </div>
         </div>
       </aside>
       {confirmDelete && (
