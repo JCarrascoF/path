@@ -65,7 +65,7 @@ Tests:
 ## §5 Tamaño de fuente del editor
 
 - **R14:** El tamaño de fuente del editor es un valor numérico de **12 a 24 px** (default **16 px**). El modal de Ajustes ofrece controles −/+ con el valor actual visible; los botones quedan deshabilitados en los límites.
-- **R15:** El tamaño se aplica como `font-size` en el contenedor del editor (WYSIWYG y Split) y afecta a todos los docs sin recargar.
+- **R15:** El tamaño se aplica como `font-size` en el contenedor del editor (WYSIWYG y Split) y como escala proporcional (`--content-font-scale` en `<html>`) en el contenido de lectura de las cards de Summit (tablero, título y comentarios de detalle) y Haze (`HazeCard`), sin recargar y sin escalar el chrome de UI.
 - **R16:** El valor se persiste en `localStorage["path.editorFontSize"]` y sobrevive a recarga.
 
 Tests:
