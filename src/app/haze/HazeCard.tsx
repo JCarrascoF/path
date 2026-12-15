@@ -559,7 +559,7 @@ export default function HazeCard({
               isShortNote ? "text-[13px]" : "line-clamp-6 text-xs"
             } ${
               isTruncatedBody
-                ? "[mask-image:linear-gradient(to_bottom,black_75%,transparent_100%)]"
+                ? "[mask-image:linear-gradient(to_bottom,black_90%,rgba(0,0,0,0.25)_100%)]"
                 : ""
             }`}
           >
@@ -785,7 +785,7 @@ export default function HazeCard({
               touchHovered || fullscreen ? "opacity-0" : "opacity-100"
             }`}
             style={{
-              background: `linear-gradient(to top right, ${colorBarTailHex}1a 0%, transparent 45%)`,
+              background: `linear-gradient(to top right, ${colorBarTailHex}0f 0%, transparent 25%)`,
             }}
           />
           <div
