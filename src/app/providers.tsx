@@ -3,7 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { isEffectiveDark, usePrefersDark } from "@/lib/theme";
+import { isEffectiveDark, useEditorFontSize, usePrefersDark } from "@/lib/theme";
 import { I18nProvider } from "@/lib/i18n";
 import CommandPalette from "@/components/CommandPalette";
 import SettingsModal, { type SettingsSection } from "@/components/SettingsModal";
@@ -17,7 +17,11 @@ import { SUBAPP_SHORTCUTS } from "@/lib/subapp-shortcuts";
  */
 function ThemeSync() {
   const dark = usePrefersDark();
+  const [fontSize] = useEditorFontSize();
   const pathname = usePathname();
+  useLayoutEffect(() => {
+    document.documentElement.style.setProperty("--content-font-scale", String(fontSize / 16));
+  }, [fontSize]);
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("dark", isEffectiveDark());
