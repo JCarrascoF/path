@@ -38,7 +38,6 @@ pero todavía no tiene spec.
 | [`summit/spec/filtering.md`](summit/spec/filtering.md) | Popovers de `Tags (N)` y `Vistas` en `FilterBar` (R16, T9) |
 | [`product/spec/attachments.md`](product/spec/attachments.md) | Implementación de adjuntos híbridos en Haze, Ground y Summit + export/import `.zip` (R1–R13, T1–T6) |
 | [`product/spec/release-pipeline.md`](product/spec/release-pipeline.md) | GitHub Release automático en `release.yml` tras el push de la imagen (R19–R23, T12–T14) |
-| [`product/spec/env-config.md`](product/spec/env-config.md) | Implementación del guard de nombrado `PATH_` (T1–T2) en sesión nueva |
 | [`haze/spec/auto-tagging.md`](haze/spec/auto-tagging.md) | Rename completo `jev` → `decision` (`PATH_DECISION_*`, API/BD/UI) y separación de «Modelos» vs test real de inferencia (`POST /api/auto-tag/test`, R17, T18) |
 
 ## Pendiente de especificar
