@@ -130,7 +130,9 @@ Y en el `Tag` existente: `color String?` (hex de la paleta predefinida).
 | `PATCH` | `/api/cards/:id/move` | Mover en el tablero (`{ columnId, position }`) |
 | `POST` | `/api/cards/:id/archive` · `/unarchive` | Archivar / desarchivar |
 | `DELETE` | `/api/cards/:id` | Borrado definitivo (card activa o archivada) |
-| `POST` | `/api/cards/batch` | Archivar o borrar en bloque (`{ ids, action }`) |
+| `POST` | `/api/cards/batch` | Archivar, desarchivar o borrar en bloque (`{ ids, action }`) |
+| `PATCH` | `/api/cards/batch` | Edición en bloque (`priority`, `dueDate`, `addTagIds`, `removeTagIds`) |
+| `PATCH` | `/api/cards/batch/move` | Mover varias cards en bloque (`{ ids, columnId, position? }`) |
 | `GET`/`POST` | `/api/cards/:id/comments` | Listar (ascendente) y crear comentario |
 | `PATCH`/`DELETE` | `/api/comments/:id` | Editar y borrar comentario |
 | `GET`/`POST` | `/api/saved-views` | Listar y crear vista guardada |
@@ -152,7 +154,9 @@ conflicto si la precondición no se cumple (p. ej. borrar la última columna).
   podrían duplicar columnas.
 - **Las archivadas se leen con `?includeArchived=1`**, sin endpoint propio: §6 ya
   modela `includeArchived` como criterio de vista.
-- **`DELETE /api/cards/:id` permite borrar cards activas o archivadas**; en cambio, el borrado en bloque (`POST /api/cards/batch` con `action: "delete"`) sigue exigiendo que todas las cards estén archivadas (`409` en otro caso), coherente con R14/R15 de `board.md`.
+- **`DELETE /api/cards/:id` y el borrado en bloque (`POST /api/cards/batch` con `action: "delete"`) permiten borrar cards activas o archivadas** (previa confirmación en UI, `board.md` R14/R15); si se borran cards activas, se reindexan sus columnas de origen.
+- **`PATCH /api/cards/batch`** actualiza en una transacción `priority` (`Priority | null`), `dueDate` (`string | null`) y/o diffs de tags (`addTagIds`, `removeTagIds`) sobre `ids`, validando que existan las cards (`404`) y al menos un campo mutado (`400`); devuelve las cards serializadas.
+- **`PATCH /api/cards/batch/move`** mueve en una transacción `ids` a `columnId` (opcionalmente en `position` 0-based entre las cards activas restantes de destino; si se omite `position`, las añade al final), conservando el orden relativo de `ids`, actualizando `completedAt` según `Column.isDone` y reindexando de forma densa todas las columnas afectadas.
 - **`DELETE /api/columns/:id` lee el cuerpo con `req.text()`**: debe funcionar con
   y sin `moveToColumnId`, y `req.json()` fallaría con un cuerpo vacío.
 - **El origen de una card se fija una sola vez.** `PATCH /api/cards/:id` acepta
@@ -182,10 +186,11 @@ conflicto si la precondición no se cumple (p. ej. borrar la última columna).
   se borra la columna y se reindexan las restantes.
 - **Cliente:** `dnd-kit` con `MouseSensor` (umbral de 5 px) + `TouchSensor`
   (pulsación larga, `delay` 250 ms / `tolerance` 8) para no secuestrar el scroll
-  horizontal del canvas. El drag de card mueve **una** card (la selección
-  múltiple no arrastra). El drag de columna se activa desde el asa de la
-  cabecera (nombre + badge), no desde toda la cabecera: el menú `⋯` vive en ella
-  y el asa capturaría sus clics.
+  horizontal del canvas. Si la card arrastrada no está en `selection`, mueve solo
+  esa card (`PATCH /api/cards/:id/move`); si pertenece a `selection`, mueve todo
+  el bloque seleccionado en su orden visual relativo (`PATCH /api/cards/batch/move`).
+  El drag de columna se activa desde el asa de la cabecera (nombre + badge), no desde
+  toda la cabecera: el menú `⋯` vive en ella y el asa capturaría sus clics.
 - **Detección de colisiones filtrada por tipo:** un arrastre de columna solo
   considera zonas de columna; uno de card, solo cards y cuerpos de columna, con
   `closestCenter` sobre ese subconjunto.
@@ -221,9 +226,8 @@ dispararía bucles de guardado.
   título sea editable *después*, y ese «después» es esta ruta.
 - **La selección múltiple es estado del cliente**: no se persiste ni tiene
   endpoint. Como solo contiene cards visibles, un filtro activo nunca selecciona
-  cards ocultas (board.md R16). Archivar una card suelta se hace seleccionándola
-  y usando la barra de acciones; el borrado en bloque solo existe en la vista de
-  archivadas (R15).
+  cards ocultas y las cards que dejan de cumplir el filtro tras una edición en
+  bloque se retiran de la selección (board.md R16).
 
 ## 6. Filtros y vistas guardadas
 

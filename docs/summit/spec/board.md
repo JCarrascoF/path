@@ -56,21 +56,26 @@ Tests:
 - **R20:** La pestaña `Summit` en Ajustes permite configurar qué metadatos se muestran en las cards del tablero (`tags`, `priority`, `dueDate`, `comments`, `attachments`, `sourceDoc`), persistiendo en `localStorage["path.summitCardDisplay"]` con `sourceDoc` desactivado por defecto (T16).
 - **R10:** Arrastrar una card la mueve a otra columna o a otra posición. El
   resultado (columna y posición) persiste tras recargar.
-- **R11:** El arrastre mueve **una** card a la vez: con varias cards seleccionadas,
-  arrastrar una no mueve las demás.
+- **R11:** Arrastrar una card **no seleccionada** mueve solo esa card. Arrastrar una card **seleccionada** mueve todo el bloque seleccionado al punto donde se suelte (en orden `Manual`, insertando el bloque en esa posición conservando su orden visual relativo; en orden `Fecha límite` o `Prioridad`, cambiando la columna de todas las cards del bloque sin alterar el orden automático).
 - **R12:** Entrar en una columna final fija `completedAt`; salir de ella lo limpia.
 - **R13:** Archivar una card la retira del tablero sin tocar `completedAt`. Con
   `?archived=1` la card reaparece en su columna, atenuada y marcada, y se puede
   desarchivar desde ahí.
-- **R14:** El borrado definitivo está disponible sobre cards archivadas (vista `?archived=1`) y sobre cards activas (desde el menú contextual `⋯` de la card y desde el panel de detalle, ver [`card-detail.md`](card-detail.md)), y siempre exige confirmación explícita.
-- **R15:** Cada card dispone de un menú contextual (`⋯`) con las acciones `Seleccionar` (que activa el modo selección mostrando el checkbox de esa card marcado y el del resto en blanco), `Archivar` y `Borrar`. Con cards seleccionadas, la barra de acciones permite archivar o deseleccionar todo. El borrado en bloque solo aparece en la vista de archivadas.
-- **R16:** La selección se puede deshacer (deseleccionar todo) y un filtro activo
-  no selecciona cards ocultas.
+- **R14:** El borrado definitivo está disponible sobre cards archivadas (vista `?archived=1`, individual y en bloque) y sobre cards activas (desde el menú contextual `⋯`, desde el panel de detalle y en bloque desde la barra de selección, ver [`card-detail.md`](card-detail.md)), y siempre exige confirmación explícita.
+- **R15:** La selección múltiple sobre cards activas puede iniciarse desde el menú contextual (`⋯` → `Seleccionar`), con `Cmd/Ctrl + Click` en desktop o mediante un checkbox discreto visible al hover (`@media(hover:hover)`). Al haber al menos una card seleccionada, todas las cards visibles muestran su checkbox y aparece la barra de acciones en bloque con:
+  - **Mover a…** (selector de columna destino; en orden `Manual` añade al final de la columna y en orden automático respeta el orden activo, actualizando `completedAt` según `isDone`);
+  - **Prioridad** (`low` / `medium` / `high` o quitar prioridad);
+  - **Fecha límite** (fijar fecha o quitar fecha);
+  - **Tags** (selector único tri-estado: todos / algunos / ninguno; clic en parcial o vacío añade el tag a todas, clic en marcado lo quita de todas);
+  - **Archivar** y **Borrar** (con confirmación explícita);
+  - **Deseleccionar todo** (y atajo `Esc`).
+  En la vista de archivadas (`?archived=1`), la selección múltiple solo expone acciones de ciclo de vida (desarchivar y borrar definitivo).
+- **R16:** La selección se mantiene tras aplicar cambios de columna, prioridad, fecha límite o tags para permitir encadenar acciones, y se limpia al archivar, borrar, pulsar `Esc` o `Deseleccionar todo`. Un filtro activo nunca selecciona cards ocultas; si tras editar en bloque una card deja de cumplir el filtro activo, sale de la vista y de la selección.
 - **R17:** Un tablero sin cards en una columna muestra el estado vacío de esa
   columna, no un hueco indistinguible.
 
 - **X3:** No hay subtareas, checklists, adjuntos ni dependencias entre cards.
-- **X4:** No hay arrastre múltiple ni reordenado por teclado (deuda P5 de
+- **X4:** No hay reordenado de cards ni columnas por teclado (deuda P5 de
   `product/functional.md`).
 - **X5:** No hay cards en columnas distintas compartiendo posición: el orden es
   local a la columna.
@@ -93,6 +98,11 @@ Tests:
 - **T14** (card-inline-create-and-indicators): pulsar `+ Card` en `Backlog` abre el input inline; `Esc` cancela sin crear; `Enter` con texto crea la card; una card con tags, comentario y documento de origen muestra sus pills e indicadores en el tablero.
 - **T15** (card-delete-active): desde el menú contextual `⋯` de una card activa, pulsar `Borrar` pide confirmación; al confirmar, la card desaparece del tablero y no existe en archivadas ni tras recargar.
 - **T16** (card-display-prefs): una card con documento vinculado no muestra el indicador por defecto; en Ajustes → `Summit` se puede activar el indicador de documento vinculado y ocultar los tags, aplicándose en vivo y persistiendo tras recargar.
+- **T17** (card-batch-activation-and-clear): activar selección con `Cmd/Ctrl + Click` o el checkbox al hover marca la card y muestra checkboxes en el resto; pulsar `Esc` o `Deseleccionar todo` limpia la selección.
+- **T18** (card-batch-move-and-multi-drag): mover varias cards con el selector `Mover a…` las añade al final de la columna destino (actualizando `completedAt` si es final) y mantiene la selección; arrastrar una card seleccionada sobre una posición concreta de otra columna mueve todo el bloque a ese punto manteniendo su orden relativo.
+- **T19** (card-batch-fields): con varias cards seleccionadas, asignar y luego limpiar prioridad y fecha límite en bloque persiste tras recargar y mantiene la selección.
+- **T20** (card-batch-tags-and-filter): en el selector tri-estado de tags, pulsar un tag presente en solo algunas cards lo añade a todas y pulsar un tag común lo quita de todas; con un filtro activo por tag, al quitar ese tag en bloque las cards salen de la vista y de la selección.
+- **T21** (card-batch-delete-active): seleccionar varias cards activas y pulsar `Borrar` pide confirmación; al confirmar, desaparecen del tablero, no están en archivadas y persiste tras recargar.
 
 ## §3 Límites
 
