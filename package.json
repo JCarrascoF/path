@@ -1,6 +1,6 @@
 {
   "name": "path",
-  "version": "0.24.2",
+  "version": "1.0.0",
   "private": true,
   "description": "An operating system for intellectual work: capture ideas (Haze), document them (Ground), and execute them (Summit). Single-user, self-hosted.",
   "license": "Apache-2.0",
