@@ -91,7 +91,7 @@ Una card **es** una tarea: no hay una entidad separada de la tarjeta visual.
 - **Cabecera:** selector de vistas guardadas, barra de filtros, selector de orden y control de archivadas.
 - **Columnas:** carriles de altura completa en desktop con ancho fluido (mínimo y máximo acotados) y scroll horizontal si exceden el viewport; cabecera con nombre, contador, botón rápido `+` para añadir card, badge discreto si es columna final y menú de acciones (renombrar, borrar, marcar como final) visible al hover, con foco de teclado y en táctil.
 - **Añadir columna:** botón `+ Nueva columna` al final del canvas.
-- **Cards:** arrastrables con ratón y con dedo. Arrastrar una card no seleccionada mueve solo esa card; arrastrar una card seleccionada mueve todo el bloque seleccionado al punto donde se suelte (respetando el orden activo si no es manual). La selección múltiple se activa desde el menú contextual, `Cmd/Ctrl + Click` en desktop o el checkbox al hover, y ofrece acciones en bloque en la barra de selección.
+- **Cards:** arrastrables con ratón y con dedo. Arrastrar una card no seleccionada mueve solo esa card; arrastrar una card seleccionada mueve todo el bloque seleccionado al punto donde se suelte (respetando el orden activo si no es manual). La selección múltiple se activa desde el menú contextual o `Cmd/Ctrl + Click` en desktop (mostrando checkboxes en todas las cards mientras haya selección activa), y ofrece acciones en bloque en la barra de selección.
 - **Reordenar columnas:** arrastrando la cabecera. En táctil, con pulsación larga, para no competir con el scroll horizontal.
 - **Estados vacíos:** tablero sin cards, columna sin cards y filtro sin resultados son estados distintos con su propio mensaje.
 
