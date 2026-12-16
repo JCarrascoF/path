@@ -342,14 +342,28 @@ async function main() {
     await prisma.haze.create({
       data: {
         deskId: desk1.id,
-        contentMdx:
-          "https://www.burningroadstore.com/mochilas-alforjas-viaje?utm_source=ig&utm_medium=social",
+        contentMdx: "https://nextjs.org/docs",
         linkPreview: {
-          url: "https://www.burningroadstore.com/mochilas-alforjas-viaje?utm_source=ig&utm_medium=social",
-          domain: "burningroadstore.com",
-          title: "Mochilas y alforjas para viaje en moto — Burning Road",
+          url: "https://nextjs.org/docs",
+          domain: "nextjs.org",
+          title: "Next.js Documentation — App Router & Server Components",
           description:
-            "Equipaje impermeable y alforjas modulares para rutas largas sin soporte fijo.",
+            "Learn how to build full-stack web applications with the latest Next.js features.",
+        },
+        hazeTags: { create: [{ tagId: tagArch.id }] },
+      },
+    });
+
+    await prisma.haze.create({
+      data: {
+        deskId: desk1.id,
+        contentMdx: "https://example.com/articles/calm-software-interfaces",
+        linkPreview: {
+          url: "https://example.com/articles/calm-software-interfaces",
+          domain: "example.com",
+          title: "Designing calm interfaces for focused intellectual work",
+          description:
+            "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt.",
         },
       },
     });
@@ -358,24 +372,13 @@ async function main() {
       data: {
         deskId: desk1.id,
         contentMdx: [
-          "https://www.instagram.com/reel/DdYvrNLtxDM/?stkn\\=MXVjMngxdjI0MHNyMw\\=\\=",
-          "https://www.instagram.com/reel/DdYvrNLtxDM/?stkn\\=MXVjMngxdjI0MHNyMw\\=\\=",
-        ].join("\n"),
-      },
-    });
-
-    await prisma.haze.create({
-      data: {
-        deskId: desk1.id,
-        contentMdx: [
-          "Resumen del análisis bioclimático y picos de consumo",
+          "Lorem ipsum — notas de arquitectura",
           "",
-          "",
-          "1. Diagnóstico inicial\\=consumo anómalo lunes y martes a las 13:40.",
-          "2. Revisar aislamiento de fachada sur y ventilación cruzada nocturna.",
-          "3. Comparar curvas de temperatura interior vs exterior durante ola de calor.",
-          "4. Validar consumo base de bomba de calor en modo eco durante la madrugada.",
-          "5. Documentar conclusiones en Ground y crear tareas de ajuste en Summit.",
+          "1. Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
+          "2. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+          "3. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.",
+          "4. Duis aute irure dolor in reprehenderit in voluptate velit esse.",
+          "5. Excepteur sint occaecat cupidatat non proident, sunt in culpa.",
         ].join("\n"),
         hazeTags: { create: [{ tagId: tagResearch.id }] },
       },
@@ -395,38 +398,37 @@ async function main() {
       };
     }[] = [
       {
-        contentMdx: "Remotion + hyperframes",
+        contentMdx: "Lorem ipsum dolor sit amet",
         tagIds: [tagIdea.id],
         hoursBack: 0.5,
       },
       {
-        contentMdx: "Mcp INE",
+        contentMdx: "Consectetur adipiscing elit",
         tagIds: [tagBackend.id, tagIdea.id],
         hoursBack: 1.2,
       },
       {
-        contentMdx: "S-Pen tab\nGH96-16685A",
+        contentMdx: "Sed do eiusmod tempor\nIncididunt ut labore",
         hoursBack: 2,
       },
       {
         contentMdx: [
-          "Obrasmenos",
-          "REDUCTOR DE PRESIÓN 3/4\" 2 BAR | Obramat",
-          "2x ADAPTADOR UNIVERSAL GRIFO 1/2\"- 3/4\" | Obramat",
-          "CONECTOR RÁPIDO ROSCA HEMBRA 3/4\" | Obramat",
+          "Checklist lorem ipsum:",
+          "- Ut enim ad minim veniam",
+          "- Quis nostrud exercitation ullamco",
+          "- Laboris nisi ut aliquip ex ea commodo",
         ].join("\n"),
         tagIds: [tagUrgent.id],
         hoursBack: 3.5,
       },
       {
-        contentMdx:
-          "https://www.obramat.es/productos/espuma-de-poliuretano-650ml-manual-25055900.html",
+        contentMdx: "https://example.com/guides/local-first-notes",
         hoursBack: 5,
         linkPreview: {
-          url: "https://www.obramat.es/productos/espuma-de-poliuretano-650ml-manual-25055900.html",
-          domain: "obramat.es",
-          title: "Espuma de poliuretano 650 ml manual — Obramat",
-          description: "Espuma aislante y selladora de poliuretano para juntas y huecos.",
+          url: "https://example.com/guides/local-first-notes",
+          domain: "example.com",
+          title: "Local-first note taking and Markdown portability",
+          description: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
         },
       },
       {
@@ -442,12 +444,12 @@ async function main() {
         hoursBack: 12,
       },
       {
-        contentMdx: "https://www.instagram.com/reel/DW6cfUxk8ze/?igsh=MWYwMmhyGw0aTM0dg==",
+        contentMdx: "https://example.com/resources/design-tokens",
         hoursBack: 18,
       },
       {
         contentMdx: [
-          "Checklist antes de release v0.17:",
+          "Checklist antes de release:",
           "- Verificar migraciones Prisma en Docker limpio",
           "- Revisar smoke check /api/health",
           "- Confirmar que seed-dev arranca sin errores",
@@ -456,14 +458,14 @@ async function main() {
         hoursBack: 26,
       },
       {
-        contentMdx: "Preguntar por la revisión anual de la caldera antes del viernes.",
+        contentMdx: "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.",
         hoursBack: 32,
       },
       {
         contentMdx: [
           "Comparativa de embeddings locales en CPU",
-          "multilingual-e5-small (INT8) ocupa ~115 MB y resuelve en ~40 ms en CPU sin GPU.",
-          "Ideal si algún día se añade sugerencia de tags opcional post-MVP.",
+          "Modelo multilingüe cuantizado (INT8) con baja latencia en CPU sin GPU.",
+          "Útil para sugerencia de tags 100 % local.",
         ].join("\n"),
         tagIds: [tagResearch.id, tagBackend.id, tagArch.id],
         hoursBack: 48,
@@ -493,7 +495,7 @@ async function main() {
         hoursBack: 110,
       },
       {
-        contentMdx: "Microtubo presión (hembra) <-> (macho) machón 1/4\"",
+        contentMdx: "Excepteur sint occaecat cupidatat non proident.",
         hoursBack: 140,
       },
       {
@@ -508,7 +510,7 @@ async function main() {
         },
       },
       {
-        contentMdx: "Anotar ideas sueltas mientras cocino con captura por voz en móvil.",
+        contentMdx: "Sunt in culpa qui officia deserunt mollit anim id est laborum.",
         tagIds: [tagIdea.id],
         hoursBack: 220,
       },
