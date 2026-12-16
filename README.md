@@ -26,17 +26,17 @@
 
 Path transforma ideas crudas en acciones concretas a través de tres sub-apps conectadas:
 
-| Sub-app | Qué hace | Estado |
-|---|---|---|
-| **Haze** | Captura rápida de ideas y notas, sin fricción | ✅ |
-| **Ground** | Documentación Markdown/MDX jerárquica, con enlaces y tareas embebidas | ✅ |
-| **Summit** | Tablero kanban para ejecutar tareas con prioridad y fechas | ✅ |
+| Sub-app | Qué hace |
+|---|---|
+| **Haze** | Captura rápida de ideas y notas en escritorios espaciales 2D, con tags, link previews y auto-etiquetado IA local opcional |
+| **Ground** | Documentación Markdown/MDX jerárquica con subdocumentos, adjuntos, tags y tareas embebidas |
+| **Summit** | Tablero kanban para ejecutar tareas con prioridad, fechas, comentarios, vistas guardadas y acciones en lote |
 
 **Flujo:** `Idea (Haze) → Documento (Ground) → Tareas (Summit)`
 
 > "Una interfaz para escupir ideas, un espacio para darles sentido, y una mecánica para ejecutarlas, todo en un solo lugar coherente."
 
-Path es **single-user y self-hosted**: lo corres en tu propio servidor, tus datos viven en tu máquina, nada se envía a terceros. Incluye auto-etiquetado opcional con IA 100 % local (vía `COMPOSE_PROFILES=ai`); el contenido es Markdown/MDX portable.
+Path es **single-user y self-hosted**: lo corres en tu propio servidor, tus datos viven en tu máquina y el contenido es Markdown/MDX portable. Incluye soporte opcional de **IA 100 % local** vía sidecar `llama.cpp` (`COMPOSE_PROFILES=ai`) — nada se envía a terceros.
 
 Ver [`docs/product/vision.md`](docs/product/vision.md) para la visión completa.
 
@@ -55,7 +55,10 @@ Ver [`docs/product/vision.md`](docs/product/vision.md) para la visión completa.
 
 Requisitos: Docker y Node.js 22+.
 
+### Desarrollo
+
 ```bash
+cp .env.example .env
 npm ci
 docker compose -f docker-compose.dev.yml up -d
 ```
@@ -65,25 +68,32 @@ docker compose -f docker-compose.dev.yml up -d
 | http://localhost:3000 | App (hot reload) |
 | http://localhost:8080 | Adminer (user/pw `path`/`path`) |
 
-> La app requiere PostgreSQL 16. El compose de dev levanta la BD automáticamente. Para producción, despliega la imagen publicada `ghcr.io/<tu-usuario>/path` — ver [`docs/operations.md`](docs/operations.md).
+### Producción
+
+```bash
+cp .env.example .env
+docker compose -f docker-compose.prod.yml up -d
+```
+
+Por defecto despliega `ghcr.io/jcarrascof/path:latest` en `127.0.0.1:3001` con PostgreSQL 16 interno. Para activar el auto-etiquetado local en Haze, añade `COMPOSE_PROFILES=ai` en `.env`. Ver [`docs/operations.md`](docs/operations.md) para la guía completa.
 
 ## Características
 
-- **Documentación MDX jerárquica** (Ground) con editor visual, preview en vivo y tareas embebidas en el documento
-- **Captura rápida** (Haze) de ideas y notas con tags y filtros
-- **Tablero kanban** (Summit) con prioridad, fechas, tags y vista de archivo
-- **Enlaces entre sub-apps**: cada tarea nace desde el documento que la origina; cada idea puede aterrizar en un documento
-- **MCP embebido** (opcional): clientes externos (Claude Desktop, Cursor, …) pueden leer y escribir Haze, Ground y Summit vía `/api/mcp`
-- **Portabilidad**: export/import de datos en JSON versionado y empaquetado de la app para transporte offline
-- **Tres entornos Docker** (dev / test / prod) con bases de datos y puertos separados
+- **Ground (documentación):** árbol de proyectos y documentos en Markdown/MDX con modos renderizado/raw/split, subdocumentos, adjuntos y tareas embebidas
+- **Haze (captura):** captura rápida sin fricción organizada en escritorios espaciales 2D, previews de enlaces y auto-etiquetado opcional con modelos locales
+- **Summit (ejecución):** tablero kanban con prioridades, fechas límite, comentarios, vistas guardadas, archivo y acciones en lote
+- **Transversal:** búsqueda rápida (`Ctrl/Cmd+K`), adjuntos híbridos (imágenes y archivos), gestión de tags con color, tema claro/oscuro, idioma `ES`/`EN` y diseño usable en móvil (PWA)
+- **MCP embebido** (opcional): clientes externos (Claude Desktop, Cursor, …) pueden leer y escribir Haze, Ground y Summit vía `/api/mcp` con `PATH_MCP_TOKEN`
+- **Portabilidad:** export/import completo en JSON/ZIP y empaquetado de la app para transporte offline
+- **Tres entornos Docker** (`dev` / `test` / `prod`) con bases de datos y puertos aislados
 
 ## Stack
 
-Next.js 15 (App Router, React 18) · Tailwind CSS · PostgreSQL 16 · Prisma 7 · MDXEditor · TanStack Query v5 · dnd-kit · Fuse.js · MCP SDK · Playwright
+Next.js 15 (App Router, React 18) · Tailwind CSS · PostgreSQL 16 · Prisma 7 · MDXEditor · TanStack Query v5 · dnd-kit · Fuse.js · MCP SDK · Playwright · Vitest · llama.cpp (IA local opcional)
 
 ## Releases
 
-La versión de la app vive en `package.json` y se publica como release de GitHub (tag `vX.Y.Z`) y como imagen Docker `ghcr.io/<tu-usuario>/path:vX.Y.Z`. Las prereleases usan el formato `vX.Y.Z-<suffix>` (p. ej. `v0.2.0-beta.0`):
+La versión de la app vive en `package.json` y se publica como release de GitHub (tag `vX.Y.Z`) e imagen Docker `ghcr.io/jcarrascof/path:vX.Y.Z`. Las prereleases usan el formato `vX.Y.Z-<suffix>` (p. ej. `v0.2.0-beta.0`):
 
 ```bash
 npm version prerelease --preid=beta --no-git-tag-version
@@ -96,7 +106,7 @@ Ver [`docs/operations.md`](docs/operations.md) para el flujo completo.
 - [`docs/product/vision.md`](docs/product/vision.md) — visión del producto
 - [`docs/definition-flow.md`](docs/definition-flow.md) — proceso canónico de definición
 - [`docs/operations.md`](docs/operations.md) — despliegue, releases, backups, operación
-- [`docs/`](docs/) — docs funcionales y técnicas de cada sub-app
+- [`docs/`](docs/) — documentación funcional, técnica y specs de cada sub-app
 
 ## Contribuir
 
