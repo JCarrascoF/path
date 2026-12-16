@@ -17,7 +17,7 @@ import {
   useDndSensors,
 } from "@/lib/dnd";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import AppSwitcher from "@/components/AppSwitcher";
 import { CommandPaletteButton } from "@/components/CommandPalette";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -819,20 +819,26 @@ export default function Board({
                         }`}
                       >
                         <div className="flex items-start gap-2">
-                          <input
-                            type="checkbox"
-                            aria-label={`Seleccionar card ${card.title || "sin título"}`}
-                            checked={selection.includes(card.id)}
-                            onPointerDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                            onKeyDown={(e) => e.stopPropagation()}
-                            onChange={() => toggleSelection(card.id)}
-                            className={`mt-0.5 shrink-0 rounded accent-interactive transition-[width,opacity] duration-[var(--motion-duration-fast)] ${
-                              selection.length > 0
-                                ? "w-3.5 opacity-100"
-                                : "w-0 overflow-hidden opacity-0 [@media(hover:hover)]:group-hover/card:w-3.5 [@media(hover:hover)]:group-hover/card:opacity-100 focus-visible:w-3.5 focus-visible:opacity-100"
-                            } ${FOCUS_RING}`}
-                          />
+                          {selection.length > 0 && (
+                            <span
+                              className="ground-tree-enter relative mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center"
+                              onPointerDown={(e) => e.stopPropagation()}
+                              onClick={(e) => e.stopPropagation()}
+                              onKeyDown={(e) => e.stopPropagation()}
+                            >
+                              <input
+                                type="checkbox"
+                                aria-label={`Seleccionar card ${card.title || "sin título"}`}
+                                checked={selection.includes(card.id)}
+                                onChange={() => toggleSelection(card.id)}
+                                className={`peer h-4 w-4 cursor-pointer appearance-none rounded-[5px] border border-default bg-surface transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] hover:border-accent/60 checked:border-accent checked:bg-accent ${FOCUS_RING}`}
+                              />
+                              <Check
+                                className="pointer-events-none absolute h-2.5 w-2.5 stroke-[3] text-text-inverse opacity-0 transition-opacity duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] peer-checked:opacity-100"
+                                aria-hidden="true"
+                              />
+                            </span>
+                          )}
                           <span
                             data-testid="card-title"
                             style={contentFontStyle()}
@@ -888,17 +894,23 @@ export default function Board({
                       data-archived="true"
                       className="group/archived flex items-center gap-2 rounded-lg border border-dashed border-subtle bg-surface-subtle/60 px-2.5 py-2 text-sm text-ink-muted opacity-65"
                     >
-                      <input
-                        type="checkbox"
-                        aria-label={`Seleccionar card ${card.title || "sin título"}`}
-                        checked={selection.includes(card.id)}
-                        onChange={() => toggleSelection(card.id)}
-                        className={`shrink-0 rounded accent-interactive transition-[width,opacity] duration-[var(--motion-duration-fast)] ${
-                          selection.length > 0
-                            ? "w-3.5 opacity-100"
-                            : "w-0 overflow-hidden opacity-0 [@media(hover:hover)]:group-hover/archived:w-3.5 [@media(hover:hover)]:group-hover/archived:opacity-100 focus-visible:w-3.5 focus-visible:opacity-100"
-                        } ${FOCUS_RING}`}
-                      />
+                      <span className="relative flex h-4 w-4 shrink-0 items-center justify-center">
+                        <input
+                          type="checkbox"
+                          aria-label={`Seleccionar card ${card.title || "sin título"}`}
+                          checked={selection.includes(card.id)}
+                          onChange={() => toggleSelection(card.id)}
+                          className={`peer h-4 w-4 cursor-pointer appearance-none rounded-[5px] border border-default bg-surface transition-[opacity,visibility,colors] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] hover:border-accent/60 checked:border-accent checked:bg-accent ${
+                            selection.length > 0
+                              ? "visible opacity-100"
+                              : "invisible opacity-0 [@media(hover:hover)]:group-hover/archived:visible [@media(hover:hover)]:group-hover/archived:opacity-100 focus-visible:visible focus-visible:opacity-100"
+                          } ${FOCUS_RING}`}
+                        />
+                        <Check
+                          className="pointer-events-none absolute h-2.5 w-2.5 stroke-[3] text-text-inverse opacity-0 transition-opacity duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] peer-checked:opacity-100"
+                          aria-hidden="true"
+                        />
+                      </span>
                       <Badge variant="neutral" title={t("summit.archivedBadge")} className="shrink-0">
                         {t("summit.archivedBadge")}
                       </Badge>
