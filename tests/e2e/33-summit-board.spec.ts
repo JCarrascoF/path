@@ -1,5 +1,5 @@
 /**
- * docs/summit/spec/board.md — T1–T23 (R1–R17, X1–X7).
+ * docs/summit/spec/board.md — T1–T24 (R1–R17, X1–X7).
  *
  * One test per acceptance criterion, 1:1 with the spec. Card detail, filters and
  * the Ground integration live in their own specs (34-, 35-, ...).
@@ -758,6 +758,55 @@ test.describe("Summit board — §2 cards", () => {
       "ao-plain",
       "ao-high",
       "ao-low",
+    ]);
+  });
+
+  test("T24: card-drop-below-last — dropping below the last card places it at the end and persists", async ({
+    page,
+  }) => {
+    await openBoard(page);
+    const board = await getBoard(page);
+    const backlog = board.columns.find((c) => c.name === "Backlog")!;
+    const inProgress = board.columns.find((c) => c.name === "En curso")!;
+
+    await createCard(page, backlog.id, "dl-b1");
+    await createCard(page, inProgress.id, "dl-e1");
+    await createCard(page, inProgress.id, "dl-e2");
+    await reloadBoard(page);
+
+    // Cross-column drop below the last card of En curso (over + Card / bottom edge)
+    const e2Card = column(page, "En curso").getByText("dl-e2", { exact: true });
+    const e2Box = await e2Card.boundingBox();
+    if (!e2Box) throw new Error("missing e2 box");
+    await drag(page, await center(column(page, "Backlog").getByText("dl-b1", { exact: true })), {
+      x: e2Box.x + e2Box.width / 2,
+      y: e2Box.y + e2Box.height + 18,
+    });
+    await expect(column(page, "En curso").getByTestId("card-title")).toHaveText([
+      "dl-e1",
+      "dl-e2",
+      "dl-b1",
+    ]);
+
+    // Same-column drop of first card below the last card
+    const b1Card = column(page, "En curso").getByText("dl-b1", { exact: true });
+    const b1Box = await b1Card.boundingBox();
+    if (!b1Box) throw new Error("missing b1 box");
+    await drag(page, await center(column(page, "En curso").getByText("dl-e1", { exact: true })), {
+      x: b1Box.x + b1Box.width / 2,
+      y: b1Box.y + b1Box.height + 18,
+    });
+    await expect(column(page, "En curso").getByTestId("card-title")).toHaveText([
+      "dl-e2",
+      "dl-b1",
+      "dl-e1",
+    ]);
+
+    await reloadBoard(page);
+    await expect(column(page, "En curso").getByTestId("card-title")).toHaveText([
+      "dl-e2",
+      "dl-b1",
+      "dl-e1",
     ]);
   });
 });

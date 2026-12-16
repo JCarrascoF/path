@@ -1161,11 +1161,39 @@ function Ground({ openDocId }: { openDocId: string | null }) {
                           onCopyLink={copyDocLink}
                           onToggleSubdocs={toggleShowSubdocs}
                           onInsertSubdocs={insertSubdocsBlock}
-                          onReorder={(docId, targetParentId, newSortOrder) =>
-                            refreshAfter(async () => {
+                          onReorder={(docId, targetParentId, newSortOrder) => {
+                            const applyOptimistic = (list: Document[]): Document[] => {
+                              const moved = list.find((d) => d.id === docId);
+                              if (!moved) return list;
+                              const siblings = list
+                                .filter((d) => d.parentId === targetParentId && d.id !== docId)
+                                .sort((a, b) => a.sortOrder - b.sortOrder);
+                              const clamped = Math.max(0, Math.min(newSortOrder, siblings.length));
+                              siblings.splice(clamped, 0, { ...moved, parentId: targetParentId });
+                              const orderById = new Map(siblings.map((d, idx) => [d.id, idx]));
+                              return list.map((d) =>
+                                orderById.has(d.id)
+                                  ? { ...d, parentId: targetParentId, sortOrder: orderById.get(d.id)! }
+                                  : d
+                              );
+                            };
+                            if (p.id === activeProjectIdRef.current) {
+                              setDocs((prev) => {
+                                const next = applyOptimistic(prev);
+                                docsCacheRef.current.set(p.id, next);
+                                return next;
+                              });
+                            } else {
+                              const cached = docsCacheRef.current.get(p.id);
+                              if (cached) {
+                                docsCacheRef.current.set(p.id, applyOptimistic(cached));
+                                setCacheTick((v) => v + 1);
+                              }
+                            }
+                            return refreshAfter(async () => {
                               await api.moveDoc(docId, { newParentId: targetParentId, newSortOrder });
-                            })
-                          }
+                            });
+                          }}
                           onMoveToProject={(docId, projectId) =>
                             refreshAfter(async () => {
                               await api.moveDocToProject(docId, projectId);

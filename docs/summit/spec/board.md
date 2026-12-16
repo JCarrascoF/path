@@ -55,7 +55,10 @@ Tests:
 - **R18:** Cada card en el tablero muestra el título arriba en multilínea (hasta 3 líneas, `line-clamp-3`) ocupando el ancho disponible, un borde izquierdo de acento cuando tiene prioridad asignada, y una fila inferior dedicada a metadatos: tags como pills compactas con su color configurado (`TagBadge`) e indicadores discretos (fecha límite, comentarios `> 0`, adjuntos `> 0` y, si se activa en Ajustes, documento de origen).
 - **R20:** La pestaña `Summit` en Ajustes permite configurar qué metadatos se muestran en las cards del tablero (`tags`, `priority`, `dueDate`, `comments`, `attachments`, `sourceDoc`), persistiendo en `localStorage["path.summitCardDisplay"]` con `sourceDoc` desactivado por defecto (T16).
 - **R10:** Arrastrar una card la mueve a otra columna o a otra posición. El
-  resultado (columna y posición) persiste tras recargar.
+  resultado (columna y posición) persiste tras recargar. Soltar sobre el tercio
+  inferior de la última card de una columna, sobre su pie (`+ Card`) o por debajo
+  de la columna dentro de su carril horizontal coloca la card al final (después
+  de la última).
 - **R11:** Arrastrar una card **no seleccionada** mueve solo esa card. Arrastrar una card **seleccionada** mueve todo el bloque seleccionado al punto donde se suelte (en orden `Manual`, insertando el bloque en esa posición conservando su orden visual relativo; en orden `Fecha límite` o `Prioridad`, cambiando la columna de todas las cards del bloque sin alterar el orden automático).
 - **R12:** Entrar en una columna final fija `completedAt`; salir de ella lo limpia.
 - **R13:** Archivar una card la retira del tablero sin tocar `completedAt`. Con
@@ -105,6 +108,7 @@ Tests:
 - **T21** (card-batch-delete-active): seleccionar varias cards activas y pulsar `Borrar` pide confirmación; al confirmar, desaparecen del tablero, no están en archivadas y persiste tras recargar.
 - **T22** (card-batch-unarchive): en la vista de archivadas, seleccionar cards archivadas y pulsar `Desarchivar` las devuelve a su columna activa, la barra solo ofrece acciones de ciclo de vida y la selección se limpia.
 - **T23** (card-batch-move-under-automatic-order): con el orden `Prioridad` activo, arrastrar una card seleccionada sobre otra columna mueve todo el bloque a esa columna sin alterar el orden automático mostrado y manteniendo la selección; al volver al orden `Manual`, el bloque aparece al final de la columna destino (la posición del drop se ignora en orden automático).
+- **T24** (card-drop-below-last): con columnas ajustadas a su contenido (`R8`), arrastrar una card (desde otra columna o desde arriba dentro de la misma columna) por debajo de la última card de la columna destino la coloca después de la última (al final) y persiste tras recargar.
 
 ## §3 Límites
 
