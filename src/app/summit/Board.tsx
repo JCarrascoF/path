@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -120,7 +120,11 @@ export default function Board({
   const [selection, setSelection] = useState<string[]>([]);
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [cardTarget, setCardTarget] = useState<{ columnId: string; position: number } | null>(null);
+  const cardTargetRef = useRef<{ columnId: string; position: number } | null>(null);
+  const cardDragStartRef = useRef<{ x: number; y: number } | null>(null);
   const [dragCardHeight, setDragCardHeight] = useState(0);
+  const [dragCardWidth, setDragCardWidth] = useState(0);
   const [dragColWidth, setDragColWidth] = useState(0);
   const [colTargetPos, setColTargetPos] = useState<number | null>(null);
   const colSlotCentersRef = useRef<number[]>([]);
@@ -265,7 +269,7 @@ export default function Board({
     setMoveTo("");
   };
 
-  const columns = board?.columns ?? [];
+  const columns = useMemo(() => board?.columns ?? [], [board]);
   const archivedCards = board?.archived ?? [];
 
   const filterText = text ?? "";
@@ -398,19 +402,72 @@ export default function Board({
     return null;
   };
 
-  const handleDragEnd = (event: DragEndEvent) => {
+  /**
+   * Actualiza `board` de forma optimista al soltar una o varias cards para que
+   * `activeNode` ya ocupe su hueco destino y `DragOverlay` anime desde el
+   * puntero hasta el destino (design-system.md R11).
+   */
+  const applyOptimisticCardMove = (
+    movingIds: string[],
+    targetColumnId: string,
+    targetPosition: number
+  ) => {
+    const movingSet = new Set(movingIds);
+    setBoard((prev) => {
+      if (!prev) return prev;
+      const targetCol = prev.columns.find((c) => c.id === targetColumnId);
+      if (!targetCol) return prev;
+      const cardById = new Map(
+        prev.columns.flatMap((c) => c.cards).map((c) => [c.id, c])
+      );
+      const nowIso = new Date().toISOString();
+      const movedCards = movingIds
+        .map((id) => cardById.get(id))
+        .filter((c): c is SummitCard => Boolean(c))
+        .map((c) => ({
+          ...c,
+          columnId: targetColumnId,
+          completedAt: targetCol.isDone ? c.completedAt ?? nowIso : null,
+        }));
+      if (movedCards.length === 0) return prev;
+      return {
+        ...prev,
+        columns: prev.columns.map((col) => {
+          const remaining = col.cards.filter((c) => !movingSet.has(c.id));
+          if (col.id !== targetColumnId) {
+            return remaining.length === col.cards.length
+              ? col
+              : { ...col, cards: remaining };
+          }
+          const nextCards = [...remaining];
+          if (sortOrder === "manual") {
+            const clamped = Math.max(0, Math.min(targetPosition, nextCards.length));
+            nextCards.splice(clamped, 0, ...movedCards);
+          } else {
+            nextCards.push(...movedCards);
+          }
+          return { ...col, cards: nextCards };
+        }),
+      };
+    });
+  };
+
+  const handleDragEnd = (
+    event: DragEndEvent,
+    resolvedCardTarget: { columnId: string; position: number } | null
+  ) => {
     const { active, over } = event;
-    if (!over) return;
     const activeId = String(active.id);
-    const overId = String(over.id);
-    if (activeId === overId) return;
+    const overId = over ? String(over.id) : null;
+    if (overId && activeId === overId) return;
 
     // El drag de columnas lo gestiona el wrapper `onDragEnd` del `DndContext`
     // (posición derivada del puntero); aquí solo hay drag de cards.
     if (activeId.startsWith(CARD_DRAG)) {
       const movedCardId = activeId.slice(CARD_DRAG.length);
       const movingIds = movingIdsForDrag(movedCardId);
-      const target = cardDropTarget(movedCardId, overId);
+      const target =
+        resolvedCardTarget ?? (overId ? cardDropTarget(movedCardId, overId) : null);
       if (!target) return;
       if (movingIds.length > 1) {
         const allInTarget = movingIds.every((id) => {
@@ -418,6 +475,7 @@ export default function Board({
           return col?.id === target.columnId;
         });
         if (sortOrder !== "manual" && allInTarget) return;
+        applyOptimisticCardMove(movingIds, target.columnId, target.position);
         void run(() =>
           api.batchMoveCards({
             ids: movingIds,
@@ -430,6 +488,7 @@ export default function Board({
       // Con un orden distinto de `Manual` el arrastre solo cambia de columna.
       const source = columns.find((c) => c.cards.some((card) => card.id === movedCardId));
       if (sortOrder !== "manual" && source?.id === target.columnId) return;
+      applyOptimisticCardMove(movingIds, target.columnId, target.position);
       void run(() =>
         api.moveCard(movedCardId, { columnId: target.columnId, position: target.position })
       );
@@ -442,7 +501,10 @@ export default function Board({
   const sourceCardColumn = movedCardId
     ? columns.find((c) => c.cards.some((card) => card.id === movedCardId)) ?? null
     : null;
-  const rawDragTarget = movedCardId && dragOverId ? cardDropTarget(movedCardId, dragOverId) : null;
+  const rawDragTarget =
+    movedCardId
+      ? cardTarget ?? (dragOverId ? cardDropTarget(movedCardId, dragOverId) : null)
+      : null;
   const dragTarget =
     rawDragTarget && !(sortOrder !== "manual" && sourceCardColumn?.id === rawDragTarget.columnId)
       ? rawDragTarget
@@ -593,6 +655,17 @@ export default function Board({
                 if (id.startsWith(CARD_DRAG)) {
                   setLastDragKind("card");
                   setDragCardHeight(e.active.rect.current.initial?.height ?? 68);
+                  setDragCardWidth(e.active.rect.current.initial?.width ?? 0);
+                  const activator = e.activatorEvent;
+                  cardDragStartRef.current =
+                    activator && "clientX" in activator && "clientY" in activator
+                      ? {
+                          x: (activator as PointerEvent).clientX,
+                          y: (activator as PointerEvent).clientY,
+                        }
+                      : null;
+                  cardTargetRef.current = null;
+                  setCardTarget(null);
                   setDragColWidth(0);
                   setColTargetPos(null);
                   colSlotCentersRef.current = [];
@@ -602,6 +675,7 @@ export default function Board({
                   const colEl = document.querySelector<HTMLElement>(`[data-column-id="${colId}"]`);
                   setDragColWidth(colEl?.offsetWidth ?? 288);
                   setDragCardHeight(0);
+                  setDragCardWidth(0);
                   const slotCenters = visibleColumns.map((c) => {
                     const el = document.querySelector<HTMLElement>(`[data-column-id="${c.id}"]`);
                     if (!el) return 0;
@@ -618,6 +692,7 @@ export default function Board({
                 } else {
                   setLastDragKind(null);
                   setDragCardHeight(0);
+                  setDragCardWidth(0);
                   setDragColWidth(0);
                   setColTargetPos(null);
                   colSlotCentersRef.current = [];
@@ -625,6 +700,116 @@ export default function Board({
                 }
               }}
               onDragMove={(e) => {
+                if (movedCardId) {
+                  const start = cardDragStartRef.current;
+                  const translated = e.active.rect.current.translated;
+                  const pointer =
+                    start !== null
+                      ? { x: start.x + e.delta.x, y: start.y + e.delta.y }
+                      : translated
+                        ? {
+                            x: translated.left + translated.width / 2,
+                            y: translated.top + translated.height / 2,
+                          }
+                        : null;
+                  if (!pointer) return;
+
+                  let hoveredCol: (typeof visibleColumns)[number] | null = null;
+                  let bestGapDist = 14;
+                  for (const col of visibleColumns) {
+                    const el = document.querySelector<HTMLElement>(`[data-column-id="${col.id}"]`);
+                    if (!el) continue;
+                    const rect = el.getBoundingClientRect();
+                    if (pointer.y < rect.top - 24) continue;
+                    if (pointer.x >= rect.left && pointer.x <= rect.right) {
+                      hoveredCol = col;
+                      break;
+                    }
+                    const dist =
+                      pointer.x < rect.left ? rect.left - pointer.x : pointer.x - rect.right;
+                    if (dist < bestGapDist) {
+                      bestGapDist = dist;
+                      hoveredCol = col;
+                    }
+                  }
+
+                  const prevTarget = cardTargetRef.current;
+                  if (!hoveredCol) {
+                    if (prevTarget !== null) {
+                      cardTargetRef.current = null;
+                      setCardTarget(null);
+                    }
+                    return;
+                  }
+
+                  if (sortOrder !== "manual") {
+                    const nextTarget =
+                      sourceCardColumn?.id === hoveredCol.id
+                        ? null
+                        : { columnId: hoveredCol.id, position: hoveredCol.cards.length };
+                    if (
+                      nextTarget?.columnId !== prevTarget?.columnId ||
+                      nextTarget?.position !== prevTarget?.position
+                    ) {
+                      cardTargetRef.current = nextTarget;
+                      setCardTarget(nextTarget);
+                    }
+                    return;
+                  }
+
+                  const movingSet = new Set(movingIdsForDrag(movedCardId));
+                  const others = hoveredCol.cards.filter((c) => !movingSet.has(c.id));
+                  if (others.length === 0) {
+                    if (prevTarget?.columnId !== hoveredCol.id || prevTarget?.position !== 0) {
+                      const nextTarget = { columnId: hoveredCol.id, position: 0 };
+                      cardTargetRef.current = nextTarget;
+                      setCardTarget(nextTarget);
+                    }
+                    return;
+                  }
+
+                  const colEl = document.querySelector<HTMLElement>(
+                    `[data-column-id="${hoveredCol.id}"]`
+                  );
+                  const colBodyEl = colEl?.querySelector<HTMLElement>("[data-col-body]");
+                  const colBodyRect = colBodyEl?.getBoundingClientRect();
+                  const thresholds: number[] = [];
+                  for (let i = 0; i < others.length; i++) {
+                    const c = others[i];
+                    const el = document.querySelector<HTMLElement>(`[data-card-id="${c.id}"]`);
+                    if (!el || !colBodyEl || !colBodyRect) {
+                      thresholds.push(thresholds[i - 1] ?? pointer.y);
+                      continue;
+                    }
+                    const unshiftedTop = colBodyRect.top + el.offsetTop - colBodyEl.scrollTop;
+                    thresholds.push(unshiftedTop + el.offsetHeight * 0.65);
+                  }
+
+                  let nextPos: number;
+                  if (prevTarget?.columnId === hoveredCol.id) {
+                    const margin = 4;
+                    nextPos = Math.min(prevTarget.position, others.length);
+                    while (nextPos < others.length && pointer.y > thresholds[nextPos] + margin) {
+                      nextPos++;
+                    }
+                    while (nextPos > 0 && pointer.y <= thresholds[nextPos - 1] - margin) {
+                      nextPos--;
+                    }
+                  } else {
+                    nextPos = 0;
+                    while (nextPos < others.length && pointer.y > thresholds[nextPos]) {
+                      nextPos++;
+                    }
+                  }
+
+                  if (prevTarget?.columnId !== hoveredCol.id || prevTarget?.position !== nextPos) {
+                    const nextTarget = { columnId: hoveredCol.id, position: nextPos };
+                    cardTargetRef.current = nextTarget;
+                    setCardTarget(nextTarget);
+                  }
+                  return;
+                }
+
                 if (!movedColId || colTargetPos === null) return;
                 const startX = colDragStartXRef.current;
                 const pointerX =
@@ -657,7 +842,11 @@ export default function Board({
               onDragCancel={() => {
                 setActiveDragId(null);
                 setDragOverId(null);
+                cardTargetRef.current = null;
+                setCardTarget(null);
+                cardDragStartRef.current = null;
                 setDragCardHeight(0);
+                setDragCardWidth(0);
                 setDragColWidth(0);
                 setColTargetPos(null);
                 colSlotCentersRef.current = [];
@@ -665,9 +854,14 @@ export default function Board({
               }}
               onDragEnd={(e) => {
                 const targetPos = colTargetPos;
+                const resolvedCardTarget = cardTargetRef.current;
                 setActiveDragId(null);
                 setDragOverId(null);
+                cardTargetRef.current = null;
+                setCardTarget(null);
+                cardDragStartRef.current = null;
                 setDragCardHeight(0);
+                setDragCardWidth(0);
                 setDragColWidth(0);
                 setColTargetPos(null);
                 colSlotCentersRef.current = [];
@@ -688,7 +882,7 @@ export default function Board({
                   }
                   return;
                 }
-                void handleDragEnd(e);
+                void handleDragEnd(e, resolvedCardTarget);
               }}
             >
               {visibleColumns.map((column, colIdx) => {
@@ -763,6 +957,18 @@ export default function Board({
 
                 <ColumnBodyDropZone
                   columnId={column.id}
+                  isOverOverride={dragTarget?.columnId === column.id}
+                  animatePadding={Boolean(movedCardId)}
+                  style={
+                    dragTarget &&
+                    sortOrder === "manual" &&
+                    dragTarget.columnId === column.id &&
+                    sourceCardColumn?.id !== column.id &&
+                    dragCardHeight > 0 &&
+                    column.cards.length > 0
+                      ? { paddingBottom: 10 + dragCardHeight + 8 }
+                      : undefined
+                  }
                   className="flex flex-1 flex-col gap-2 overflow-y-auto p-2.5"
                 >
                   {column.cards.length === 0 &&
@@ -812,7 +1018,11 @@ export default function Board({
                           }
                           router.push(`/summit/card/${card.id}`, { scroll: false });
                         }}
-                        className={`group/card flex cursor-grab flex-col gap-2 rounded-lg border bg-surface-subtle p-3 text-sm text-ink-primary shadow-sm ${DND_TRANSITION_CLASS} [@media(hover:hover)]:hover:-translate-y-[1px] [@media(hover:hover)]:hover:bg-surface-hover [@media(hover:hover)]:hover:shadow ${
+                        className={`group/card flex cursor-grab flex-col gap-2 rounded-lg border bg-surface-subtle p-3 text-sm text-ink-primary shadow-sm ${
+                          movedCardId
+                            ? DND_TRANSITION_CLASS
+                            : "transition-[opacity,box-shadow,border-color,background-color] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] motion-reduce:transition-none"
+                        } [@media(hover:hover)]:hover:-translate-y-[1px] [@media(hover:hover)]:hover:bg-surface-hover [@media(hover:hover)]:hover:shadow ${
                           selection.includes(card.id) ? "border-interactive/60" : "border-subtle"
                         } ${
                           cardPrefs.priority && card.priority ? PRIORITY_BORDER[card.priority] ?? "" : ""
@@ -978,12 +1188,24 @@ export default function Board({
                     <Button
                       variant="ghost"
                       size="xs"
+                      style={
+                        dragTarget &&
+                        sortOrder === "manual" &&
+                        dragTarget.columnId === column.id &&
+                        sourceCardColumn?.id !== column.id &&
+                        dragCardHeight > 0 &&
+                        column.cards.length > 0
+                          ? { transform: `translateY(${dragCardHeight + 8}px)` }
+                          : undefined
+                      }
                       onClick={() => {
                         setNewCardTitle("");
                         setAddingCardColId(column.id);
                       }}
                       aria-label={`Nueva card en ${column.name}`}
-                      className="w-full justify-start text-ink-muted hover:text-ink-primary"
+                      className={`w-full justify-start text-ink-muted hover:text-ink-primary ${
+                        movedCardId ? DND_TRANSITION_CLASS : ""
+                      }`}
                     >
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{t("summit.addCard")}</span>
@@ -1001,9 +1223,20 @@ export default function Board({
                     const card = columns.flatMap((c) => c.cards).find((c) => c.id === id);
                     if (!card) return null;
                     const movingCount = movingIdsForDrag(id).length;
+                    const showTags = cardPrefs.tags && card.tags.length > 0;
+                    const indicators = summitIndicatorVisibility(card, cardPrefs);
+                    const showIndicators =
+                      indicators.dueDate ||
+                      indicators.comments ||
+                      indicators.attachments ||
+                      indicators.sourceDoc;
+                    const hasMeta = showTags || showIndicators;
                     return (
                       <div
-                        className={`relative flex w-72 flex-col gap-2 rounded-lg p-3 text-sm text-ink-primary ${DND_OVERLAY_CLASS} ${
+                        style={dragCardWidth ? { width: dragCardWidth } : undefined}
+                        className={`relative flex flex-col gap-2 rounded-lg p-3 text-sm text-ink-primary ${
+                          dragCardWidth ? "" : "w-72"
+                        } ${DND_OVERLAY_CLASS} ${
                           cardPrefs.priority && card.priority ? PRIORITY_BORDER[card.priority] ?? "" : ""
                         }`}
                       >
@@ -1017,13 +1250,32 @@ export default function Board({
                         )}
                         <span
                           style={contentFontStyle()}
-                          className="line-clamp-3 break-words font-normal leading-snug"
+                          className="line-clamp-3 break-words font-normal leading-snug text-ink-primary"
                         >
-                          {card.title || <span className="text-ink-muted">Sin título</span>}
+                          {card.title || (
+                            <span className="font-normal text-ink-muted">Sin título</span>
+                          )}
                         </span>
-                        <div className="flex items-center justify-end">
-                          <CardIndicators card={card} prefs={cardPrefs} />
-                        </div>
+                        {hasMeta && (
+                          <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+                            {showTags && (
+                              <div className="flex flex-wrap gap-1">
+                                {card.tags.map((tag) => (
+                                  <TagBadge
+                                    key={tag.id}
+                                    tag={tag}
+                                    luminanceCap={tagLuminanceCap}
+                                  />
+                                ))}
+                              </div>
+                            )}
+                            {showIndicators && (
+                              <div className="ml-auto">
+                                <CardIndicators card={card} prefs={cardPrefs} />
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     );
                   }

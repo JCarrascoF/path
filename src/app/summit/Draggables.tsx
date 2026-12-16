@@ -64,19 +64,32 @@ export function ColumnDropZone({
 /** Zona de drop del cuerpo: soltar aquí añade la card al final. */
 export function ColumnBodyDropZone({
   columnId,
+  isOverOverride,
+  animatePadding,
+  style,
   children,
   className,
 }: {
   columnId: string;
+  isOverOverride?: boolean;
+  animatePadding?: boolean;
+  style?: React.CSSProperties;
   children: React.ReactNode;
   className?: string;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `${COL_BODY_DROP}${columnId}` });
+  const activeOver = isOverOverride ?? isOver;
   return (
     <div
       ref={setNodeRef}
-      data-over={isOver ? "true" : undefined}
-      className={`${className ?? ""} rounded-md transition-colors data-[over=true]:bg-surface-hover/70 data-[over=true]:ring-2 data-[over=true]:ring-inset data-[over=true]:ring-interactive-ring`}
+      style={style}
+      data-col-body={columnId}
+      data-over={activeOver ? "true" : undefined}
+      className={`${className ?? ""} relative rounded-md ${
+        animatePadding
+          ? "transition-[background-color,border-color,box-shadow,padding-bottom] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] motion-reduce:transition-none"
+          : "transition-colors"
+      } data-[over=true]:bg-surface-hover/70 data-[over=true]:ring-2 data-[over=true]:ring-inset data-[over=true]:ring-interactive-ring`}
     >
       {children}
     </div>
@@ -142,6 +155,7 @@ export function DraggableCard({
           onOpen?.(e as unknown as React.MouseEvent);
         }
       }}
+      data-card-id={cardId}
       data-dragging={drag.isDragging || isBatchDragging ? "true" : undefined}
       data-priority={priority || undefined}
       className={`${className ?? ""} ${drag.isDragging || isBatchDragging ? DND_SOURCE_CLASS : ""} ${FOCUS_RING} touch-manipulation`}
