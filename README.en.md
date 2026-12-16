@@ -36,7 +36,7 @@ Path turns raw ideas into concrete actions through three connected sub-apps:
 
 > "A place to spit out ideas, a space to give them meaning, and a mechanic to execute them — all in one coherent place."
 
-Path is **single-user and self-hosted**: run it on your own server, your data stays on your machine, nothing is sent to third parties. No AI in the MVP; content is portable Markdown/MDX.
+Path is **single-user and self-hosted**: run it on your own server, your data stays on your machine, nothing is sent to third parties. Optional 100% local AI auto-tagging is included (via `COMPOSE_PROFILES=ai`); content is portable Markdown/MDX.
 
 See [`docs/product/vision.md`](docs/product/vision.md) for the full vision.
 

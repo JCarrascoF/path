@@ -36,7 +36,7 @@ Path transforma ideas crudas en acciones concretas a través de tres sub-apps co
 
 > "Una interfaz para escupir ideas, un espacio para darles sentido, y una mecánica para ejecutarlas, todo en un solo lugar coherente."
 
-Path es **single-user y self-hosted**: lo corres en tu propio servidor, tus datos viven en tu máquina, nada se envía a terceros. Sin IA en el MVP; el contenido es Markdown/MDX portable.
+Path es **single-user y self-hosted**: lo corres en tu propio servidor, tus datos viven en tu máquina, nada se envía a terceros. Incluye auto-etiquetado opcional con IA 100 % local (vía `COMPOSE_PROFILES=ai`); el contenido es Markdown/MDX portable.
 
 Ver [`docs/product/vision.md`](docs/product/vision.md) para la visión completa.
 
