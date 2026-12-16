@@ -37,7 +37,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (exclusión), `T#` = test de
 - **X1:** No se renombran `DATABASE_URL`, `NODE_ENV` ni `POSTGRES_PASSWORD` (estándares
   universales).
 - **X2:** No se prefijan las variables que leen únicamente compose, el sidecar o los
-  scripts de infraestructura (`IMAGE_TAG`, `APP_PORT`, `APP_BIND`, `GITHUB_USER`,
+  scripts de infraestructura (`IMAGE_TAG`, `APP_PORT`, `APP_BIND`,
   `LLAMA_SERVER_IMAGE`, `LLAMA_THREADS`, `AI_CTX_SIZE`, `HF_TOKEN`, `MODELS_DIR`).
 - **X3:** `ATTACHMENTS_DIR` y `MAX_ATTACHMENT_SIZE_MB` las lee la app (`src/lib/attachments.ts`)
   pero hoy no llevan prefijo. Su estandarización (`PATH_ATTACHMENTS_DIR`,

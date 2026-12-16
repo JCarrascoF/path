@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/logo.png" alt="Path" width="240" />
+  <img src="public/logo.png" alt="Path" width="150" />
 </p>
 
 <h1 align="center">Path</h1>
@@ -24,84 +24,60 @@
 
 ## What it is
 
-Path turns raw ideas into concrete actions through three connected sub-apps:
+Path connects three sub-apps in a single workflow: **`Idea (Haze) → Document (Ground) → Tasks (Summit)`**
 
-| Sub-app | What it does | Status |
-|---|---|---|
-| **Haze** | Fast capture of ideas and notes, zero friction | ✅ |
-| **Ground** | Hierarchical Markdown/MDX documentation, with embedded links and tasks | ✅ |
-| **Summit** | Kanban board to execute tasks with priority and dates | ✅ |
+| Sub-app | What it does |
+|---|---|
+| **Haze** | Fast capture on 2D spatial desks, with tags, link previews and optional local AI auto-tagging |
+| **Ground** | Hierarchical Markdown/MDX documentation with subdocs, attachments and embedded tasks |
+| **Summit** | Kanban board with priority, due dates, comments, saved views and batch actions |
 
-**Flow:** `Idea (Haze) → Document (Ground) → Tasks (Summit)`
-
-> "A place to spit out ideas, a space to give them meaning, and a mechanic to execute them — all in one coherent place."
-
-Path is **single-user and self-hosted**: run it on your own server, your data stays on your machine, nothing is sent to third parties. No AI in the MVP; content is portable Markdown/MDX.
-
-See [`docs/product/vision.md`](docs/product/vision.md) for the full vision.
+> **Single-user and self-hosted:** your data lives on your server as portable Markdown/MDX. No cloud, no lock-in; AI is 100% local and optional (`llama.cpp`).
 
 ## Screenshots
 
 <p align="center">
-  <img src="public/screenshots/ground-editor.png" alt="Ground editor" width="100%" />
+  <img src="public/screenshots/haze.png" alt="Haze — 2D spatial desks" width="100%" />
 </p>
 
 <p align="center">
-  <img src="public/screenshots/haze.png" alt="Haze" width="49%" />
-  <img src="public/screenshots/summit.png" alt="Summit" width="49%" />
+  <img src="public/screenshots/ground-editor.png" alt="Ground — Markdown/MDX editor" width="49%" />
+  <img src="public/screenshots/summit.png" alt="Summit — Kanban board" width="49%" />
 </p>
+
+## Highlights
+
+- **Portable content:** standard Markdown/MDX, full JSON/ZIP export/import and offline app packaging
+- **100% local AI (optional):** auto-tagging in Haze via a `llama.cpp` sidecar (`COMPOSE_PROFILES=ai`), nothing leaves your machine
+- **Embedded MCP (optional):** external clients (Claude Desktop, Cursor, …) can read and write Haze, Ground and Summit via `/api/mcp`
+- **Built for daily use:** quick search (`Ctrl/Cmd+K`), hybrid attachments, light/dark theme, `ES`/`EN` i18n and mobile PWA
 
 ## Quick start
 
 Requirements: Docker and Node.js 22+.
 
 ```bash
-npm ci
-docker compose -f docker-compose.dev.yml up -d
+cp .env.example .env
 ```
 
-| URL | What it is |
-|---|---|
-| http://localhost:3000 | App (hot reload) |
-| http://localhost:8080 | Adminer (user/pw `path`/`path`) |
+- **Development** (hot reload on `:3000`, Adminer on `:8080`):
+  ```bash
+  npm ci && docker compose -f docker-compose.dev.yml up -d
+  ```
+- **Production** (`ghcr.io/jcarrascof/path:latest` on `127.0.0.1:3001` with PostgreSQL 16):
+  ```bash
+  docker compose -f docker-compose.prod.yml up -d
+  ```
 
-> The app requires PostgreSQL 16. The dev compose file starts the database automatically. For production, deploy the published image `ghcr.io/<your-user>/path` — see [`docs/operations.md`](docs/operations.md).
-
-## Features
-
-- **Hierarchical MDX documentation** (Ground) with visual editor, live preview and tasks embedded in the document
-- **Fast capture** (Haze) of ideas and notes with tags and filters
-- **Kanban board** (Summit) with priority, dates, tags and archived view
-- **Cross-app links**: every task is born from the document that originates it; every idea can land in a document
-- **Embedded MCP** (optional): external clients (Claude Desktop, Cursor, …) can read and write Haze, Ground and Summit via `/api/mcp`
-- **Portability**: versioned JSON data export/import and app packaging for offline transport
-- **Three Docker environments** (dev / test / prod) with separate databases and ports
+See [`docs/operations.md`](docs/operations.md) for deployment, backups, local AI and releases.
 
 ## Stack
 
-Next.js 15 (App Router, React 18) · Tailwind CSS · PostgreSQL 16 · Prisma 7 · MDXEditor · TanStack Query v5 · dnd-kit · Fuse.js · MCP SDK · Playwright
+Next.js 15 · PostgreSQL 16 · Prisma 7 · MDXEditor · Tailwind CSS · MCP SDK · Playwright · Vitest · llama.cpp
 
-## Releases
-
-The app version lives in `package.json` and is published as a GitHub release (tag `vX.Y.Z`) and Docker image `ghcr.io/<your-user>/path:vX.Y.Z`. Prereleases use the `vX.Y.Z-<suffix>` format (e.g. `v0.2.0-beta.0`):
-
-```bash
-npm version prerelease --preid=beta --no-git-tag-version
-```
-
-See [`docs/operations.md`](docs/operations.md) for the full flow.
-
-## Documentation
+## Documentation & community
 
 - [`docs/product/vision.md`](docs/product/vision.md) — product vision
 - [`docs/definition-flow.md`](docs/definition-flow.md) — canonical definition process
-- [`docs/operations.md`](docs/operations.md) — deployment, releases, backups, operations (Spanish)
-- [`docs/`](docs/) — functional and technical docs for each sub-app
-
-## Contributing
-
-Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) (workflow, commits and tests) and [SECURITY.md](SECURITY.md) (how to report vulnerabilities).
-
-## License
-
-[Apache-2.0](LICENSE) — Copyright 2026 JCarrascoF.
+- [`docs/`](docs/) — functional and technical specs per sub-app
+- [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [Apache-2.0](LICENSE)

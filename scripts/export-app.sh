@@ -59,18 +59,7 @@ VERSION="${VERSION#v}"
 
 echo "→ export: versión ${VERSION}, entorno ${ENV}"
 
-# --- Resolver GITHUB_USER (para el nombre de imagen) ---
-GITHUB_USER=""
-if [[ -f ".env.${ENV}" ]]; then
-  GITHUB_USER=$(grep '^GITHUB_USER=' ".env.${ENV}" 2>/dev/null | cut -d= -f2 || true)
-fi
-if [[ -z "$GITHUB_USER" && -f ".env" ]]; then
-  GITHUB_USER=$(grep '^GITHUB_USER=' ".env" 2>/dev/null | cut -d= -f2 || true)
-fi
-# No es crítico: el compose file usa ${GITHUB_USER:-j} por defecto
-GITHUB_USER="${GITHUB_USER:-j}"
-
-IMAGE="ghcr.io/${GITHUB_USER}/path:${VERSION}"
+IMAGE="ghcr.io/jcarrascof/path:${VERSION}"
 
 # --- 1. Verificar que la BD corre (R2: no toca nada, solo verifica) ---
 if ! docker compose -f "$COMPOSE_FILE" ps -q db 2>/dev/null | grep -q .; then
