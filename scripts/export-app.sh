@@ -67,8 +67,8 @@ fi
 if [[ -z "$GITHUB_USER" && -f ".env" ]]; then
   GITHUB_USER=$(grep '^GITHUB_USER=' ".env" 2>/dev/null | cut -d= -f2 || true)
 fi
-# No es crítico: el compose file usa ${GITHUB_USER:-j} por defecto
-GITHUB_USER="${GITHUB_USER:-j}"
+# No es crítico: el compose file usa ${GITHUB_USER:-jcarrascof} por defecto
+GITHUB_USER="${GITHUB_USER:-jcarrascof}"
 
 IMAGE="ghcr.io/${GITHUB_USER}/path:${VERSION}"
 

@@ -15,7 +15,7 @@ name: path-test
 
 services:
   app:
-    image: ghcr.io/${GITHUB_USER:-j}/path:${IMAGE_TAG:-latest}
+    image: ghcr.io/${GITHUB_USER:-jcarrascof}/path:${IMAGE_TAG:-latest}
     container_name: path-test-app
     environment:
       DATABASE_URL: postgresql://path:path@db:5432/path?schema=public

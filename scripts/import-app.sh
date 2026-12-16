@@ -106,7 +106,7 @@ GITHUB_USER=""
 if [[ -f ".env.${ENV}" ]]; then
   GITHUB_USER=$(grep '^GITHUB_USER=' ".env.${ENV}" 2>/dev/null | cut -d= -f2 || true)
 fi
-GITHUB_USER="${GITHUB_USER:-j}"
+GITHUB_USER="${GITHUB_USER:-jcarrascof}"
 IMAGE="ghcr.io/${GITHUB_USER}/path:${VERSION}"
 
 # --- 2. docker load de la imagen ---
