@@ -22,7 +22,7 @@ name: path-prod
 
 services:
   app:
-    image: ghcr.io/${GITHUB_USER:-jcarrascof}/path:${IMAGE_TAG:-latest}
+    image: ghcr.io/jcarrascof/path:${IMAGE_TAG:-latest}
     container_name: path-prod-app
     env_file: .env
     environment:

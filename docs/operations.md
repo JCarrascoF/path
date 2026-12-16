@@ -90,7 +90,7 @@ git commit -m "chore(version): bump to v0.1.5"
 #      si el tag contiene `-`)
 
 # 4. Despliegue (manual, en el destino)
-IMAGE_TAG=v0.1.5 GITHUB_USER=<user> \
+IMAGE_TAG=v0.1.5 \
   docker compose -f docker-compose.prod.yml up -d --force-recreate app
 ```
 
@@ -119,9 +119,6 @@ Para desplegar Path en un servidor remoto (test o prod), se necesita:
 ```env
 # Imagen a desplegar (v<semver> o latest)
 IMAGE_TAG=v0.2.0
-
-# Usuario del repo privado (para resolver ghcr.io/<user>/path)
-GITHUB_USER=<tu-usuario-github>
 
 # Conexión BD (solo dev local; en test/prod el compose define DATABASE_URL)
 DATABASE_URL=
@@ -343,7 +340,7 @@ docker compose -f docker-compose.prod.yml down -v
 - **`src/generated/prisma/`**: contiene el client generado por Prisma 7.
 - **`Dockerfile`** multi-stage (`node:26-alpine`): builder (node_modules + prisma + next build standalone) → runtime (`.next/standalone` + CLI de Prisma en `/opt/prisma`, sin `node_modules` de la app). Entrypoint: `prisma migrate deploy && node server.js`.
 - **`docker-compose.dev.yml`** usa `node:22-alpine` + bind-mounts directos (workaround de un bug de Docker Desktop 29.x en macOS con el Dockerfile multi-stage).
-- **`.env`**: `IMAGE_TAG`, `GITHUB_USER`, `APP_PORT`, `APP_BIND`, `POSTGRES_PASSWORD`, `DATABASE_URL`, `PATH_MCP_TOKEN` (opcional). Ver `.env.example`.
+- **`.env`**: `IMAGE_TAG`, `APP_PORT`, `APP_BIND`, `POSTGRES_PASSWORD`, `DATABASE_URL`, `PATH_MCP_TOKEN` (opcional). Ver `.env.example`.
 - **`data/`**: backups `.sql.gz` y paquetes de export. Está en `.dockerignore` y `.gitignore`.
 - **`main` solo se mueve vía merge de ramas.** No se hace push directo a `main`.
 - **Tags inmutables**: `vX.Y.Z` nunca se borra ni se mueve.

@@ -101,13 +101,7 @@ fi
 echo "→ SHA-256 del dump: OK"
 echo "→ versión: ${VERSION}"
 
-# --- Determinar el nombre de imagen (igual que el compose file) ---
-GITHUB_USER=""
-if [[ -f ".env.${ENV}" ]]; then
-  GITHUB_USER=$(grep '^GITHUB_USER=' ".env.${ENV}" 2>/dev/null | cut -d= -f2 || true)
-fi
-GITHUB_USER="${GITHUB_USER:-jcarrascof}"
-IMAGE="ghcr.io/${GITHUB_USER}/path:${VERSION}"
+IMAGE="ghcr.io/jcarrascof/path:${VERSION}"
 
 # --- 2. docker load de la imagen ---
 echo "→ docker load → ${IMAGE_TAR}"
