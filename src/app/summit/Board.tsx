@@ -25,7 +25,11 @@ import FilterBar from "./FilterBar";
 import { Badge } from "@/components/ui/Badge";
 import { TagBadge } from "@/components/TagBadge";
 import { useTagLuminanceCap } from "@/lib/useTagLuminanceCap";
-import { useSummitCardPrefs, summitIndicatorVisibility } from "@/lib/summitPrefs";
+import {
+  useSummitCardPrefs,
+  summitIndicatorVisibility,
+  type SummitCardDisplayPrefs,
+} from "@/lib/summitPrefs";
 import { contentFontStyle } from "@/lib/theme";
 import { Button, FOCUS_RING } from "@/components/ui/Button";
 import { useI18n } from "@/lib/i18n";
@@ -87,6 +91,46 @@ function matchesFilters(
     if (!haystack.includes(needle)) return false;
   }
   return tagIds.every((tagId) => card.tags.some((tag) => tag.id === tagId));
+}
+
+/**
+ * Fila de metadatos de una card (tags + indicadores). Se comparte entre la card
+ * del tablero y el `DragOverlay` para que ambos nodos sean equivalentes y la
+ * animación de aterrizaje (.design-system.md R11) calce con el nodo real.
+ */
+function CardMetaRow({
+  card,
+  prefs,
+  luminanceCap,
+}: {
+  card: SummitCard;
+  prefs: SummitCardDisplayPrefs;
+  luminanceCap: number;
+}) {
+  const showTags = prefs.tags && card.tags.length > 0;
+  const indicators = summitIndicatorVisibility(card, prefs);
+  const showIndicators =
+    indicators.dueDate ||
+    indicators.comments ||
+    indicators.attachments ||
+    indicators.sourceDoc;
+  if (!showTags && !showIndicators) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+      {showTags && (
+        <div className="flex flex-wrap gap-1">
+          {card.tags.map((tag) => (
+            <TagBadge key={tag.id} tag={tag} luminanceCap={luminanceCap} />
+          ))}
+        </div>
+      )}
+      {showIndicators && (
+        <div className="ml-auto">
+          <CardIndicators card={card} prefs={prefs} />
+        </div>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -188,12 +232,13 @@ export default function Board({
     );
   };
 
-  const run = async (action: () => Promise<unknown>) => {
+  const run = async (action: () => Promise<unknown>, rollback?: () => void) => {
     setIsPending(true);
     try {
       await action();
       await load();
     } catch (e) {
+      rollback?.();
       setError(e instanceof Error ? e.message : "Operación fallida");
     } finally {
       setIsPending(false);
@@ -475,22 +520,32 @@ export default function Board({
           return col?.id === target.columnId;
         });
         if (sortOrder !== "manual" && allInTarget) return;
+        // Si la API falla se revierte el estado optimista (design-system.md R11).
+        const previousBoard = board;
         applyOptimisticCardMove(movingIds, target.columnId, target.position);
-        void run(() =>
-          api.batchMoveCards({
-            ids: movingIds,
-            columnId: target.columnId,
-            position: sortOrder === "manual" ? target.position : undefined,
-          })
+        void run(
+          () =>
+            api.batchMoveCards({
+              ids: movingIds,
+              columnId: target.columnId,
+              position: sortOrder === "manual" ? target.position : undefined,
+            }),
+          () => setBoard(previousBoard)
         );
         return;
       }
       // Con un orden distinto de `Manual` el arrastre solo cambia de columna.
       const source = columns.find((c) => c.cards.some((card) => card.id === movedCardId));
       if (sortOrder !== "manual" && source?.id === target.columnId) return;
+      const previousBoard = board;
       applyOptimisticCardMove(movingIds, target.columnId, target.position);
-      void run(() =>
-        api.moveCard(movedCardId, { columnId: target.columnId, position: target.position })
+      void run(
+        () =>
+          api.moveCard(movedCardId, {
+            columnId: target.columnId,
+            position: target.position,
+          }),
+        () => setBoard(previousBoard)
       );
     }
   };
@@ -978,14 +1033,6 @@ export default function Board({
                     </div>
                   ) : (
                     column.cards.map((card, cardIdx) => {
-                      const showTags = cardPrefs.tags && card.tags.length > 0;
-                      const indicators = summitIndicatorVisibility(card, cardPrefs);
-                      const showIndicators =
-                        indicators.dueDate ||
-                        indicators.comments ||
-                        indicators.attachments ||
-                        indicators.sourceDoc;
-                      const hasMeta = showTags || showIndicators;
                       const shiftY =
                         dragTarget && movedCardId && dragCardHeight > 0
                           ? dragPreviewShift({
@@ -1074,26 +1121,11 @@ export default function Board({
                             onDelete={() => setPendingDeleteCard(card)}
                           />
                         </div>
-                        {hasMeta && (
-                          <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
-                            {showTags && (
-                              <div className="flex flex-wrap gap-1">
-                                {card.tags.map((tag) => (
-                                  <TagBadge
-                                    key={tag.id}
-                                    tag={tag}
-                                    luminanceCap={tagLuminanceCap}
-                                  />
-                                ))}
-                              </div>
-                            )}
-                            {showIndicators && (
-                              <div className="ml-auto">
-                                <CardIndicators card={card} prefs={cardPrefs} />
-                              </div>
-                            )}
-                          </div>
-                        )}
+                        <CardMetaRow
+                          card={card}
+                          prefs={cardPrefs}
+                          luminanceCap={tagLuminanceCap}
+                        />
                       </DraggableCard>
                       );
                     })
@@ -1223,14 +1255,6 @@ export default function Board({
                     const card = columns.flatMap((c) => c.cards).find((c) => c.id === id);
                     if (!card) return null;
                     const movingCount = movingIdsForDrag(id).length;
-                    const showTags = cardPrefs.tags && card.tags.length > 0;
-                    const indicators = summitIndicatorVisibility(card, cardPrefs);
-                    const showIndicators =
-                      indicators.dueDate ||
-                      indicators.comments ||
-                      indicators.attachments ||
-                      indicators.sourceDoc;
-                    const hasMeta = showTags || showIndicators;
                     return (
                       <div
                         style={dragCardWidth ? { width: dragCardWidth } : undefined}
@@ -1256,26 +1280,11 @@ export default function Board({
                             <span className="font-normal text-ink-muted">Sin título</span>
                           )}
                         </span>
-                        {hasMeta && (
-                          <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
-                            {showTags && (
-                              <div className="flex flex-wrap gap-1">
-                                {card.tags.map((tag) => (
-                                  <TagBadge
-                                    key={tag.id}
-                                    tag={tag}
-                                    luminanceCap={tagLuminanceCap}
-                                  />
-                                ))}
-                              </div>
-                            )}
-                            {showIndicators && (
-                              <div className="ml-auto">
-                                <CardIndicators card={card} prefs={cardPrefs} />
-                              </div>
-                            )}
-                          </div>
-                        )}
+                        <CardMetaRow
+                          card={card}
+                          prefs={cardPrefs}
+                          luminanceCap={tagLuminanceCap}
+                        />
                       </div>
                     );
                   }
