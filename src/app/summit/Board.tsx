@@ -900,10 +900,10 @@ export default function Board({
                           aria-label={`Seleccionar card ${card.title || "sin título"}`}
                           checked={selection.includes(card.id)}
                           onChange={() => toggleSelection(card.id)}
-                          className={`peer h-4 w-4 cursor-pointer appearance-none rounded-[5px] border border-default bg-surface transition-[opacity,visibility,colors] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] hover:border-accent/60 checked:border-accent checked:bg-accent ${
+                          className={`peer h-4 w-4 cursor-pointer appearance-none rounded-[5px] border border-default bg-surface transition-[opacity,colors] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] hover:border-accent/60 checked:border-accent checked:bg-accent ${
                             selection.length > 0
-                              ? "visible opacity-100"
-                              : "invisible opacity-0 [@media(hover:hover)]:group-hover/archived:visible [@media(hover:hover)]:group-hover/archived:opacity-100 focus-visible:visible focus-visible:opacity-100"
+                              ? "opacity-100"
+                              : "opacity-0 [@media(hover:hover)]:group-hover/archived:opacity-100 focus-visible:opacity-100"
                           } ${FOCUS_RING}`}
                         />
                         <Check
