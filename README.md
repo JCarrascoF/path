@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/logo.png" alt="Path" width="240" />
+  <img src="public/logo.png" alt="Path" width="150" />
 </p>
 
 <h1 align="center">Path</h1>
@@ -24,94 +24,60 @@
 
 ## Qué es
 
-Path transforma ideas crudas en acciones concretas a través de tres sub-apps conectadas:
+Path conecta tres sub-apps en un flujo único: **`Idea (Haze) → Documento (Ground) → Tareas (Summit)`**
 
 | Sub-app | Qué hace |
 |---|---|
-| **Haze** | Captura rápida de ideas y notas en escritorios espaciales 2D, con tags, link previews y auto-etiquetado IA local opcional |
-| **Ground** | Documentación Markdown/MDX jerárquica con subdocumentos, adjuntos, tags y tareas embebidas |
-| **Summit** | Tablero kanban para ejecutar tareas con prioridad, fechas, comentarios, vistas guardadas y acciones en lote |
+| **Haze** | Captura rápida en escritorios espaciales 2D, con tags, link previews y auto-etiquetado IA local opcional |
+| **Ground** | Documentación Markdown/MDX jerárquica con subdocumentos, adjuntos y tareas embebidas |
+| **Summit** | Tablero kanban con prioridad, fechas, comentarios, vistas guardadas y acciones en lote |
 
-**Flujo:** `Idea (Haze) → Documento (Ground) → Tareas (Summit)`
-
-> "Una interfaz para escupir ideas, un espacio para darles sentido, y una mecánica para ejecutarlas, todo en un solo lugar coherente."
-
-Path es **single-user y self-hosted**: lo corres en tu propio servidor, tus datos viven en tu máquina y el contenido es Markdown/MDX portable. Incluye soporte opcional de **IA 100 % local** vía sidecar `llama.cpp` (`COMPOSE_PROFILES=ai`) — nada se envía a terceros.
-
-Ver [`docs/product/vision.md`](docs/product/vision.md) para la visión completa.
+> **Single-user y self-hosted:** tus datos viven en tu servidor en Markdown/MDX portable. Sin nube ni lock-in; la IA es 100 % local y opcional (`llama.cpp`).
 
 ## Capturas
 
 <p align="center">
-  <img src="public/screenshots/ground-editor.png" alt="Editor de Ground" width="100%" />
+  <img src="public/screenshots/haze.png" alt="Haze — escritorios espaciales 2D" width="100%" />
 </p>
 
 <p align="center">
-  <img src="public/screenshots/haze.png" alt="Haze" width="49%" />
-  <img src="public/screenshots/summit.png" alt="Summit" width="49%" />
+  <img src="public/screenshots/ground-editor.png" alt="Ground — editor Markdown/MDX" width="49%" />
+  <img src="public/screenshots/summit.png" alt="Summit — tablero kanban" width="49%" />
 </p>
+
+## Lo que lo diferencia
+
+- **Contenido portable:** Markdown/MDX estándar, exportación/importación completa en JSON/ZIP y empaquetado offline
+- **IA 100 % local (opcional):** auto-etiquetado en Haze vía sidecar `llama.cpp` (`COMPOSE_PROFILES=ai`), sin enviar datos fuera
+- **MCP embebido (opcional):** clientes externos (Claude Desktop, Cursor, …) operan Haze, Ground y Summit vía `/api/mcp`
+- **Pensado para el día a día:** búsqueda rápida (`Ctrl/Cmd+K`), adjuntos híbridos, tema claro/oscuro, `ES`/`EN` y PWA móvil
 
 ## Inicio rápido
 
 Requisitos: Docker y Node.js 22+.
 
-### Desarrollo
-
 ```bash
 cp .env.example .env
-npm ci
-docker compose -f docker-compose.dev.yml up -d
 ```
 
-| URL | Qué es |
-|---|---|
-| http://localhost:3000 | App (hot reload) |
-| http://localhost:8080 | Adminer (user/pw `path`/`path`) |
+- **Desarrollo** (hot reload en `:3000`, Adminer en `:8080`):
+  ```bash
+  npm ci && docker compose -f docker-compose.dev.yml up -d
+  ```
+- **Producción** (`ghcr.io/jcarrascof/path:latest` en `127.0.0.1:3001` con PostgreSQL 16):
+  ```bash
+  docker compose -f docker-compose.prod.yml up -d
+  ```
 
-### Producción
-
-```bash
-cp .env.example .env
-docker compose -f docker-compose.prod.yml up -d
-```
-
-Por defecto despliega `ghcr.io/jcarrascof/path:latest` en `127.0.0.1:3001` con PostgreSQL 16 interno. Para activar el auto-etiquetado local en Haze, añade `COMPOSE_PROFILES=ai` en `.env`. Ver [`docs/operations.md`](docs/operations.md) para la guía completa.
-
-## Características
-
-- **Ground (documentación):** árbol de proyectos y documentos en Markdown/MDX con modos renderizado/raw/split, subdocumentos, adjuntos y tareas embebidas
-- **Haze (captura):** captura rápida sin fricción organizada en escritorios espaciales 2D, previews de enlaces y auto-etiquetado opcional con modelos locales
-- **Summit (ejecución):** tablero kanban con prioridades, fechas límite, comentarios, vistas guardadas, archivo y acciones en lote
-- **Transversal:** búsqueda rápida (`Ctrl/Cmd+K`), adjuntos híbridos (imágenes y archivos), gestión de tags con color, tema claro/oscuro, idioma `ES`/`EN` y diseño usable en móvil (PWA)
-- **MCP embebido** (opcional): clientes externos (Claude Desktop, Cursor, …) pueden leer y escribir Haze, Ground y Summit vía `/api/mcp` con `PATH_MCP_TOKEN`
-- **Portabilidad:** export/import completo en JSON/ZIP y empaquetado de la app para transporte offline
-- **Tres entornos Docker** (`dev` / `test` / `prod`) con bases de datos y puertos aislados
+Ver [`docs/operations.md`](docs/operations.md) para despliegue, backups, IA local y releases.
 
 ## Stack
 
-Next.js 15 (App Router, React 18) · Tailwind CSS · PostgreSQL 16 · Prisma 7 · MDXEditor · TanStack Query v5 · dnd-kit · Fuse.js · MCP SDK · Playwright · Vitest · llama.cpp (IA local opcional)
+Next.js 15 · PostgreSQL 16 · Prisma 7 · MDXEditor · Tailwind CSS · MCP SDK · Playwright · Vitest · llama.cpp
 
-## Releases
-
-La versión de la app vive en `package.json` y se publica como release de GitHub (tag `vX.Y.Z`) e imagen Docker `ghcr.io/jcarrascof/path:vX.Y.Z`. Las prereleases usan el formato `vX.Y.Z-<suffix>` (p. ej. `v0.2.0-beta.0`):
-
-```bash
-npm version prerelease --preid=beta --no-git-tag-version
-```
-
-Ver [`docs/operations.md`](docs/operations.md) para el flujo completo.
-
-## Documentación
+## Documentación y comunidad
 
 - [`docs/product/vision.md`](docs/product/vision.md) — visión del producto
 - [`docs/definition-flow.md`](docs/definition-flow.md) — proceso canónico de definición
-- [`docs/operations.md`](docs/operations.md) — despliegue, releases, backups, operación
-- [`docs/`](docs/) — documentación funcional, técnica y specs de cada sub-app
-
-## Contribuir
-
-¡Las contribuciones son bienvenidas! Ver [CONTRIBUTING.md](CONTRIBUTING.md) (flujo de trabajo, commits y tests) y [SECURITY.md](SECURITY.md) (cómo reportar vulnerabilidades).
-
-## Licencia
-
-[Apache-2.0](LICENSE) — Copyright 2026 JCarrascoF.
+- [`docs/`](docs/) — specs funcionales y técnicas por sub-app
+- [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [Apache-2.0](LICENSE)
