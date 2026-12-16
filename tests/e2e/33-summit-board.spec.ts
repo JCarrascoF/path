@@ -450,7 +450,7 @@ test.describe("Summit board — §2 cards", () => {
     await expect(card.getByText("ui-tag")).toHaveCount(0);
   });
 
-  test("T17: card-batch-activation-and-clear — Cmd/Ctrl+Click, hover checkbox, Esc and Deseleccionar todo", async ({
+  test("T17: card-batch-activation-and-clear — Cmd/Ctrl+Click, context menu, Esc and Deseleccionar todo", async ({
     page,
   }) => {
     await openBoard(page);
@@ -472,14 +472,19 @@ test.describe("Summit board — §2 cards", () => {
     await page.keyboard.press("Escape");
     await expect(bar).toHaveCount(0);
 
-    // Hover checkbox activation
+    // No hover checkbox when selection is empty; activate via context menu instead
     await card1.hover();
-    await column(page, "Backlog").getByLabel("Seleccionar card sel-1").check();
+    await expect(column(page, "Backlog").getByLabel("Seleccionar card sel-1")).toHaveCount(0);
+    await column(page, "Backlog")
+      .getByRole("button", { name: "Acciones de la card sel-1", exact: true })
+      .click();
+    await page.getByRole("menuitem", { name: "Seleccionar" }).click();
     await column(page, "Backlog").getByLabel("Seleccionar card sel-2").check();
     await expect(bar).toContainText("2 seleccionada(s)");
 
     await bar.getByRole("button", { name: "Deseleccionar todo" }).click();
     await expect(bar).toHaveCount(0);
+    await expect(column(page, "Backlog").getByLabel("Seleccionar card sel-1")).toHaveCount(0);
   });
 
   test("T18: card-batch-move-and-multi-drag — batch move keeps selection and multi-drag drops at target position", async ({
