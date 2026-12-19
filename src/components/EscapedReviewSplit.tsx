@@ -144,7 +144,7 @@ export function EscapedReviewSplit({
           ) : (
             <pre
               data-testid="escaped-review-before"
-              className="flex-1 whitespace-pre-wrap break-words p-4 font-mono text-xs text-ink-primary"
+              className="flex-1 whitespace-pre-wrap break-words p-4 font-mono text-[0.9em] text-ink-primary"
             >
               {rawText}
             </pre>
@@ -178,7 +178,7 @@ export function EscapedReviewSplit({
               onKeyDown={(e) => {
                 if (e.key === "Escape") e.currentTarget.blur();
               }}
-              className="min-h-64 flex-1 resize-none bg-transparent p-4 font-mono text-xs text-ink-primary [field-sizing:content] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+              className="min-h-64 flex-1 resize-none bg-transparent p-4 font-mono text-[0.9em] text-ink-primary [field-sizing:content] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
             />
           )}
         </div>

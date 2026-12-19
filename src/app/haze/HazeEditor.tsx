@@ -13,7 +13,7 @@ import {
 import "@mdxeditor/editor/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, type Haze } from "@/lib/api";
-import { usePrefersDark } from "@/lib/theme";
+import { contentFontStyle, usePrefersDark } from "@/lib/theme";
 import { linkPreviewPlugin } from "@/components/LinkPreviewPlugin";
 import {
   EscapedMarkdownBanner,
@@ -251,6 +251,7 @@ export default function HazeEditor({ haze, onSaved, onValueChange, onUploadImage
   return (
     <div
       ref={scrollRef}
+      style={contentFontStyle()}
       className="h-full overflow-y-auto"
       onScroll={maybeAutoScroll}
       onKeyUp={maybeAutoScroll}
