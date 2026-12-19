@@ -65,9 +65,12 @@ Tests:
 ## §5 Tamaño de fuente del editor
 
 - **R14:** El tamaño de fuente del editor es un valor numérico de **12 a 24 px** (default **16 px**). El modal de Ajustes ofrece controles −/+ con el valor actual visible; los botones quedan deshabilitados en los límites.
-- **R15:** El tamaño se aplica como `font-size` en el contenedor del editor (WYSIWYG y Split) y como escala proporcional (`--content-font-scale` en `<html>`) en el contenido de lectura de las cards de Summit (tablero, título y comentarios de detalle) y Haze (`HazeCard`), sin recargar y sin escalar el chrome de UI.
+- **R15:** El tamaño se aplica como `font-size` en el contenedor del editor (WYSIWYG y Split) y como escala proporcional (`--content-font-scale` en `<html>`) en el contenido de lectura de las cards de Summit (tablero, título y comentarios de detalle) y Haze (`HazeCard` y el contenedor del editor de captura `HazeEditor`), sin recargar y sin escalar el chrome de UI.
 - **R16:** El valor se persiste en `localStorage["path.editorFontSize"]` y sobrevive a recarga.
+- **R17:** Dentro del editor, el bloque de código (`MinimalCodeBlockEditor`) y los paneles Raw de la revisión de Markdown escapado (`EscapedReviewSplit`) dimensionan su fuente de forma relativa (`em`) al `font-size` del contenedor del editor: `0.85em` y `0.9em` respectivamente. Escalan proporcionalmente en todo el rango 12–24 px.
 
 Tests:
 
 - **T11** (editor-font-size): aumentar el tamaño desde Ajustes cambia el `font-size` inline del contenedor del editor (default 16px → 17px) y el valor persiste en `localStorage["path.editorFontSize"]` y sobrevive a recarga.
+- **T12** (relative-sizing): el bloque de código y los paneles Raw de la revisión escapada mantienen proporción fija con el `font-size` del editor (0.85 y 0.9) tanto en el default como con el tamaño en 20 px.
+- **T13** (scale-surfaces): el contenedor del editor de captura de Haze y el título de la card de Summit aplican la escala `--content-font-scale` (16 px en el default; 20 px con `path.editorFontSize=20`).
