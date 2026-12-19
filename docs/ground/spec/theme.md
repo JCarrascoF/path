@@ -67,7 +67,7 @@ Tests:
 - **R14:** El tamaño de fuente del editor es un valor numérico de **12 a 24 px** (default **16 px**). El modal de Ajustes ofrece controles −/+ con el valor actual visible; los botones quedan deshabilitados en los límites.
 - **R15:** El tamaño se aplica como `font-size` en el contenedor del editor (WYSIWYG y Split) y como escala proporcional (`--content-font-scale` en `<html>`) en el contenido de lectura de las cards de Summit (tablero, título y comentarios de detalle) y Haze (`HazeCard` y el contenedor del editor de captura `HazeEditor`), sin recargar y sin escalar el chrome de UI.
 - **R16:** El valor se persiste en `localStorage["path.editorFontSize"]` y sobrevive a recarga.
-- **R17:** Dentro del editor, el bloque de código (`MinimalCodeBlockEditor`) y los paneles Raw de la revisión de Markdown escapado (`EscapedReviewSplit`) dimensionan su fuente de forma relativa (`em`) al `font-size` del contenedor del editor: `0.85em` y `0.9em` respectivamente. Escalan proporcionalmente en todo el rango 12–24 px.
+- **R17:** Dentro del editor, el bloque de código (`MinimalCodeBlockEditor`) y los paneles Raw de la revisión de Markdown escapado (`EscapedReviewSplit`) dimensionan su fuente de forma relativa (`em`) al `font-size` del contenedor del editor: `0.85em` y `0.9em` respectivamente. Escalan proporcionalmente en todo el rango 12–24 px. El interlineado del bloque de código es unitario (`leading-normal`) para escalar junto con la fuente.
 
 Tests:
 
