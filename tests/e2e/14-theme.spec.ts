@@ -1,5 +1,5 @@
 /**
- * docs/ground/spec/theme.md — T1–T13 (R1–R9, R12–R17, X1–X5)
+ * docs/ground/spec/theme.md — T1–T13 (R1–R10, R12–R17, X3, X5)
  *
  * La app sigue `prefers-color-scheme` del SO mediante una clase en `<html>`
  * (`dark`/`light`), con toggle, preferencia persistida y aplicacion pre-paint.
