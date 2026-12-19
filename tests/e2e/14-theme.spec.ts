@@ -146,12 +146,11 @@ test.describe("Theme (claro/oscuro)", () => {
 
     await context.close();
     const { browser: b2, page: page2 } = await openAppDark();
-    // Crear proyecto+doc en dark para abrir el editor
-    await page2.getByRole("button", { name: "Proyecto", exact: true }).click();
-    const dialog2 = page2.getByRole("dialog", { name: "Nuevo proyecto" });
-    await dialog2.getByLabel("Nombre del proyecto").fill("P1");
-    await dialog2.getByRole("button", { name: "Crear" }).click();
-    await page2.getByRole("button", { name: "Nuevo documento" }).first().click();
+    // Helpers con selectores estables: el click manual caía en el botón de
+    // icono hover-reveal o en las tarjetas de recientes de Home, que también
+    // matchean "Nuevo documento" y no abren el editor.
+    await createProjectUi(page2, "P1");
+    await createDocUi(page2);
     await expect(page2.getByRole("textbox", { name: "editable markdown" }).first()).toBeVisible();
     // MDXEditor slate-12 dark (--baseTextContrast vía .dark en el contenedor)
     const darkColor = await page2.evaluate(() => {
