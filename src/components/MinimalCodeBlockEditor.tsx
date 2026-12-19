@@ -29,7 +29,7 @@ export function MinimalCodeBlockEditor({ code, focusEmitter }: CodeBlockEditorPr
       aria-label={t("ground.slash.code")}
       spellCheck={false}
       rows={Math.max(3, code.split("\n").length)}
-      className={`w-full resize-y rounded-md border border-border-subtle bg-surface px-3 py-2 font-mono text-sm leading-relaxed text-ink-primary focus:outline-none ${FOCUS_RING}`}
+      className={`w-full resize-y rounded-md border border-border-subtle bg-surface px-3 py-2 font-mono text-[0.85em] leading-normal text-ink-primary focus:outline-none ${FOCUS_RING}`}
     />
   );
 }

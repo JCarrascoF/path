@@ -29,7 +29,7 @@ pero todavía no tiene spec.
 
 | Spec | Próximo paso |
 |---|---|
-| [`ground/spec/theme.md`](ground/spec/theme.md) | Selector rápido de tema `system`/`light`/`dark` en Ajustes y paleta (R10–R12, T8–T9) |
+| [`ground/spec/theme.md`](ground/spec/theme.md) | Arreglar rotura pre-existente de T6 (`editor-native-dark`) y cerrar la spec (R1–R17) |
 | [`ground/spec/project-tree.md`](ground/spec/project-tree.md) | Cobertura de error-states (R10/T8) |
 | [`ground/spec/editor-persistence.md`](ground/spec/editor-persistence.md) | Buscador Ctrl+K (R5/T3) |
 | [`ground/spec/mdx-editor.md`](ground/spec/mdx-editor.md) | R6/R7/X5 pendientes de cobertura de datos vivos (T7/T8) |

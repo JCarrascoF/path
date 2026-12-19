@@ -1,5 +1,5 @@
 /**
- * docs/ground/spec/theme.md — T1–T10 (R1–R9, R12–R13, X1–X5)
+ * docs/ground/spec/theme.md — T1–T13 (R1–R10, R12–R17, X3, X5)
  *
  * La app sigue `prefers-color-scheme` del SO mediante una clase en `<html>`
  * (`dark`/`light`), con toggle, preferencia persistida y aplicacion pre-paint.
@@ -7,7 +7,8 @@
  */
 import { test, expect, Page } from "../helpers/db-fixture";
 import { chromium } from "@playwright/test";
-import { getBaseUrl } from "../helpers/api";
+import { getBaseUrl, createProject, createDoc } from "../helpers/api";
+import { gotoHazeCapture } from "../helpers/haze";
 import {
   gotoApp,
   createProjectUi,
@@ -285,5 +286,113 @@ test.describe("Theme (claro/oscuro)", () => {
     // cleanup
     await page.evaluate(() => localStorage.removeItem("path.editorFontSize"));
     await page.reload();
+  });
+
+  test("T12: relative sizing — code blocks and escaped-review panes scale with the editor font size", async ({ page }) => {
+    const base = getBaseUrl();
+    const project = await createProject(base, "ScaleProj");
+    const doc = await createDoc(base, project.id, "ScaleDoc");
+    await page.request.put(`/api/docs/${doc.id}`, {
+      data: { contentMdx: "```\nconst x = 1;\n```" },
+    });
+    await page.goto(`/ground?doc=${doc.id}`);
+    await expect(editorPane(page)).toBeVisible();
+
+    // R17: proporción entre el font-size computado del target y el inline del
+    // contenedor del editor (el que fija R14/R15).
+    const ratioOf = (targetSelector: string) =>
+      page.evaluate((sel) => {
+        const target = document.querySelector(sel) as HTMLElement | null;
+        if (!target) return null;
+        let el: HTMLElement | null = target;
+        let wrapperPx = 0;
+        while (el) {
+          const inline = el.style?.fontSize;
+          if (inline) {
+            wrapperPx = parseFloat(inline);
+            break;
+          }
+          el = el.parentElement;
+        }
+        return parseFloat(getComputedStyle(target).fontSize) / wrapperPx;
+      }, targetSelector);
+
+    expect(await ratioOf(".mdxeditor textarea")).toBeCloseTo(0.85, 2);
+
+    // Con el tamaño en 20 px la proporción se mantiene (escala proporcional).
+    await page.evaluate(() => localStorage.setItem("path.editorFontSize", "20"));
+    await page.reload();
+    await expect(editorPane(page)).toBeVisible({ timeout: 10_000 });
+    expect(await ratioOf(".mdxeditor textarea")).toBeCloseTo(0.85, 2);
+
+    // R17: paneles Raw de la revisión de Markdown escapado → 0.9em.
+    await gotoApp(page);
+    await createProjectUi(page, "ScaleEscProj");
+    await createDocUi(page);
+    const editor = editorPane(page);
+    await editor.click();
+    await editor.evaluate((el) => {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", "\\# Título\n\nTexto con \\*\\*negrita\\*\\* y \\- item");
+      el.dispatchEvent(
+        new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: dt })
+      );
+    });
+    await page.getByRole("dialog").getByRole("button", { name: "Comparar en split" }).click();
+    const splitReview = page.getByTestId("escaped-review-split");
+    await expect(splitReview).toBeVisible();
+    await splitReview.getByRole("button", { name: "Raw", exact: true }).click();
+    expect(await ratioOf('[data-testid="escaped-review-before"]')).toBeCloseTo(0.9, 2);
+    expect(await ratioOf('[data-testid="escaped-review-markdown"]')).toBeCloseTo(0.9, 2);
+
+    // cleanup
+    await page.keyboard.press("Escape");
+    await expect(splitReview).toBeHidden();
+    await page.evaluate(() => localStorage.removeItem("path.editorFontSize"));
+    await page.reload();
+  });
+
+  test("T13: scale surfaces — haze capture editor and summit card panel apply --content-font-scale", async ({ page }) => {
+    // R15: el contenedor del editor de captura de Haze aplica la escala.
+    await gotoHazeCapture(page);
+    const hazeEditor = page.locator(".mdxeditor [contenteditable]");
+    await expect(hazeEditor.first()).toBeVisible({ timeout: 10_000 });
+
+    const scaledFontSize = () =>
+      page.evaluate(() => {
+        let el: HTMLElement | null = document.querySelector(".mdxeditor [contenteditable]");
+        while (el) {
+          if (el.style?.fontSize) return getComputedStyle(el).fontSize;
+          el = el.parentElement;
+        }
+        return "";
+      });
+    await expect(async () => expect(await scaledFontSize()).toBe("16px")).toPass();
+
+    await page.evaluate(() => localStorage.setItem("path.editorFontSize", "20"));
+    await page.reload();
+    await expect(hazeEditor.first()).toBeVisible({ timeout: 10_000 });
+    await expect(async () => expect(await scaledFontSize()).toBe("20px")).toPass();
+
+    // R15 (regresión): el título de la card de Summit escala igual.
+    await page.request.post("/api/columns", { data: { name: "ColScale" } });
+    const board = (await (await page.request.get("/api/summit/board")).json()) as {
+      columns: { id: string }[];
+    };
+    await page.request.post("/api/cards", {
+      data: { columnId: board.columns[0].id, title: "scale-card" },
+    });
+    await page.goto("/summit");
+    await expect(page.getByTestId("summit-canvas")).toBeVisible();
+    await page.getByText("scale-card", { exact: true }).first().click();
+    const panel = page.getByRole("dialog", { name: "Detalle de la card" });
+    await expect(panel).toBeVisible();
+    const titleSize = await panel
+      .locator("header textarea")
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(titleSize).toBeCloseTo(20, 1);
+
+    // cleanup
+    await page.evaluate(() => localStorage.removeItem("path.editorFontSize"));
   });
 });
