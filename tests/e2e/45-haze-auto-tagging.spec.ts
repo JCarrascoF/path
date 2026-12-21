@@ -688,16 +688,15 @@ test.describe("Haze — Auto-tagging", () => {
     }
   });
 
-  test("T13: overview-ai-activity-indicator-and-inspector — gates floating inspector on PATH_AI_INSPECTOR, removes topbar button, and refreshes cards", async ({
+  test("T13: overview-ai-activity-indicator-and-inspector — gates toggle button on Settings → IA, starts panel closed, pins while open, and refreshes cards", async ({
     page,
   }, testInfo) => {
-    // 1. Without PATH_AI_INSPECTOR / path_ia, neither topbar button nor floating inspector is rendered.
+    // 1. Without path_ia configured / inspectorEnabled, neither toggle button nor floating panel is rendered.
     await page.goto("/haze");
     await expect(page.getByTestId("overview-ai-activity-btn")).toHaveCount(0);
     await expect(page.getByTestId("overview-ai-activity-popover")).toHaveCount(0);
 
-    // 2. With path_ia configured and PATH_AI_INSPECTOR=true, shows floating inspector (no topbar button),
-    // shows HazeCard processing outline, auto-refreshes, and inspects Jev response.
+    // 2. With path_ia configured and default inspectorEnabled (false), still hidden until enabled in Settings → IA.
     const mockState: MockState = {
       jevModels: ["qwen3.5-0.8b-jev"],
       llmModels: [],
@@ -712,7 +711,6 @@ test.describe("Haze — Auto-tagging", () => {
     const extra = await startExtraWorkerServer(3430 + testInfo.workerIndex, {
       PATH_JEV_URL: sidecars.jevUrl,
       PATH_JEV_MODEL: "qwen3.5-0.8b-jev",
-      PATH_AI_INSPECTOR: "true",
     });
 
     try {
@@ -721,7 +719,26 @@ test.describe("Haze — Auto-tagging", () => {
 
       await page.goto(`${extra.baseURL}/haze`);
       await expect(page.getByTestId("overview-ai-activity-btn")).toHaveCount(0);
+      await expect(page.getByTestId("overview-ai-activity-popover")).toHaveCount(0);
+
+      // Enable the AI logs toggle button from Settings → IA.
+      await page.getByTestId("topbar-settings-btn").click();
+      await page.getByTestId("settings-tab-ai").click();
+      const inspectorCheckbox = page.getByTestId("path-ia-inspector-enabled");
+      await expect(inspectorCheckbox).not.toBeChecked();
+      await inspectorCheckbox.check();
+      await page.getByTestId("path-ia-save").click();
+      await expect(page.getByTestId("path-ia-status")).toBeVisible();
+      await page.keyboard.press("Escape");
+
+      // Button appears in FiltersBar next to Reordenar; panel remains closed by default.
+      const toggleBtn = page.getByTestId("overview-ai-activity-btn");
+      await expect(toggleBtn).toBeVisible();
       const popover = page.getByTestId("overview-ai-activity-popover");
+      await expect(popover).toHaveCount(0);
+
+      // Click toggle to open panel below Reordenar.
+      await toggleBtn.click();
       await expect(popover).toBeVisible();
 
       const reorderBtn = page.getByTestId("haze-reorder-btn");
@@ -734,10 +751,12 @@ test.describe("Haze — Auto-tagging", () => {
       expect(popoverBox).not.toBeNull();
       expect(popoverBox!.y).toBeGreaterThanOrEqual(reorderBox!.y + reorderBox!.height);
 
+      // Interacting with a card keeps the pinned panel open, shows outline glow, and auto-refreshes.
       const card = page.locator(`[data-haze-id="${created.id}"]`);
       await card.hover();
       await card.getByTestId("card-retag-btn").click();
       await expect(card).toHaveAttribute("data-ai-processing", "true", { timeout: 5000 });
+      await expect(popover).toBeVisible();
 
       const runItem = popover.getByTestId(`ai-run-${created.id}`).first();
       await expect(runItem).toBeVisible({ timeout: 10000 });
@@ -749,6 +768,21 @@ test.describe("Haze — Auto-tagging", () => {
       await expect(card.locator('[data-testid="haze-card-tags"]')).toContainText("fontaneria", {
         timeout: 10000,
       });
+
+      // Closing via Esc and via toggle button both work.
+      await page.keyboard.press("Escape");
+      await expect(popover).toHaveCount(0);
+      await toggleBtn.click();
+      await expect(popover).toBeVisible();
+      await toggleBtn.click();
+      await expect(popover).toHaveCount(0);
+
+      // Reloading keeps the toggle button visible while starting with the panel closed by default.
+      await toggleBtn.click();
+      await expect(popover).toBeVisible();
+      await page.reload();
+      await expect(page.getByTestId("overview-ai-activity-btn")).toBeVisible();
+      await expect(page.getByTestId("overview-ai-activity-popover")).toHaveCount(0);
     } finally {
       await extra.stop();
       await sidecars.close();
