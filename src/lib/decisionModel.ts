@@ -44,6 +44,7 @@ export type AutoTagConfigPatch = Partial<
     | "thresholdSuggest"
     | "maxAutoTags"
     | "timeoutMs"
+    | "inspectorEnabled"
   >
 >;
 
@@ -157,8 +158,7 @@ function loadConfigFromEnv(): AutoTagRuntimeConfig {
       MAX_TIMEOUT_MS
     ),
     reviewIntervalMin: parseIntClamped(process.env.PATH_AUTOTAG_REVIEW_INTERVAL_MIN, 0, 0, 10080),
-    inspectorEnabled:
-      process.env.PATH_AI_INSPECTOR === "true" || process.env.PATH_AI_INSPECTOR === "1",
+    inspectorEnabled: false,
     hasDbOverrides: false,
   };
 }
@@ -275,6 +275,12 @@ export function validateAutoTagConfigPatch(
       return { ok: false, error: "timeoutMs must be a finite number" };
     }
     patch.timeoutMs = Math.max(MIN_TIMEOUT_MS, Math.min(MAX_TIMEOUT_MS, Math.round(b.timeoutMs)));
+  }
+  if (b.inspectorEnabled !== undefined) {
+    if (typeof b.inspectorEnabled !== "boolean") {
+      return { ok: false, error: "inspectorEnabled must be a boolean" };
+    }
+    patch.inspectorEnabled = b.inspectorEnabled;
   }
 
   return { ok: true, patch };

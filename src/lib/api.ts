@@ -88,6 +88,7 @@ export type AutoTagConfigUpdate = {
   thresholdSuggest?: number;
   maxAutoTags?: number;
   timeoutMs?: number;
+  inspectorEnabled?: boolean;
 };
 
 export type AutoTagRunRecord = {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RotateCcw, Save } from "lucide-react";
 import { api, type AutoTagConfig } from "@/lib/api";
@@ -23,7 +24,11 @@ const EMPTY_PROBE: ProbeState = {
   probed: false,
 };
 
-export function PathIaSettingsSection() {
+export function PathIaSettingsSection({
+  footerContainer,
+}: {
+  footerContainer?: HTMLElement | null;
+} = {}) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
 
@@ -51,6 +56,7 @@ export function PathIaSettingsSection() {
   const [hasLlmApiKey, setHasLlmApiKey] = useState(false);
   const [clearLlmApiKey, setClearLlmApiKey] = useState(false);
   const [timeoutSec, setTimeoutSec] = useState("180");
+  const [inspectorEnabled, setInspectorEnabled] = useState(false);
 
   const [jevProbe, setJevProbe] = useState<ProbeState>(EMPTY_PROBE);
   const [llmProbe, setLlmProbe] = useState<ProbeState>(EMPTY_PROBE);
@@ -77,6 +83,7 @@ export function PathIaSettingsSection() {
     setHasLlmApiKey(Boolean(config.hasLlmApiKey));
     setClearLlmApiKey(false);
     setTimeoutSec(String(Math.round((config.timeoutMs ?? 180_000) / 1000)));
+    setInspectorEnabled(Boolean(config.inspectorEnabled));
   }, [config]);
 
   async function handleProbe(target: "jev" | "llm") {
@@ -159,6 +166,7 @@ export function PathIaSettingsSection() {
         ...(Number.isFinite(parsedTimeoutSec)
           ? { timeoutMs: Math.round(parsedTimeoutSec * 1000) }
           : {}),
+        inspectorEnabled,
       });
       await syncCache(next);
       setFeedback({ type: "ok", text: t("settings.pathIa.saved") });
@@ -545,46 +553,67 @@ export function PathIaSettingsSection() {
         </div>
         </div>
 
-        {/* Actions */}
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <Button
-            type="button"
-            variant="secondary"
-            size="xs"
-            onClick={() => void handleSave()}
-            disabled={saving || resetting}
-            data-testid="path-ia-save"
-          >
-            <Save className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{saving ? t("settings.pathIa.saving") : t("settings.pathIa.save")}</span>
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            onClick={() => void handleReset()}
-            disabled={saving || resetting}
-            data-testid="path-ia-reset"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{resetting ? t("settings.pathIa.resetting") : t("settings.pathIa.reset")}</span>
-          </Button>
-        </div>
-
-        {feedback && (
-          <p
-            role="status"
-            data-testid="path-ia-status"
-            className={`text-xs ${
-              feedback.type === "error" ? "text-danger" : "text-ink-secondary"
-            }`}
-          >
-            {feedback.text}
-          </p>
-        )}
+        <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-secondary">
+          <input
+            type="checkbox"
+            checked={inspectorEnabled}
+            onChange={(e) => setInspectorEnabled(e.target.checked)}
+            aria-label={t("settings.pathIa.inspectorEnabled")}
+            data-testid="path-ia-inspector-enabled"
+            className="h-3.5 w-3.5 accent-[var(--accent)]"
+          />
+          <span>{t("settings.pathIa.inspectorEnabled")}</span>
+        </label>
 
         <LocalModelsManager onAssignModel={handleAssignLocalModel} />
       </div>
+
+      {footerContainer
+        ? createPortal(
+            <>
+              <div className="min-w-0">
+                {feedback && (
+                  <p
+                    role="status"
+                    data-testid="path-ia-status"
+                    className={`text-xs ${
+                      feedback.type === "error" ? "text-danger" : "text-ink-secondary"
+                    }`}
+                  >
+                    {feedback.text}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="md"
+                  onClick={() => void handleReset()}
+                  disabled={saving || resetting}
+                  data-testid="path-ia-reset"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {resetting ? t("settings.pathIa.resetting") : t("settings.pathIa.reset")}
+                  </span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  onClick={() => void handleSave()}
+                  disabled={saving || resetting}
+                  data-testid="path-ia-save"
+                >
+                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{saving ? t("settings.pathIa.saving") : t("settings.pathIa.save")}</span>
+                </Button>
+              </div>
+            </>,
+            footerContainer
+          )
+        : null}
     </div>
   );
 }
