@@ -27,8 +27,8 @@ const EMPTY_PROBE: ProbeState = {
 export function PathIaSettingsSection({
   footerContainer,
 }: {
-  footerContainer?: HTMLElement | null;
-} = {}) {
+  footerContainer: HTMLElement | null;
+}) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
 
