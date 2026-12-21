@@ -1,5 +1,5 @@
 ---
-status: defined
+status: in-progress
 owner: TBD
 ---
 
@@ -65,6 +65,13 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 - **X2:** Auto-etiquetado automático sobre documentos de Ground o cards de Summit.
 - **X3:** Borrado o fusión automática de tags creados manualmente por el usuario (`capture.md` X7).
 - **X4:** Búsqueda semántica en el buscador de Overview (`overview.md` X4).
+
+## Pendiente
+
+Mientras quede una entrada aquí, la spec no puede marcarse `done`.
+
+- **R1 / R16 / R17** (rename `jev` → `decision`): la spec declara la naming objetivo (`PATH_DECISION_URL`, `PATH_DECISION_MODEL`, `PATH_DECISION_API_KEY`, `decisionEnabled`, `decisionUrl`, `decisionModel`, `decisionProtocol`), pero el código aún usa `PATH_JEV_*` y `jev*` en API, BD y UI.
+- **R17 / T18** (test real de inferencia): el botón **Probar** de cada sidecar aún solo consulta `/v1/models` (`POST /api/auto-tag/models`); falta `POST /api/auto-tag/test` con inferencia sintética mínima y su cobertura E2E.
 
 ## Tests
 
