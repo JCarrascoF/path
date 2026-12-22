@@ -49,6 +49,7 @@ type Props = {
   onHoverTagChange?: (tagId: string | null) => void;
   resultsCount?: number;
   centerSlot?: ReactNode;
+  rightSlot?: ReactNode;
 };
 
 const FUZZY_THRESHOLD = 0.6;
@@ -68,6 +69,7 @@ export default function FiltersBar({
   onHoverTagChange,
   resultsCount,
   centerSlot,
+  rightSlot,
 }: Props) {
   const [tagLuminanceCap] = useTagLuminanceCap();
   const [tags, setTags] = useState<Tag[]>([]);
@@ -720,6 +722,7 @@ export default function FiltersBar({
             )}
           </div>
         )}
+        {rightSlot}
       </div>
     </div>
   );

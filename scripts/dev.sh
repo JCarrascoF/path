@@ -44,6 +44,9 @@ echo "Applying Prisma migrations..."
 export DATABASE_URL="${DATABASE_URL:-postgresql://path:path@localhost:5432/path?schema=public}"
 npx prisma migrate deploy
 
+echo "Seeding dev database (wipes existing dev data)..."
+./node_modules/.bin/jiti scripts/seed-dev.ts
+
 echo "Starting Next.js dev server..."
 LAN_IP=$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)
 if [ -n "$LAN_IP" ]; then

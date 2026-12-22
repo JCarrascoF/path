@@ -433,6 +433,21 @@ describe("decisionModel", () => {
     });
   });
 
+  it("validates inspectorEnabled in config patches", () => {
+    expect(validateAutoTagConfigPatch({ inspectorEnabled: true })).toEqual({
+      ok: true,
+      patch: { inspectorEnabled: true },
+    });
+    expect(validateAutoTagConfigPatch({ inspectorEnabled: false })).toEqual({
+      ok: true,
+      patch: { inspectorEnabled: false },
+    });
+    expect(validateAutoTagConfigPatch({ inspectorEnabled: "true" })).toEqual({
+      ok: false,
+      error: "inspectorEnabled must be a boolean",
+    });
+  });
+
   it("sends Authorization Bearer header when apiKey is configured for Jev systemone", async () => {
     process.env.PATH_JEV_URL = "http://mock-jev:8080";
     process.env.PATH_JEV_MODEL = "qwen3.5-0.8b-jev";

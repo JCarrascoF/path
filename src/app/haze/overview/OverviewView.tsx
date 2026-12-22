@@ -9,7 +9,10 @@ import BatchBar from "./BatchBar";
 import DeskSwitcher from "./DeskSwitcher";
 import ProjectPicker from "../ProjectPicker";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import { AutoTagActivityPanel } from "../AutoTagActivityIndicator";
+import {
+  AutoTagActivityPanel,
+  AutoTagActivityToggleButton,
+} from "../AutoTagActivityIndicator";
 import { useI18n } from "@/lib/i18n";
 import { AlertBanner, EmptyState } from "@/components/ui/EmptyState";
 import { unescapeMarkdown } from "@/lib/hazeLinkPreview";
@@ -108,6 +111,7 @@ export function OverviewView() {
   const [hazes, setHazes] = useState<Haze[]>([]);
   const [desks, setDesks] = useState<HazeDesk[]>([]);
   const [activeDeskId, setActiveDeskId] = useState<string | null>(readActiveDeskId);
+  const [aiInspectorOpen, setAiInspectorOpen] = useState(false);
   const [virtualPageIndex, setVirtualPageIndex] = useState(0);
   const [draggingHazeId, setDraggingHazeId] = useState<string | null>(null);
   const [groundDeskTarget, setGroundDeskTarget] = useState<string | null>(null);
@@ -995,6 +999,12 @@ export function OverviewView() {
             />
           ) : undefined
         }
+        rightSlot={
+          <AutoTagActivityToggleButton
+            open={aiInspectorOpen}
+            onToggle={() => setAiInspectorOpen((v) => !v)}
+          />
+        }
       />
 
       {/* Batch bar (R23) */}
@@ -1026,7 +1036,10 @@ export function OverviewView() {
 
       {/* Grid (R18) */}
       <div className="relative flex flex-1 flex-col overflow-hidden">
-        <AutoTagActivityPanel />
+        <AutoTagActivityPanel
+          open={aiInspectorOpen}
+          onClose={() => setAiInspectorOpen(false)}
+        />
         <section
           ref={sectionRef}
           className={`flex-1 px-3 pb-4 md:px-4 ${

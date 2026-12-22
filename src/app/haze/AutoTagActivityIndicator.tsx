@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  Activity,
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
@@ -327,16 +328,79 @@ function AutoTagRunsList({
 }
 
 /**
- * Floating AI activity panel positioned in the top-right corner of Overview below `FiltersBar` / `Reordenar`.
- * Visible only when `path_ia` is configured and `PATH_AI_INSPECTOR=true` (or `1`).
+ * Discreet toggle button in Haze Overview `FiltersBar` (right side next to `Reordenar`).
+ * Visible only when `path_ia` is configured and `inspectorEnabled` is enabled in Settings → IA.
  */
-export function AutoTagActivityPanel() {
+export function AutoTagActivityToggleButton({
+  open,
+  onToggle,
+}: {
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const { t } = useI18n();
+  const { configured, status } = useAutoTagActivity();
+  const inspectorEnabled = useAutoTagInspectorEnabled();
+
+  if (!configured || !inspectorEnabled) return null;
+
+  const isBusy = Boolean(status?.running || status?.reviewRunning);
+  const label = t("haze.ai.toggleLogs");
+
+  return (
+    <button
+      type="button"
+      data-testid="overview-ai-activity-btn"
+      aria-label={label}
+      title={label}
+      aria-pressed={open}
+      onClick={onToggle}
+      className={`relative inline-flex h-7 w-7 items-center justify-center rounded-full border shadow-sm transition-colors ${
+        open
+          ? "border-accent bg-accent/15 text-accent"
+          : "border-default bg-surface text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+      } ${FOCUS_RING}`}
+    >
+      {isBusy ? (
+        <Loader2
+          className="h-3.5 w-3.5 animate-spin text-accent motion-reduce:animate-none"
+          aria-hidden="true"
+        />
+      ) : (
+        <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+      )}
+    </button>
+  );
+}
+
+/**
+ * Floating AI activity panel positioned in the top-right corner of Overview below `FiltersBar` / `Reordenar`.
+ * Visible only when `path_ia` is configured, `inspectorEnabled` is enabled in Settings → IA, and `open` is true.
+ * Stays pinned while interacting with cards; closes via toggle button, `×`, or `Esc`.
+ */
+export function AutoTagActivityPanel({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
   const { t } = useI18n();
   const { configured, status, clearRuns } = useAutoTagActivity();
   const inspectorEnabled = useAutoTagInspectorEnabled();
-  const [dismissed, setDismissed] = useState(false);
 
-  if (!configured || !inspectorEnabled || dismissed) return null;
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
+  if (!configured || !inspectorEnabled || !open) return null;
 
   const isBusy = Boolean(status?.running || status?.reviewRunning);
   const stageLabel = status?.activeStage
@@ -370,7 +434,7 @@ export function AutoTagActivityPanel() {
           )}
           <button
             type="button"
-            onClick={() => setDismissed(true)}
+            onClick={onClose}
             aria-label={t("common.cancel")}
             className={`rounded p-0.5 text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
           >

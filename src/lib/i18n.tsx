@@ -84,6 +84,7 @@ const MESSAGES = {
     "settings.pathIa.apiKeyConfigured": "•••••••• (guardada)",
     "settings.pathIa.clearApiKey": "Limpiar",
     "settings.pathIa.timeoutSec": "Timeout (s)",
+    "settings.pathIa.inspectorEnabled": "Mostrar botón de logs de IA en Haze Overview",
     "settings.pathIa.probeModels": "Probar / Modelos",
     "settings.pathIa.probing": "Probando…",
     "settings.pathIa.noModels": "Sin modelos disponibles o servidor inalcanzable",
@@ -491,6 +492,7 @@ const MESSAGES = {
     "haze.ai.llmRequest": "Petición LLM",
     "haze.ai.escalated": "escalado",
     "haze.ai.clearRuns": "Limpiar ejecuciones",
+    "haze.ai.toggleLogs": "Logs de IA",
   },
   en: {
     // Common
@@ -563,6 +565,7 @@ const MESSAGES = {
     "settings.pathIa.apiKeyConfigured": "•••••••• (saved)",
     "settings.pathIa.clearApiKey": "Clear",
     "settings.pathIa.timeoutSec": "Timeout (s)",
+    "settings.pathIa.inspectorEnabled": "Show AI logs button in Haze Overview",
     "settings.pathIa.probeModels": "Test / Models",
     "settings.pathIa.probing": "Testing…",
     "settings.pathIa.noModels": "No models available or server unreachable",
@@ -970,6 +973,7 @@ const MESSAGES = {
     "haze.ai.llmRequest": "LLM request",
     "haze.ai.escalated": "escalated",
     "haze.ai.clearRuns": "Clear runs",
+    "haze.ai.toggleLogs": "AI logs",
   },
 } as const;
 

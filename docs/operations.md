@@ -230,7 +230,6 @@ docker compose -f docker-compose.prod.yml up -d
 | `PATH_AUTOTAG_THRESHOLD_SUGGEST` | `0.45` | Umbral informativo de sugerencia en trazas de Jev. |
 | `PATH_AUTOTAG_MAX_TAGS` | `3` | Máximo de tags auto-asignados por haze. |
 | `PATH_AUTOTAG_REVIEW_INTERVAL_MIN` | `0` | Intervalo en minutos del revisor periódico (`0` = desactivado). |
-| `PATH_AI_INSPECTOR` | `false` | `true` / `1` muestra el panel flotante de inspector IA en Haze Overview (desactivado en prod por defecto). |
 | `PATH_AI_TIMEOUT_MS` | `180000` | Timeout en ms de las peticiones HTTP a los sidecars Jev/LLM (se ajusta al rango 5000–600000). |
 
 ### Arranque en prod con backlog sin tags y tuning en vivo
@@ -238,7 +237,7 @@ docker compose -f docker-compose.prod.yml up -d
 - **Sin carga en el arranque:** Path **no** lanza auto-etiquetado al arrancar el servidor ni al abrir `/haze`. El scheduler periódico también está apagado por defecto (`PATH_AUTOTAG_REVIEW_INTERVAL_MIN=0`).
 - **Backfill seguro en cola (`concurrency = 1`):** desde **Gestionar tags → Revisar / Re-etiquetar sin tags** (`POST /api/auto-tag/review` con `includeUntagged: true, asyncHazeQueue: true`), todas las cards sin tags se encolan en memoria y se procesan **secuencialmente de una en una** sin saturar la CPU ni el sidecar `ai`.
 - **Recomendación para lotes grandes:** antes de lanzar el backfill sobre muchas notas sin tags, crea o asigna 8–15 tags troncales manualmente; así el LLM reutilizará tu taxonomía desde la primera card y generará menos sinónimos que luego unificar en la bandeja de propuestas.
-- **Tuning en caliente e inspector:** cuando `PATH_AI_INSPECTOR=true`, Haze Overview muestra un indicador flotante en vivo conectado por SSE (`/api/auto-tag/stream`) con las últimas ejecuciones, scores de Jev, salida del LLM y controles de umbral/protocolo (`PATCH /api/auto-tag/config`) sin reiniciar la app.
+- **Tuning en caliente e inspector:** activando el botón de logs IA en **Ajustes → IA** (`inspectorEnabled`), Haze Overview muestra un botón toggle junto a `Reordenar` (panel cerrado por defecto en cada carga) que abre el inspector en vivo conectado por SSE (`/api/auto-tag/stream`) con las últimas ejecuciones, scores del decisor y salida del LLM sin reiniciar la app. La variable `PATH_AI_INSPECTOR` se eliminó: el inspector se controla solo desde Ajustes → IA (`inspectorEnabled`, desactivado por defecto).
 
 ---
 

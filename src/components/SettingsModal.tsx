@@ -87,6 +87,7 @@ export default function SettingsModal({
   const [checkingVersion, setCheckingVersion] = useState(false);
   const [versionState, setVersionState] = useState<VersionCheckResult | null>(null);
   const [reloadingApp, setReloadingApp] = useState(false);
+  const [footerSlot, setFooterSlot] = useState<HTMLDivElement | null>(null);
 
   const runVersionCheck = useCallback(async () => {
     setCheckingVersion(true);
@@ -514,7 +515,9 @@ export default function SettingsModal({
             </div>
           )}
 
-          {activeSection === "ai" && <PathIaSettingsSection />}
+          {activeSection === "ai" && (
+            <PathIaSettingsSection footerContainer={footerSlot} />
+          )}
 
           {activeSection === "tags" && (
             <div className="space-y-5" data-testid="settings-section-tags">
@@ -615,7 +618,11 @@ export default function SettingsModal({
       </div>
 
       {/* Footer */}
-      <div className="flex shrink-0 justify-end border-t border-subtle px-5 py-3">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-subtle px-5 py-3">
+        <div
+          ref={setFooterSlot}
+          className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2"
+        />
         <Button variant="primary" size="md" onClick={onClose}>
           {t("settings.close")}
         </Button>

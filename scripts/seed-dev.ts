@@ -83,7 +83,11 @@ async function main() {
     console.log("Seeding Ground projects and documents...");
     const projProduct = await prisma.project.create({ data: { name: "Producto Path" } });
     const projTech = await prisma.project.create({ data: { name: "Notas técnicas" } });
+    // Groups the UI demo documents (one per capability), separate from the
+    // realistic workspace data.
+    const projSamples = await prisma.project.create({ data: { name: "Muestras de UI" } });
 
+    // Demo: link previews (bare link + inline link) and the <Subdocs /> component.
     const docVision = await prisma.document.create({
       data: {
         projectId: projProduct.id,
@@ -107,6 +111,7 @@ async function main() {
       },
     });
 
+    // Demo: subdoc under "Visión y arquitectura" (numbered list content).
     const docFlow = await prisma.document.create({
       data: {
         projectId: projProduct.id,
@@ -122,6 +127,7 @@ async function main() {
       },
     });
 
+    // Demo: second subdoc (list + inline code).
     await prisma.document.create({
       data: {
         projectId: projProduct.id,
@@ -138,6 +144,7 @@ async function main() {
       },
     });
 
+    // Demo: plain checklist doc; also used as source document of a Summit card.
     const docChecklist = await prisma.document.create({
       data: {
         projectId: projTech.id,
@@ -156,10 +163,11 @@ async function main() {
       },
     });
 
+    // Demo: escaped-Markdown banner on open; split review via paste ("Comparar en split").
     await prisma.document.create({
       data: {
-        projectId: projTech.id,
-        title: "Ejemplo: Markdown escapado (revisar)",
+        projectId: projSamples.id,
+        title: "Markdown escapado (banner y split)",
         sortOrder: 1,
         contentMdx: [
           "\\# Notas importadas con escapes",
@@ -179,11 +187,63 @@ async function main() {
       },
     });
 
+    // Demo: editor font scale, code blocks, and GFM (lists, tables, quote).
+    await prisma.document.create({
+      data: {
+        projectId: projSamples.id,
+        title: "Tipografía y bloques de código",
+        sortOrder: 0,
+        contentMdx: [
+          "Documento de prueba para evaluar el tamaño de fuente del editor y de los bloques de código (Ajustes → tamaño de fuente, 12–24 px).",
+          "",
+          "## Párrafos y énfasis",
+          "",
+          "Texto normal con **negrita**, *cursiva*, `código inline` y un [enlace externo](https://example.com).",
+          "",
+          "> Cita en bloque para comprobar el interlineado del contenido renderizado.",
+          "",
+          "## Listas",
+          "",
+          "1. Primer elemento ordenado",
+          "2. Segundo con `inline`",
+          "3. Tercero",
+          "",
+          "- Viñeta sin orden",
+          "- Otra viñeta con **énfasis**",
+          "",
+          "## Bloques de código",
+          "",
+          "```ts",
+          "function greet(name: string): string {",
+          "  return `Hola, ${name}`;",
+          "}",
+          "```",
+          "",
+          "```bash",
+          "npx tsc --noEmit && npm run lint",
+          "```",
+          "",
+          "## Tabla",
+          "",
+          "| Columna A | Columna B |",
+          "| --- | --- |",
+          "| Valor 1 | Valor 2 |",
+          "",
+          "---",
+          "",
+          "Fin de la muestra.",
+        ].join("\n"),
+        docTags: { create: [{ tagId: tagResearch.id }] },
+      },
+    });
+
     console.log("Seeding Summit cards and comments...");
     const now = Date.now();
     const dayMs = 24 * 60 * 60 * 1000;
     const devOrigin = (process.env.DEV_ORIGIN ?? "http://localhost:3000").replace(/\/+$/, "");
 
+    // Demo: high-priority card with due date, tags, link previews in the
+    // description, and comments.
     const card1 = await prisma.card.create({
       data: {
         columnId: colProgress.id,
@@ -209,6 +269,7 @@ async function main() {
       },
     });
 
+    // Demo: medium-priority backlog card with a source document.
     const card2 = await prisma.card.create({
       data: {
         columnId: colBacklog.id,
@@ -222,6 +283,7 @@ async function main() {
       },
     });
 
+    // Demo: overdue card (due date in the past).
     await prisma.card.create({
       data: {
         columnId: colBacklog.id,
@@ -235,6 +297,7 @@ async function main() {
       },
     });
 
+    // Demo: card in "En revisión" without due date.
     await prisma.card.create({
       data: {
         columnId: colReview.id,
@@ -246,6 +309,7 @@ async function main() {
       },
     });
 
+    // Demo: completed card (completedAt) in "Hecho".
     await prisma.card.create({
       data: {
         columnId: colDone.id,
@@ -258,6 +322,7 @@ async function main() {
       },
     });
 
+    // Demo: archived card for the "Ver archivadas" filter.
     await prisma.card.create({
       data: {
         columnId: colDone.id,
@@ -269,7 +334,7 @@ async function main() {
       },
     });
 
-    // Embed <Task /> and internal card deep link in Ground documents
+    // Demo: <Task /> embeds and Summit deep links inside a Ground document.
     await prisma.document.create({
       data: {
         projectId: projProduct.id,
@@ -297,6 +362,8 @@ async function main() {
       prisma.hazeDesk.create({ data: { order: 2, name: "Archivo rápido" } }),
     ]);
 
+    // Desk 1 (default): curated items covering bare links, previews, lists
+    // and deep links.
     await prisma.haze.create({
       data: {
         deskId: desk1.id,
@@ -368,6 +435,25 @@ async function main() {
       },
     });
 
+    // Demo: Haze editor container font scale (theme.md §5).
+    await prisma.haze.create({
+      data: {
+        deskId: desk1.id,
+        contentMdx: [
+          "# Muestra: editor de Haze (escala de fuente)",
+          "",
+          "Párrafo de prueba para evaluar el editor de Haze a distintos tamaños de fuente.",
+          "",
+          "> Cita en bloque para ver el espaciado escalado.",
+          "",
+          "Enlace suelto con preview:",
+          "",
+          "[MDXEditor](https://mdxeditor.dev)",
+        ].join("\n"),
+        hazeTags: { create: [{ tagId: tagUx.id }] },
+      },
+    });
+
     await prisma.haze.create({
       data: {
         deskId: desk1.id,
@@ -386,6 +472,8 @@ async function main() {
 
     const seedNow = Date.now();
     const hoursAgo = (h: number) => new Date(seedNow - h * 3600 * 1000);
+    // Desk 2 ("Producto / UX"): volume and variety (notes, checklists, links,
+    // previews) with staggered timestamps.
     const extraHazes: {
       contentMdx: string;
       tagIds?: string[];
@@ -539,6 +627,7 @@ async function main() {
       });
     }
 
+    // Desk 3 ("Archivo rápido"): lorem-ipsum filler for density and scrolling.
     const loremHazes: { contentMdx: string; tagIds: string[]; hoursBack: number }[] = [
       { contentMdx: "Lorem ipsum dolor", tagIds: [tagIdea.id], hoursBack: 270 },
       { contentMdx: "Consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.", tagIds: [tagUx.id, tagArch.id], hoursBack: 280 },

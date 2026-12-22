@@ -19,7 +19,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (exclusión), `T#` = test de
 
 - **R1:** Toda variable leída por el proceso de la app (`src/**`) usa el prefijo `PATH_`.
   Aplica a la configuración de la app (URLs y modelos de sidecars IA, umbrales y
-  cadencia de autotagging, token MCP, inspector IA).
+  cadencia de autotagging, token MCP).
 - **R2:** Las variables propias de la orquestación/infraestructura (compose, deploy,
   `Dockerfile`), del sidecar `ai`, de identificadores de recursos externos (catálogo
   de modelos HF) o de estándares universales **no** llevan prefijo `PATH_`. El
