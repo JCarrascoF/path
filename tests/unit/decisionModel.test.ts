@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  assignHazeToDeskWithDecisionModel,
   evaluateTagsWithDecisionModel,
   evaluateTagsWithLlm,
   generateNewTagsWithLlm,
@@ -446,6 +447,78 @@ describe("decisionModel", () => {
       ok: false,
       error: "inspectorEnabled must be a boolean",
     });
+  });
+
+  it("assignHazeToDeskWithDecisionModel picks the best desk via chat scores", async () => {
+    process.env.PATH_JEV_URL = "http://mock-jev:8080";
+    process.env.PATH_JEV_MODEL = "qwen3.5-0.8b-jev";
+    process.env.PATH_JEV_PROTOCOL = "chat";
+
+    globalThis.fetch = vi.fn(async (input) => {
+      expect(String(input)).toBe("http://mock-jev:8080/v1/chat/completions");
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  scores: [
+                    { id: "desk-0", p: 0.2 },
+                    { id: "desk-1", p: 0.9 },
+                    { id: "unknown", p: 0.99 },
+                  ],
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200 }
+      );
+    }) as typeof fetch;
+
+    const res = await assignHazeToDeskWithDecisionModel("chiste sobre software", [
+      { id: "desk-0", name: "api · dev", tagNames: ["api", "dev"] },
+      { id: "desk-1", name: "humor", tagNames: ["humor"] },
+    ]);
+    expect(res).toEqual({ best: { deskId: "desk-1", probability: 0.9 }, failed: false });
+  });
+
+  it("assignHazeToDeskWithDecisionModel parses systemone array answers", async () => {
+    process.env.PATH_JEV_URL = "http://mock-jev:8080";
+    process.env.PATH_JEV_MODEL = "qwen3.5-0.8b-jev";
+
+    globalThis.fetch = vi.fn(async (input) => {
+      expect(String(input)).toBe("http://mock-jev:8080/v1/systemone");
+      return new Response(
+        JSON.stringify({
+          answers: [
+            { id: "desk-0", value: false, probability: 0.9 },
+            { id: "desk-1", value: true, probability: 0.85 },
+          ],
+        }),
+        { status: 200 }
+      );
+    }) as typeof fetch;
+
+    const res = await assignHazeToDeskWithDecisionModel("nota de viajes", [
+      { id: "desk-0", name: "api · dev" },
+      { id: "desk-1", name: "viajes" },
+    ]);
+    expect(res).toEqual({ best: { deskId: "desk-1", probability: 0.85 }, failed: false });
+  });
+
+  it("assignHazeToDeskWithDecisionModel reports failure instead of throwing", async () => {
+    process.env.PATH_JEV_URL = "http://mock-jev:8080";
+    process.env.PATH_JEV_MODEL = "qwen3.5-0.8b-jev";
+
+    globalThis.fetch = vi.fn(async () => {
+      throw new Error("boom");
+    }) as typeof fetch;
+
+    const res = await assignHazeToDeskWithDecisionModel("nota", [
+      { id: "desk-0", name: "api · dev" },
+    ]);
+    expect(res).toEqual({ best: null, failed: true });
   });
 
   it("sends Authorization Bearer header when apiKey is configured for Jev systemone", async () => {
