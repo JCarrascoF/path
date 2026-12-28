@@ -717,6 +717,146 @@ export async function evaluateTagsWithDecisionModel(
   }
 }
 
+export type CandidateDesk = {
+  id: string;
+  name: string;
+  tagNames?: string[];
+};
+
+export type DeskDecisionResult = {
+  best: { deskId: string; probability: number } | null;
+  failed: boolean;
+};
+
+/**
+ * Asks the local decision model (Jev / System-1) which existing main desk best
+ * fits a stray haze. Never throws; returns `{ best: null, failed: true }` on
+ * error/timeout so callers can fall back deterministically and stop retrying.
+ */
+export async function assignHazeToDeskWithDecisionModel(
+  stateText: string,
+  candidates: CandidateDesk[]
+): Promise<DeskDecisionResult> {
+  const cfg = getAutoTagRuntimeConfig();
+  if (!isJevActive(cfg) || candidates.length === 0 || !stateText.trim()) {
+    return { best: null, failed: false };
+  }
+
+  const validIds = new Set(candidates.map((c) => c.id));
+  const deskLabel = (c: CandidateDesk) =>
+    c.tagNames && c.tagNames.length > 0 ? `${c.name} (${c.tagNames.join(", ")})` : c.name;
+
+  try {
+    const modelId = await resolveModelId(cfg.jevUrl, cfg.jevModel, cfg.jevApiKey);
+
+    if (cfg.jevProtocol === "chat") {
+      const payload = {
+        ...(modelId ? { model: modelId } : {}),
+        temperature: 0,
+        max_tokens: 256,
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "system",
+            content:
+              'You are a strict topic router. Return JSON: {"scores":[{"id":"...","p":0.0}]}. Score how well the note belongs to each candidate desk (0.0 to 1.0).',
+          },
+          {
+            role: "user",
+            content: `Note:\n${stateText.slice(0, 2000)}\n\nCandidate desks:\n${JSON.stringify(
+              candidates.map((c) => ({ id: c.id, label: deskLabel(c) }))
+            )}`,
+          },
+        ],
+      };
+      const raw = (await fetchJsonWithTimeout(
+        `${cfg.jevUrl}/v1/chat/completions`,
+        {
+          method: "POST",
+          headers: buildSidecarHeaders(cfg.jevApiKey, true),
+          body: JSON.stringify(payload),
+        },
+        getRequestTimeoutMs()
+      )) as { choices?: { message?: { content?: string } }[] };
+      const content = raw?.choices?.[0]?.message?.content ?? "";
+      const parsed = JSON.parse(content) as { scores?: { id?: unknown; p?: unknown }[] };
+      if (!Array.isArray(parsed?.scores)) return { best: null, failed: false };
+
+      let best: { deskId: string; probability: number } | null = null;
+      for (const s of parsed.scores) {
+        const id = typeof s?.id === "string" ? s.id : "";
+        if (!validIds.has(id)) continue;
+        const p = clampProb(s?.p);
+        if (!best || p > best.probability) {
+          best = { deskId: id, probability: p };
+        }
+      }
+      return { best, failed: false };
+    }
+
+    const payload = {
+      ...(modelId ? { model: modelId } : {}),
+      state: stateText.slice(0, 4000),
+      questions: Object.fromEntries(
+        candidates.map((desk) => [
+          desk.id,
+          {
+            type: "noul",
+            instructions: `Does this note clearly belong to the desk "${deskLabel(desk)}"?`,
+            criteria: `Answer true only if the note shares a clear thematic domain with "${deskLabel(desk)}". Answer false if it is unrelated.`,
+          },
+        ])
+      ),
+    };
+
+    const raw = (await fetchJsonWithTimeout(
+      `${cfg.jevUrl}/v1/systemone`,
+      {
+        method: "POST",
+        headers: buildSidecarHeaders(cfg.jevApiKey, true),
+        body: JSON.stringify(payload),
+      },
+      getRequestTimeoutMs()
+    )) as {
+      answers?: ({ id?: unknown } & Record<string, unknown>)[] | Record<string, unknown>;
+      decisions?: Record<string, unknown>;
+    };
+
+    let best: { deskId: string; probability: number } | null = null;
+    const consider = (id: string, entry: unknown) => {
+      if (!validIds.has(id)) return;
+      const p = extractSystemOneProbability(entry);
+      if (!best || p > best.probability) {
+        best = { deskId: id, probability: p };
+      }
+    };
+
+    if (Array.isArray(raw?.answers)) {
+      for (const ans of raw.answers) {
+        consider(typeof ans?.id === "string" ? ans.id : "", ans);
+      }
+    } else {
+      const answerMap =
+        raw?.answers && typeof raw.answers === "object"
+          ? raw.answers
+          : raw?.decisions && typeof raw.decisions === "object"
+            ? raw.decisions
+            : null;
+      if (answerMap) {
+        for (const [id, entry] of Object.entries(answerMap)) {
+          consider(id, entry);
+        }
+      }
+    }
+
+    return { best, failed: false };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn("[decisionModel:deskAssign]", msg);
+    return { best: null, failed: true };
+  }
+}
+
 /**
  * Escalates to the local generative LLM to propose 1-2 new normalized tag names.
  * Never throws; returns `[]` on disabled/unreachable/invalid responses.
