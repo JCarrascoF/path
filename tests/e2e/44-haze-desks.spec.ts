@@ -641,20 +641,50 @@ test.describe("Haze — Desks", () => {
     const baseUrl = getBaseUrl();
     const tagDev = await createTagApi(baseUrl, "dev");
     const tagApi = await createTagApi(baseUrl, "api");
-    const tagNicheA = await createTagApi(baseUrl, "niche-a");
-    const tagNicheB = await createTagApi(baseUrl, "niche-b");
     const tagHumor = await createTagApi(baseUrl, "humor");
     const tagViajes = await createTagApi(baseUrl, "viajes");
+    const tagM1 = await createTagApi(baseUrl, "m1");
+    const tagM2 = await createTagApi(baseUrl, "m2");
+    const tagM3 = await createTagApi(baseUrl, "m3");
+    const tagSolo = await Promise.all(
+      ["solo-a", "solo-b", "solo-c", "solo-d", "solo-e", "solo-f"].map((n) =>
+        createTagApi(baseUrl, n)
+      )
+    );
 
     const d1 = await createDeskApi(baseUrl, "Inicial");
-    await createHazeInDeskApi(baseUrl, "dev note 1", d1.id, [tagDev.id, tagApi.id]);
-    await createHazeInDeskApi(baseUrl, "dev note 2", d1.id, [tagDev.id, tagApi.id]);
-    await createHazeInDeskApi(baseUrl, "dev note 3", d1.id, [tagDev.id]);
-    // Shares `dev` with the main cluster while having two unique niche tags (Jaccard 1.0 pair)
-    await createHazeInDeskApi(baseUrl, "dev niche note", d1.id, [
+    // Main cluster: 3 hazes pairwise Jaccard 3/5
+    await createHazeInDeskApi(baseUrl, "dev note 1", d1.id, [
       tagDev.id,
-      tagNicheA.id,
-      tagNicheB.id,
+      tagApi.id,
+      tagM1.id,
+      tagM2.id,
+    ]);
+    await createHazeInDeskApi(baseUrl, "dev note 2", d1.id, [
+      tagDev.id,
+      tagApi.id,
+      tagM1.id,
+      tagM3.id,
+    ]);
+    await createHazeInDeskApi(baseUrl, "dev note 3", d1.id, [
+      tagDev.id,
+      tagApi.id,
+      tagM2.id,
+      tagM3.id,
+    ]);
+    // Small singleton clusters: Jaccard 1/7 vs main members (no >= 0.2 edge),
+    // but share `dev` with the main desk -> absorbed via shared tag, no own desk
+    await createHazeInDeskApi(baseUrl, "dev solo a", d1.id, [
+      tagDev.id,
+      tagSolo[0].id,
+      tagSolo[1].id,
+      tagSolo[2].id,
+    ]);
+    await createHazeInDeskApi(baseUrl, "dev solo b", d1.id, [
+      tagDev.id,
+      tagSolo[3].id,
+      tagSolo[4].id,
+      tagSolo[5].id,
     ]);
     await createHazeInDeskApi(baseUrl, "chiste sobre software", d1.id, [tagHumor.id]);
     await createHazeInDeskApi(baseUrl, "nota de viajes", d1.id, [tagViajes.id]);
@@ -682,7 +712,7 @@ test.describe("Haze — Desks", () => {
       await runGroupByTags();
       const detDesks = await getDesks();
       expect(detDesks.map((d) => [d.name, d.hazeCount])).toEqual([
-        ["dev · api", 4],
+        ["api · dev", 5],
         ["Varios", 2],
         ["Sin tag", 1],
       ]);
@@ -742,7 +772,7 @@ test.describe("Haze — Desks", () => {
         await runGroupByTags();
         const aiDesks = await getDesks();
         expect(aiDesks.map((d) => [d.name, d.hazeCount])).toEqual([
-          ["dev · api", 5],
+          ["api · dev", 6],
           ["Varios", 1],
           ["Sin tag", 1],
         ]);
@@ -752,7 +782,7 @@ test.describe("Haze — Desks", () => {
         await runGroupByTags();
         const fallbackDesks = await getDesks();
         expect(fallbackDesks.map((d) => [d.name, d.hazeCount])).toEqual([
-          ["dev · api", 4],
+          ["api · dev", 5],
           ["Varios", 2],
           ["Sin tag", 1],
         ]);
