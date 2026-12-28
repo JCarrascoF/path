@@ -77,12 +77,18 @@ describe("decisionModel", () => {
       expect(sent.questions?.t1).toEqual({
         type: "noul",
         instructions: 'Is "trabajo" clearly a relevant topic tag for this note?',
-        criteria: expect.any(String),
+        criteria: {
+          true: expect.any(String),
+          false: expect.any(String),
+        },
       });
       expect(sent.questions?.t2).toEqual({
         type: "noul",
         instructions: 'Is "fontaneria" clearly a relevant topic tag for this note?',
-        criteria: expect.any(String),
+        criteria: {
+          true: expect.any(String),
+          false: expect.any(String),
+        },
       });
       return new Response(
         JSON.stringify({
@@ -512,8 +518,15 @@ describe("decisionModel", () => {
     process.env.PATH_JEV_URL = "http://mock-jev:8080";
     process.env.PATH_JEV_MODEL = "qwen3.5-0.8b-jev";
 
-    globalThis.fetch = vi.fn(async (input) => {
+    globalThis.fetch = vi.fn(async (input, init) => {
       expect(String(input)).toBe("http://mock-jev:8080/v1/systemone");
+      const sent = JSON.parse(String(init?.body ?? "{}")) as {
+        questions?: Record<string, { type?: string; instructions?: string; criteria?: unknown }>;
+      };
+      expect(sent.questions?.["desk-1"]?.criteria).toEqual({
+        true: expect.any(String),
+        false: expect.any(String),
+      });
       return new Response(
         JSON.stringify({
           answers: [
