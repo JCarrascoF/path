@@ -9,6 +9,7 @@ Sistema single-user y self-hosted para trabajo intelectual. Flujo: **Idea (Haze)
   - `feat/<scope>` — feature nueva (spec)
   - `fix/<scope>` — bug
   - `docs/<scope>` — solo docs
+  - `test/<scope>` — solo tests
   - `chore/<scope>` — infraestructura (CI, pipeline, tooling)
   - `chore/release-vX.Y.Z` — release ad-hoc desde `main` (bump de versión)
 - Commits atómicos dentro de la rama: uno por cambio lógico, mensaje
