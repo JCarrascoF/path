@@ -1,6 +1,6 @@
 /**
  * Haze — Escritorios (desks).
- * Spec: docs/haze/spec/desks.md — T1–T13, 1:1.
+ * Spec: docs/haze/spec/desks.md — T1–T15, 1:1.
  */
 import http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -796,5 +796,106 @@ test.describe("Haze — Desks", () => {
     // UI shows the resulting consolidated desks
     await gotoHazeOverview(page);
     await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(3);
+  });
+
+  test("T14: desks-regroup-absorption-most-tags-tie-largest", async () => {
+    const baseUrl = getBaseUrl();
+    const aCore = await createTagApi(baseUrl, "a-core");
+    const aSecond = await createTagApi(baseUrl, "a-second");
+    const aThird = await createTagApi(baseUrl, "a-third");
+    const aUniques = await Promise.all(
+      ["a-u1", "a-u2", "a-u3", "a-u4", "a-u5", "a-u6", "a-u7"].map((n) =>
+        createTagApi(baseUrl, n)
+      )
+    );
+    const bCore = await createTagApi(baseUrl, "b-core");
+    const bSecond = await createTagApi(baseUrl, "b-second");
+    const bUniques = await Promise.all(
+      ["b-u1", "b-u2", "b-u3", "b-u4", "b-u5", "b-u6"].map((n) =>
+        createTagApi(baseUrl, n)
+      )
+    );
+    const s1Uniques = await Promise.all(
+      ["s1-u1", "s1-u2", "s1-u3"].map((n) => createTagApi(baseUrl, n))
+    );
+    const s2Uniques = await Promise.all(
+      ["s2-u1", "s2-u2", "s2-u3"].map((n) => createTagApi(baseUrl, n))
+    );
+
+    const d1 = await createDeskApi(baseUrl, "Inicial");
+    // Main cluster A (7 hazes) and main cluster B (6 hazes): A is the larger desk.
+    for (let i = 0; i < 7; i++) {
+      await createHazeInDeskApi(baseUrl, `a note ${i + 1}`, d1.id, [
+        aCore.id,
+        aSecond.id,
+        aThird.id,
+        aUniques[i].id,
+      ]);
+    }
+    for (let i = 0; i < 6; i++) {
+      await createHazeInDeskApi(baseUrl, `b note ${i + 1}`, d1.id, [
+        bCore.id,
+        bSecond.id,
+        bUniques[i].id,
+      ]);
+    }
+    // Small haze sharing 2 tags with B and 1 with A -> absorbed into B (most tags),
+    // even though A is the larger desk.
+    await createHazeInDeskApi(baseUrl, "small toward b", d1.id, [
+      bCore.id,
+      bSecond.id,
+      aCore.id,
+      ...s1Uniques.map((t) => t.id),
+    ]);
+    // Small haze sharing 2 tags with A and 2 with B -> tie, absorbed into A (larger).
+    await createHazeInDeskApi(baseUrl, "small tie", d1.id, [
+      aCore.id,
+      aSecond.id,
+      bCore.id,
+      bSecond.id,
+      ...s2Uniques.map((t) => t.id),
+    ]);
+
+    const getDesks = async () => {
+      const res = await fetch(`${baseUrl}/api/haze-desks`);
+      expect(res.ok).toBeTruthy();
+      return (await res.json()) as { name: string | null; hazeCount: number }[];
+    };
+
+    // Deterministic mode (no decision model active)
+    await fetch(`${baseUrl}/api/auto-tag/config`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jevEnabled: false }),
+    });
+
+    try {
+      const res = await fetch(`${baseUrl}/api/haze-desks/group-by-tags`, {
+        method: "POST",
+      });
+      expect(res.ok).toBeTruthy();
+      const desks = await getDesks();
+      expect(desks.map((d) => [d.name, d.hazeCount])).toEqual([
+        ["a-core · a-second", 8],
+        ["b-core · b-second", 7],
+      ]);
+    } finally {
+      await fetch(`${baseUrl}/api/auto-tag/config`, { method: "DELETE" });
+    }
+  });
+
+  test("T15: desks-group-by-tags-on-empty-db-keeps-default-desk", async () => {
+    const baseUrl = getBaseUrl();
+
+    // No hazes and no desks in the database yet
+    const res = await fetch(`${baseUrl}/api/haze-desks/group-by-tags`, {
+      method: "POST",
+    });
+    expect(res.ok).toBeTruthy();
+
+    const after = await fetch(`${baseUrl}/api/haze-desks`);
+    expect(after.ok).toBeTruthy();
+    const desks = (await after.json()) as { name: string | null; hazeCount: number }[];
+    expect(desks.map((d) => [d.name, d.hazeCount])).toEqual([[null, 0]]);
   });
 });
