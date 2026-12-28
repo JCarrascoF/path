@@ -645,7 +645,10 @@ export async function evaluateTagsWithDecisionModel(
           {
             type: "noul",
             instructions: `Is "${tag.name}" clearly a relevant topic tag for this note?`,
-            criteria: `Answer true only if the note directly discusses or belongs to the topic "${tag.name}". Answer false if the note is about an unrelated domain or only shares superficial formatting.`,
+            criteria: {
+              true: `The note directly discusses or belongs to the topic "${tag.name}".`,
+              false: "The note is about an unrelated domain or only shares superficial formatting.",
+            },
           },
         ])
       ),
@@ -804,7 +807,10 @@ export async function assignHazeToDeskWithDecisionModel(
           {
             type: "noul",
             instructions: `Does this note clearly belong to the desk "${deskLabel(desk)}"?`,
-            criteria: `Answer true only if the note shares a clear thematic domain with "${deskLabel(desk)}". Answer false if it is unrelated.`,
+            criteria: {
+              true: `The note shares a clear thematic domain with "${deskLabel(desk)}".`,
+              false: "The note is unrelated to this desk.",
+            },
           },
         ])
       ),
