@@ -68,7 +68,7 @@ Tests:
   - **Reordenar → Todos los escritorios:** acción explícita (con confirmación si ya hay más de 1 escritorio personalizado) que resetea `posX`/`posY`/`posZ` de todos los hazes y los redistribuye entre escritorios sin dejar escritorios sueltos de 1–2 hazes:
     1. Los hazes sin tags se agrupan en escritorio(s) propio(s) `Sin tag`.
     2. Los hazes con tags se agrupan por **proximidad / co-ocurrencia de tags** (`Jaccard >= 0.2`); los grupos con **≥ 3 hazes** forman los escritorios temáticos principales (nombrados con sus 1–2 tags principales).
-    3. Los grupos pequeños (**< 3 hazes**) no crean escritorio propio: primero intentan absorberse en el escritorio principal más grande con el que compartan algún tag.
+    3. Los grupos pequeños (**< 3 hazes**) no crean escritorio propio: primero intentan absorberse en el escritorio principal con el que compartan más tags (desempate: el más grande).
     4. Si el **modelo decisor** local de `path_ia` está activo (`decisionConfigured` / `jevConfigured`), los hazes aún sin asignar se evalúan contra los escritorios principales existentes; si alguno supera el umbral de confianza, se absorbe en el escritorio con mayor score. Ante error o timeout del modelo decisor, se continúa con el resultado determinista sin abortar ni perder hazes.
     5. Los hazes con tags que no alcancen ningún escritorio principal se consolidan en un único escritorio **`Varios`** (por lo que ningún tag minoritario genera su propio escritorio de 1–2 hazes).
     6. Si algún escritorio resultante (`Sin tag`, principal o `Varios`) desborda el viewport, se divide en varios escritorios consecutivos según R5.

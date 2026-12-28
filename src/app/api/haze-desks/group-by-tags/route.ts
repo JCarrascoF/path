@@ -188,7 +188,7 @@ async function buildTagProximityGroups(hazes: HazeWithTags[]): Promise<DeskGroup
       c.id = `desk-${i}`;
     });
 
-    // 5. Absorb small-cluster hazes into the largest main desk sharing a tag
+    // 5. Absorb small-cluster hazes into the main desk sharing the most tags (ties: largest)
     const pendingHazes: HazeWithTags[] = [];
     for (const h of smallHazes) {
       let bestCluster: (typeof mainClusters)[number] | null = null;
@@ -292,7 +292,10 @@ export async function POST() {
   });
 
   const targetGroups = await buildTagProximityGroups(hazes);
-  if (targetGroups.length === 0) return Response.json({ ok: true });
+  if (targetGroups.length === 0) {
+    await ensureDefaultDesk();
+    return Response.json({ ok: true });
+  }
 
   await prisma.$transaction(async (tx) => {
     await ensureDefaultDesk(tx);
