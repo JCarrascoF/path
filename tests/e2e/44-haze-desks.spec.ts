@@ -1,7 +1,9 @@
 /**
  * Haze — Escritorios (desks).
- * Spec: docs/haze/spec/desks.md — T1–T12, 1:1.
+ * Spec: docs/haze/spec/desks.md — T1–T13, 1:1.
  */
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import { test, expect } from "../helpers/db-fixture";
 import { getBaseUrl } from "../helpers/api";
 import {
@@ -324,7 +326,8 @@ test.describe("Haze — Desks", () => {
     const d2 = await createDeskApi(baseUrl, "D2");
     await createHazeInDeskApi(baseUrl, "d1 alpha", d1.id, [tagAlpha.id]);
     await createHazeInDeskApi(baseUrl, "d2 beta 1", d2.id, [tagBeta.id, tagGamma.id]);
-    await createHazeInDeskApi(baseUrl, "d2 beta 2", d2.id, [tagBeta.id]);
+    await createHazeInDeskApi(baseUrl, "d2 beta 2", d2.id, [tagBeta.id, tagGamma.id]);
+    await createHazeInDeskApi(baseUrl, "d2 beta 3", d2.id, [tagBeta.id]);
     await createHazeInDeskApi(baseUrl, "sin etiqueta", d1.id);
 
     await gotoHazeOverview(page);
@@ -353,7 +356,7 @@ test.describe("Haze — Desks", () => {
     await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(3);
     const deskNames = await page.locator('[data-testid="desk-tab"]').allInnerTexts();
     expect(deskNames.some((t) => t.includes("beta · gamma"))).toBe(true);
-    expect(deskNames.some((t) => t.includes("alpha"))).toBe(true);
+    expect(deskNames.some((t) => t.includes("Varios"))).toBe(true);
     expect(deskNames.some((t) => t.includes("Sin tag"))).toBe(true);
   });
 
@@ -632,5 +635,136 @@ test.describe("Haze — Desks", () => {
     expect(Math.abs(dReloaded!.y - boxD!.y)).toBeLessThanOrEqual(8);
     expect(Math.abs(eReloaded!.x - boxE!.x)).toBeLessThanOrEqual(8);
     expect(Math.abs(eReloaded!.y - boxE!.y)).toBeLessThanOrEqual(8);
+  });
+
+  test("T13: desks-regroup-min-size-and-decision-model", async ({ page }) => {
+    const baseUrl = getBaseUrl();
+    const tagDev = await createTagApi(baseUrl, "dev");
+    const tagApi = await createTagApi(baseUrl, "api");
+    const tagNicheA = await createTagApi(baseUrl, "niche-a");
+    const tagNicheB = await createTagApi(baseUrl, "niche-b");
+    const tagHumor = await createTagApi(baseUrl, "humor");
+    const tagViajes = await createTagApi(baseUrl, "viajes");
+
+    const d1 = await createDeskApi(baseUrl, "Inicial");
+    await createHazeInDeskApi(baseUrl, "dev note 1", d1.id, [tagDev.id, tagApi.id]);
+    await createHazeInDeskApi(baseUrl, "dev note 2", d1.id, [tagDev.id, tagApi.id]);
+    await createHazeInDeskApi(baseUrl, "dev note 3", d1.id, [tagDev.id]);
+    // Shares `dev` with the main cluster while having two unique niche tags (Jaccard 1.0 pair)
+    await createHazeInDeskApi(baseUrl, "dev niche note", d1.id, [
+      tagDev.id,
+      tagNicheA.id,
+      tagNicheB.id,
+    ]);
+    await createHazeInDeskApi(baseUrl, "chiste sobre software", d1.id, [tagHumor.id]);
+    await createHazeInDeskApi(baseUrl, "nota de viajes", d1.id, [tagViajes.id]);
+    await createHazeInDeskApi(baseUrl, "sin etiqueta", d1.id);
+
+    const getDesks = async () => {
+      const res = await fetch(`${baseUrl}/api/haze-desks`);
+      expect(res.ok).toBeTruthy();
+      return (await res.json()) as { name: string | null; hazeCount: number }[];
+    };
+
+    const runGroupByTags = async () => {
+      const res = await fetch(`${baseUrl}/api/haze-desks/group-by-tags`, { method: "POST" });
+      expect(res.ok).toBeTruthy();
+    };
+
+    // 1. Deterministic mode (no decision model active): no 1-haze desks for niche/minor tags
+    await fetch(`${baseUrl}/api/auto-tag/config`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jevEnabled: false }),
+    });
+
+    try {
+      await runGroupByTags();
+      const detDesks = await getDesks();
+      expect(detDesks.map((d) => [d.name, d.hazeCount])).toEqual([
+        ["dev · api", 4],
+        ["Varios", 2],
+        ["Sin tag", 1],
+      ]);
+
+      // 2. Decision model active: routes "chiste sobre software" into the main desk
+      let shouldFail = false;
+      const mockServer = http.createServer((req, res) => {
+        if (req.url === "/v1/models") {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ data: [{ id: "mock-jev" }] }));
+          return;
+        }
+        if (req.url === "/v1/systemone" && req.method === "POST") {
+          if (shouldFail) {
+            res.writeHead(500, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ error: "boom" }));
+            return;
+          }
+          let body = "";
+          req.on("data", (chunk) => {
+            body += chunk;
+          });
+          req.on("end", () => {
+            const parsed = JSON.parse(body) as {
+              state?: string;
+              questions?: Record<string, unknown>;
+            };
+            const qIds = Object.keys(parsed.questions ?? {});
+            const p = parsed.state?.includes("chiste sobre software") ? 0.95 : 0.1;
+            const answers = Object.fromEntries(qIds.map((id) => [id, { type: "noul", noul: p }]));
+            res.writeHead(200, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ answers }));
+          });
+          return;
+        }
+        res.writeHead(404);
+        res.end();
+      });
+
+      await new Promise<void>((resolve) => mockServer.listen(0, "127.0.0.1", resolve));
+      const { port } = mockServer.address() as AddressInfo;
+
+      try {
+        const cfgRes = await fetch(`${baseUrl}/api/auto-tag/config`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            jevEnabled: true,
+            jevUrl: `http://127.0.0.1:${port}`,
+            jevModel: "mock-jev",
+            jevProtocol: "systemone",
+            thresholdAuto: 0.75,
+          }),
+        });
+        expect(cfgRes.ok).toBeTruthy();
+
+        await runGroupByTags();
+        const aiDesks = await getDesks();
+        expect(aiDesks.map((d) => [d.name, d.hazeCount])).toEqual([
+          ["dev · api", 5],
+          ["Varios", 1],
+          ["Sin tag", 1],
+        ]);
+
+        // 3. Decision model error -> graceful deterministic fallback, no haze loss
+        shouldFail = true;
+        await runGroupByTags();
+        const fallbackDesks = await getDesks();
+        expect(fallbackDesks.map((d) => [d.name, d.hazeCount])).toEqual([
+          ["dev · api", 4],
+          ["Varios", 2],
+          ["Sin tag", 1],
+        ]);
+      } finally {
+        await new Promise<void>((resolve) => mockServer.close(() => resolve()));
+      }
+    } finally {
+      await fetch(`${baseUrl}/api/auto-tag/config`, { method: "DELETE" });
+    }
+
+    // UI shows the resulting consolidated desks
+    await gotoHazeOverview(page);
+    await expect(page.locator('[data-testid="desk-tab"]')).toHaveCount(3);
   });
 });
