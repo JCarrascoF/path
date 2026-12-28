@@ -803,36 +803,54 @@ test.describe("Haze — Desks", () => {
     const aCore = await createTagApi(baseUrl, "a-core");
     const aSecond = await createTagApi(baseUrl, "a-second");
     const aThird = await createTagApi(baseUrl, "a-third");
-    const aUniques = await Promise.all(
-      ["a-u1", "a-u2", "a-u3", "a-u4", "a-u5", "a-u6", "a-u7"].map((n) =>
+    const auTags = await Promise.all(
+      ["au-1", "au-2", "au-3", "au-4", "au-5", "au-6"].map((n) =>
         createTagApi(baseUrl, n)
       )
+    );
+    const avTags = await Promise.all(
+      ["av-1", "av-2"].map((n) => createTagApi(baseUrl, n))
     );
     const bCore = await createTagApi(baseUrl, "b-core");
     const bSecond = await createTagApi(baseUrl, "b-second");
     const bUniques = await Promise.all(
-      ["b-u1", "b-u2", "b-u3", "b-u4", "b-u5", "b-u6"].map((n) =>
+      ["bu-1", "bu-2", "bu-3", "bu-4", "bu-5", "bu-6", "bu-7"].map((n) =>
         createTagApi(baseUrl, n)
       )
     );
-    const s1Uniques = await Promise.all(
-      ["s1-u1", "s1-u2", "s1-u3"].map((n) => createTagApi(baseUrl, n))
+    const mUniques = await Promise.all(
+      ["m1", "m2", "m3"].map((n) => createTagApi(baseUrl, n))
     );
-    const s2Uniques = await Promise.all(
-      ["s2-u1", "s2-u2", "s2-u3"].map((n) => createTagApi(baseUrl, n))
+    const tUniques = await Promise.all(
+      ["t1", "t2", "t3"].map((n) => createTagApi(baseUrl, n))
     );
 
     const d1 = await createDeskApi(baseUrl, "Inicial");
-    // Main cluster A (7 hazes) and main cluster B (6 hazes): A is the larger desk.
-    for (let i = 0; i < 7; i++) {
-      await createHazeInDeskApi(baseUrl, `a note ${i + 1}`, d1.id, [
+    // Main cluster A (8 hazes) and main cluster B (7 hazes): A is the larger desk,
+    // but B's shared tags (b-core, b-second) have higher frequency than A's
+    // (a-core, a-second), so a freqSum-based pick would choose B.
+    for (let i = 0; i < 4; i++) {
+      await createHazeInDeskApi(baseUrl, `a note xyz ${i + 1}`, d1.id, [
         aCore.id,
         aSecond.id,
         aThird.id,
-        aUniques[i].id,
+        auTags[i].id,
       ]);
     }
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 2; i++) {
+      await createHazeInDeskApi(baseUrl, `a note xy ${i + 1}`, d1.id, [
+        aCore.id,
+        aSecond.id,
+        auTags[4 + i].id,
+      ]);
+    }
+    for (let i = 0; i < 2; i++) {
+      await createHazeInDeskApi(baseUrl, `a note z ${i + 1}`, d1.id, [
+        aThird.id,
+        avTags[i].id,
+      ]);
+    }
+    for (let i = 0; i < 7; i++) {
       await createHazeInDeskApi(baseUrl, `b note ${i + 1}`, d1.id, [
         bCore.id,
         bSecond.id,
@@ -845,15 +863,16 @@ test.describe("Haze — Desks", () => {
       bCore.id,
       bSecond.id,
       aCore.id,
-      ...s1Uniques.map((t) => t.id),
+      ...mUniques.map((t) => t.id),
     ]);
-    // Small haze sharing 2 tags with A and 2 with B -> tie, absorbed into A (larger).
+    // Small haze sharing 2 tags with A and 2 with B -> tie on shared tags,
+    // absorbed into A (larger), not into B (higher freqSum).
     await createHazeInDeskApi(baseUrl, "small tie", d1.id, [
       aCore.id,
       aSecond.id,
       bCore.id,
       bSecond.id,
-      ...s2Uniques.map((t) => t.id),
+      ...tUniques.map((t) => t.id),
     ]);
 
     const getDesks = async () => {
@@ -876,8 +895,8 @@ test.describe("Haze — Desks", () => {
       expect(res.ok).toBeTruthy();
       const desks = await getDesks();
       expect(desks.map((d) => [d.name, d.hazeCount])).toEqual([
-        ["a-core · a-second", 8],
-        ["b-core · b-second", 7],
+        ["a-core · a-second", 9],
+        ["b-core · b-second", 8],
       ]);
     } finally {
       await fetch(`${baseUrl}/api/auto-tag/config`, { method: "DELETE" });
