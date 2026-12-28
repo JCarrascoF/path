@@ -255,7 +255,7 @@ export function PathIaSettingsSection({
                 uiSize="xs"
                 value={jevUrl}
                 onChange={(e) => setJevUrl(e.target.value)}
-                placeholder="http://localhost:18081"
+                placeholder="http://ai:8080"
                 className="flex-1"
                 aria-label={t("settings.pathIa.jevUrl")}
                 data-testid="path-ia-jev-url"
@@ -439,7 +439,7 @@ export function PathIaSettingsSection({
                 uiSize="xs"
                 value={llmUrl}
                 onChange={(e) => setLlmUrl(e.target.value)}
-                placeholder="http://localhost:18080"
+                placeholder="http://ai:8080"
                 className="flex-1"
                 aria-label={t("settings.pathIa.llmUrl")}
                 data-testid="path-ia-llm-url"
