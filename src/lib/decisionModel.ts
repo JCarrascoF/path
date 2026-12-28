@@ -48,8 +48,15 @@ export type AutoTagConfigPatch = Partial<
   >
 >;
 
-export function isJevActive(cfg: Pick<AutoTagRuntimeConfig, "jevEnabled" | "jevUrl">): boolean {
-  return cfg.jevEnabled && Boolean(cfg.jevUrl);
+export function isJevActive(
+  cfg: Pick<AutoTagRuntimeConfig, "jevEnabled" | "jevUrl" | "jevModel" | "llmUrl">
+): boolean {
+  if (!cfg.jevEnabled || !cfg.jevUrl) return false;
+  // When Jev shares the LLM sidecar URL without a configured Jev model, the
+  // single model served by that sidecar may be the LLM, so do not call
+  // /v1/systemone against it. Distinct URLs are independent sidecars.
+  if (!cfg.jevModel && cfg.llmUrl && cfg.jevUrl === cfg.llmUrl) return false;
+  return true;
 }
 
 export function isLlmActive(cfg: Pick<AutoTagRuntimeConfig, "llmEnabled" | "llmUrl">): boolean {
@@ -131,13 +138,7 @@ function resolveSidecarUrl(
 function loadConfigFromEnv(): AutoTagRuntimeConfig {
   const jevModel = (process.env.PATH_JEV_MODEL || "").trim();
   const llmUrl = resolveSidecarUrl(process.env.PATH_LLM_URL, "http://ai:8080");
-  const rawJevUrl = resolveSidecarUrl(process.env.PATH_JEV_URL, "http://ai:8080");
-  // When Jev shares the LLM sidecar URL (e.g. http://ai:8080 or http://localhost:18080)
-  // without a configured Jev model, disable Jev so /v1/systemone is not called against the LLM.
-  const jevUrl =
-    !jevModel && (rawJevUrl === "http://ai:8080" || (Boolean(llmUrl) && rawJevUrl === llmUrl))
-      ? ""
-      : rawJevUrl;
+  const jevUrl = resolveSidecarUrl(process.env.PATH_JEV_URL, "http://ai:8080");
   return {
     jevEnabled: true,
     jevUrl,

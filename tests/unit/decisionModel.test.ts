@@ -5,6 +5,7 @@ import {
   evaluateTagsWithLlm,
   generateNewTagsWithLlm,
   getAutoTagRuntimeConfig,
+  isJevActive,
   probeSidecarModels,
   validateAutoTagConfigPatch,
 } from "@/lib/decisionModel";
@@ -13,6 +14,7 @@ describe("decisionModel", () => {
   const originalFetch = globalThis.fetch;
 
   beforeEach(() => {
+    delete process.env.COMPOSE_PROFILES;
     delete process.env.PATH_JEV_URL;
     delete process.env.PATH_LLM_URL;
     delete process.env.PATH_JEV_MODEL;
@@ -274,24 +276,47 @@ describe("decisionModel", () => {
     expect(res.newTags).toEqual([{ name: "fontaneria", color: "#0ea5e9" }]);
   });
 
-  it("disables internal compose Jev URL when no Jev model is configured", () => {
+  it("keeps the shared Jev URL but deactivates Jev when no Jev model is configured", () => {
     process.env.PATH_JEV_URL = "http://ai:8080";
     process.env.PATH_LLM_URL = "http://ai:8080";
     process.env.PATH_LLM_MODEL = "Qwen/Qwen3-4B-GGUF:Q4_K_M";
 
     const cfg = getAutoTagRuntimeConfig();
-    expect(cfg.jevUrl).toBe("");
+    expect(cfg.jevUrl).toBe("http://ai:8080");
     expect(cfg.llmUrl).toBe("http://ai:8080");
+    expect(isJevActive(cfg)).toBe(false);
   });
 
-  it("disables shared localhost Jev URL when no Jev model is configured", () => {
+  it("keeps the shared localhost Jev URL but deactivates Jev when no Jev model is configured", () => {
     process.env.PATH_JEV_URL = "http://localhost:18080";
     process.env.PATH_LLM_URL = "http://localhost:18080";
     process.env.PATH_LLM_MODEL = "Qwen/Qwen3-4B-GGUF:Q4_K_M";
 
     const cfg = getAutoTagRuntimeConfig();
-    expect(cfg.jevUrl).toBe("");
+    expect(cfg.jevUrl).toBe("http://localhost:18080");
     expect(cfg.llmUrl).toBe("http://localhost:18080");
+    expect(isJevActive(cfg)).toBe(false);
+  });
+
+  it("activates Jev without a model when its URL differs from the LLM URL", () => {
+    process.env.PATH_JEV_URL = "http://ai:8080";
+    process.env.PATH_LLM_URL = "http://external-llm:8080";
+    process.env.PATH_LLM_MODEL = "Qwen/Qwen3-4B-GGUF:Q4_K_M";
+
+    const cfg = getAutoTagRuntimeConfig();
+    expect(cfg.jevUrl).toBe("http://ai:8080");
+    expect(isJevActive(cfg)).toBe(true);
+  });
+
+  it("activates Jev with a model when its URL is shared with the LLM", () => {
+    process.env.PATH_JEV_URL = "http://ai:8080";
+    process.env.PATH_LLM_URL = "http://ai:8080";
+    process.env.PATH_JEV_MODEL = "qwen3.5-0.8b-jev";
+    process.env.PATH_LLM_MODEL = "Qwen/Qwen3-4B-GGUF:Q4_K_M";
+
+    const cfg = getAutoTagRuntimeConfig();
+    expect(cfg.jevUrl).toBe("http://ai:8080");
+    expect(isJevActive(cfg)).toBe(true);
   });
 
   it("clamps PATH_AI_TIMEOUT_MS to the minimum and reports the timeout error", async () => {
