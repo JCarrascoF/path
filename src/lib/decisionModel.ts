@@ -111,7 +111,8 @@ function isAiDebugEnabled(): boolean {
 }
 
 /**
- * Emits a structured JSON log line to stdout when `PATH_AI_DEBUG=1` is set,
+ * Emits a structured JSON log line to stdout when the runtime `debugLogsEnabled`
+ * setting is on (configured in Ajustes → IA, or locked by `PATH_AI_DEBUG` in `.env`),
  * so developers can inspect full raw AI requests/responses in terminal or Docker logs.
  */
 export function logAiDebug(event: string, data: Record<string, unknown>): void {

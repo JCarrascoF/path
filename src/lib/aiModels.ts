@@ -277,6 +277,7 @@ async function runBackgroundDownload(
   basename: string,
   controller: AbortController
 ): Promise<void> {
+  await ensureAutoTagConfigLoaded();
   const modelsDir = getModelsDir();
   const targetPath = path.join(modelsDir, basename);
   const tempPath = path.join(modelsDir, `${basename}.part`);
