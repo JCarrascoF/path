@@ -1093,4 +1093,138 @@ test.describe("Haze — Auto-tagging", () => {
       await sidecars.close();
     }
   });
+
+  test("T19: settings-path-ia-env-overrides — review interval, debug and HF settings persist from UI and reset to defaults", async ({
+    page,
+  }, testInfo) => {
+    const extra = await startExtraWorkerServer(3480 + testInfo.workerIndex, {
+      PATH_JEV_URL: "",
+      PATH_LLM_URL: "",
+      PATH_AI_DEBUG: "",
+      PATH_AUTOTAG_REVIEW_INTERVAL_MIN: "",
+      PATH_HF_BASE_URL: "",
+      PATH_HF_TOKEN: "",
+      MAX_ATTACHMENT_SIZE_MB: "",
+    });
+
+    try {
+      await page.goto(`${extra.baseURL}/haze`);
+      await page.getByTestId("topbar-settings-btn").click();
+      await page.getByTestId("settings-tab-ai").click();
+      await expect(page.getByTestId("settings-path-ia-section")).toBeVisible();
+
+      await page.getByTestId("path-ia-review-enabled").check();
+      await page.getByTestId("path-ia-review-interval-min").fill("30");
+      await page.getByTestId("path-ia-debug-logs-enabled").check();
+      await page.getByTestId("path-ia-hf-base-url").fill("https://hf.example.test");
+      await page.getByTestId("path-ia-hf-token").fill("hf_ui_token");
+      await page.getByTestId("path-ia-save").click();
+      await expect(page.getByTestId("path-ia-status")).toContainText(/guardada|saved/i);
+
+      const saved = (await (
+        await fetch(`${extra.baseURL}/api/auto-tag/config`)
+      ).json()) as {
+        reviewIntervalMin: number;
+        debugLogsEnabled: boolean;
+        hfBaseUrl: string;
+        hasHfToken: boolean;
+        hfToken?: string;
+      };
+      expect(saved.reviewIntervalMin).toBe(30);
+      expect(saved.debugLogsEnabled).toBe(true);
+      expect(saved.hfBaseUrl).toBe("https://hf.example.test");
+      expect(saved.hasHfToken).toBe(true);
+      expect(saved.hfToken).toBeUndefined();
+
+      // Values persist across reload
+      await page.reload();
+      await page.getByTestId("topbar-settings-btn").click();
+      await page.getByTestId("settings-tab-ai").click();
+      await expect(page.getByTestId("path-ia-review-enabled")).toBeChecked();
+      await expect(page.getByTestId("path-ia-review-interval-min")).toHaveValue("30");
+      await expect(page.getByTestId("path-ia-debug-logs-enabled")).toBeChecked();
+      await expect(page.getByTestId("path-ia-hf-base-url")).toHaveValue("https://hf.example.test");
+
+      // Reset restores defaults
+      await page.getByTestId("path-ia-reset").click();
+      await expect(page.getByTestId("path-ia-status")).toContainText(/restablecida|reset/i);
+      const reset = (await (
+        await fetch(`${extra.baseURL}/api/auto-tag/config`)
+      ).json()) as {
+        reviewIntervalMin: number;
+        debugLogsEnabled: boolean;
+        hfBaseUrl: string;
+        hasHfToken: boolean;
+      };
+      expect(reset.reviewIntervalMin).toBe(0);
+      expect(reset.debugLogsEnabled).toBe(false);
+      expect(reset.hfBaseUrl).toBe("https://huggingface.co");
+      expect(reset.hasHfToken).toBe(false);
+    } finally {
+      await extra.stop();
+    }
+  });
+
+  test("T20: settings-path-ia-env-locked — env-defined fields render disabled and PATCH ignores them", async ({
+    page,
+  }, testInfo) => {
+    const extra = await startExtraWorkerServer(3490 + testInfo.workerIndex, {
+      PATH_JEV_URL: "",
+      PATH_LLM_URL: "",
+      PATH_AI_DEBUG: "1",
+      PATH_AUTOTAG_REVIEW_INTERVAL_MIN: "60",
+      PATH_HF_BASE_URL: "https://hf-env.example",
+      PATH_HF_TOKEN: "hf_env_token",
+      MAX_ATTACHMENT_SIZE_MB: "40",
+    });
+
+    try {
+      await page.goto(`${extra.baseURL}/haze`);
+      await page.getByTestId("topbar-settings-btn").click();
+      await page.getByTestId("settings-tab-ai").click();
+      await expect(page.getByTestId("settings-path-ia-section")).toBeVisible();
+
+      await expect(page.getByTestId("path-ia-review-enabled")).toBeDisabled();
+      await expect(page.getByTestId("path-ia-review-interval-min")).toBeDisabled();
+      await expect(page.getByTestId("path-ia-review-interval-min")).toHaveValue("60");
+      await expect(page.getByTestId("path-ia-debug-logs-enabled")).toBeDisabled();
+      await expect(page.getByTestId("path-ia-debug-logs-enabled")).toBeChecked();
+      await expect(page.getByTestId("path-ia-hf-base-url")).toBeDisabled();
+      await expect(page.getByTestId("path-ia-hf-base-url")).toHaveValue("https://hf-env.example");
+      await expect(page.getByTestId("path-ia-hf-token")).toBeDisabled();
+      await expect(page.getByText("Definido en .env")).toHaveCount(4);
+
+      // PATCH attempts to change locked fields are ignored; env values prevail
+      const patchRes = await fetch(`${extra.baseURL}/api/auto-tag/config`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          debugLogsEnabled: false,
+          reviewIntervalMin: 5,
+          hfBaseUrl: "https://hf-other.example",
+          hfToken: "hf_other",
+          maxAttachmentMb: 10,
+        }),
+      });
+      expect(patchRes.status).toBe(200);
+      const cfg = (await patchRes.json()) as {
+        debugLogsEnabled: boolean;
+        reviewIntervalMin: number;
+        hfBaseUrl: string;
+        maxAttachmentMb: number;
+        envLocked: Record<string, boolean>;
+      };
+      expect(cfg.debugLogsEnabled).toBe(true);
+      expect(cfg.reviewIntervalMin).toBe(60);
+      expect(cfg.hfBaseUrl).toBe("https://hf-env.example");
+      expect(cfg.maxAttachmentMb).toBe(40);
+      expect(cfg.envLocked.debugLogsEnabled).toBe(true);
+      expect(cfg.envLocked.reviewIntervalMin).toBe(true);
+      expect(cfg.envLocked.hfBaseUrl).toBe(true);
+      expect(cfg.envLocked.hfToken).toBe(true);
+      expect(cfg.envLocked.maxAttachmentMb).toBe(true);
+    } finally {
+      await extra.stop();
+    }
+  });
 });

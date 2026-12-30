@@ -327,4 +327,62 @@ test.describe("48-ai-models", () => {
       fs.rmSync(modelsDir, { recursive: true, force: true });
     }
   });
+
+  test("T5: hf-download-ui-configured-endpoint — downloads via UI-configured hfBaseUrl after server restart", async ({
+    page,
+  }, testInfo) => {
+    const modelsDir = fs.mkdtempSync(path.join(os.tmpdir(), "path-models-t5-"));
+    const hf = await startMockHfServer();
+    const port = 3520 + testInfo.workerIndex;
+
+    // 1. Configure hfBaseUrl via the API (no PATH_HF_* in the environment)
+    const first = await startExtraWorkerServer(port, {
+      PATH_MODELS_DIR: modelsDir,
+      PATH_HF_BASE_URL: "",
+      PATH_HF_TOKEN: "",
+    });
+    try {
+      const patchRes = await fetch(`${first.baseURL}/api/auto-tag/config`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hfBaseUrl: hf.baseUrl }),
+      });
+      expect(patchRes.status).toBe(200);
+      const cfg = (await patchRes.json()) as { hfBaseUrl: string };
+      expect(cfg.hfBaseUrl).toBe(hf.baseUrl);
+    } finally {
+      await first.stop();
+    }
+
+    // 2. Restart the server: the first download request must load the DB
+    //    override before resolving the HF endpoint.
+    const second = await startExtraWorkerServer(port, {
+      PATH_MODELS_DIR: modelsDir,
+      PATH_HF_BASE_URL: "",
+      PATH_HF_TOKEN: "",
+    });
+    try {
+      const dlRes = await page.request.post(`${second.baseURL}/api/auto-tag/hf/download`, {
+        data: { repo: "org/dl-repo", filename: "qwen3-4b-Q4_K_M.gguf" },
+      });
+      expect(dlRes.status()).toBe(202);
+
+      await expect
+        .poll(
+          () => {
+            const res = fs.existsSync(path.join(modelsDir, "qwen3-4b-Q4_K_M.gguf"))
+              ? fs.statSync(path.join(modelsDir, "qwen3-4b-Q4_K_M.gguf")).size
+              : 0;
+            return res;
+          },
+          { timeout: 10_000 }
+        )
+        .toBe(64 * 1024);
+      expect(fs.existsSync(path.join(modelsDir, "qwen3-4b-Q4_K_M.gguf.part"))).toBe(false);
+    } finally {
+      await second.stop();
+      await hf.close();
+      fs.rmSync(modelsDir, { recursive: true, force: true });
+    }
+  });
 });

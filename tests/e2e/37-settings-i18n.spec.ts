@@ -1,4 +1,4 @@
-import { expect, test } from "../helpers/db-fixture";
+import { expect, startExtraWorkerServer, test } from "../helpers/db-fixture";
 import pkg from "../../package.json";
 
 /**
@@ -34,6 +34,52 @@ test.describe("settings-i18n", () => {
     await page.goto("/summit");
     await expect(page.getByRole("region", { name: "Board filters" })).toBeVisible();
     await expect(page.getByRole("button", { name: "New column" })).toBeVisible();
+  });
+
+  test("T8: general-max-attachment-mb-ui persists the General control on blur", async ({ page }) => {
+    await page.goto("/ground");
+    await page.getByTestId("topbar-settings-btn").click();
+    await page.getByTestId("settings-tab-general").click();
+
+    const input = page.getByTestId("settings-max-attachment-mb");
+    await expect(input).toBeEnabled();
+    await input.fill("42");
+    await input.blur();
+
+    await expect.poll(async () => {
+      const res = await page.request.get("/api/auto-tag/config");
+      const cfg = (await res.json()) as { maxAttachmentMb?: number };
+      return cfg.maxAttachmentMb;
+    }).toBe(42);
+
+    // Value persists after reopening the modal
+    await page.keyboard.press("Escape");
+    await page.getByTestId("topbar-settings-btn").click();
+    await page.getByTestId("settings-tab-general").click();
+    await expect(page.getByTestId("settings-max-attachment-mb")).toHaveValue("42");
+
+    // Cleanup: reset persisted overrides so later suites see defaults
+    await page.request.delete("/api/auto-tag/config");
+  });
+
+  test("T9: general-max-attachment-mb-env-locked disables the General control when MAX_ATTACHMENT_SIZE_MB is set", async ({
+    page,
+  }, testInfo) => {
+    const extra = await startExtraWorkerServer(3600 + testInfo.workerIndex, {
+      MAX_ATTACHMENT_SIZE_MB: "40",
+    });
+    try {
+      await page.goto(`${extra.baseURL}/ground`);
+      await page.getByTestId("topbar-settings-btn").click();
+      await page.getByTestId("settings-tab-general").click();
+
+      const input = page.getByTestId("settings-max-attachment-mb");
+      await expect(input).toBeDisabled();
+      await expect(input).toHaveValue("40");
+      await expect(page.getByText("Definido en .env")).toHaveCount(1);
+    } finally {
+      await extra.stop();
+    }
   });
 
   test("T3: locale-persists-reload keeps selected language", async ({ page }) => {
