@@ -39,6 +39,8 @@ type AutoTagQueueState = {
   reviewRunning: boolean;
   recentRuns: AutoTagRunRecord[];
   schedulerStarted: boolean;
+  schedulerTimer?: ReturnType<typeof setInterval> | null;
+  schedulerIntervalMin?: number;
 };
 
 const globalForQueue = globalThis as unknown as {
@@ -817,18 +819,46 @@ export async function runDeferredAutoTagReview(options?: {
 }
 
 /**
- * Starts the optional periodic catalog review timer when `PATH_AUTOTAG_REVIEW_INTERVAL_MIN > 0`.
+ * Starts or updates the optional periodic catalog review timer when `reviewIntervalMin > 0`.
  */
 export function ensureAutoTagReviewScheduler(): void {
   const cfg = getAutoTagRuntimeConfig();
-  if (cfg.reviewIntervalMin <= 0) return;
   const state = getQueueState();
-  if (state.schedulerStarted) return;
+  if (cfg.reviewIntervalMin <= 0) {
+    if (state.schedulerTimer) {
+      clearInterval(state.schedulerTimer);
+      state.schedulerTimer = null;
+    }
+    state.schedulerStarted = false;
+    state.schedulerIntervalMin = 0;
+    return;
+  }
+  if (state.schedulerStarted && state.schedulerIntervalMin === cfg.reviewIntervalMin) return;
+  if (state.schedulerTimer) {
+    clearInterval(state.schedulerTimer);
+    state.schedulerTimer = null;
+  }
   state.schedulerStarted = true;
+  state.schedulerIntervalMin = cfg.reviewIntervalMin;
 
   const intervalMs = cfg.reviewIntervalMin * 60_000;
   const timer = setInterval(() => {
     void runDeferredAutoTagReview().catch(() => {});
   }, intervalMs);
   if (typeof timer.unref === "function") timer.unref();
+  state.schedulerTimer = timer;
+}
+
+/**
+ * Reconfigures the periodic catalog review timer after runtime config changes.
+ */
+export function restartAutoTagReviewScheduler(): void {
+  const state = getQueueState();
+  if (state.schedulerTimer) {
+    clearInterval(state.schedulerTimer);
+    state.schedulerTimer = null;
+  }
+  state.schedulerStarted = false;
+  state.schedulerIntervalMin = 0;
+  ensureAutoTagReviewScheduler();
 }

@@ -5,6 +5,7 @@ import type {
   LocalModelFile,
   ModelDownloadRecord,
 } from "@/lib/api";
+import { ensureAutoTagConfigLoaded, getAutoTagRuntimeConfig } from "@/lib/decisionModel";
 
 type DownloadEntry = {
   record: ModelDownloadRecord;
@@ -53,11 +54,12 @@ export function getModelsDir(): string {
 }
 
 function getHfBaseUrl(): string {
-  return (process.env.PATH_HF_BASE_URL?.trim() || "https://huggingface.co").replace(/\/+$/, "");
+  const configured = getAutoTagRuntimeConfig().hfBaseUrl.trim();
+  return (configured || "https://huggingface.co").replace(/\/+$/, "");
 }
 
 function getHfToken(): string {
-  return process.env.PATH_HF_TOKEN?.trim() || "";
+  return getAutoTagRuntimeConfig().hfToken.trim();
 }
 
 function hfAuthHeaders(): Record<string, string> {
@@ -163,6 +165,7 @@ export async function inspectHfRepo(rawRepo: unknown): Promise<
   if (!parsed.ok) {
     return { ok: false, status: 400, error: parsed.error };
   }
+  await ensureAutoTagConfigLoaded();
 
   const { repo } = parsed;
   const apiUrl = `${getHfBaseUrl()}/api/models/${repo}?blobs=true`;

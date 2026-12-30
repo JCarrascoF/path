@@ -25,6 +25,10 @@ export type AutoTagRuntimeConfig = {
   timeoutMs: number;
   reviewIntervalMin: number;
   inspectorEnabled: boolean;
+  debugLogsEnabled: boolean;
+  hfBaseUrl: string;
+  hfToken: string;
+  maxAttachmentMb: number;
   hasDbOverrides: boolean;
 };
 
@@ -44,7 +48,12 @@ export type AutoTagConfigPatch = Partial<
     | "thresholdSuggest"
     | "maxAutoTags"
     | "timeoutMs"
+    | "reviewIntervalMin"
     | "inspectorEnabled"
+    | "debugLogsEnabled"
+    | "hfBaseUrl"
+    | "hfToken"
+    | "maxAttachmentMb"
   >
 >;
 
@@ -98,8 +107,7 @@ const MODELS_TIMEOUT_MS = 3_000;
 const AUTO_TAG_SETTING_KEY = "auto_tag";
 
 function isAiDebugEnabled(): boolean {
-  const raw = process.env.PATH_AI_DEBUG?.trim().toLowerCase();
-  return raw === "1" || raw === "true" || raw === "yes";
+  return getAutoTagRuntimeConfig().debugLogsEnabled;
 }
 
 /**
@@ -185,6 +193,12 @@ function loadConfigFromEnv(): AutoTagRuntimeConfig {
     ),
     reviewIntervalMin: parseIntClamped(process.env.PATH_AUTOTAG_REVIEW_INTERVAL_MIN, 0, 0, 10080),
     inspectorEnabled: false,
+    debugLogsEnabled: ["1", "true", "yes"].includes(
+      (process.env.PATH_AI_DEBUG ?? "").trim().toLowerCase()
+    ),
+    hfBaseUrl: (process.env.PATH_HF_BASE_URL?.trim() || "https://huggingface.co").replace(/\/+$/, ""),
+    hfToken: (process.env.PATH_HF_TOKEN || "").trim(),
+    maxAttachmentMb: parseIntClamped(process.env.MAX_ATTACHMENT_SIZE_MB, 25, 1, 500),
     hasDbOverrides: false,
   };
 }
@@ -308,6 +322,35 @@ export function validateAutoTagConfigPatch(
     }
     patch.inspectorEnabled = b.inspectorEnabled;
   }
+  if (b.debugLogsEnabled !== undefined) {
+    if (typeof b.debugLogsEnabled !== "boolean") {
+      return { ok: false, error: "debugLogsEnabled must be a boolean" };
+    }
+    patch.debugLogsEnabled = b.debugLogsEnabled;
+  }
+  if (b.reviewIntervalMin !== undefined) {
+    if (typeof b.reviewIntervalMin !== "number" || !Number.isFinite(b.reviewIntervalMin)) {
+      return { ok: false, error: "reviewIntervalMin must be a finite number" };
+    }
+    patch.reviewIntervalMin = Math.max(0, Math.min(10080, Math.round(b.reviewIntervalMin)));
+  }
+  if (b.hfBaseUrl !== undefined) {
+    const res = validateSidecarUrl(b.hfBaseUrl);
+    if (!res.ok) return { ok: false, error: `hfBaseUrl: ${res.error}` };
+    patch.hfBaseUrl = res.value;
+  }
+  if (b.hfToken !== undefined) {
+    if (typeof b.hfToken !== "string") {
+      return { ok: false, error: "hfToken must be a string" };
+    }
+    patch.hfToken = b.hfToken.trim();
+  }
+  if (b.maxAttachmentMb !== undefined) {
+    if (typeof b.maxAttachmentMb !== "number" || !Number.isFinite(b.maxAttachmentMb)) {
+      return { ok: false, error: "maxAttachmentMb must be a finite number" };
+    }
+    patch.maxAttachmentMb = Math.max(1, Math.min(500, Math.round(b.maxAttachmentMb)));
+  }
 
   return { ok: true, patch };
 }
@@ -357,15 +400,45 @@ export async function ensureAutoTagConfigLoaded(): Promise<void> {
   await globalForAutoTag.__pathAutoTagLoadPromise;
 }
 
+export type EnvLockedAutoTagFields = {
+  debugLogsEnabled: boolean;
+  reviewIntervalMin: boolean;
+  hfBaseUrl: boolean;
+  hfToken: boolean;
+  maxAttachmentMb: boolean;
+};
+
+/**
+ * Reports which settings are explicitly defined in process.env and therefore locked in the UI.
+ */
+export function getEnvLockedAutoTagFields(): EnvLockedAutoTagFields {
+  return {
+    debugLogsEnabled: Boolean(process.env.PATH_AI_DEBUG?.trim()),
+    reviewIntervalMin: Boolean(process.env.PATH_AUTOTAG_REVIEW_INTERVAL_MIN?.trim()),
+    hfBaseUrl: Boolean(process.env.PATH_HF_BASE_URL?.trim()),
+    hfToken: Boolean(process.env.PATH_HF_TOKEN?.trim()),
+    maxAttachmentMb: Boolean(process.env.MAX_ATTACHMENT_SIZE_MB?.trim()),
+  };
+}
+
 /**
  * Returns the active auto-tagging configuration (env defaults + DB/runtime overrides).
+ * Fields explicitly defined in `.env` (`getEnvLockedAutoTagFields()`) always take precedence.
  */
 export function getAutoTagRuntimeConfig(): AutoTagRuntimeConfig {
-  return {
-    ...loadConfigFromEnv(),
+  const envCfg = loadConfigFromEnv();
+  const locked = getEnvLockedAutoTagFields();
+  const merged: AutoTagRuntimeConfig = {
+    ...envCfg,
     ...(globalForAutoTag.__pathAutoTagOverrides ?? {}),
     hasDbOverrides: Boolean(globalForAutoTag.__pathAutoTagHasDbOverrides),
   };
+  if (locked.debugLogsEnabled) merged.debugLogsEnabled = envCfg.debugLogsEnabled;
+  if (locked.reviewIntervalMin) merged.reviewIntervalMin = envCfg.reviewIntervalMin;
+  if (locked.hfBaseUrl) merged.hfBaseUrl = envCfg.hfBaseUrl;
+  if (locked.hfToken) merged.hfToken = envCfg.hfToken;
+  if (locked.maxAttachmentMb) merged.maxAttachmentMb = envCfg.maxAttachmentMb;
+  return merged;
 }
 
 /**

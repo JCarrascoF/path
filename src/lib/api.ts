@@ -70,7 +70,19 @@ export type AutoTagConfig = {
   thresholdSuggest: number;
   maxAutoTags: number;
   timeoutMs: number;
+  reviewIntervalMin?: number;
   inspectorEnabled?: boolean;
+  debugLogsEnabled?: boolean;
+  hfBaseUrl?: string;
+  hasHfToken?: boolean;
+  maxAttachmentMb?: number;
+  envLocked?: {
+    debugLogsEnabled?: boolean;
+    reviewIntervalMin?: boolean;
+    hfBaseUrl?: boolean;
+    hfToken?: boolean;
+    maxAttachmentMb?: boolean;
+  };
   hasDbOverrides?: boolean;
 };
 
@@ -88,7 +100,12 @@ export type AutoTagConfigUpdate = {
   thresholdSuggest?: number;
   maxAutoTags?: number;
   timeoutMs?: number;
+  reviewIntervalMin?: number;
   inspectorEnabled?: boolean;
+  debugLogsEnabled?: boolean;
+  hfBaseUrl?: string;
+  hfToken?: string;
+  maxAttachmentMb?: number;
 };
 
 export type AutoTagRunRecord = {

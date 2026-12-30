@@ -6,6 +6,7 @@ import {
   evaluateTagsWithLlm,
   generateNewTagsWithLlm,
   getAutoTagRuntimeConfig,
+  getEnvLockedAutoTagFields,
   isJevActive,
   probeSidecarModels,
   suggestTagColorWithLlm,
@@ -801,5 +802,86 @@ describe("decisionModel", () => {
     expect(String(logSpy.mock.calls[0][1])).toContain('"event":"suggestColor.request"');
     expect(String(logSpy.mock.calls[1][1])).toContain('"event":"suggestColor.response"');
     delete process.env.PATH_AI_DEBUG;
+  });
+
+  it("validates debugLogsEnabled, reviewIntervalMin, hfBaseUrl, hfToken and maxAttachmentMb", () => {
+    const ok = validateAutoTagConfigPatch({
+      debugLogsEnabled: true,
+      reviewIntervalMin: 120.4,
+      hfBaseUrl: "https://hf-mirror.example.com/",
+      hfToken: "  hf_abc123  ",
+      maxAttachmentMb: 50.2,
+    });
+    expect(ok).toEqual({
+      ok: true,
+      patch: {
+        debugLogsEnabled: true,
+        reviewIntervalMin: 120,
+        hfBaseUrl: "https://hf-mirror.example.com",
+        hfToken: "hf_abc123",
+        maxAttachmentMb: 50,
+      },
+    });
+
+    expect(validateAutoTagConfigPatch({ hfBaseUrl: "ftp://invalid" }).ok).toBe(false);
+    expect(validateAutoTagConfigPatch({ debugLogsEnabled: "yes" }).ok).toBe(false);
+    expect(validateAutoTagConfigPatch({ reviewIntervalMin: -10 })).toEqual({
+      ok: true,
+      patch: { reviewIntervalMin: 0 },
+    });
+    expect(validateAutoTagConfigPatch({ maxAttachmentMb: 9999 })).toEqual({
+      ok: true,
+      patch: { maxAttachmentMb: 500 },
+    });
+  });
+
+  it("reports env-locked fields and enforces env precedence over DB overrides", () => {
+    const prevDebug = process.env.PATH_AI_DEBUG;
+    const prevInterval = process.env.PATH_AUTOTAG_REVIEW_INTERVAL_MIN;
+    const prevHfUrl = process.env.PATH_HF_BASE_URL;
+    const prevHfToken = process.env.PATH_HF_TOKEN;
+    const prevMaxMb = process.env.MAX_ATTACHMENT_SIZE_MB;
+
+    process.env.PATH_AI_DEBUG = "1";
+    process.env.PATH_AUTOTAG_REVIEW_INTERVAL_MIN = "60";
+    delete process.env.PATH_HF_BASE_URL;
+    delete process.env.PATH_HF_TOKEN;
+    process.env.MAX_ATTACHMENT_SIZE_MB = "40";
+
+    const g = globalThis as unknown as { __pathAutoTagOverrides?: Record<string, unknown> };
+    const prevOverrides = g.__pathAutoTagOverrides;
+    g.__pathAutoTagOverrides = {
+      debugLogsEnabled: false,
+      reviewIntervalMin: 5,
+      maxAttachmentMb: 10,
+      hfBaseUrl: "https://custom.hf.local",
+    };
+
+    try {
+      expect(getEnvLockedAutoTagFields()).toEqual({
+        debugLogsEnabled: true,
+        reviewIntervalMin: true,
+        hfBaseUrl: false,
+        hfToken: false,
+        maxAttachmentMb: true,
+      });
+      const cfg = getAutoTagRuntimeConfig();
+      expect(cfg.debugLogsEnabled).toBe(true);
+      expect(cfg.reviewIntervalMin).toBe(60);
+      expect(cfg.maxAttachmentMb).toBe(40);
+      expect(cfg.hfBaseUrl).toBe("https://custom.hf.local");
+    } finally {
+      g.__pathAutoTagOverrides = prevOverrides;
+      if (prevDebug === undefined) delete process.env.PATH_AI_DEBUG;
+      else process.env.PATH_AI_DEBUG = prevDebug;
+      if (prevInterval === undefined) delete process.env.PATH_AUTOTAG_REVIEW_INTERVAL_MIN;
+      else process.env.PATH_AUTOTAG_REVIEW_INTERVAL_MIN = prevInterval;
+      if (prevHfUrl === undefined) delete process.env.PATH_HF_BASE_URL;
+      else process.env.PATH_HF_BASE_URL = prevHfUrl;
+      if (prevHfToken === undefined) delete process.env.PATH_HF_TOKEN;
+      else process.env.PATH_HF_TOKEN = prevHfToken;
+      if (prevMaxMb === undefined) delete process.env.MAX_ATTACHMENT_SIZE_MB;
+      else process.env.MAX_ATTACHMENT_SIZE_MB = prevMaxMb;
+    }
   });
 });

@@ -3,6 +3,7 @@ import { createReadStream } from "fs";
 import { mkdir, readFile, stat, unlink, writeFile } from "fs/promises";
 import path from "path";
 import { SAFE_INLINE_MIMES } from "./attachment-mimes";
+import { getAutoTagRuntimeConfig } from "./decisionModel";
 
 const DEFAULT_MAX_MB = 25;
 
@@ -13,9 +14,8 @@ function getAttachmentsDir(): string {
 }
 
 export function getMaxAttachmentMb(): number {
-  const raw = process.env.MAX_ATTACHMENT_SIZE_MB?.trim();
-  const parsed = raw ? Number(raw) : DEFAULT_MAX_MB;
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_MAX_MB;
+  const configured = getAutoTagRuntimeConfig().maxAttachmentMb;
+  return Number.isFinite(configured) && configured > 0 ? configured : DEFAULT_MAX_MB;
 }
 
 export function getMaxAttachmentBytes(): number {

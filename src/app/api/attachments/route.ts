@@ -8,6 +8,7 @@ import {
   writeAttachmentFile,
 } from "@/lib/attachments";
 import { isAttachmentEntityType, serializeAttachment } from "@/lib/attachments-db";
+import { ensureAutoTagConfigLoaded } from "@/lib/decisionModel";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -37,6 +38,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  await ensureAutoTagConfigLoaded();
   let form: FormData;
   try {
     form = await req.formData();
