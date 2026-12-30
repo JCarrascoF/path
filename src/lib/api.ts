@@ -107,6 +107,7 @@ export type AutoTagRunRecord = {
     thresholdSuggest: number;
     durationMs?: number;
     request?: unknown;
+    rawOutput?: string;
     scores: { tagName: string; probability: number; selected: boolean }[];
     error?: string;
   };

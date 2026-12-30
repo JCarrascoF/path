@@ -585,4 +585,79 @@ describe("decisionModel", () => {
       "Bearer sk-jev-secret"
     );
   });
+
+  it("includes rawContent in systemone trace callback", async () => {
+    process.env.PATH_JEV_URL = "http://mock-jev:8080";
+    process.env.PATH_JEV_MODEL = "Julia-1-Q8_0";
+
+    const responseBody = {
+      model: "Julia-1-Q8_0",
+      answers: { t1: { type: "noul", noul: 0.77 } },
+    };
+    globalThis.fetch = vi.fn(async () => new Response(JSON.stringify(responseBody), { status: 200 })) as typeof fetch;
+
+    let capturedRaw: string | undefined;
+    await evaluateTagsWithDecisionModel(
+      "Color mixing",
+      [{ id: "t1", name: "visual" }],
+      undefined,
+      (trace) => {
+        capturedRaw = trace.rawContent;
+      }
+    );
+
+    expect(capturedRaw).toBe(JSON.stringify(responseBody));
+  });
+
+  it("includes fetch cause code and URL on network errors", async () => {
+    process.env.PATH_LLM_URL = "http://offline-host:8081";
+
+    const err = new TypeError("fetch failed");
+    Object.assign(err, { cause: { code: "ECONNREFUSED", message: "connect ECONNREFUSED" } });
+    globalThis.fetch = vi.fn(async () => {
+      throw err;
+    }) as typeof fetch;
+
+    let capturedError: string | undefined;
+    await evaluateTagsWithLlm(
+      "Color mixing",
+      ["visual"],
+      ["visual"],
+      3,
+      2,
+      (msg) => {
+        capturedError = msg;
+      }
+    );
+
+    expect(capturedError).toContain("fetch failed");
+    expect(capturedError).toContain("ECONNREFUSED");
+    expect(capturedError).toContain("http://offline-host:8081/v1/chat/completions");
+  });
+
+  it("logs raw request/response to stdout only when PATH_AI_DEBUG=1", async () => {
+    process.env.PATH_JEV_URL = "http://mock-jev:8080";
+    process.env.PATH_JEV_MODEL = "Julia-1-Q8_0";
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const responseBody = {
+      model: "Julia-1-Q8_0",
+      answers: { t1: { type: "noul", noul: 0.42 } },
+    };
+    globalThis.fetch = vi.fn(
+      async () => new Response(JSON.stringify(responseBody), { status: 200 })
+    ) as typeof fetch;
+
+    delete process.env.PATH_AI_DEBUG;
+    await evaluateTagsWithDecisionModel("test note", [{ id: "t1", name: "visual" }]);
+    expect(logSpy).not.toHaveBeenCalled();
+
+    process.env.PATH_AI_DEBUG = "1";
+    await evaluateTagsWithDecisionModel("test note", [{ id: "t1", name: "visual" }]);
+    expect(logSpy).toHaveBeenCalledTimes(2);
+    expect(logSpy.mock.calls[0][0]).toBe("[path_ia]");
+    expect(String(logSpy.mock.calls[0][1])).toContain('"event":"jev.request"');
+    expect(String(logSpy.mock.calls[1][1])).toContain('"event":"jev.response"');
+    expect(String(logSpy.mock.calls[1][1])).toContain('"noul":0.42');
+    delete process.env.PATH_AI_DEBUG;
+  });
 });

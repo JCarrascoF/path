@@ -13,6 +13,7 @@ import {
   isAutoTagConfigLoaded,
   isJevActive,
   isLlmActive,
+  logAiDebug,
   type RawCatalogProposal,
   type TagDecisionScore,
 } from "@/lib/decisionModel";
@@ -330,12 +331,22 @@ export async function processHazeAutoTag(hazeId: string): Promise<void> {
           publishRunning();
         }
       );
-      if (scores.length > 0 && !isJevSaturated(scores, cfg.thresholdAuto)) {
+      const saturated = scores.length > 0 && isJevSaturated(scores, cfg.thresholdAuto);
+      if (scores.length > 0 && !saturated) {
         desiredAutoTagIds = scores
           .filter((s) => s.probability >= cfg.thresholdAuto)
           .slice(0, cfg.maxAutoTags)
           .map((s) => s.tagId);
       }
+      logAiDebug("autoTag.jevSummary", {
+        hazeId,
+        candidateCount: candidateTags.length,
+        scoredCount: scores.length,
+        aboveThresholdCount: scores.filter((s) => s.probability >= cfg.thresholdAuto).length,
+        thresholdAuto: cfg.thresholdAuto,
+        saturated,
+        selectedTagIds: desiredAutoTagIds,
+      });
       const selectedSet = new Set(desiredAutoTagIds);
       jevTrace = {
         model: jevModelTrace?.model || cfg.jevModel || "(unset)",
@@ -344,6 +355,7 @@ export async function processHazeAutoTag(hazeId: string): Promise<void> {
         thresholdSuggest: cfg.thresholdSuggest,
         ...(jevModelTrace ? { durationMs: jevModelTrace.durationMs } : {}),
         ...(jevModelTrace?.request !== undefined ? { request: jevModelTrace.request } : {}),
+        ...(jevModelTrace?.rawContent ? { rawOutput: jevModelTrace.rawContent } : {}),
         scores: scores.slice(0, 12).map((s) => ({
           tagName: s.tagName,
           probability: Number(s.probability.toFixed(3)),
@@ -356,6 +368,11 @@ export async function processHazeAutoTag(hazeId: string): Promise<void> {
 
     // Step 2: Unified LLM evaluation (direct when Jev is off, or fallback when Jev finds nothing / saturates).
     if (isLlmActive(cfg) && desiredAutoTagIds.length === 0) {
+      logAiDebug("autoTag.llmStart", {
+        hazeId,
+        reason: isJevActive(cfg) ? "jev_empty_or_saturated" : "jev_disabled",
+        candidateCount: candidateTags.length,
+      });
       state.activeStage = "llm";
       notifyAutoTagListeners();
       let llmError: string | undefined;
@@ -484,6 +501,12 @@ export async function processHazeAutoTag(hazeId: string): Promise<void> {
     });
 
     const hasStageError = Boolean(jevTrace?.error || llmTrace?.error);
+    logAiDebug("autoTag.complete", {
+      hazeId,
+      status: hasStageError ? "error" : "completed",
+      durationMs: Date.now() - startedAtMs,
+      finalAutoTagIds: [...desiredSet],
+    });
     upsertRecentRun({
       id: runId,
       hazeId,

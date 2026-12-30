@@ -117,6 +117,14 @@ function AutoTagRunDetail({
               ))}
             </div>
           )}
+          {run.jev.rawOutput && (
+            <div className="pt-1">
+              <p className="mb-1 text-[10px] font-medium text-ink-muted">{t("haze.ai.rawResponse")}</p>
+              <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-words rounded bg-surface-base/80 p-2 font-mono text-[10px] leading-relaxed text-ink-secondary">
+                {run.jev.rawOutput}
+              </pre>
+            </div>
+          )}
           {run.jev.request !== undefined && (
             <div className="pt-1">
               <p className="mb-1 text-[10px] font-medium text-ink-muted">{t("haze.ai.jevRequest")}</p>
