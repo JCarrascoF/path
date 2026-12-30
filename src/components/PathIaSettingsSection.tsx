@@ -56,7 +56,15 @@ export function PathIaSettingsSection({
   const [hasLlmApiKey, setHasLlmApiKey] = useState(false);
   const [clearLlmApiKey, setClearLlmApiKey] = useState(false);
   const [timeoutSec, setTimeoutSec] = useState("180");
+  const [reviewEnabled, setReviewEnabled] = useState(false);
+  const [reviewIntervalMin, setReviewIntervalMin] = useState("60");
   const [inspectorEnabled, setInspectorEnabled] = useState(false);
+  const [debugLogsEnabled, setDebugLogsEnabled] = useState(false);
+  const [hfBaseUrl, setHfBaseUrl] = useState("https://huggingface.co");
+  const [hfToken, setHfToken] = useState("");
+  const [hasHfToken, setHasHfToken] = useState(false);
+  const [clearHfToken, setClearHfToken] = useState(false);
+  const envLocked = config?.envLocked ?? {};
 
   const [jevProbe, setJevProbe] = useState<ProbeState>(EMPTY_PROBE);
   const [llmProbe, setLlmProbe] = useState<ProbeState>(EMPTY_PROBE);
@@ -83,7 +91,15 @@ export function PathIaSettingsSection({
     setHasLlmApiKey(Boolean(config.hasLlmApiKey));
     setClearLlmApiKey(false);
     setTimeoutSec(String(Math.round((config.timeoutMs ?? 180_000) / 1000)));
+    const interval = config.reviewIntervalMin ?? 0;
+    setReviewEnabled(interval > 0);
+    setReviewIntervalMin(interval > 0 ? String(interval) : "60");
     setInspectorEnabled(Boolean(config.inspectorEnabled));
+    setDebugLogsEnabled(Boolean(config.debugLogsEnabled));
+    setHfBaseUrl(config.hfBaseUrl ?? "https://huggingface.co");
+    setHfToken("");
+    setHasHfToken(Boolean(config.hasHfToken));
+    setClearHfToken(false);
   }, [config]);
 
   async function handleProbe(target: "jev" | "llm") {
@@ -139,6 +155,7 @@ export function PathIaSettingsSection({
       const parsedThresholdSuggest = Number(thresholdSuggest);
       const parsedMaxAutoTags = Number(maxAutoTags);
       const parsedTimeoutSec = Number(timeoutSec);
+      const parsedReviewIntervalMin = Number(reviewIntervalMin);
 
       const next = await api.updateAutoTagConfig({
         jevEnabled,
@@ -166,7 +183,23 @@ export function PathIaSettingsSection({
         ...(Number.isFinite(parsedTimeoutSec)
           ? { timeoutMs: Math.round(parsedTimeoutSec * 1000) }
           : {}),
+        ...(!envLocked.reviewIntervalMin
+          ? {
+              reviewIntervalMin: reviewEnabled
+                ? Math.max(1, Number.isFinite(parsedReviewIntervalMin) ? Math.round(parsedReviewIntervalMin) : 60)
+                : 0,
+            }
+          : {}),
         inspectorEnabled,
+        ...(!envLocked.debugLogsEnabled ? { debugLogsEnabled } : {}),
+        ...(!envLocked.hfBaseUrl ? { hfBaseUrl: hfBaseUrl.trim() } : {}),
+        ...(!envLocked.hfToken
+          ? hfToken.trim()
+            ? { hfToken: hfToken.trim() }
+            : clearHfToken
+              ? { hfToken: "" }
+              : {}
+          : {}),
       });
       await syncCache(next);
       setFeedback({ type: "ok", text: t("settings.pathIa.saved") });
@@ -199,8 +232,13 @@ export function PathIaSettingsSection({
     }
   }
 
-  const jevActive = jevEnabled && Boolean(jevUrl.trim());
-  const llmActive = llmEnabled && Boolean(llmUrl.trim());
+  const jevTrimmed = jevUrl.trim();
+  const llmTrimmed = llmUrl.trim();
+  const jevActive =
+    jevEnabled &&
+    Boolean(jevTrimmed) &&
+    !(Boolean(llmTrimmed) && jevTrimmed === llmTrimmed && !jevModel.trim());
+  const llmActive = llmEnabled && Boolean(llmTrimmed);
   const flowStatusKey =
     jevActive && llmActive
       ? "settings.pathIa.flow.both"
@@ -231,12 +269,33 @@ export function PathIaSettingsSection({
       <div className="space-y-4 text-xs">
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           {/* Jev Column */}
-          <div className="space-y-2 rounded-lg border border-subtle bg-surface-subtle/40 p-3">
-          <div className="flex items-center justify-between gap-2">
-            <label className="block text-ink-secondary" htmlFor="path-ia-jev-url">
-              {t("settings.pathIa.jevUrl")}
-            </label>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-ink-secondary">
+          <div className="space-y-2.5 rounded-lg border border-subtle bg-surface-subtle/40 p-3">
+          <div className="flex items-start justify-between gap-2 border-b border-subtle pb-2">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2 text-xs font-medium text-ink-primary">
+                <span>{t("settings.pathIa.jevTitle")}</span>
+                <span
+                  data-testid="path-ia-jev-status-badge"
+                  className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
+                    jevActive
+                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                      : "bg-surface-hover text-ink-muted"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      jevActive ? "bg-emerald-500" : "bg-ink-muted/60"
+                    }`}
+                  />
+                  {jevActive
+                    ? t("settings.pathIa.statusActive")
+                    : t("settings.pathIa.statusInactive")}
+                </span>
+              </div>
+              <p className="text-[11px] text-ink-muted">{t("settings.pathIa.jevDesc")}</p>
+            </div>
+            <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-ink-secondary">
               <input
                 type="checkbox"
                 checked={jevEnabled}
@@ -249,6 +308,9 @@ export function PathIaSettingsSection({
             </label>
           </div>
           <div className={`space-y-2.5 transition-opacity ${jevEnabled ? "" : "opacity-60"}`}>
+            <label className="block text-ink-secondary" htmlFor="path-ia-jev-url">
+              {t("settings.pathIa.jevUrl")}
+            </label>
             <div className="flex items-center gap-2">
               <Input
                 id="path-ia-jev-url"
@@ -415,12 +477,33 @@ export function PathIaSettingsSection({
         </div>
 
         {/* LLM Column */}
-        <div className="space-y-2 rounded-lg border border-subtle bg-surface-subtle/40 p-3">
-          <div className="flex items-center justify-between gap-2">
-            <label className="block text-ink-secondary" htmlFor="path-ia-llm-url">
-              {t("settings.pathIa.llmUrl")}
-            </label>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-ink-secondary">
+        <div className="space-y-2.5 rounded-lg border border-subtle bg-surface-subtle/40 p-3">
+          <div className="flex items-start justify-between gap-2 border-b border-subtle pb-2">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2 text-xs font-medium text-ink-primary">
+                <span>{t("settings.pathIa.llmTitle")}</span>
+                <span
+                  data-testid="path-ia-llm-status-badge"
+                  className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
+                    llmActive
+                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                      : "bg-surface-hover text-ink-muted"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      llmActive ? "bg-emerald-500" : "bg-ink-muted/60"
+                    }`}
+                  />
+                  {llmActive
+                    ? t("settings.pathIa.statusActive")
+                    : t("settings.pathIa.statusInactive")}
+                </span>
+              </div>
+              <p className="text-[11px] text-ink-muted">{t("settings.pathIa.llmDesc")}</p>
+            </div>
+            <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-ink-secondary">
               <input
                 type="checkbox"
                 checked={llmEnabled}
@@ -433,6 +516,9 @@ export function PathIaSettingsSection({
             </label>
           </div>
           <div className={`space-y-2.5 transition-opacity ${llmEnabled ? "" : "opacity-60"}`}>
+            <label className="block text-ink-secondary" htmlFor="path-ia-llm-url">
+              {t("settings.pathIa.llmUrl")}
+            </label>
             <div className="flex items-center gap-2">
               <Input
                 id="path-ia-llm-url"
@@ -553,17 +639,165 @@ export function PathIaSettingsSection({
         </div>
         </div>
 
-        <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-secondary">
-          <input
-            type="checkbox"
-            checked={inspectorEnabled}
-            onChange={(e) => setInspectorEnabled(e.target.checked)}
-            aria-label={t("settings.pathIa.inspectorEnabled")}
-            data-testid="path-ia-inspector-enabled"
-            className="h-3.5 w-3.5 accent-[var(--accent)]"
-          />
-          <span>{t("settings.pathIa.inspectorEnabled")}</span>
-        </label>
+        {/* Automatic tag review & diagnostics */}
+        <div className="space-y-3 rounded-lg border border-subtle bg-surface-subtle/40 p-3">
+          <div className="space-y-0.5">
+            <div className="text-xs font-medium text-ink-primary">
+              {t("settings.pathIa.automationTitle")}
+            </div>
+            <p className="text-[11px] text-ink-muted">{t("settings.pathIa.automationDesc")}</p>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 text-ink-secondary">
+              <label
+                className={`inline-flex items-center gap-2 text-xs ${
+                  envLocked.reviewIntervalMin ? "cursor-not-allowed opacity-60" : "cursor-pointer"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={reviewEnabled}
+                  disabled={Boolean(envLocked.reviewIntervalMin)}
+                  onChange={(e) => setReviewEnabled(e.target.checked)}
+                  aria-label={t("settings.pathIa.reviewEnabled")}
+                  data-testid="path-ia-review-enabled"
+                  className="h-3.5 w-3.5 accent-[var(--accent)]"
+                />
+                <span>{t("settings.pathIa.reviewEnabled")}</span>
+              </label>
+              {envLocked.reviewIntervalMin && (
+                <span className="rounded bg-surface-hover px-1.5 py-0.5 text-[10px] text-ink-muted">
+                  {t("settings.lockedByEnv")}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-ink-muted">{t("settings.pathIa.reviewIntervalMin")}</span>
+              <Input
+                uiSize="xs"
+                type="number"
+                min={1}
+                max={10080}
+                step={1}
+                value={reviewIntervalMin}
+                disabled={Boolean(envLocked.reviewIntervalMin) || !reviewEnabled}
+                onChange={(e) => setReviewIntervalMin(e.target.value)}
+                className="w-24"
+                aria-label={t("settings.pathIa.reviewIntervalMin")}
+                data-testid="path-ia-review-interval-min"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-subtle pt-3">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-secondary">
+              <input
+                type="checkbox"
+                checked={inspectorEnabled}
+                onChange={(e) => setInspectorEnabled(e.target.checked)}
+                aria-label={t("settings.pathIa.inspectorEnabled")}
+                data-testid="path-ia-inspector-enabled"
+                className="h-3.5 w-3.5 accent-[var(--accent)]"
+              />
+              <span>{t("settings.pathIa.inspectorEnabled")}</span>
+            </label>
+            <label
+              className={`inline-flex items-center gap-2 text-xs text-ink-secondary ${
+                envLocked.debugLogsEnabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={debugLogsEnabled}
+                disabled={Boolean(envLocked.debugLogsEnabled)}
+                onChange={(e) => setDebugLogsEnabled(e.target.checked)}
+                aria-label={t("settings.pathIa.debugLogsEnabled")}
+                data-testid="path-ia-debug-logs-enabled"
+                className="h-3.5 w-3.5 accent-[var(--accent)]"
+              />
+              <span>{t("settings.pathIa.debugLogsEnabled")}</span>
+              {envLocked.debugLogsEnabled && (
+                <span className="rounded bg-surface-hover px-1.5 py-0.5 text-[10px] text-ink-muted">
+                  {t("settings.lockedByEnv")}
+                </span>
+              )}
+            </label>
+          </div>
+        </div>
+
+        {/* Hugging Face (paired with LocalModelsManager below) */}
+        <div className="space-y-2 rounded-lg border border-subtle bg-surface-subtle/40 p-3">
+          <div className="space-y-0.5">
+            <div className="text-xs font-medium text-ink-primary">
+              {t("settings.pathIa.hfTitle")}
+            </div>
+            <p className="text-[11px] text-ink-muted">{t("settings.pathIa.hfDesc")}</p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <label className="space-y-1 text-ink-secondary">
+              <span className="flex items-center gap-1.5">
+                <span>{t("settings.pathIa.hfBaseUrl")}</span>
+                {envLocked.hfBaseUrl && (
+                  <span className="rounded bg-surface-hover px-1.5 py-0.5 text-[10px] text-ink-muted">
+                    {t("settings.lockedByEnv")}
+                  </span>
+                )}
+              </span>
+              <Input
+                uiSize="xs"
+                value={hfBaseUrl}
+                disabled={Boolean(envLocked.hfBaseUrl)}
+                onChange={(e) => setHfBaseUrl(e.target.value)}
+                placeholder="https://huggingface.co"
+                className="w-full"
+                aria-label={t("settings.pathIa.hfBaseUrl")}
+                data-testid="path-ia-hf-base-url"
+              />
+            </label>
+            <label className="space-y-1 text-ink-secondary">
+              <span className="flex items-center gap-1.5">
+                <span>{t("settings.pathIa.hfToken")}</span>
+                {envLocked.hfToken && (
+                  <span className="rounded bg-surface-hover px-1.5 py-0.5 text-[10px] text-ink-muted">
+                    {t("settings.lockedByEnv")}
+                  </span>
+                )}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <Input
+                  uiSize="xs"
+                  type="password"
+                  autoComplete="off"
+                  value={hfToken}
+                  disabled={Boolean(envLocked.hfToken)}
+                  onChange={(e) => {
+                    setHfToken(e.target.value);
+                    if (e.target.value) setClearHfToken(false);
+                  }}
+                  placeholder={
+                    hasHfToken && !clearHfToken
+                      ? t("settings.pathIa.apiKeyConfigured")
+                      : t("settings.pathIa.hfTokenPlaceholder")
+                  }
+                  className="flex-1"
+                  aria-label={t("settings.pathIa.hfToken")}
+                  data-testid="path-ia-hf-token"
+                />
+                {!envLocked.hfToken && hasHfToken && !clearHfToken && !hfToken && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => setClearHfToken(true)}
+                    data-testid="path-ia-hf-token-clear"
+                  >
+                    {t("settings.pathIa.clearApiKey")}
+                  </Button>
+                )}
+              </div>
+            </label>
+          </div>
+        </div>
 
         <LocalModelsManager onAssignModel={handleAssignLocalModel} />
       </div>

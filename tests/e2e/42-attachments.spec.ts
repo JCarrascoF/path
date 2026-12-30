@@ -371,4 +371,44 @@ test.describe("Attachments (attachments.md)", () => {
       if (fs.existsSync(tmpZip)) fs.unlinkSync(tmpZip);
     }
   });
+
+  test("T7: max-attachment-mb-ui-config enforces the UI-configured limit and restores the default on reset", async ({
+    request,
+  }) => {
+    const project = await apiJson<{ id: string }>("/api/projects", {
+      method: "POST",
+      body: JSON.stringify({ name: "UI Limit Proj" }),
+    });
+    const doc = await apiJson<{ id: string }>(`/api/projects/${project.id}/docs`, {
+      method: "POST",
+      body: JSON.stringify({ title: "UI Limit Doc" }),
+    });
+
+    const patchRes = await request.patch("/api/auto-tag/config", {
+      data: { maxAttachmentMb: 1 },
+    });
+    expect(patchRes.status()).toBe(200);
+
+    const bigFile = Buffer.alloc(2 * 1024 * 1024, 0x42);
+    const oversized = await request.post("/api/attachments", {
+      multipart: {
+        entityType: "document",
+        entityId: doc.id,
+        file: { name: "big.bin", mimeType: "application/octet-stream", buffer: bigFile },
+      },
+    });
+    expect(oversized.status()).toBe(413);
+
+    const delRes = await request.delete("/api/auto-tag/config");
+    expect(delRes.status()).toBe(200);
+
+    const accepted = await request.post("/api/attachments", {
+      multipart: {
+        entityType: "document",
+        entityId: doc.id,
+        file: { name: "big.bin", mimeType: "application/octet-stream", buffer: bigFile },
+      },
+    });
+    expect(accepted.status()).toBe(201);
+  });
 });

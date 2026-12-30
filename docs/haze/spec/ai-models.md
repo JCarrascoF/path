@@ -21,7 +21,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 
 - **R1 (Inspección previa y validación de formato):** Desde **Ajustes → IA**, el usuario puede introducir un identificador de repositorio de Hugging Face (`<org>/<repo>` o `<org>/<repo>:<quant_or_filename>`) y consultar sus archivos mediante `POST /api/auto-tag/hf/inspect` (`{ repo }`).
   - Valida el formato `<org>/<repo>` (400 si es inválido o contiene segmentos inseguros).
-  - Consulta la API de Hugging Face (`https://huggingface.co/api/models/<repo>?blobs=true`, usando `PATH_HF_TOKEN` si está definido y `PATH_HF_BASE_URL` si se sobrescribe en tests/entorno).
+  - Consulta la API de Hugging Face (`<hfBaseUrl>/api/models/<repo>?blobs=true`, por defecto `https://huggingface.co`), usando `hfToken` si está definido; ambos se configuran desde **Ajustes → IA** (persistidos en BD) o, si están definidos en `.env` (`PATH_HF_BASE_URL` / `PATH_HF_TOKEN`), quedan bloqueados en la UI y prevalecen sobre la BD.
   - Devuelve los archivos `.gguf` encontrados (`filename`, `basename`, `sizeBytes`, `alreadyDownloaded`) ordenados de forma legible.
   - Si el repositorio existe pero no contiene ningún `.gguf` (p. ej. modelos MLX/`safetensors`), devuelve una advertencia clara indicando que no es compatible con `llama-server` local (GGUF).
   - Si el repositorio no existe, es privado sin token válido o falla la red, devuelve un error descriptivo sin bloquear la UI.
@@ -31,7 +31,7 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 - **R2 (Cola/descarga atómica en segundo plano):** El usuario puede iniciar la descarga de un `.gguf` concreto mediante `POST /api/auto-tag/hf/download` (`{ repo, filename }`).
   - Verifica que `filename` termine en `.gguf` y sanitiza el nombre con `path.basename` para impedir *path traversal* (400 en caso contrario).
   - Si el archivo ya existe en `PATH_MODELS_DIR` con tamaño > 0 o ya está descargándose en ese momento, no duplica la descarga.
-  - Descarga mediante streaming hacia `<PATH_MODELS_DIR>/<basename>.part` y realiza rename atómico a `<PATH_MODELS_DIR>/<basename>` al completarse.
+  - Descarga mediante streaming hacia `<PATH_MODELS_DIR>/<basename>.part` y realiza rename atómico a `<PATH_MODELS_DIR>/<basename>` al completarse; la descarga usa el `hfBaseUrl`/`hfToken` efectivos (BD > `.env` > default) cargando los overrides de BD al arrancar la descarga.
   - Devuelve `202 Accepted` inmediatamente con el identificador/estado de la descarga sin bloquear la UI ni el resto de la app.
 - **R3 (Progreso en vivo y cancelación):** El backend expone el estado de descargas activas y recientes (`downloadedBytes`, `totalBytes`, `percent`, `status`: `queued | downloading | completed | cancelled | error`, `error?`) en `GET /api/auto-tag/local-models` y emite eventos en vivo por `/api/auto-tag/stream` (y `GET /api/auto-tag/status`).
   - `DELETE /api/auto-tag/hf/download?filename=<basename>` cancela una descarga activa (aborta el `AbortController`), elimina el archivo temporal `.part` y actualiza el estado a `cancelled`.
@@ -62,3 +62,4 @@ Convenciones: `R#` = requisito, `X#` = no-requisito (out of scope), `T#` = test 
 - **T2** (hf-download-progress-and-assign): iniciar la descarga de un `.gguf` desde **Ajustes → IA** muestra progreso en vivo, escribe el archivo de forma atómica en `PATH_MODELS_DIR` (sin dejar `.part`), aparece en la lista de modelos locales y permite asignarlo a Decisor o LLM.
 - **T3** (hf-download-cancel-cleanup): cancelar una descarga en curso aborta la petición, limpia el archivo `.part` en `PATH_MODELS_DIR` y no deja el modelo como disponible.
 - **T4** (local-models-list-and-delete): listar modelos locales en `PATH_MODELS_DIR` desde **Ajustes → IA** y borrar un `.gguf` lo elimina del disco y de la lista; intentar path traversal o borrar un archivo inexistente devuelve error `400`/`404`.
+- **T5** (hf-download-ui-configured-endpoint): sin `PATH_HF_BASE_URL` ni `PATH_HF_TOKEN` en el entorno, guardar `hfBaseUrl` desde Ajustes → IA y reiniciar el servidor: la descarga de un `.gguf` contra el endpoint mock de Hugging Face (sin que ninguna petición previa haya cargado la configuración) completa y escribe el archivo en `PATH_MODELS_DIR`.
