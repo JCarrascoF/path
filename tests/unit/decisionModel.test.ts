@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   assignHazeToDeskWithDecisionModel,
+  auditTagCatalogWithLlm,
   evaluateTagsWithDecisionModel,
   evaluateTagsWithLlm,
   generateNewTagsWithLlm,
   getAutoTagRuntimeConfig,
   isJevActive,
   probeSidecarModels,
+  suggestTagColorWithLlm,
   validateAutoTagConfigPatch,
 } from "@/lib/decisionModel";
 
@@ -23,6 +25,7 @@ describe("decisionModel", () => {
     delete process.env.PATH_LLM_API_KEY;
     delete process.env.PATH_JEV_PROTOCOL;
     delete process.env.PATH_AI_TIMEOUT_MS;
+    delete process.env.PATH_AI_DEBUG;
   });
 
   afterEach(() => {
@@ -584,5 +587,219 @@ describe("decisionModel", () => {
     expect((init.headers as Record<string, string>).Authorization).toBe(
       "Bearer sk-jev-secret"
     );
+  });
+
+  it("includes rawContent in systemone trace callback", async () => {
+    process.env.PATH_JEV_URL = "http://mock-jev:8080";
+    process.env.PATH_JEV_MODEL = "Julia-1-Q8_0";
+
+    const responseBody = {
+      model: "Julia-1-Q8_0",
+      answers: { t1: { type: "noul", noul: 0.77 } },
+    };
+    globalThis.fetch = vi.fn(async () => new Response(JSON.stringify(responseBody), { status: 200 })) as typeof fetch;
+
+    let capturedRaw: string | undefined;
+    await evaluateTagsWithDecisionModel(
+      "Color mixing",
+      [{ id: "t1", name: "visual" }],
+      undefined,
+      (trace) => {
+        capturedRaw = trace.rawContent;
+      }
+    );
+
+    expect(capturedRaw).toBe(JSON.stringify(responseBody));
+  });
+
+  it("includes fetch cause code and URL on network errors", async () => {
+    process.env.PATH_LLM_URL = "http://offline-host:8081";
+
+    const err = new TypeError("fetch failed");
+    Object.assign(err, { cause: { code: "ECONNREFUSED", message: "connect ECONNREFUSED" } });
+    globalThis.fetch = vi.fn(async () => {
+      throw err;
+    }) as typeof fetch;
+
+    let capturedError: string | undefined;
+    await evaluateTagsWithLlm(
+      "Color mixing",
+      ["visual"],
+      ["visual"],
+      3,
+      2,
+      (msg) => {
+        capturedError = msg;
+      }
+    );
+
+    expect(capturedError).toContain("fetch failed");
+    expect(capturedError).toContain("ECONNREFUSED");
+    expect(capturedError).toContain("http://offline-host:8081/v1/chat/completions");
+  });
+
+  it("logs raw request/response to stdout only when PATH_AI_DEBUG=1", async () => {
+    process.env.PATH_JEV_URL = "http://mock-jev:8080";
+    process.env.PATH_JEV_MODEL = "Julia-1-Q8_0";
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const responseBody = {
+      model: "Julia-1-Q8_0",
+      answers: { t1: { type: "noul", noul: 0.42 } },
+    };
+    globalThis.fetch = vi.fn(
+      async () => new Response(JSON.stringify(responseBody), { status: 200 })
+    ) as typeof fetch;
+
+    delete process.env.PATH_AI_DEBUG;
+    await evaluateTagsWithDecisionModel("test note", [{ id: "t1", name: "visual" }]);
+    expect(logSpy).not.toHaveBeenCalled();
+
+    process.env.PATH_AI_DEBUG = "1";
+    await evaluateTagsWithDecisionModel("test note", [{ id: "t1", name: "visual" }]);
+    expect(logSpy).toHaveBeenCalledTimes(2);
+    expect(logSpy.mock.calls[0][0]).toBe("[path_ia]");
+    expect(String(logSpy.mock.calls[0][1])).toContain('"event":"jev.request"');
+    expect(String(logSpy.mock.calls[1][1])).toContain('"event":"jev.response"');
+    expect(String(logSpy.mock.calls[1][1])).toContain('"noul":0.42');
+    delete process.env.PATH_AI_DEBUG;
+  });
+
+  it("logs deskAssign request/response to stdout when PATH_AI_DEBUG=1", async () => {
+    process.env.PATH_JEV_URL = "http://mock-jev:8080";
+    process.env.PATH_JEV_MODEL = "mock-jev";
+    process.env.PATH_JEV_PROTOCOL = "chat";
+    process.env.PATH_AI_DEBUG = "1";
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    globalThis.fetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  scores: [
+                    { id: "desk-0", p: 0.2 },
+                    { id: "desk-1", p: 0.9 },
+                  ],
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200 }
+      )
+    ) as typeof fetch;
+
+    const res = await assignHazeToDeskWithDecisionModel("chiste sobre software", [
+      { id: "desk-0", name: "api · dev", tagNames: ["api", "dev"] },
+      { id: "desk-1", name: "humor", tagNames: ["humor"] },
+    ]);
+    expect(res).toEqual({ best: { deskId: "desk-1", probability: 0.9 }, failed: false });
+    expect(logSpy).toHaveBeenCalledTimes(2);
+    expect(String(logSpy.mock.calls[0][1])).toContain('"event":"deskAssign.request"');
+    expect(String(logSpy.mock.calls[1][1])).toContain('"event":"deskAssign.response"');
+    delete process.env.PATH_AI_DEBUG;
+  });
+
+  it("logs llm request/response to stdout when PATH_AI_DEBUG=1", async () => {
+    process.env.PATH_LLM_URL = "http://mock-llm:8081";
+    process.env.PATH_LLM_MODEL = "mock-llm";
+    process.env.PATH_AI_DEBUG = "1";
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    globalThis.fetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  existingTags: ["ux"],
+                  newTags: [],
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200 }
+      )
+    ) as typeof fetch;
+
+    const res = await evaluateTagsWithLlm(
+      "Nota sobre diseño de interfaces",
+      ["ux", "backend"],
+      ["ux", "backend"],
+      3,
+      2
+    );
+    expect(res.existingTagNames).toEqual(["ux"]);
+    expect(logSpy).toHaveBeenCalledTimes(2);
+    expect(String(logSpy.mock.calls[0][1])).toContain('"event":"llm.request"');
+    expect(String(logSpy.mock.calls[1][1])).toContain('"event":"llm.response"');
+    delete process.env.PATH_AI_DEBUG;
+  });
+
+  it("logs catalogAudit request/response to stdout when PATH_AI_DEBUG=1", async () => {
+    process.env.PATH_LLM_URL = "http://mock-llm:8081";
+    process.env.PATH_LLM_MODEL = "mock-llm";
+    process.env.PATH_AI_DEBUG = "1";
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    globalThis.fetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  proposals: [
+                    {
+                      kind: "delete",
+                      sourceTagId: "t1",
+                      targetTagId: null,
+                      suggestedName: null,
+                      reason: "unused tag",
+                    },
+                  ],
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200 }
+      )
+    ) as typeof fetch;
+
+    const proposals = await auditTagCatalogWithLlm([
+      { id: "t1", name: "unused-tag", isAutoGenerated: false, hazeCount: 0, docCount: 0, cardCount: 0 },
+      { id: "t2", name: "ux", isAutoGenerated: false, hazeCount: 3, docCount: 0, cardCount: 0 },
+    ]);
+    expect(proposals).toEqual([
+      { kind: "delete", sourceTagId: "t1", reason: "unused tag" },
+    ]);
+    expect(logSpy).toHaveBeenCalledTimes(2);
+    expect(String(logSpy.mock.calls[0][1])).toContain('"event":"catalogAudit.request"');
+    expect(String(logSpy.mock.calls[1][1])).toContain('"event":"catalogAudit.response"');
+    delete process.env.PATH_AI_DEBUG;
+  });
+
+  it("logs suggestColor request/response to stdout when PATH_AI_DEBUG=1", async () => {
+    process.env.PATH_LLM_URL = "http://mock-llm:8081";
+    process.env.PATH_LLM_MODEL = "mock-llm";
+    process.env.PATH_AI_DEBUG = "1";
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    globalThis.fetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: JSON.stringify({ color: "#123456" }) } }],
+        }),
+        { status: 200 }
+      )
+    ) as typeof fetch;
+
+    const color = await suggestTagColorWithLlm("ocean", []);
+    expect(color).toBe("#123456");
+    expect(logSpy).toHaveBeenCalledTimes(2);
+    expect(String(logSpy.mock.calls[0][1])).toContain('"event":"suggestColor.request"');
+    expect(String(logSpy.mock.calls[1][1])).toContain('"event":"suggestColor.response"');
+    delete process.env.PATH_AI_DEBUG;
   });
 });

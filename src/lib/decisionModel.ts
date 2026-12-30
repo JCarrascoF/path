@@ -97,6 +97,31 @@ const MAX_TIMEOUT_MS = 600_000;
 const MODELS_TIMEOUT_MS = 3_000;
 const AUTO_TAG_SETTING_KEY = "auto_tag";
 
+function isAiDebugEnabled(): boolean {
+  const raw = process.env.PATH_AI_DEBUG?.trim().toLowerCase();
+  return raw === "1" || raw === "true" || raw === "yes";
+}
+
+/**
+ * Emits a structured JSON log line to stdout when `PATH_AI_DEBUG=1` is set,
+ * so developers can inspect full raw AI requests/responses in terminal or Docker logs.
+ */
+export function logAiDebug(event: string, data: Record<string, unknown>): void {
+  if (!isAiDebugEnabled()) return;
+  try {
+    console.log(
+      "[path_ia]",
+      JSON.stringify({
+        ts: new Date().toISOString(),
+        event,
+        ...data,
+      })
+    );
+  } catch {
+    console.log("[path_ia]", event, "(unserializable payload)");
+  }
+}
+
 function getRequestTimeoutMs(): number {
   return getAutoTagRuntimeConfig().timeoutMs;
 }
@@ -378,6 +403,25 @@ export async function resetAutoTagConfigInDb(): Promise<AutoTagRuntimeConfig> {
   return getAutoTagRuntimeConfig();
 }
 
+function formatFetchError(err: unknown, url: string): Error {
+  const base = err instanceof Error ? err.message : String(err);
+  const cause =
+    err && typeof err === "object" && "cause" in err
+      ? (err as { cause?: unknown }).cause
+      : undefined;
+  let detail = "";
+  if (cause && typeof cause === "object") {
+    const c = cause as { code?: unknown; message?: unknown };
+    const code = typeof c.code === "string" ? c.code : "";
+    const msg = typeof c.message === "string" ? c.message : "";
+    detail = [code, msg].filter(Boolean).join(": ");
+  } else if (typeof cause === "string") {
+    detail = cause;
+  }
+  const suffix = detail ? ` (${detail})` : "";
+  return new Error(`${base}${suffix} calling ${url}`);
+}
+
 async function fetchJsonWithTimeout(
   url: string,
   init: RequestInit,
@@ -401,7 +445,10 @@ async function fetchJsonWithTimeout(
     if (controller.signal.aborted) {
       throw new Error(`Request timed out after ${timeoutMs}ms calling ${url}`);
     }
-    throw err;
+    if (err instanceof Error && err.message.startsWith("HTTP ")) {
+      throw err;
+    }
+    throw formatFetchError(err, url);
   } finally {
     clearTimeout(timer);
   }
@@ -606,6 +653,13 @@ export async function evaluateTagsWithDecisionModel(
       };
       lastRequest = payload;
       onRequest?.({ model: lastModelId, request: payload });
+      logAiDebug("jev.request", {
+        protocol: "chat",
+        url: `${cfg.jevUrl}/v1/chat/completions`,
+        model: lastModelId,
+        candidateCount: candidates.length,
+        payload,
+      });
       const raw = (await fetchJsonWithTimeout(
         `${cfg.jevUrl}/v1/chat/completions`,
         {
@@ -616,6 +670,12 @@ export async function evaluateTagsWithDecisionModel(
         getRequestTimeoutMs()
       )) as { choices?: { message?: { content?: string } }[] };
       const content = raw?.choices?.[0]?.message?.content ?? "";
+      logAiDebug("jev.response", {
+        protocol: "chat",
+        model: lastModelId,
+        durationMs: Date.now() - startedAt,
+        raw,
+      });
       const parsed = JSON.parse(content) as { scores?: { id?: unknown; p?: unknown }[] };
       onTrace?.({
         model: lastModelId,
@@ -655,6 +715,13 @@ export async function evaluateTagsWithDecisionModel(
     };
     lastRequest = payload;
     onRequest?.({ model: lastModelId, request: payload });
+    logAiDebug("jev.request", {
+      protocol: "systemone",
+      url: `${cfg.jevUrl}/v1/systemone`,
+      model: lastModelId,
+      candidateCount: candidates.length,
+      payload,
+    });
 
     const raw = (await fetchJsonWithTimeout(
       `${cfg.jevUrl}/v1/systemone`,
@@ -668,10 +735,17 @@ export async function evaluateTagsWithDecisionModel(
       answers?: ({ id?: unknown } & Record<string, unknown>)[] | Record<string, unknown>;
       decisions?: Record<string, unknown>;
     };
+    logAiDebug("jev.response", {
+      protocol: "systemone",
+      model: lastModelId,
+      durationMs: Date.now() - startedAt,
+      raw,
+    });
     onTrace?.({
       model: lastModelId,
       durationMs: Date.now() - startedAt,
       request: payload,
+      rawContent: JSON.stringify(raw).slice(0, 2000),
     });
 
     const scores: TagDecisionScore[] = [];
@@ -710,6 +784,11 @@ export async function evaluateTagsWithDecisionModel(
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[decisionModel:jev]", msg);
+    logAiDebug("jev.error", {
+      model: lastModelId,
+      durationMs: Date.now() - startedAt,
+      error: msg,
+    });
     onError?.(msg);
     onTrace?.({
       model: lastModelId,
@@ -749,9 +828,12 @@ export async function assignHazeToDeskWithDecisionModel(
   const validIds = new Set(candidates.map((c) => c.id));
   const deskLabel = (c: CandidateDesk) =>
     c.tagNames && c.tagNames.length > 0 ? `${c.name} (${c.tagNames.join(", ")})` : c.name;
+  const startedAt = Date.now();
+  let lastModelId = cfg.jevModel || "(unset)";
 
   try {
     const modelId = await resolveModelId(cfg.jevUrl, cfg.jevModel, cfg.jevApiKey);
+    if (modelId) lastModelId = modelId;
 
     if (cfg.jevProtocol === "chat") {
       const payload = {
@@ -773,6 +855,13 @@ export async function assignHazeToDeskWithDecisionModel(
           },
         ],
       };
+      logAiDebug("deskAssign.request", {
+        protocol: "chat",
+        url: `${cfg.jevUrl}/v1/chat/completions`,
+        model: lastModelId,
+        candidateCount: candidates.length,
+        payload,
+      });
       const raw = (await fetchJsonWithTimeout(
         `${cfg.jevUrl}/v1/chat/completions`,
         {
@@ -783,6 +872,12 @@ export async function assignHazeToDeskWithDecisionModel(
         getRequestTimeoutMs()
       )) as { choices?: { message?: { content?: string } }[] };
       const content = raw?.choices?.[0]?.message?.content ?? "";
+      logAiDebug("deskAssign.response", {
+        protocol: "chat",
+        model: lastModelId,
+        durationMs: Date.now() - startedAt,
+        raw,
+      });
       const parsed = JSON.parse(content) as { scores?: { id?: unknown; p?: unknown }[] };
       if (!Array.isArray(parsed?.scores)) return { best: null, failed: false };
 
@@ -816,6 +911,14 @@ export async function assignHazeToDeskWithDecisionModel(
       ),
     };
 
+    logAiDebug("deskAssign.request", {
+      protocol: "systemone",
+      url: `${cfg.jevUrl}/v1/systemone`,
+      model: lastModelId,
+      candidateCount: candidates.length,
+      payload,
+    });
+
     const raw = (await fetchJsonWithTimeout(
       `${cfg.jevUrl}/v1/systemone`,
       {
@@ -828,6 +931,12 @@ export async function assignHazeToDeskWithDecisionModel(
       answers?: ({ id?: unknown } & Record<string, unknown>)[] | Record<string, unknown>;
       decisions?: Record<string, unknown>;
     };
+    logAiDebug("deskAssign.response", {
+      protocol: "systemone",
+      model: lastModelId,
+      durationMs: Date.now() - startedAt,
+      raw,
+    });
 
     let best: { deskId: string; probability: number } | null = null;
     const consider = (id: string, entry: unknown) => {
@@ -860,6 +969,11 @@ export async function assignHazeToDeskWithDecisionModel(
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[decisionModel:deskAssign]", msg);
+    logAiDebug("deskAssign.error", {
+      model: lastModelId,
+      durationMs: Date.now() - startedAt,
+      error: msg,
+    });
     return { best: null, failed: true };
   }
 }
@@ -943,6 +1057,12 @@ export async function evaluateTagsWithLlm(
     };
     lastRequest = payload;
     onRequest?.({ model: lastModelId, request: payload });
+    logAiDebug("llm.request", {
+      url: `${cfg.llmUrl}/v1/chat/completions`,
+      model: lastModelId,
+      candidateCount: candidateTagNames.length,
+      payload,
+    });
 
     const raw = (await fetchJsonWithTimeout(
       `${cfg.llmUrl}/v1/chat/completions`,
@@ -955,6 +1075,11 @@ export async function evaluateTagsWithLlm(
     )) as { choices?: { message?: { content?: string } }[] };
 
     const content = raw?.choices?.[0]?.message?.content ?? "";
+    logAiDebug("llm.response", {
+      model: lastModelId,
+      durationMs: Date.now() - startedAt,
+      rawContent: content,
+    });
     onTrace?.({
       model: lastModelId,
       durationMs: Date.now() - startedAt,
@@ -1025,6 +1150,11 @@ export async function evaluateTagsWithLlm(
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[decisionModel:llm]", msg);
+    logAiDebug("llm.error", {
+      model: lastModelId,
+      durationMs: Date.now() - startedAt,
+      error: msg,
+    });
     onError?.(msg);
     onTrace?.({
       model: lastModelId,
@@ -1097,6 +1227,12 @@ export async function auditTagCatalogWithLlm(
     };
     lastRequest = payload;
     onRequest?.({ model: lastModelId, request: payload });
+    logAiDebug("catalogAudit.request", {
+      url: `${cfg.llmUrl}/v1/chat/completions`,
+      model: lastModelId,
+      catalogCount: catalog.length,
+      payload,
+    });
 
     const raw = (await fetchJsonWithTimeout(
       `${cfg.llmUrl}/v1/chat/completions`,
@@ -1109,6 +1245,11 @@ export async function auditTagCatalogWithLlm(
     )) as { choices?: { message?: { content?: string } }[] };
 
     const content = raw?.choices?.[0]?.message?.content ?? "";
+    logAiDebug("catalogAudit.response", {
+      model: lastModelId,
+      durationMs: Date.now() - startedAt,
+      rawContent: content,
+    });
     onTrace?.({
       model: lastModelId,
       durationMs: Date.now() - startedAt,
@@ -1144,6 +1285,11 @@ export async function auditTagCatalogWithLlm(
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[decisionModel:llm:catalog-audit]", msg);
+    logAiDebug("catalogAudit.error", {
+      model: lastModelId,
+      durationMs: Date.now() - startedAt,
+      error: msg,
+    });
     onError?.(msg);
     onTrace?.({
       model: lastModelId,
@@ -1207,6 +1353,12 @@ export async function suggestTagColorWithLlm(
       ],
     };
     lastRequest = payload;
+    logAiDebug("suggestColor.request", {
+      url: `${cfg.llmUrl}/v1/chat/completions`,
+      model: modelId,
+      tagName: tagName.trim(),
+      payload,
+    });
 
     const raw = (await fetchJsonWithTimeout(
       `${cfg.llmUrl}/v1/chat/completions`,
@@ -1219,6 +1371,11 @@ export async function suggestTagColorWithLlm(
     )) as { choices?: { message?: { content?: string } }[] };
 
     const content = raw?.choices?.[0]?.message?.content ?? "";
+    logAiDebug("suggestColor.response", {
+      model: modelId,
+      durationMs: Date.now() - startedAt,
+      rawContent: content,
+    });
     const parsed = parseJsonObjectFromLlm(content) as { color?: unknown } | null;
     if (!parsed || !isValidTagColor(parsed.color)) {
       onTrace?.({
@@ -1243,6 +1400,11 @@ export async function suggestTagColorWithLlm(
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[decisionModel:llm:suggest-color]", msg);
+    logAiDebug("suggestColor.error", {
+      model: modelId,
+      durationMs: Date.now() - startedAt,
+      error: msg,
+    });
     onTrace?.({
       model: modelId,
       durationMs: Date.now() - startedAt,
