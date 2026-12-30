@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Database,
   Download,
@@ -24,7 +25,8 @@ import {
 } from "@/lib/appVersion";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
-import { Select } from "@/components/ui/Input";
+import { Input, Select } from "@/components/ui/Input";
+import { api } from "@/lib/api";
 import { useI18n, type Locale } from "@/lib/i18n";
 import {
   EDITOR_FONT_SIZE_MAX,
@@ -74,9 +76,24 @@ export default function SettingsModal({
   initialSection?: SettingsSection;
 }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { locale, setLocale, t } = useI18n();
   const [activeSection, setActiveSection] = useState<SettingsSection>(initialSection);
   const [tagSubModalOpen, setTagSubModalOpen] = useState(false);
+
+  const { data: runtimeConfig } = useQuery({
+    queryKey: ["auto-tag-config"],
+    queryFn: () => api.getAutoTagConfig(),
+    staleTime: 60_000,
+    retry: false,
+    enabled: open,
+  });
+  const [maxAttachmentMb, setMaxAttachmentMb] = useState("25");
+  useEffect(() => {
+    if (runtimeConfig?.maxAttachmentMb !== undefined) {
+      setMaxAttachmentMb(String(runtimeConfig.maxAttachmentMb));
+    }
+  }, [runtimeConfig?.maxAttachmentMb]);
 
   const [themePref, setThemePref] = useThemePreference();
   const [editorFontSize, setEditorFontSize] = useEditorFontSize();
@@ -409,6 +426,14 @@ export default function SettingsModal({
           {activeSection === "general" && (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2" data-testid="settings-section-general">
               <div className="space-y-4 rounded-lg border border-subtle bg-surface-subtle/40 p-4">
+                <div className="space-y-0.5">
+                  <h3 className="text-sm font-medium text-ink-primary">
+                    {t("settings.general.appearanceTitle")}
+                  </h3>
+                  <p className="text-xs text-ink-muted">
+                    {t("settings.general.appearanceDesc")}
+                  </p>
+                </div>
                 <label className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
                   <span>{t("settings.language")}</span>
                   <Select
@@ -465,6 +490,14 @@ export default function SettingsModal({
               </div>
 
               <div className="space-y-4 rounded-lg border border-subtle bg-surface-subtle/40 p-4">
+                <div className="space-y-0.5">
+                  <h3 className="text-sm font-medium text-ink-primary">
+                    {t("settings.general.behaviorTitle")}
+                  </h3>
+                  <p className="text-xs text-ink-muted">
+                    {t("settings.general.behaviorDesc")}
+                  </p>
+                </div>
                 <label className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
                   <span>{t("settings.homeApp")}</span>
                   <Select
@@ -498,6 +531,42 @@ export default function SettingsModal({
                   </Select>
                 </label>
 
+                <label className="flex items-center justify-between gap-4 text-sm text-ink-secondary">
+                  <span className="flex flex-col gap-0.5">
+                    <span>{t("settings.maxAttachmentMb")}</span>
+                    {runtimeConfig?.envLocked?.maxAttachmentMb && (
+                      <span className="w-fit rounded bg-surface-hover px-1.5 py-0.5 text-[10px] text-ink-muted">
+                        {t("settings.lockedByEnv")}
+                      </span>
+                    )}
+                  </span>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={500}
+                    step={1}
+                    aria-label={t("settings.maxAttachmentMb")}
+                    data-testid="settings-max-attachment-mb"
+                    value={maxAttachmentMb}
+                    disabled={Boolean(runtimeConfig?.envLocked?.maxAttachmentMb)}
+                    onChange={(e) => setMaxAttachmentMb(e.target.value)}
+                    onBlur={() => {
+                      if (runtimeConfig?.envLocked?.maxAttachmentMb) return;
+                      const n = Number(maxAttachmentMb);
+                      if (!Number.isFinite(n)) return;
+                      const clamped = Math.max(1, Math.min(500, Math.round(n)));
+                      setMaxAttachmentMb(String(clamped));
+                      void api
+                        .updateAutoTagConfig({ maxAttachmentMb: clamped })
+                        .then((next) => {
+                          queryClient.setQueryData(["auto-tag-config"], next);
+                        })
+                        .catch(() => {});
+                    }}
+                    className="w-40"
+                  />
+                </label>
+
                 {process.env.NODE_ENV === "development" && (
                   <div className="border-t border-subtle pt-3">
                     <Button
@@ -521,36 +590,46 @@ export default function SettingsModal({
 
           {activeSection === "tags" && (
             <div className="space-y-5" data-testid="settings-section-tags">
-              <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-subtle bg-surface-subtle/40 p-3.5 text-sm text-ink-secondary">
-                <div className="flex flex-col gap-1">
-                  <span>{t("settings.tagLuminance")}</span>
-                  <div className="flex items-center gap-1" aria-hidden="true">
-                    {TAG_COLOR_KEYS.map((key) => {
-                      const hex = getTagColorDef(key, tagLuminanceCap)?.hex;
-                      return (
-                        <span
-                          key={key}
-                          className="h-2.5 w-2.5 rounded-full"
-                          style={hex ? { backgroundColor: hex } : undefined}
-                        />
-                      );
-                    })}
-                  </div>
+              <div className="space-y-3 rounded-lg border border-subtle bg-surface-subtle/40 p-4">
+                <div className="space-y-0.5">
+                  <h3 className="text-sm font-medium text-ink-primary">
+                    {t("settings.tags.appearanceTitle")}
+                  </h3>
+                  <p className="text-xs text-ink-muted">
+                    {t("settings.tags.appearanceDesc")}
+                  </p>
                 </div>
-                <div className="flex w-44 items-center gap-2">
-                  <input
-                    type="range"
-                    aria-label={t("settings.tagLuminance")}
-                    min={TAG_LUMINANCE_MIN}
-                    max={TAG_LUMINANCE_MAX}
-                    step={5}
-                    value={tagLuminanceCap}
-                    onChange={(e) => setTagLuminanceCap(Number(e.target.value))}
-                    className="h-1.5 flex-1 cursor-pointer accent-accent"
-                  />
-                  <span className="w-9 text-right tabular-nums text-xs font-medium text-ink-primary">
-                    {tagLuminanceCap}%
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-4 text-sm text-ink-secondary">
+                  <div className="flex flex-col gap-1">
+                    <span>{t("settings.tagLuminance")}</span>
+                    <div className="flex items-center gap-1" aria-hidden="true">
+                      {TAG_COLOR_KEYS.map((key) => {
+                        const hex = getTagColorDef(key, tagLuminanceCap)?.hex;
+                        return (
+                          <span
+                            key={key}
+                            className="h-2.5 w-2.5 rounded-full"
+                            style={hex ? { backgroundColor: hex } : undefined}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex w-44 items-center gap-2">
+                    <input
+                      type="range"
+                      aria-label={t("settings.tagLuminance")}
+                      min={TAG_LUMINANCE_MIN}
+                      max={TAG_LUMINANCE_MAX}
+                      step={5}
+                      value={tagLuminanceCap}
+                      onChange={(e) => setTagLuminanceCap(Number(e.target.value))}
+                      className="h-1.5 flex-1 cursor-pointer accent-accent"
+                    />
+                    <span className="w-9 text-right tabular-nums text-xs font-medium text-ink-primary">
+                      {tagLuminanceCap}%
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -563,55 +642,59 @@ export default function SettingsModal({
           )}
 
           {activeSection === "data" && (
-            <div data-testid="settings-section-data">
-              <div className="mb-1 text-sm font-medium text-ink-primary">
-                {t("settings.data.title")}
+            <div className="max-w-lg" data-testid="settings-section-data">
+              <div className="space-y-4 rounded-lg border border-subtle bg-surface-subtle/40 p-4">
+                <div className="space-y-0.5">
+                  <h3 className="text-sm font-medium text-ink-primary">
+                    {t("settings.data.title")}
+                  </h3>
+                  <p className="text-xs text-ink-muted">
+                    {t("settings.data.description")}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleExport}
+                    disabled={exporting || importing}
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {exporting ? t("settings.data.exporting") : t("settings.data.export")}
+                    </span>
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={exporting || importing}
+                  >
+                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {importing ? t("settings.data.importing") : t("settings.data.import")}
+                    </span>
+                  </Button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".zip,.json,application/zip,application/json"
+                    className="hidden"
+                    data-testid="settings-import-input"
+                    onChange={(e) => handleImportFile(e.target.files?.[0])}
+                  />
+                </div>
+                {statusMsg && (
+                  <p
+                    role="status"
+                    className={`text-xs ${
+                      statusMsg.type === "error" ? "text-danger" : "text-ink-secondary"
+                    }`}
+                  >
+                    {statusMsg.text}
+                  </p>
+                )}
               </div>
-              <p className="mb-4 text-xs text-ink-muted">
-                {t("settings.data.description")}
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleExport}
-                  disabled={exporting || importing}
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>
-                    {exporting ? t("settings.data.exporting") : t("settings.data.export")}
-                  </span>
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={exporting || importing}
-                >
-                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>
-                    {importing ? t("settings.data.importing") : t("settings.data.import")}
-                  </span>
-                </Button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".zip,.json,application/zip,application/json"
-                  className="hidden"
-                  data-testid="settings-import-input"
-                  onChange={(e) => handleImportFile(e.target.files?.[0])}
-                />
-              </div>
-              {statusMsg && (
-                <p
-                  role="status"
-                  className={`mt-3 text-xs ${
-                    statusMsg.type === "error" ? "text-danger" : "text-ink-secondary"
-                  }`}
-                >
-                  {statusMsg.text}
-                </p>
-              )}
             </div>
           )}
         </div>
