@@ -5,14 +5,17 @@ import {
   Activity,
   AlertCircle,
   ArrowLeft,
+  Check,
   CheckCircle2,
   ChevronRight,
+  Copy,
   Loader2,
   Trash2,
   X,
 } from "lucide-react";
 import type { AutoTagRunRecord } from "@/lib/api";
 import { useAutoTagActivity, useAutoTagInspectorEnabled } from "@/lib/useAutoTagConfigured";
+import { useCopyJson } from "@/lib/useCopyJson";
 import { useI18n } from "@/lib/i18n";
 import { FOCUS_RING } from "@/components/ui/Button";
 import { Popover } from "@/components/ui/Popover";
@@ -47,6 +50,7 @@ function AutoTagRunDetail({
   maxHeightClass: string;
 }) {
   const { t } = useI18n();
+  const { copied, copy } = useCopyJson();
 
   return (
     <div className={`${maxHeightClass} space-y-2.5 overflow-y-auto pr-1 text-xs`}>
@@ -59,11 +63,26 @@ function AutoTagRunDetail({
           <ArrowLeft className="h-3 w-3" aria-hidden="true" />
           {t("haze.ai.back")}
         </button>
-        <span className="inline-flex items-center gap-1 text-[10px] tabular-nums text-ink-muted">
-          <RunStatusIcon status={run.status} />
-          {run.status === "running" ? t("haze.ai.running") : `${run.durationMs}ms`} ·{" "}
-          {new Date(run.startedAt).toLocaleTimeString()}
-        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void copy(run)}
+            data-testid="ai-run-copy-json"
+            className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
+          >
+            {copied ? (
+              <Check className="h-3 w-3 text-emerald-500" aria-hidden="true" />
+            ) : (
+              <Copy className="h-3 w-3" aria-hidden="true" />
+            )}
+            <span>{copied ? t("haze.ai.copied") : t("haze.ai.copyJson")}</span>
+          </button>
+          <span className="inline-flex items-center gap-1 text-[10px] tabular-nums text-ink-muted">
+            <RunStatusIcon status={run.status} />
+            {run.status === "running" ? t("haze.ai.running") : `${run.durationMs}ms`} ·{" "}
+            {new Date(run.startedAt).toLocaleTimeString()}
+          </span>
+        </div>
       </div>
 
       <div className="rounded-md border border-subtle bg-surface-subtle/50 p-2.5">
@@ -188,7 +207,7 @@ function AutoTagRunDetail({
   );
 }
 
-function AutoTagRunsList({
+export function AutoTagRunsList({
   recentRuns,
   maxHeightClass,
 }: {

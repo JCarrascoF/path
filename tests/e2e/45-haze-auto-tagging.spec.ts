@@ -1227,4 +1227,77 @@ test.describe("Haze — Auto-tagging", () => {
       await extra.stop();
     }
   });
+
+  test("T21: settings-path-ia-recent-logs-copy-json — collapsible last-3 panel and per-run detail copy JSON to clipboard", async ({
+    page,
+  }, testInfo) => {
+    const mockState: MockState = {
+      jevModels: ["qwen3.5-0.8b-jev"],
+      llmModels: [],
+      lastJevModel: null,
+      lastLlmModel: null,
+      jevMode: "high",
+      llmTags: [],
+      auditProposals: [],
+    };
+    const sidecars = await startMockSidecars(mockState);
+    const extra = await startExtraWorkerServer(3510 + testInfo.workerIndex, {
+      PATH_JEV_URL: sidecars.jevUrl,
+      PATH_JEV_MODEL: "qwen3.5-0.8b-jev",
+    });
+
+    try {
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+      await createTagApi(extra.baseURL, "fontaneria");
+      const created = await createHazeApi(extra.baseURL, "El grifo de la cocina pierde agua");
+      await pollHaze(
+        extra.baseURL,
+        created.id,
+        (h) => h.tags.some((t) => t.name === "fontaneria" && t.source === "auto")
+      );
+
+      // Settings → IA: enable the inspector, then open the collapsible recent-logs panel.
+      await page.goto(`${extra.baseURL}/haze`);
+      await page.getByTestId("topbar-settings-btn").click();
+      await page.getByTestId("settings-tab-ai").click();
+      await expect(page.getByTestId("settings-path-ia-section")).toBeVisible();
+      const inspectorCheckbox = page.getByTestId("path-ia-inspector-enabled");
+      await expect(inspectorCheckbox).not.toBeChecked();
+      await inspectorCheckbox.check();
+      await page.getByTestId("path-ia-save").click();
+      await expect(page.getByTestId("path-ia-status")).toBeVisible();
+
+      await page.getByTestId("path-ia-recent-logs-toggle").click();
+      const panel = page.getByTestId("path-ia-recent-logs-panel");
+      await expect(panel).toBeVisible();
+      await expect(panel.getByTestId(`ai-run-${created.id}`)).toBeVisible({ timeout: 10000 });
+
+      // Copy button copies the JSON array of the last 3 runs with "Copied" feedback.
+      await page.getByTestId("path-ia-recent-logs-copy").click();
+      await expect(page.getByTestId("path-ia-recent-logs-copy")).toContainText(/Copiado|Copied/);
+      const copiedArray = JSON.parse(
+        await page.evaluate(() => navigator.clipboard.readText())
+      ) as { hazeId: string }[];
+      expect(Array.isArray(copiedArray)).toBe(true);
+      expect(copiedArray.length).toBeGreaterThan(0);
+      expect(copiedArray.length).toBeLessThanOrEqual(3);
+      expect(copiedArray.some((r) => r.hazeId === created.id)).toBe(true);
+      await page.keyboard.press("Escape");
+
+      // Overview inspector: the run detail copies the individual run JSON.
+      await page.getByTestId("overview-ai-activity-btn").click();
+      const popover = page.getByTestId("overview-ai-activity-popover");
+      await expect(popover).toBeVisible();
+      await popover.getByTestId(`ai-run-${created.id}`).first().click();
+      await page.getByTestId("ai-run-copy-json").click();
+      await expect(page.getByTestId("ai-run-copy-json")).toContainText(/Copiado|Copied/);
+      const copiedRun = JSON.parse(
+        await page.evaluate(() => navigator.clipboard.readText())
+      ) as { hazeId: string };
+      expect(copiedRun.hazeId).toBe(created.id);
+    } finally {
+      await extra.stop();
+      await sidecars.close();
+    }
+  });
 });
