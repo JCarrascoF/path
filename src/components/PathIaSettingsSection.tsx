@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { RotateCcw, Save } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Copy, RotateCcw, Save } from "lucide-react";
 import { api, type AutoTagConfig } from "@/lib/api";
+import { useAutoTagActivity } from "@/lib/useAutoTagConfigured";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Input";
 import { LocalModelsManager } from "@/components/LocalModelsManager";
+import { AutoTagRunsList } from "@/app/haze/AutoTagActivityIndicator";
 
 type ProbeState = {
   probing: boolean;
@@ -71,6 +73,26 @@ export function PathIaSettingsSection({
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(null);
+  const [logsOpen, setLogsOpen] = useState(false);
+  const [logsCopied, setLogsCopied] = useState(false);
+  const { status: autoTagStatus, refresh: refreshAutoTagStatus } = useAutoTagActivity();
+  const recentThreeRuns = (autoTagStatus?.recentRuns ?? []).slice(0, 3);
+
+  useEffect(() => {
+    if (logsOpen) {
+      void refreshAutoTagStatus();
+    }
+  }, [logsOpen, refreshAutoTagStatus]);
+
+  async function handleCopyRecentLogs() {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(recentThreeRuns, null, 2));
+      setLogsCopied(true);
+      window.setTimeout(() => setLogsCopied(false), 1800);
+    } catch {
+      // Ignore clipboard errors in unsupported contexts.
+    }
+  }
 
   useEffect(() => {
     if (!config) return;
@@ -722,6 +744,49 @@ export function PathIaSettingsSection({
                 </span>
               )}
             </label>
+          </div>
+
+          <div className="space-y-2 border-t border-subtle pt-3">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setLogsOpen((prev) => !prev)}
+                aria-expanded={logsOpen}
+                data-testid="path-ia-recent-logs-toggle"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary transition-colors hover:text-ink-primary"
+              >
+                {logsOpen ? (
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>{t("settings.pathIa.recentLogsToggle")}</span>
+              </button>
+              {logsOpen && recentThreeRuns.length > 0 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => void handleCopyRecentLogs()}
+                  data-testid="path-ia-recent-logs-copy"
+                >
+                  {logsCopied ? (
+                    <Check className="h-3 w-3 text-emerald-500" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  <span>{logsCopied ? t("haze.ai.copied") : t("haze.ai.copyJson")}</span>
+                </Button>
+              )}
+            </div>
+            {logsOpen && (
+              <div
+                data-testid="path-ia-recent-logs-panel"
+                className="rounded-md border border-subtle bg-surface-base/60 p-2"
+              >
+                <AutoTagRunsList recentRuns={recentThreeRuns} maxHeightClass="max-h-72" />
+              </div>
+            )}
           </div>
         </div>
 
