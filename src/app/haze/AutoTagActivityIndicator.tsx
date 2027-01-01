@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { AutoTagRunRecord } from "@/lib/api";
 import { useAutoTagActivity, useAutoTagInspectorEnabled } from "@/lib/useAutoTagConfigured";
+import { useCopyJson } from "@/lib/useCopyJson";
 import { useI18n } from "@/lib/i18n";
 import { FOCUS_RING } from "@/components/ui/Button";
 import { Popover } from "@/components/ui/Popover";
@@ -49,17 +50,7 @@ function AutoTagRunDetail({
   maxHeightClass: string;
 }) {
   const { t } = useI18n();
-  const [copied, setCopied] = useState(false);
-
-  async function handleCopyRun() {
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(run, null, 2));
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Ignore clipboard errors in unsupported contexts.
-    }
-  }
+  const { copied, copy } = useCopyJson();
 
   return (
     <div className={`${maxHeightClass} space-y-2.5 overflow-y-auto pr-1 text-xs`}>
@@ -75,7 +66,7 @@ function AutoTagRunDetail({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => void handleCopyRun()}
+            onClick={() => void copy(run)}
             data-testid="ai-run-copy-json"
             className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS_RING}`}
           >

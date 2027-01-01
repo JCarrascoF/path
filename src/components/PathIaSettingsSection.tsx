@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, ChevronRight, Copy, RotateCcw, Save } from "lucide-react";
 import { api, type AutoTagConfig } from "@/lib/api";
 import { useAutoTagActivity } from "@/lib/useAutoTagConfigured";
+import { useCopyJson } from "@/lib/useCopyJson";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Input";
@@ -74,7 +75,7 @@ export function PathIaSettingsSection({
   const [resetting, setResetting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(null);
   const [logsOpen, setLogsOpen] = useState(false);
-  const [logsCopied, setLogsCopied] = useState(false);
+  const { copied: logsCopied, copy: copyLogs } = useCopyJson();
   const { status: autoTagStatus, refresh: refreshAutoTagStatus } = useAutoTagActivity();
   const recentThreeRuns = (autoTagStatus?.recentRuns ?? []).slice(0, 3);
 
@@ -83,16 +84,6 @@ export function PathIaSettingsSection({
       void refreshAutoTagStatus();
     }
   }, [logsOpen, refreshAutoTagStatus]);
-
-  async function handleCopyRecentLogs() {
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(recentThreeRuns, null, 2));
-      setLogsCopied(true);
-      window.setTimeout(() => setLogsCopied(false), 1800);
-    } catch {
-      // Ignore clipboard errors in unsupported contexts.
-    }
-  }
 
   useEffect(() => {
     if (!config) return;
@@ -767,7 +758,7 @@ export function PathIaSettingsSection({
                   type="button"
                   variant="ghost"
                   size="xs"
-                  onClick={() => void handleCopyRecentLogs()}
+                  onClick={() => void copyLogs(recentThreeRuns)}
                   data-testid="path-ia-recent-logs-copy"
                 >
                   {logsCopied ? (
